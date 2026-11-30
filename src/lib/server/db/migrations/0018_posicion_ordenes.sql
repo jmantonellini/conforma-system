@@ -1,0 +1,1 @@
+ALTER TABLE "ordenes_fabricacion" ADD COLUMN "posicion" integer;

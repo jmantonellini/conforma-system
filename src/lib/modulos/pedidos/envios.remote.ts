@@ -18,7 +18,7 @@ export const getEnvios = query(
 	v.object({
 		estado: v.optional(v.picklist(['entregado', 'preparado', 'despachado'])),
 		page: v.optional(v.pipe(v.number(), v.minValue(1)), 1),
-		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 20)
+		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
 	}),
 	async ({ estado, page, limit }) => {
 		await requirePermission('envios', 'view');

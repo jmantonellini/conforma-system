@@ -250,7 +250,7 @@ export const getInsumos = query(
 			sort: v.optional(v.picklist(['nombre', 'codigo', 'costo_unitario']), 'nombre'),
 			direction: v.optional(v.picklist(['asc', 'desc']), 'asc'),
 			page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1),
-			limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 20)
+			limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
 		}),
 		{}
 	),
@@ -261,7 +261,7 @@ export const getInsumos = query(
 		sort = 'nombre',
 		direction = 'asc',
 		page = 1,
-		limit = 20
+		limit = 50
 	}) => {
 		const conImportes = await veImportesSesion();
 		if (!conImportes && sort === 'costo_unitario') sort = 'nombre';

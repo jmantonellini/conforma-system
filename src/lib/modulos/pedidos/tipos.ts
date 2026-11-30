@@ -2,6 +2,7 @@ export const PEDIDO_SLUG = {
 	COMPLETADO: 'completado',
 	EN_PRODUCCION: 'en_produccion',
 	PENDIENTE: 'pendiente',
+	PREPARANDO_MATERIAL: 'preparando_material',
 	PAUSADO: 'pausado',
 	ENTREGADO: 'entregado',
 	CANCELADO: 'cancelado',

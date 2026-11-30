@@ -349,7 +349,10 @@ export async function getPedidosListado({
 			.leftJoin(distribuidor, eq(pedidos.contacto_distribuidor_id, distribuidor.id))
 			.leftJoin(estados, eq(pedidos.estado_id, estados.id))
 			.where(where)
-			.orderBy(prioridadPorEstado(estados.slug, ['pendiente', 'en_produccion']), desc(pedidos.id))
+			.orderBy(
+				prioridadPorEstado(estados.slug, ['pendiente', 'en_produccion', 'preparando_material']),
+				desc(pedidos.id)
+			)
 			.limit(limit)
 			.offset((page - 1) * limit),
 		db

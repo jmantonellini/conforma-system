@@ -18,9 +18,13 @@ import {
 } from '$lib/server/db/schema';
 import { aliasedTable, and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { historialEstados, listarEstados, prioridadPorEstado } from '$lib/server/estados';
+import { historialEstados, listarEstados } from '$lib/server/estados';
 import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import { estadoDeOrden, resumenOrdenes } from '$lib/modulos/fabricacion/fabricacion.server';
+import {
+	estadoDeOrden,
+	ordenDeTrabajo,
+	resumenOrdenes
+} from '$lib/modulos/fabricacion/fabricacion.server';
 import { historialAuditoria } from '$lib/server/auditoria';
 import { motivoProductoFijo } from './edicion.server';
 import {
@@ -47,6 +51,7 @@ function consultaOrdenes() {
 			nombre_trabajo: ordenes_fabricacion.nombre_trabajo,
 			cantidad_total: ordenes_fabricacion.cantidad_total,
 			prioridad: ordenes_fabricacion.prioridad,
+			posicion: ordenes_fabricacion.posicion,
 			fecha_inicio: ordenes_fabricacion.fecha_inicio,
 			fecha_fin_estimada: ordenes_fabricacion.fecha_fin_estimada,
 			asignado_a: ordenes_fabricacion.asignado_a,
@@ -90,7 +95,7 @@ export const getOrdenesFabricacion = query(
 		estado: v.optional(v.number()),
 		soloActivas: v.optional(v.boolean(), false),
 		page: v.optional(v.pipe(v.number(), v.minValue(1)), 1),
-		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 20)
+		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
 	}),
 	async ({ search, estado, soloActivas, page, limit }) => {
 		await requirePermission('fabricacion', 'view');
@@ -115,11 +120,7 @@ export const getOrdenesFabricacion = query(
 
 		const filas = await consulta
 			.where(where)
-			.orderBy(
-				prioridadPorEstado(estadoOrden.slug, ['preparando_material', 'en_produccion']),
-				desc(ordenes_fabricacion.prioridad),
-				desc(ordenes_fabricacion.id)
-			)
+			.orderBy(...ordenDeTrabajo(estadoOrden))
 			.limit(limit)
 			.offset((page - 1) * limit);
 		const total = filas[0]?.total_filas ?? 0;

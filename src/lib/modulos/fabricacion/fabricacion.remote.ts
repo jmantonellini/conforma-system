@@ -1,5 +1,11 @@
 import { notificar, participantesOrden } from '$lib/modulos/notificaciones/notificaciones.server';
-import { ESTADO_FABRICACION, etiquetaUnidad, rangosNumeros } from './tipos';
+import {
+	ESTADO_FABRICACION,
+	ETIQUETA_PRIORIDAD,
+	PRIORIDAD_FABRICACION,
+	etiquetaUnidad,
+	rangosNumeros
+} from './tipos';
 import { siguientesNumeros } from './fabricacion.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
@@ -15,7 +21,7 @@ import {
 	lineas_pedido,
 	pedidos
 } from '$lib/server/db/schema';
-import { and, desc, eq, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { requirePermission } from '$lib/server/auth/permissions';
 import { estadoPorSlug, registrarCambioEstado, validarTransicion } from '$lib/server/estados';
 import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
@@ -100,7 +106,7 @@ export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
 		if (pedidoId) {
 			await moverPedidoAutomatico(tx, pedidoId, {
 				desde: [PEDIDO_SLUG.PENDIENTE],
-				hacia: PEDIDO_SLUG.EN_PRODUCCION,
+				hacia: PEDIDO_SLUG.PREPARANDO_MATERIAL,
 				usuarioId: user.id,
 				comentario: `Orden de fabricación #${creada.id} creada`
 			});
@@ -182,10 +188,30 @@ async function completarPedidoSiTermino(tx: Tx, ordenId: number, usuarioId: numb
 	if (pendiente) return;
 
 	await moverPedidoAutomatico(tx, orden.pedido_id, {
-		desde: [PEDIDO_SLUG.PENDIENTE, PEDIDO_SLUG.EN_PRODUCCION, PEDIDO_SLUG.DEMORADO],
+		desde: [
+			PEDIDO_SLUG.PENDIENTE,
+			PEDIDO_SLUG.PREPARANDO_MATERIAL,
+			PEDIDO_SLUG.EN_PRODUCCION,
+			PEDIDO_SLUG.DEMORADO
+		],
 		hacia: PEDIDO_SLUG.COMPLETADO,
 		usuarioId,
 		comentario: 'Fabricación finalizada'
+	});
+}
+
+async function iniciarProduccionPedido(tx: Tx, ordenId: number, usuarioId: number) {
+	const [orden] = await tx
+		.select({ pedido_id: lineas_pedido.pedido_id })
+		.from(ordenes_fabricacion)
+		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
+		.where(eq(ordenes_fabricacion.id, ordenId));
+	if (!orden) return;
+	await moverPedidoAutomatico(tx, orden.pedido_id, {
+		desde: [PEDIDO_SLUG.PENDIENTE, PEDIDO_SLUG.PREPARANDO_MATERIAL],
+		hacia: PEDIDO_SLUG.EN_PRODUCCION,
+		usuarioId,
+		comentario: `OF-${ordenId} en producción`
 	});
 }
 
@@ -273,6 +299,14 @@ async function cambiarEstado(
 			nuevoId: destino.id,
 			comentario
 		});
+
+		if (
+			destino.es_final ||
+			destino.slug === ESTADO_FABRICACION.EN_PRODUCCION ||
+			destino.slug === ESTADO_FABRICACION.LIMPIEZA
+		) {
+			await iniciarProduccionPedido(tx, unidad.orden_id, user.id);
+		}
 
 		if (destino.slug === ESTADO_FABRICACION.PAUSADO) {
 			await notificar(
@@ -410,3 +444,50 @@ export const editarOrdenFabricacion = command(EdicionOrdenSchema, async (data) =
 	}
 	return { cambios };
 });
+
+export const reordenarOrdenes = command(
+	v.pipe(
+		v.array(
+			v.object({
+				id: v.pipe(v.number(), v.integer()),
+				prioridad: v.picklist(Object.values(PRIORIDAD_FABRICACION))
+			})
+		),
+		v.minLength(1),
+		v.maxLength(500)
+	),
+	async (ordenes) => {
+		const user = await requirePermission('fabricacion', 'edit');
+		await db.transaction(async (tx) => {
+			const actuales = await tx
+				.select({ id: ordenes_fabricacion.id, prioridad: ordenes_fabricacion.prioridad })
+				.from(ordenes_fabricacion)
+				.where(
+					inArray(
+						ordenes_fabricacion.id,
+						ordenes.map((orden) => orden.id)
+					)
+				);
+			const prioridadActual = new Map(actuales.map((orden) => [orden.id, orden.prioridad ?? 0]));
+			for (const [indice, orden] of ordenes.entries()) {
+				if (!prioridadActual.has(orden.id)) error(404, `OF-${orden.id} no encontrada`);
+				const anterior = prioridadActual.get(orden.id)!;
+				await tx
+					.update(ordenes_fabricacion)
+					.set({ posicion: indice + 1, prioridad: orden.prioridad })
+					.where(eq(ordenes_fabricacion.id, orden.id));
+				if (anterior !== orden.prioridad) {
+					await registrarAuditoria(tx, {
+						entidad: 'orden_fabricacion',
+						entidadId: orden.id,
+						usuarioId: user.id,
+						accion: 'edicion',
+						detalle: `Prioridad: ${ETIQUETA_PRIORIDAD[anterior].nombre} → ${ETIQUETA_PRIORIDAD[orden.prioridad].nombre}`
+					});
+				}
+			}
+		});
+		await requested(getOrdenesFabricacion, 5).refreshAll();
+		return { success: true };
+	}
+);

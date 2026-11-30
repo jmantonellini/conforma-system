@@ -38,6 +38,7 @@ export const ordenes_fabricacion = pgTable(
 		nombre_trabajo: text('nombre_trabajo').notNull(),
 		cantidad_total: integer('cantidad_total').notNull().default(1),
 		prioridad: integer('prioridad').default(0),
+		posicion: integer('posicion'),
 		fecha_inicio: fecha('fecha_inicio'),
 		fecha_fin_estimada: fecha('fecha_fin_estimada'),
 		fecha_fin_real: fecha('fecha_fin_real'),

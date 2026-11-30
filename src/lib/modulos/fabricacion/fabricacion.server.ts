@@ -1,6 +1,7 @@
-import { aliasedTable, and, eq, sql } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, sql } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
-import { estados, unidades_fabricacion } from '$lib/server/db/schema';
+import { estados, ordenes_fabricacion, unidades_fabricacion } from '$lib/server/db/schema';
+import { prioridadPorEstado } from '$lib/server/estados';
 
 export function resumenOrdenes() {
 	return db
@@ -35,4 +36,16 @@ export async function siguientesNumeros(tx: Tx, cantidad: number) {
 		.select({ ultimo: sql<number>`coalesce(max(${unidades_fabricacion.numero}), 0)::int` })
 		.from(unidades_fabricacion);
 	return Array.from({ length: cantidad }, (_, indice) => ultimo + indice + 1);
+}
+
+export function ordenDeTrabajo(estadoOrden: ReturnType<typeof estadoDeOrden>['estadoOrden']) {
+	const activa = sql`coalesce(not ${estadoOrden.es_final}, false)`;
+	return [
+		sql`${activa} desc`,
+		sql`case when ${activa} then ${ordenes_fabricacion.prioridad} end desc nulls last`,
+		sql`case when ${activa} then ${ordenes_fabricacion.posicion} end asc nulls last`,
+		sql`case when ${activa} then ${prioridadPorEstado(estadoOrden.slug, ['en_produccion', 'preparando_material'])} end`,
+		sql`case when ${activa} then ${ordenes_fabricacion.fecha_fin_estimada} end asc nulls last`,
+		desc(ordenes_fabricacion.id)
+	];
 }
