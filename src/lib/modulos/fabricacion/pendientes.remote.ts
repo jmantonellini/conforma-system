@@ -156,7 +156,7 @@ export const getTrabajosPendientes = query(async () => {
 	await requirePermission('fabricacion', 'view');
 	const [ordenes, lineas] = await Promise.all([ordenesSinTerminar(), lineasSinOrden()]);
 
-	const filas = [
+	return [
 		...ordenes.map((fila) => ({
 			...datosPedido(fila),
 			clave: `orden-${fila.id}`,
@@ -168,7 +168,7 @@ export const getTrabajosPendientes = query(async () => {
 			prioridad: fila.prioridad ?? 0,
 			estado: fila.estado?.nombre ? { nombre: fila.estado.nombre, color: fila.estado.color } : null,
 			responsable: fila.responsable,
-			estimada: fila.fecha_estimada,
+			entrega: fila.fecha_estimada ?? fila.entrega_prometida,
 			observaciones: fila.observaciones
 		})),
 		...lineas.map((fila) => ({
@@ -182,26 +182,16 @@ export const getTrabajosPendientes = query(async () => {
 			prioridad: 0,
 			estado: null,
 			responsable: null,
-			estimada: null,
+			entrega: fila.entrega_prometida,
 			observaciones: null
 		}))
 	];
-
-	const porGrupo = new Map<string, typeof filas>();
-	for (const fila of filas) porGrupo.set(fila.grupo, [...(porGrupo.get(fila.grupo) ?? []), fila]);
-	return [...porGrupo.values()].flatMap((grupo) =>
-		grupo.map((fila, indice) => ({ ...fila, filas: indice ? 0 : grupo.length }))
-	);
 });
 
 function datosPedido(fila: Comunes) {
 	return {
-		grupo: fila.pedido_id ? `pedido-${fila.pedido_id}` : 'stock',
-		pedido_id: fila.pedido_id,
 		pedido: fila.pedido_numero,
 		cliente: fila.pedido_id ? fila.cliente : 'Stock',
-		fecha: fila.fecha_pedido,
-		entrega: fila.entrega_prometida,
 		tipo_trabajo: fila.tipo_trabajo
 	};
 }
