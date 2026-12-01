@@ -1,7 +1,6 @@
 import { aliasedTable, and, desc, eq, sql } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
-import { estados, ordenes_fabricacion, unidades_fabricacion } from '$lib/server/db/schema';
-import { prioridadPorEstado } from '$lib/server/estados';
+import { estados, ordenes_fabricacion, pedidos, unidades_fabricacion } from '$lib/server/db/schema';
 
 export function resumenOrdenes() {
 	return db
@@ -42,10 +41,10 @@ export function ordenDeTrabajo(estadoOrden: ReturnType<typeof estadoDeOrden>['es
 	const activa = sql`coalesce(not ${estadoOrden.es_final}, false)`;
 	return [
 		sql`${activa} desc`,
-		sql`case when ${activa} then ${ordenes_fabricacion.prioridad} end desc nulls last`,
 		sql`case when ${activa} then ${ordenes_fabricacion.posicion} end asc nulls last`,
-		sql`case when ${activa} then ${prioridadPorEstado(estadoOrden.slug, ['en_produccion', 'preparando_material'])} end`,
-		sql`case when ${activa} then ${ordenes_fabricacion.fecha_fin_estimada} end asc nulls last`,
+		sql`case when ${activa} then ${ordenes_fabricacion.prioridad} end desc nulls last`,
+		sql`case when ${activa} then coalesce(${ordenes_fabricacion.fecha_fin_estimada}, ${pedidos.fecha_entrega_prometida}) end asc nulls last`,
+		sql`case when ${activa} then ${ordenes_fabricacion.id} end asc`,
 		desc(ordenes_fabricacion.id)
 	];
 }

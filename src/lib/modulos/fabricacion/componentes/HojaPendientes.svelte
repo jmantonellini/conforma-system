@@ -2,24 +2,32 @@
 	import type { getTrabajosPendientes } from '$lib/modulos/fabricacion/pendientes.remote';
 	import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION } from '$lib/modulos/fabricacion/tipos';
 	import { ETIQUETA_TIPO_TRABAJO } from '$lib/modulos/ventas/trabajo';
-	import { EstadoBadge } from '$lib/ui';
+	import { claseStatus } from '$lib/ui/colores';
 	import { diasHasta } from '$lib/utils/fechas';
 
 	type Fila = Awaited<ReturnType<typeof getTrabajosPendientes>>[number];
 
+	const MAXIMO_ORDENES = 30;
+
 	let { filas }: { filas: Fila[] } = $props();
 
-	const ordenes = $derived(filas.filter((fila) => fila.orden));
+	const todas = $derived(filas.filter((fila) => fila.orden));
+	const ordenes = $derived(todas.slice(0, MAXIMO_ORDENES));
 	const sinOrden = $derived(filas.filter((fila) => !fila.orden));
 	const criticas = $derived(
-		ordenes.filter((fila) => fila.prioridad === PRIORIDAD_FABRICACION.CRITICA).length
+		todas.filter((fila) => fila.prioridad === PRIORIDAD_FABRICACION.CRITICA).length
 	);
 	const urgentes = $derived(
-		ordenes.filter((fila) => fila.prioridad === PRIORIDAD_FABRICACION.URGENTE).length
+		todas.filter((fila) => fila.prioridad === PRIORIDAD_FABRICACION.URGENTE).length
 	);
 	const vencidas = $derived(
-		filas.filter((fila) => fila.entrega && diasHasta(fila.entrega) < 0).length
+		todas.filter((fila) => fila.entrega && diasHasta(fila.entrega) < 0).length
 	);
+	const estados = $derived([
+		...new Map(
+			ordenes.flatMap((fila) => (fila.estado ? [[fila.estado.nombre, fila.estado] as const] : []))
+		).values()
+	]);
 	const hoy = new Date().toLocaleDateString('es-AR', {
 		weekday: 'long',
 		day: 'numeric',
@@ -73,52 +81,67 @@
 	{/if}
 {/snippet}
 
-<div class="hoja flex flex-col gap-1.5 text-base-content [print-color-adjust:exact]">
-	<header class="flex items-center justify-between gap-4 border-b border-base-300 pb-1">
-		<h1 class="text-base font-semibold tracking-tight">
-			Trabajos pendientes
-			<span
-				class="ml-1 inline-block text-sm font-normal text-base-content/60 first-letter:uppercase"
-			>
-				{hoy}
-			</span>
-		</h1>
-		<div class="flex flex-wrap items-center justify-end gap-1.5">
-			<span class="badge badge-sm">{ordenes.length} OF sin terminar</span>
-			{#if criticas}
-				<span class="badge badge-sm badge-error">
-					{criticas}
-					{criticas === 1 ? 'crítica' : 'críticas'}
+<div
+	class="hoja flex flex-col gap-2 text-base-content [print-color-adjust:exact] print:min-h-[194mm]"
+>
+	<header class="flex flex-col gap-1 border-b border-base-300 pb-1.5">
+		<div class="flex items-center justify-between gap-4">
+			<h1 class="text-base font-semibold tracking-tight">
+				Trabajos pendientes
+				<span
+					class="ml-1 inline-block text-sm font-normal text-base-content/60 first-letter:uppercase"
+				>
+					{hoy}
 				</span>
-			{/if}
-			{#if urgentes}
-				<span class="badge badge-sm badge-warning">
-					{urgentes}
-					{urgentes === 1 ? 'urgente' : 'urgentes'}
-				</span>
-			{/if}
-			{#if vencidas}
-				<span class="badge badge-soft badge-sm badge-error">
-					{vencidas}
-					{vencidas === 1 ? 'vencida' : 'vencidas'}
-				</span>
-			{/if}
+			</h1>
+			<div class="flex flex-wrap items-center justify-end gap-1.5">
+				<span class="badge badge-sm">{todas.length} OF sin terminar</span>
+				{#if criticas}
+					<span class="badge badge-sm badge-error">
+						{criticas}
+						{criticas === 1 ? 'crítica' : 'críticas'}
+					</span>
+				{/if}
+				{#if urgentes}
+					<span class="badge badge-sm badge-warning">
+						{urgentes}
+						{urgentes === 1 ? 'urgente' : 'urgentes'}
+					</span>
+				{/if}
+				{#if vencidas}
+					<span class="badge badge-soft badge-sm badge-error">
+						{vencidas}
+						{vencidas === 1 ? 'vencida' : 'vencidas'}
+					</span>
+				{/if}
+			</div>
 		</div>
+		{#if estados.length}
+			<div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-base-content/70">
+				<span class="text-base-content/50">Estado:</span>
+				{#each estados as estado (estado.nombre)}
+					<span class="inline-flex items-center gap-1">
+						<span class={['status status-md', claseStatus(estado.color)]}></span>
+						{estado.nombre}
+					</span>
+				{/each}
+			</div>
+		{/if}
 	</header>
 
-	<table class="table table-xs">
+	<table class="table flex-1 table-xs">
 		<thead>
 			<tr>
 				<th class="w-px text-right">#</th>
 				<th class="w-px">Prioridad</th>
 				<th class="w-px">Entrega</th>
+				<th>Pedido</th>
 				<th class="w-px">OF</th>
 				<th>Qué se fabrica</th>
 				<th class="w-px text-center">Cant.</th>
-				<th>Pedido</th>
 				<th class="w-px">Estado</th>
 				<th class="w-px">Responsable</th>
-				<th>Observaciones</th>
+				<th class="observaciones">Observaciones</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -138,21 +161,32 @@
 						{/if}
 					</td>
 					<td class="whitespace-nowrap">{@render entrega(fila.entrega)}</td>
+					<td><div class="max-w-[13rem] truncate">{@render pedido(fila)}</div></td>
 					<td class="font-mono whitespace-nowrap text-base-content/60">OF-{fila.orden}</td>
-					<td><div class="max-w-[24rem] truncate">{@render producto(fila)}</div></td>
+					<td><div class="max-w-[21rem] truncate">{@render producto(fila)}</div></td>
 					<td class="text-center whitespace-nowrap tabular-nums">
 						{#if fila.terminadas}{fila.terminadas}/{/if}{fila.cantidad}
 					</td>
-					<td><div class="max-w-[15rem] truncate">{@render pedido(fila)}</div></td>
-					<td><EstadoBadge class="badge-xs whitespace-nowrap" estado={fila.estado} /></td>
-					<td class="whitespace-nowrap">{fila.responsable ?? ''}</td>
-					<td class="text-base-content/70">
-						<div class="max-w-[14rem] truncate">{fila.observaciones ?? ''}</div>
+					<td>
+						<div class="flex max-w-[11rem] items-center gap-1.5" title={fila.estado?.nombre}>
+							<span class={['status shrink-0 status-md', claseStatus(fila.estado?.color)]}></span>
+							{#if fila.pausa}
+								<span class="truncate text-error">{fila.pausa}</span>
+							{/if}
+						</div>
 					</td>
+					<td class="whitespace-nowrap">{fila.responsable ?? ''}</td>
+					<td class="observaciones"></td>
 				</tr>
 			{/each}
 		</tbody>
 	</table>
+
+	{#if todas.length > ordenes.length}
+		<p class="text-base-content/60">
+			Y {todas.length - ordenes.length} OF más sin terminar que no entran en la hoja.
+		</p>
+	{/if}
 
 	{#if sinOrden.length}
 		<section class="flex break-inside-avoid flex-col gap-1">
@@ -164,18 +198,20 @@
 				<thead>
 					<tr>
 						<th class="w-px">Entrega</th>
+						<th>Pedido</th>
 						<th>Qué se fabrica</th>
 						<th class="w-px text-center">Cant.</th>
-						<th>Pedido</th>
+						<th class="observaciones">Observaciones</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each sinOrden as fila (fila.clave)}
 						<tr>
 							<td class="whitespace-nowrap">{@render entrega(fila.entrega)}</td>
-							<td>{@render producto(fila)}</td>
+							<td><div class="max-w-[16rem] truncate">{@render pedido(fila)}</div></td>
+							<td><div class="max-w-[28rem] truncate">{@render producto(fila)}</div></td>
 							<td class="text-center tabular-nums">{fila.cantidad}</td>
-							<td>{@render pedido(fila)}</td>
+							<td class="observaciones"></td>
 						</tr>
 					{/each}
 				</tbody>
@@ -196,15 +232,19 @@
 		font-size: 8pt;
 	}
 	.hoja :global(.table :where(th, td)) {
-		padding: 0 5px;
-		font-size: 7.5pt;
-		line-height: 1.25;
+		padding: 2px 6px;
+		font-size: 8pt;
+		line-height: 1.3;
 		vertical-align: middle;
 	}
 	.hoja :global(.table .badge) {
 		height: auto;
 		padding-block: 0;
 		line-height: 1.35;
+	}
+	.hoja :global(.observaciones) {
+		width: 22%;
+		border-left: 1px solid var(--color-base-300);
 	}
 	.hoja :global(tr) {
 		break-inside: avoid;

@@ -12,7 +12,8 @@ import {
 	ordenes_fabricacion,
 	pedidos,
 	productos,
-	tipos_vehiculo
+	tipos_vehiculo,
+	unidades_fabricacion
 } from '$lib/server/db/schema';
 import { requirePermission } from '$lib/server/auth/permissions';
 import { formatearAnios } from '$lib/modulos/productos/anios';
@@ -85,8 +86,15 @@ async function ordenesSinTerminar() {
 			terminadas: sql<number>`coalesce(${resumen.terminadas}, 0)`,
 			prioridad: ordenes_fabricacion.prioridad,
 			fecha_estimada: ordenes_fabricacion.fecha_fin_estimada,
-			observaciones: ordenes_fabricacion.observaciones,
-			estado: { nombre: estadoOrden.nombre, color: estadoOrden.color },
+			estado: { nombre: estadoOrden.nombre, color: estadoOrden.color, slug: estadoOrden.slug },
+			motivo_pausa: sql<string | null>`(
+				select string_agg(distinct trim(${unidades_fabricacion.comentario_estado}), ' · ')
+				from ${unidades_fabricacion}
+				join ${estados} on ${estados.id} = ${unidades_fabricacion.estado_id}
+				where ${unidades_fabricacion.orden_fabricacion_id} = ${ordenes_fabricacion.id}
+					and ${estados.slug} = 'pausado'
+					and nullif(trim(${unidades_fabricacion.comentario_estado}), '') is not null
+			)`,
 			responsable: sql<
 				string | null
 			>`nullif(concat_ws(' ', split_part(${empleados.nombre}, ' ', 1), left(${empleados.apellido}, 1) || '.'), '')`
@@ -167,9 +175,9 @@ export const getTrabajosPendientes = query(async () => {
 			terminadas: fila.terminadas,
 			prioridad: fila.prioridad ?? 0,
 			estado: fila.estado?.nombre ? { nombre: fila.estado.nombre, color: fila.estado.color } : null,
+			pausa: fila.estado?.slug === 'pausado' ? fila.motivo_pausa : null,
 			responsable: fila.responsable,
-			entrega: fila.fecha_estimada ?? fila.entrega_prometida,
-			observaciones: fila.observaciones
+			entrega: fila.fecha_estimada ?? fila.entrega_prometida
 		})),
 		...lineas.map((fila) => ({
 			...datosPedido(fila),
@@ -181,9 +189,9 @@ export const getTrabajosPendientes = query(async () => {
 			terminadas: 0,
 			prioridad: 0,
 			estado: null,
+			pausa: null,
 			responsable: null,
-			entrega: fila.entrega_prometida,
-			observaciones: null
+			entrega: fila.entrega_prometida
 		}))
 	];
 });
