@@ -73,12 +73,16 @@
 	{/if}
 {/snippet}
 
-<div class="hoja flex flex-col gap-2 text-base-content [print-color-adjust:exact]">
-	<header class="flex items-end justify-between gap-4 border-b border-base-300 pb-2">
-		<div>
-			<h1 class="text-lg font-semibold tracking-tight">Trabajos pendientes</h1>
-			<p class="text-base-content/60 first-letter:uppercase">{hoy}</p>
-		</div>
+<div class="hoja flex flex-col gap-1.5 text-base-content [print-color-adjust:exact]">
+	<header class="flex items-center justify-between gap-4 border-b border-base-300 pb-1">
+		<h1 class="text-base font-semibold tracking-tight">
+			Trabajos pendientes
+			<span
+				class="ml-1 inline-block text-sm font-normal text-base-content/60 first-letter:uppercase"
+			>
+				{hoy}
+			</span>
+		</h1>
 		<div class="flex flex-wrap items-center justify-end gap-1.5">
 			<span class="badge badge-sm">{ordenes.length} OF sin terminar</span>
 			{#if criticas}
@@ -183,7 +187,7 @@
 <style>
 	@page {
 		size: A4 landscape;
-		margin: 9mm;
+		margin: 7mm;
 	}
 	.hoja {
 		font-size: 8pt;
@@ -192,10 +196,15 @@
 		font-size: 8pt;
 	}
 	.hoja :global(.table :where(th, td)) {
-		padding: 1px 5px;
+		padding: 0 5px;
 		font-size: 7.5pt;
-		line-height: 1.3;
+		line-height: 1.25;
 		vertical-align: middle;
+	}
+	.hoja :global(.table .badge) {
+		height: auto;
+		padding-block: 0;
+		line-height: 1.35;
 	}
 	.hoja :global(tr) {
 		break-inside: avoid;
