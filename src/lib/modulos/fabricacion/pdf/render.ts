@@ -13,7 +13,6 @@ import type { ImagenPdf } from '../../../server/pdf/imagenes';
 export type DatosPdfOrden = {
 	id: number;
 	trabajo: string;
-	producto: string | null;
 	pedido: string | null;
 	cliente: string | null;
 	esParaStock: boolean;
@@ -24,22 +23,33 @@ export type DatosPdfOrden = {
 	terminadas: number;
 	prioridad: { nombre: string; urgente: boolean };
 	responsable: string | null;
-	medidas: {
-		nombre: string;
-		valores: { etiqueta: string; valor: string; unidad: string | null }[];
-	}[];
-	notas: string[];
-	materiales: {
-		codigo: string | null;
-		nombre: string;
+	trabajos: {
+		producto: string | null;
 		cantidad: number;
-		unidad: string;
-		adicional: boolean;
+		medidas: Medida[];
+		materiales: Material[];
 	}[];
+	adicionales: Material[];
+	notas: string[];
 	empresa: { razonSocial: string; logo: ImagenPdf | null };
 	planos: { nombre: string; imagen: ImagenPdf | null }[];
 	impreso: Date;
 };
+
+type Medida = {
+	nombre: string;
+	valores: { etiqueta: string; valor: string; unidad: string | null }[];
+};
+
+type Material = {
+	codigo: string | null;
+	nombre: string;
+	cantidad: number;
+	unidad: string;
+	adicional: boolean;
+};
+
+const unidades = (n: number) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
 
 const zona = { timeZone: 'America/Argentina/Buenos_Aires' } as const;
 const fecha = (valor: Date) => valor.toLocaleDateString('es-AR', zona);
@@ -77,8 +87,10 @@ export function renderizarOrden(d: DatosPdfOrden) {
 
 	let y = MARGEN + 32;
 	p.texto(MARGEN, y, ANCHO_UTIL, 7, d.trabajo, { tamano: 14, ajustar: true });
-	if (d.producto) {
-		p.texto(MARGEN, y + 7, ANCHO_UTIL, 5, d.producto, { tamano: 9, color: COLOR.suave });
+	const producto =
+		d.trabajos.length > 1 ? `${d.trabajos.length} productos` : d.trabajos[0]?.producto;
+	if (producto) {
+		p.texto(MARGEN, y + 7, ANCHO_UTIL, 5, producto, { tamano: 9, color: COLOR.suave });
 	}
 	y += 14;
 
@@ -87,7 +99,7 @@ export function renderizarOrden(d: DatosPdfOrden) {
 		['Cliente', d.esParaStock ? '—' : (d.cliente ?? '—')],
 		['Emisión', fecha(d.emision)],
 		['Entrega estimada', d.entregaEstimada ? fecha(d.entregaEstimada) : 'Sin fecha'],
-		['Cantidad', `${d.cantidad} ${d.cantidad === 1 ? 'unidad' : 'unidades'}`],
+		['Cantidad', unidades(d.cantidad)],
 		['Terminadas', `${d.terminadas} de ${d.cantidad}`],
 		['Prioridad', d.prioridad.nombre, d.prioridad.urgente],
 		['Responsable', d.responsable ?? 'Sin asignar']
@@ -120,17 +132,17 @@ export function renderizarOrden(d: DatosPdfOrden) {
 		doc.y = dibujar(pagina, titulo(pagina, doc.y, texto)) + 6;
 	};
 
-	if (d.medidas.length) {
-		const porFila = Math.min(3, d.medidas.length);
+	const dibujarMedidas = (medidas: Medida[], texto: string) => {
+		const porFila = Math.min(3, medidas.length);
 		const separacion = 4;
 		const anchoColumna = (ANCHO_UTIL - separacion * (porFila - 1)) / porFila;
 		const altoFila = 6;
-		const filas: (typeof d.medidas)[] = [];
-		for (let i = 0; i < d.medidas.length; i += porFila) filas.push(d.medidas.slice(i, i + porFila));
-		const altoBloque = (fila: typeof d.medidas) =>
+		const filas: Medida[][] = [];
+		for (let i = 0; i < medidas.length; i += porFila) filas.push(medidas.slice(i, i + porFila));
+		const altoBloque = (fila: Medida[]) =>
 			8 + Math.max(...fila.map((grupo) => grupo.valores.length)) * altoFila + 2;
 		let pagina = doc.reservar(7 + altoBloque(filas[0]));
-		doc.y = titulo(pagina, doc.y, 'Medidas y construcción');
+		doc.y = titulo(pagina, doc.y, texto);
 		for (const fila of filas) {
 			const alto = altoBloque(fila);
 			if (doc.y + alto > LIMITE_INFERIOR) pagina = doc.nueva();
@@ -158,31 +170,59 @@ export function renderizarOrden(d: DatosPdfOrden) {
 			doc.y += alto + separacion;
 		}
 		doc.y += 2;
-	}
+	};
 
-	if (d.materiales.length) {
-		seccion(
-			`Materiales para ${d.cantidad} ${d.cantidad === 1 ? 'unidad' : 'unidades'}`,
-			d.materiales.length,
-			(pagina, yy) =>
-				pagina.tabla(
-					yy,
-					[
-						{ titulo: 'Código', ancho: 28 },
-						{ titulo: 'Insumo', ancho: 88 },
-						{ titulo: 'Cantidad', ancho: 22, alinear: 'right' },
-						{ titulo: 'Unidad', ancho: 28 },
-						{ titulo: 'OK', ancho: 14, alinear: 'center' }
-					],
-					d.materiales.map((m) => [
-						m.codigo ?? '',
-						m.adicional ? `${m.nombre} · adicional del pedido` : m.nombre,
-						cantidad.format(m.cantidad),
-						m.unidad,
-						''
-					])
-				)
+	const dibujarMateriales = (materiales: Material[], texto: string) =>
+		seccion(texto, materiales.length, (pagina, yy) =>
+			pagina.tabla(
+				yy,
+				[
+					{ titulo: 'Código', ancho: 28 },
+					{ titulo: 'Insumo', ancho: 88 },
+					{ titulo: 'Cantidad', ancho: 22, alinear: 'right' },
+					{ titulo: 'Unidad', ancho: 28 },
+					{ titulo: 'OK', ancho: 14, alinear: 'center' }
+				],
+				materiales.map((m) => [
+					m.codigo ?? '',
+					m.adicional ? `${m.nombre} · adicional del pedido` : m.nombre,
+					cantidad.format(m.cantidad),
+					m.unidad,
+					''
+				])
+			)
 		);
+
+	if (d.trabajos.length > 1) {
+		seccion(`Qué se fabrica · ${d.trabajos.length} productos`, d.trabajos.length, (pagina, yy) =>
+			pagina.tabla(
+				yy,
+				[
+					{ titulo: '#', ancho: 10, alinear: 'right' },
+					{ titulo: 'Producto', ancho: 136 },
+					{ titulo: 'Cantidad', ancho: 20, alinear: 'right' },
+					{ titulo: 'Listo', ancho: 14, alinear: 'center' }
+				],
+				d.trabajos.map((trabajo, i) => [
+					String(i + 1),
+					trabajo.producto ?? 'Trabajo personalizado',
+					String(trabajo.cantidad),
+					''
+				])
+			)
+		);
+		d.trabajos.forEach((trabajo, i) => {
+			const nombre = `${i + 1}. ${trabajo.producto ?? 'Trabajo personalizado'} · ${unidades(trabajo.cantidad)}`;
+			if (trabajo.medidas.length) dibujarMedidas(trabajo.medidas, `${nombre} · Medidas`);
+			if (trabajo.materiales.length)
+				dibujarMateriales(trabajo.materiales, `${nombre} · Materiales`);
+		});
+		if (d.adicionales.length) dibujarMateriales(d.adicionales, 'Adicionales del pedido');
+	} else {
+		const [trabajo] = d.trabajos;
+		if (trabajo?.medidas.length) dibujarMedidas(trabajo.medidas, 'Medidas y construcción');
+		const materiales = [...(trabajo?.materiales ?? []), ...d.adicionales];
+		if (materiales.length) dibujarMateriales(materiales, `Materiales para ${unidades(d.cantidad)}`);
 	}
 
 	if (d.notas.length) {

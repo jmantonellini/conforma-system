@@ -129,7 +129,7 @@
 		{/if}
 	</header>
 
-	<table class="table flex-1 table-xs">
+	<table class={['table table-xs', ordenes.length >= 20 && 'flex-1']}>
 		<thead>
 			<tr>
 				<th class="w-px text-right">#</th>
@@ -139,7 +139,7 @@
 				<th class="w-px">OF</th>
 				<th>Qué se fabrica</th>
 				<th class="w-px text-center">Cant.</th>
-				<th class="w-px">Estado</th>
+				<th class="w-px text-center">Estado</th>
 				<th class="w-px">Responsable</th>
 				<th class="observaciones">Observaciones</th>
 			</tr>
@@ -168,15 +168,23 @@
 						{#if fila.terminadas}{fila.terminadas}/{/if}{fila.cantidad}
 					</td>
 					<td>
-						<div class="flex max-w-[11rem] items-center gap-1.5" title={fila.estado?.nombre}>
-							<span class={['status shrink-0 status-md', claseStatus(fila.estado?.color)]}></span>
-							{#if fila.pausa}
-								<span class="truncate text-error">{fila.pausa}</span>
-							{/if}
-						</div>
+						<span
+							class={['status status-md', claseStatus(fila.estado?.color)]}
+							title={fila.estado?.nombre}
+						></span>
 					</td>
 					<td class="whitespace-nowrap">{fila.responsable ?? ''}</td>
-					<td class="observaciones"></td>
+					<td class="observaciones">
+						<div class="max-w-[14rem] truncate">
+							{#if fila.pausa}<span class="text-error">Pausado: {fila.pausa}</span>{/if}
+							{#if fila.pausa && fila.observaciones}<span class="text-base-content/40">
+									·
+								</span>{/if}
+							{#if fila.observaciones}<span class="text-base-content/60">
+									{fila.observaciones}
+								</span>{/if}
+						</div>
+					</td>
 				</tr>
 			{/each}
 		</tbody>

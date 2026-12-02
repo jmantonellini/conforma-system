@@ -426,7 +426,10 @@ async function produccion(contexto: Contexto): Promise<Omit<Reporte, keyof Conte
 				ordenes_fabricacion,
 				eq(ordenes_fabricacion.id, unidades_fabricacion.orden_fabricacion_id)
 			)
-			.leftJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
+			.leftJoin(
+				lineas_pedido,
+				sql`${lineas_pedido.id} = coalesce(${unidades_fabricacion.linea_pedido_id}, ${ordenes_fabricacion.linea_pedido_id})`
+			)
 			.leftJoin(productos, sql`${productos.id} = ${productoId}`)
 			.where(terminadas(contexto.rango))
 			.groupBy(sql`1`)

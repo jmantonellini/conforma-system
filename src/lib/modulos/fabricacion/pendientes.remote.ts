@@ -1,4 +1,4 @@
-import { aliasedTable, and, asc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
+import { aliasedTable, and, asc, eq, inArray, not, sql } from 'drizzle-orm';
 import { query } from '$app/server';
 import { db } from '$lib/server/db';
 import {
@@ -19,7 +19,12 @@ import { requirePermission } from '$lib/server/auth/permissions';
 import { formatearAnios } from '$lib/modulos/productos/anios';
 import { ETIQUETA_TIPO_PIEZA, type TipoPieza } from '$lib/modulos/productos/tipos';
 import type { TipoTrabajo } from '$lib/modulos/ventas/trabajo';
-import { estadoDeOrden, ordenDeTrabajo, resumenOrdenes } from './fabricacion.server';
+import {
+	estadoDeOrden,
+	lineaTieneOrden,
+	ordenDeTrabajo,
+	resumenOrdenes
+} from './fabricacion.server';
 
 const PEDIDOS_SIN_EMPEZAR = ['pendiente', 'preparando_material', 'en_produccion', 'demorado'];
 const estadoPedido = aliasedTable(estados, 'estado_pedido');
@@ -86,6 +91,20 @@ async function ordenesSinTerminar() {
 			terminadas: sql<number>`coalesce(${resumen.terminadas}, 0)`,
 			prioridad: ordenes_fabricacion.prioridad,
 			fecha_estimada: ordenes_fabricacion.fecha_fin_estimada,
+			observaciones: ordenes_fabricacion.observaciones,
+			otras_lineas: sql<string | null>`(
+				select string_agg(coalesce(p.nombre, l.descripcion_personalizada, 'Personalizado'), ' · ' order by l.orden_linea, l.id)
+				from ${lineas_pedido} l
+				left join ${productos} p on p.id = l.producto_id
+				where l.id in (
+					select ${unidades_fabricacion.linea_pedido_id} from ${unidades_fabricacion}
+					where ${unidades_fabricacion.orden_fabricacion_id} = ${ordenes_fabricacion.id}
+				)
+			)`,
+			cantidad_lineas: sql<number>`(
+				select count(distinct ${unidades_fabricacion.linea_pedido_id})::int from ${unidades_fabricacion}
+				where ${unidades_fabricacion.orden_fabricacion_id} = ${ordenes_fabricacion.id}
+			)`,
 			estado: { nombre: estadoOrden.nombre, color: estadoOrden.color, slug: estadoOrden.slug },
 			motivo_pausa: sql<string | null>`(
 				select string_agg(distinct trim(${unidades_fabricacion.comentario_estado}), ' · ')
@@ -143,10 +162,9 @@ async function lineasSinOrden() {
 			categorias_competencia,
 			eq(categorias_competencia.id, productos.categoria_competencia_id)
 		)
-		.leftJoin(ordenes_fabricacion, eq(ordenes_fabricacion.linea_pedido_id, lineas_pedido.id))
 		.where(
 			and(
-				isNull(ordenes_fabricacion.id),
+				not(lineaTieneOrden(lineas_pedido.id)),
 				not(lineas_pedido.es_flete_recepcion),
 				eq(pedidos.historico, false),
 				inArray(estadoPedido.slug, PEDIDOS_SIN_EMPEZAR)
@@ -169,13 +187,17 @@ export const getTrabajosPendientes = query(async () => {
 			...datosPedido(fila),
 			clave: `orden-${fila.id}`,
 			orden: fila.id as number | null,
-			que: fila.producto ?? fila.personalizada ?? fila.nombre_trabajo,
-			detalle: detalleProducto(fila),
+			que:
+				fila.cantidad_lineas > 1
+					? fila.nombre_trabajo
+					: (fila.producto ?? fila.personalizada ?? fila.nombre_trabajo),
+			detalle: fila.cantidad_lineas > 1 ? (fila.otras_lineas ?? '') : detalleProducto(fila),
 			cantidad: fila.cantidad,
 			terminadas: fila.terminadas,
 			prioridad: fila.prioridad ?? 0,
 			estado: fila.estado?.nombre ? { nombre: fila.estado.nombre, color: fila.estado.color } : null,
 			pausa: fila.estado?.slug === 'pausado' ? fila.motivo_pausa : null,
+			observaciones: fila.observaciones?.trim() || null,
 			responsable: fila.responsable,
 			entrega: fila.fecha_estimada ?? fila.entrega_prometida
 		})),
@@ -190,6 +212,7 @@ export const getTrabajosPendientes = query(async () => {
 			prioridad: 0,
 			estado: null,
 			pausa: null,
+			observaciones: null,
 			responsable: null,
 			entrega: fila.entrega_prometida
 		}))

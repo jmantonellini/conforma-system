@@ -16,14 +16,15 @@ import {
 	pedido_insumos,
 	transiciones_estado
 } from '$lib/server/db/schema';
-import { aliasedTable, and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { aliasedTable, and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
 import { historialEstados, listarEstados } from '$lib/server/estados';
 import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
 import {
 	estadoDeOrden,
 	ordenDeTrabajo,
-	resumenOrdenes
+	resumenOrdenes,
+	trabajosDeOrden
 } from '$lib/modulos/fabricacion/fabricacion.server';
 import { historialAuditoria } from '$lib/server/auditoria';
 import { motivoProductoFijo } from './edicion.server';
@@ -156,30 +157,8 @@ export const getOrdenFabricacion = query(v.number(), async (id) => {
 	const [orden] = await consulta.where(eq(ordenes_fabricacion.id, id));
 	if (!orden) error(404, 'Orden no encontrada');
 
-	const producto = aliasedTable(productos, 'producto_trabajo');
-	const productoId = sql<
-		number | null
-	>`COALESCE(${lineas_pedido.producto_id}, ${ordenes_fabricacion.producto_id})`;
-	const [[trabajo], [cotizacion], unidades, transiciones] = await Promise.all([
-		db
-			.select({
-				producto_id: productoId,
-				descripcion: lineas_pedido.descripcion_personalizada,
-				insumos_snapshot: lineas_pedido.insumos_snapshot,
-				atributos_linea: lineas_pedido.atributos,
-				producto: {
-					id: producto.id,
-					nombre: producto.nombre,
-					codigo: producto.codigo,
-					categoria_id: producto.categoria_id,
-					notas_fabricacion: producto.notas_fabricacion,
-					atributos: producto.atributos
-				}
-			})
-			.from(ordenes_fabricacion)
-			.leftJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-			.leftJoin(producto, eq(producto.id, productoId))
-			.where(eq(ordenes_fabricacion.id, id)),
+	const [trabajosBase, [cotizacion], unidades, transiciones] = await Promise.all([
+		trabajosDeOrden(id),
 		orden.pedido_id
 			? db
 					.select({ id: cotizaciones.id })
@@ -193,6 +172,7 @@ export const getOrdenFabricacion = query(v.number(), async (id) => {
 				numero_serie: unidades_fabricacion.numero_serie,
 				numero: unidades_fabricacion.numero,
 				descripcion: unidades_fabricacion.descripcion,
+				linea_pedido_id: unidades_fabricacion.linea_pedido_id,
 				estado_id: unidades_fabricacion.estado_id,
 				es_defectuoso: unidades_fabricacion.es_defectuoso,
 				defecto_descripcion: unidades_fabricacion.defecto_descripcion,
@@ -213,12 +193,67 @@ export const getOrdenFabricacion = query(v.number(), async (id) => {
 			.orderBy(asc(estados.orden))
 	]);
 
-	const [receta, insumosAdicionales, adjuntos, definiciones] = await Promise.all([
-		Array.isArray(trabajo?.insumos_snapshot)
-			? (trabajo.insumos_snapshot as MaterialSnapshot[])
-			: trabajo?.producto_id
-				? getProductoConRecetaService(trabajo.producto_id).then(({ receta }) => receta)
-				: [],
+	const idsProductos = [
+		...new Set(
+			trabajosBase.flatMap((trabajo) => (trabajo.producto_id ? [trabajo.producto_id] : []))
+		)
+	];
+	const productosTrabajo = idsProductos.length
+		? await db
+				.select({
+					id: productos.id,
+					nombre: productos.nombre,
+					codigo: productos.codigo,
+					categoria_id: productos.categoria_id,
+					notas_fabricacion: productos.notas_fabricacion,
+					atributos: productos.atributos
+				})
+				.from(productos)
+				.where(inArray(productos.id, idsProductos))
+		: [];
+	const productoPorId = new Map(productosTrabajo.map((producto) => [producto.id, producto]));
+
+	const material = (cantidadTrabajo: number) => (item: MaterialSnapshot) => ({
+		...item,
+		cantidad: item.cantidad * cantidadTrabajo,
+		costo_unitario: conImportes ? item.costo_unitario : null,
+		subtotal: conImportes
+			? Number((item.cantidad * cantidadTrabajo * (item.costo_unitario ?? 0)).toFixed(2))
+			: null
+	});
+
+	const [trabajos, insumosAdicionales, adjuntos] = await Promise.all([
+		Promise.all(
+			trabajosBase.map(async (trabajo) => {
+				const producto = trabajo.producto_id ? productoPorId.get(trabajo.producto_id) : undefined;
+				const [receta, definiciones] = await Promise.all([
+					Array.isArray(trabajo.insumos_snapshot)
+						? (trabajo.insumos_snapshot as MaterialSnapshot[])
+						: trabajo.producto_id
+							? getProductoConRecetaService(trabajo.producto_id).then(({ receta }) => receta)
+							: [],
+					getAtributosCategoriaService(producto?.categoria_id)
+				]);
+				return {
+					linea_id: trabajo.linea_id,
+					cantidad: trabajo.cantidad,
+					producto_id: trabajo.producto_id,
+					producto: producto
+						? {
+								id: producto.id,
+								nombre: producto.nombre,
+								codigo: producto.codigo,
+								notas_fabricacion: producto.notas_fabricacion
+							}
+						: null,
+					descripcion: trabajo.descripcion,
+					atributos: gruposConValor(
+						agruparAtributos(definiciones, { ...producto?.atributos, ...trabajo.atributos })
+					),
+					insumos_requeridos: (receta as MaterialSnapshot[]).map(material(trabajo.cantidad))
+				};
+			})
+		),
 		orden.pedido_id
 			? db
 					.select({
@@ -239,52 +274,41 @@ export const getOrdenFabricacion = query(v.number(), async (id) => {
 			unidadIds: unidades.map((unidad) => unidad.id),
 			pedidoId: orden.pedido_id,
 			cotizacionId: cotizacion?.id,
-			productoPlanosId: trabajo?.producto_id
-		}),
-		getAtributosCategoriaService(trabajo?.producto?.categoria_id)
+			productosPlanosIds: idsProductos
+		})
 	]);
 	const motivoProducto = await motivoProductoFijo(id, orden.linea_pedido_id);
 
 	const { pedido_id, pedido_numero, empleado_nombre, empleado_apellido, total_filas, ...datos } =
 		orden;
-	const productoTrabajo = trabajo?.producto;
+	const principal = trabajos[0];
+	const etiquetaTrabajo = new Map(
+		trabajos.map((trabajo) => [
+			trabajo.linea_id,
+			[trabajo.producto?.codigo, trabajo.producto?.nombre ?? trabajo.descripcion]
+				.filter(Boolean)
+				.join(' · ') || 'Trabajo personalizado'
+		])
+	);
 	return {
 		...datos,
 		pedido_id,
 		pedido_numero,
 		navegacion: { cotizacion_id: cotizacion?.id ?? null, pedido_id, orden_fabricacion_id: id },
-		producto: productoTrabajo?.id
-			? {
-					id: productoTrabajo.id,
-					nombre: productoTrabajo.nombre,
-					codigo: productoTrabajo.codigo,
-					notas_fabricacion: productoTrabajo.notas_fabricacion
-				}
-			: null,
-		descripcion_producto: trabajo?.descripcion ?? null,
-		producto_trabajo_id: trabajo?.producto_id ?? null,
+		producto: principal?.producto ?? null,
+		descripcion_producto: principal?.descripcion ?? null,
+		producto_trabajo_id: principal?.producto_id ?? null,
 		motivo_producto_fijo: motivoProducto,
-		atributos: gruposConValor(
-			agruparAtributos(definiciones, { ...productoTrabajo?.atributos, ...trabajo?.atributos_linea })
-		),
-		insumos_requeridos: (receta as MaterialSnapshot[]).map((material) => ({
-			...material,
-			cantidad: material.cantidad * orden.cantidad_total,
-			costo_unitario: conImportes ? material.costo_unitario : null,
-			subtotal: conImportes
-				? Number(
-						(material.cantidad * orden.cantidad_total * (material.costo_unitario ?? 0)).toFixed(2)
-					)
-				: null
-		})),
-		insumos_adicionales: insumosAdicionales.map((material) => ({
-			...material,
-			costo_unitario: conImportes ? material.costo_unitario : null
+		trabajos,
+		insumos_adicionales: insumosAdicionales.map((item) => ({
+			...item,
+			costo_unitario: conImportes ? item.costo_unitario : null
 		})),
 		adjuntos,
 		empleado: empleado_nombre ? { nombre: empleado_nombre, apellido: empleado_apellido } : null,
 		unidades: unidades.map((unidad) => ({
 			...unidad,
+			trabajo: trabajos.length > 1 ? (etiquetaTrabajo.get(unidad.linea_pedido_id) ?? null) : null,
 			transiciones_disponibles: transiciones
 				.filter((transicion) => transicion.origen_id === unidad.estado_id)
 				.map((transicion) => transicion.destino),
@@ -400,7 +424,10 @@ async function listarUnidades(
 			ordenes_fabricacion,
 			eq(ordenes_fabricacion.id, unidades_fabricacion.orden_fabricacion_id)
 		)
-		.leftJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
+		.leftJoin(
+			lineas_pedido,
+			sql`${lineas_pedido.id} = coalesce(${unidades_fabricacion.linea_pedido_id}, ${ordenes_fabricacion.linea_pedido_id})`
+		)
 		.leftJoin(
 			pedidos,
 			eq(pedidos.id, sql`COALESCE(${lineas_pedido.pedido_id}, ${unidades_fabricacion.pedido_id})`)

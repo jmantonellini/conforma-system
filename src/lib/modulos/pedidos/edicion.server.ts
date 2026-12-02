@@ -5,7 +5,6 @@ import { db, type Tx } from '$lib/server/db';
 import {
 	estados,
 	lineas_pedido,
-	ordenes_fabricacion,
 	pedido_insumos,
 	pedidos,
 	reservas_stock
@@ -18,6 +17,7 @@ import {
 import { factorDesdeUsd } from '$lib/utils/moneda';
 import { formatearMoneda, margenDeLinea, redondearPrecio } from '$lib/utils/precios';
 import { LineaPedidoSchema } from './pedidos.server';
+import { lineaTieneOrden } from '$lib/modulos/fabricacion/fabricacion.server';
 
 export const EdicionPedidoSchema = v.object({
 	pedido_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
@@ -44,8 +44,7 @@ export async function bloqueosLineasPedido(pedidoId: number, ejecutor: Tx | type
 		ejecutor
 			.select({ id: lineas_pedido.id })
 			.from(lineas_pedido)
-			.innerJoin(ordenes_fabricacion, eq(ordenes_fabricacion.linea_pedido_id, lineas_pedido.id))
-			.where(eq(lineas_pedido.pedido_id, pedidoId)),
+			.where(and(eq(lineas_pedido.pedido_id, pedidoId), lineaTieneOrden(lineas_pedido.id))),
 		ejecutor
 			.select({ id: lineas_pedido.id })
 			.from(lineas_pedido)

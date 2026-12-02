@@ -11,6 +11,7 @@ export const CrearOrdenSchema = v.object({
 			v.minValue(1, 'Selecciona una línea de pedido válida')
 		)
 	),
+	lineas_adicionales: v.optional(v.array(v.string()), []),
 	producto_id: v.optional(
 		v.pipe(
 			v.string(),

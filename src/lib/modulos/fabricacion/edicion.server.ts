@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
 import {
 	empleados,
@@ -24,6 +24,7 @@ import { ESTADO_INICIAL_FABRICACION, ETIQUETA_PRIORIDAD } from './tipos';
 import type { EdicionOrden } from './fabricacion.schema';
 
 export const MOTIVO_PRODUCTO_FIJO = {
+	varias: 'La orden tiene varias líneas del pedido',
 	iniciada: 'Ya hay unidades en producción',
 	reserva: 'La línea del pedido tiene stock reservado',
 	cerrado: 'El pedido ya está cerrado'
@@ -34,6 +35,11 @@ export async function motivoProductoFijo(
 	lineaPedidoId: number | null,
 	ejecutor: Tx | typeof db = db
 ) {
+	const [{ lineas }] = await ejecutor
+		.select({ lineas: sql<number>`count(distinct ${unidades_fabricacion.linea_pedido_id})::int` })
+		.from(unidades_fabricacion)
+		.where(eq(unidades_fabricacion.orden_fabricacion_id, ordenId));
+	if (lineas > 1) return MOTIVO_PRODUCTO_FIJO.varias;
 	const [iniciada] = await ejecutor
 		.select({ id: unidades_fabricacion.id })
 		.from(unidades_fabricacion)

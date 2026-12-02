@@ -15,11 +15,48 @@
 	const lineasPendientes = $derived(await getLineasPedidoSinOrden({ limit: 100 }));
 	const productos = $derived(await getProductos({ limit: 100 }));
 
-	const lineaId = $derived(page.url.searchParams.get('linea') ?? '');
+	const lineaUrl = $derived(page.url.searchParams.get('linea') ?? '');
+	const bloqueado = $derived(
+		!!lineaUrl && lineasPendientes.some((lp) => String(lp.id) === lineaUrl)
+	);
+	const lineaId = $derived(
+		bloqueado ? lineaUrl : String(form.fields.linea_pedido_id.value() ?? '')
+	);
 	const lineaSeleccionada = $derived(
 		lineaId ? lineasPendientes.find((lp) => String(lp.id) === lineaId) : undefined
 	);
-	const bloqueado = $derived(!!lineaId && !!lineaSeleccionada);
+	const delMismoPedido = $derived(
+		lineaSeleccionada
+			? (
+					await getLineasPedidoSinOrden({ pedido_id: lineaSeleccionada.pedido_id, limit: 100 })
+				).filter((lp) => lp.id !== lineaSeleccionada.id)
+			: []
+	);
+	$effect(() => {
+		form.fields.lineas_adicionales.set(delMismoPedido.map((lp) => String(lp.id)));
+	});
+	const adicionales = $derived(
+		(form.fields.lineas_adicionales.value() ?? []).filter((id) =>
+			delMismoPedido.some((lp) => String(lp.id) === id)
+		)
+	);
+	const multiple = $derived(adicionales.length > 0);
+	const cantidadSugerida = $derived(
+		lineaSeleccionada
+			? [lineaSeleccionada, ...delMismoPedido.filter((lp) => adicionales.includes(String(lp.id)))]
+					.map((lp) => Number(lp.cantidad))
+					.reduce((total, cantidad) => total + cantidad, 0)
+			: undefined
+	);
+	const nombreSugerido = $derived(
+		lineaSeleccionada
+			? multiple
+				? `${lineaSeleccionada.pedido_numero} · ${adicionales.length + 1} productos`
+				: lineaSeleccionada.producto_nombre || lineaSeleccionada.descripcion || ''
+			: undefined
+	);
+	const nombreLinea = (lp: (typeof lineasPendientes)[number]) =>
+		lp.producto_nombre || lp.descripcion || 'Personalizado';
 </script>
 
 <PageLayout>
@@ -65,13 +102,13 @@
 					{:else}
 						<FormFieldWrapper id="linea_pedido_id" label="Línea de pedido" required>
 							{#if bloqueado}
-								<input {...form.fields.linea_pedido_id.as('hidden', lineaId)} />
+								<input {...form.fields.linea_pedido_id.as('hidden', lineaUrl)} />
 								<input
 									type="text"
 									class="input bg-base-300"
-									value="{lineaSeleccionada?.pedido_numero} — {lineaSeleccionada?.producto_nombre ||
-										lineaSeleccionada?.descripcion ||
-										'Personalizado'} ({lineaSeleccionada?.cantidad}u)"
+									value="{lineaSeleccionada?.pedido_numero} — {lineaSeleccionada
+										? nombreLinea(lineaSeleccionada)
+										: ''} ({lineaSeleccionada?.cantidad}u)"
 									disabled
 								/>
 							{:else}
@@ -79,7 +116,7 @@
 									<option value="">Seleccionar...</option>
 									{#each lineasPendientes as lp (lp.id)}
 										<option value={String(lp.id)}>
-											{lp.pedido_numero} — {lp.producto_nombre || lp.descripcion || 'Personalizado'} ({lp.cantidad}u)
+											{lp.pedido_numero} — {nombreLinea(lp)} ({lp.cantidad}u)
 										</option>
 									{/each}
 								</select>
@@ -87,13 +124,35 @@
 						</FormFieldWrapper>
 					{/if}
 
+					{#if !origenStock && delMismoPedido.length}
+						<fieldset class="fieldset lg:col-span-3">
+							<legend class="fieldset-legend">
+								Otras líneas del pedido {lineaSeleccionada?.pedido_numero} en la misma orden
+							</legend>
+							<p class="text-sm text-base-content/60">
+								Útil para trabajos chicos: una sola OF impresa con todos los productos. Cada unidad
+								queda ligada a su línea, con sus medidas y su receta.
+							</p>
+							<div class="flex flex-col gap-1.5 pt-1">
+								{#each delMismoPedido as lp (lp.id)}
+									<label class="label gap-2 text-base-content">
+										<input
+											class="checkbox checkbox-sm"
+											{...form.fields.lineas_adicionales.as('checkbox', String(lp.id))}
+										/>
+										{nombreLinea(lp)}
+										<span class="text-base-content/50">({lp.cantidad}u)</span>
+									</label>
+								{/each}
+							</div>
+						</fieldset>
+					{/if}
+
 					<FormFieldWrapper id="nombre_trabajo" label="Nombre del trabajo" required>
 						<input
 							class="input"
 							{...form.fields.nombre_trabajo.as('text')}
-							value={bloqueado
-								? lineaSeleccionada?.producto_nombre || lineaSeleccionada?.descripcion || ''
-								: undefined}
+							value={nombreSugerido}
 						/>
 					</FormFieldWrapper>
 
@@ -108,11 +167,11 @@
 
 					<FormFieldWrapper id="cantidad_total" label="Cantidad total" required>
 						<input
-							class="input {bloqueado ? 'bg-base-300' : ''}"
+							class="input {lineaSeleccionada ? 'bg-base-300' : ''}"
 							{...form.fields.cantidad_total.as('number')}
-							value={bloqueado ? lineaSeleccionada?.cantidad : ''}
-							readonly={bloqueado}
-							title={bloqueado ? 'Cantidad fijada por el pedido' : ''}
+							value={cantidadSugerida ?? ''}
+							readonly={!!lineaSeleccionada}
+							title={lineaSeleccionada ? 'Cantidad fijada por el pedido' : ''}
 						/>
 					</FormFieldWrapper>
 

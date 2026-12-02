@@ -1,6 +1,12 @@
-import { aliasedTable, and, desc, eq, sql } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
-import { estados, ordenes_fabricacion, pedidos, unidades_fabricacion } from '$lib/server/db/schema';
+import {
+	estados,
+	lineas_pedido,
+	ordenes_fabricacion,
+	pedidos,
+	unidades_fabricacion
+} from '$lib/server/db/schema';
 
 export function resumenOrdenes() {
 	return db
@@ -47,4 +53,83 @@ export function ordenDeTrabajo(estadoOrden: ReturnType<typeof estadoDeOrden>['es
 		sql`case when ${activa} then ${ordenes_fabricacion.id} end asc`,
 		desc(ordenes_fabricacion.id)
 	];
+}
+
+export function resumenLineas() {
+	return db
+		.select({
+			linea_id: unidades_fabricacion.linea_pedido_id,
+			orden_id: sql<number>`min(${unidades_fabricacion.orden_fabricacion_id})`.as('orden_id'),
+			total: sql<number>`count(*)::int`.as('total'),
+			terminadas: sql<number>`(count(*) filter (where ${estados.es_final}))::int`.as('terminadas')
+		})
+		.from(unidades_fabricacion)
+		.innerJoin(estados, eq(estados.id, unidades_fabricacion.estado_id))
+		.where(sql`${unidades_fabricacion.linea_pedido_id} is not null`)
+		.groupBy(unidades_fabricacion.linea_pedido_id)
+		.as('resumen_linea');
+}
+
+export const lineaTieneOrden = (lineaId: SQL | AnyColumn) =>
+	sql`(exists (select 1 from ${unidades_fabricacion} where ${unidades_fabricacion.linea_pedido_id} = ${lineaId}) or exists (select 1 from ${ordenes_fabricacion} where ${ordenes_fabricacion.linea_pedido_id} = ${lineaId}))`;
+
+export async function trabajosDeOrden(ordenId: number, ejecutor: Tx | typeof db = db) {
+	const [orden] = await ejecutor
+		.select({
+			linea_pedido_id: ordenes_fabricacion.linea_pedido_id,
+			producto_id: ordenes_fabricacion.producto_id,
+			cantidad_total: ordenes_fabricacion.cantidad_total
+		})
+		.from(ordenes_fabricacion)
+		.where(eq(ordenes_fabricacion.id, ordenId));
+	if (!orden) return [];
+	const porLinea = await ejecutor
+		.select({
+			linea_id: unidades_fabricacion.linea_pedido_id,
+			cantidad: sql<number>`count(*)::int`
+		})
+		.from(unidades_fabricacion)
+		.where(
+			and(
+				eq(unidades_fabricacion.orden_fabricacion_id, ordenId),
+				sql`${unidades_fabricacion.linea_pedido_id} is not null`
+			)
+		)
+		.groupBy(unidades_fabricacion.linea_pedido_id);
+	const cantidades = new Map(porLinea.map((fila) => [fila.linea_id!, fila.cantidad]));
+	if (!cantidades.size && orden.linea_pedido_id) {
+		cantidades.set(orden.linea_pedido_id, orden.cantidad_total);
+	}
+	if (!cantidades.size) {
+		return [
+			{
+				linea_id: null,
+				producto_id: orden.producto_id,
+				descripcion: null,
+				insumos_snapshot: null,
+				atributos: null,
+				cantidad: orden.cantidad_total
+			}
+		];
+	}
+	const lineas = await ejecutor
+		.select({
+			linea_id: lineas_pedido.id,
+			producto_id: lineas_pedido.producto_id,
+			descripcion: lineas_pedido.descripcion_personalizada,
+			insumos_snapshot: lineas_pedido.insumos_snapshot,
+			atributos: lineas_pedido.atributos,
+			principal: sql<boolean>`${lineas_pedido.id} = ${orden.linea_pedido_id}`
+		})
+		.from(lineas_pedido)
+		.where(inArray(lineas_pedido.id, [...cantidades.keys()]))
+		.orderBy(
+			sql`${lineas_pedido.id} = ${orden.linea_pedido_id} desc`,
+			lineas_pedido.orden_linea,
+			lineas_pedido.id
+		);
+	return lineas.map(({ principal, ...linea }) => ({
+		...linea,
+		cantidad: cantidades.get(linea.linea_id) ?? 0
+	}));
 }

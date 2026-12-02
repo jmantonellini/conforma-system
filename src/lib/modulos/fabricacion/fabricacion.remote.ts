@@ -17,6 +17,7 @@ import {
 	movimientos_stock,
 	ordenes_fabricacion,
 	productos,
+	reservas_stock,
 	unidades_fabricacion,
 	lineas_pedido,
 	pedidos
@@ -50,14 +51,12 @@ export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
 	if (esParaStock ? !data.producto_id : !data.linea_pedido_id) {
 		error(400, esParaStock ? 'Seleccioná un producto' : 'Seleccioná una línea de pedido');
 	}
-	const cantidadTotal = Number(data.cantidad_total);
-	if (!Number.isSafeInteger(cantidadTotal) || cantidadTotal < 1) {
-		error(400, 'La cantidad debe ser un entero mayor a cero');
-	}
+	let cantidadTotal = Number(data.cantidad_total);
 	const estadoInicial = await estadoPorSlug('fabricacion', 'preparando_material');
 
 	const [orden, unidades] = await db.transaction(async (tx) => {
 		let pedidoId: number | undefined;
+		let lineas: { id: number; cantidad: number }[] = [];
 		if (esParaStock) {
 			const [producto] = await tx
 				.select({ id: productos.id })
@@ -65,12 +64,72 @@ export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
 				.where(eq(productos.id, data.producto_id!));
 			if (!producto) error(404, 'Producto no encontrado');
 		} else {
-			const [linea] = await tx
-				.select({ pedido_id: lineas_pedido.pedido_id })
+			const ids = [
+				...new Set([data.linea_pedido_id!, ...data.lineas_adicionales.map(Number)])
+			].filter((lineaId) => Number.isSafeInteger(lineaId) && lineaId > 0);
+			const encontradas = await tx
+				.select({
+					id: lineas_pedido.id,
+					pedido_id: lineas_pedido.pedido_id,
+					cantidad: lineas_pedido.cantidad,
+					orden_linea: lineas_pedido.orden_linea,
+					es_flete: lineas_pedido.es_flete_recepcion
+				})
 				.from(lineas_pedido)
-				.where(eq(lineas_pedido.id, data.linea_pedido_id!));
-			if (!linea) error(404, 'Línea de pedido no encontrada');
-			pedidoId = linea.pedido_id;
+				.where(inArray(lineas_pedido.id, ids))
+				.for('update');
+			const principal = encontradas.find((linea) => linea.id === data.linea_pedido_id);
+			if (!principal || encontradas.length !== ids.length) {
+				error(404, 'Línea de pedido no encontrada');
+			}
+			if (encontradas.some((linea) => linea.pedido_id !== principal.pedido_id)) {
+				error(400, 'Todas las líneas tienen que ser del mismo pedido');
+			}
+			if (encontradas.some((linea) => linea.es_flete)) {
+				error(400, 'El flete de recepción no se fabrica');
+			}
+			const [conOrden] = await tx
+				.select({ id: unidades_fabricacion.linea_pedido_id })
+				.from(unidades_fabricacion)
+				.where(inArray(unidades_fabricacion.linea_pedido_id, ids))
+				.limit(1);
+			const [conOrdenPrincipal] = await tx
+				.select({ id: ordenes_fabricacion.id })
+				.from(ordenes_fabricacion)
+				.where(inArray(ordenes_fabricacion.linea_pedido_id, ids))
+				.limit(1);
+			if (conOrden || conOrdenPrincipal) {
+				error(409, 'Alguna de las líneas ya tiene una orden de fabricación');
+			}
+			if (ids.length > 1) {
+				const [reservada] = await tx
+					.select({ id: reservas_stock.id })
+					.from(reservas_stock)
+					.where(
+						and(
+							inArray(reservas_stock.linea_pedido_id, ids),
+							eq(reservas_stock.estado, 'reservada')
+						)
+					)
+					.limit(1);
+				if (reservada) error(409, 'Alguna de las líneas se entrega con stock reservado');
+				if (encontradas.some((linea) => !Number.isInteger(Number(linea.cantidad)))) {
+					error(400, 'Las cantidades de las líneas tienen que ser enteras');
+				}
+			}
+			pedidoId = principal.pedido_id;
+			lineas = [
+				principal,
+				...encontradas
+					.filter((linea) => linea.id !== principal.id)
+					.sort((a, b) => (a.orden_linea ?? 0) - (b.orden_linea ?? 0) || a.id - b.id)
+			].map((linea) => ({ id: linea.id, cantidad: Number(linea.cantidad) }));
+			if (lineas.length > 1) {
+				cantidadTotal = lineas.reduce((total, linea) => total + linea.cantidad, 0);
+			}
+		}
+		if (!Number.isSafeInteger(cantidadTotal) || cantidadTotal < 1) {
+			error(400, 'La cantidad debe ser un entero mayor a cero');
 		}
 
 		const [creada] = await tx
@@ -91,11 +150,17 @@ export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
 			.returning();
 
 		const numeros = data.numerar ? await siguientesNumeros(tx, cantidadTotal) : [];
+		const lineaDeUnidad = lineas.length
+			? lineas.flatMap((linea) =>
+					Array.from({ length: lineas.length > 1 ? linea.cantidad : cantidadTotal }, () => linea.id)
+				)
+			: [];
 		const unidades = await tx
 			.insert(unidades_fabricacion)
 			.values(
 				Array.from({ length: cantidadTotal }, (_, indice) => ({
 					orden_fabricacion_id: creada.id,
+					linea_pedido_id: lineaDeUnidad[indice] ?? null,
 					numero_serie: `${creada.id}-${String(indice + 1).padStart(3, '0')}`,
 					numero: numeros[indice] ?? null,
 					estado_id: estadoInicial.id

@@ -75,10 +75,11 @@
 	const conPendiente = $derived(pendientes.filter((item) => item.pendiente > 0));
 	let preparando = $state(false);
 	const insumosCatalogo = $derived(preparando ? (await getInsumos({ limit: 100 })).data : []);
-	const listasInsumos = $derived([
-		{ titulo: 'Insumos requeridos', items: orden.insumos_requeridos as MaterialSnapshot[] },
-		{ titulo: 'Adicionales del pedido', items: orden.insumos_adicionales as MaterialSnapshot[] }
-	]);
+	const varios = $derived(orden.trabajos.length > 1);
+	const nombreTrabajo = (trabajo: (typeof orden.trabajos)[number]) =>
+		[trabajo.producto?.codigo, trabajo.producto?.nombre ?? trabajo.descripcion]
+			.filter(Boolean)
+			.join(' · ') || 'Trabajo personalizado';
 
 	let ocupado = $state(false);
 	let unidadAPausar = $state<{ id: number; estadoId: number } | null>(null);
@@ -135,6 +136,25 @@
 		goto(resolve('/fabricacion'));
 	}
 </script>
+
+{#snippet listaInsumos(titulo: string, items: MaterialSnapshot[])}
+	{#if items.length}
+		<div>
+			<h3 class="mb-1 text-sm font-medium text-base-content/60">{titulo}</h3>
+			<ul class="list rounded-box border border-base-300">
+				{#each items as insumo, indice (indice)}
+					<li class="list-row py-2">
+						<span class="font-mono text-xs text-base-content/60">
+							{insumo.codigo ?? '—'}
+						</span>
+						<span>{insumo.nombre}</span>
+						<span class="numero font-medium">{insumo.cantidad} {insumo.unidad ?? ''}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+{/snippet}
 
 <PageLayout>
 	<EncabezadoDetalle
@@ -257,6 +277,7 @@
 			{#snippet header()}
 				<th>N° grabado</th>
 				<th>N° serie</th>
+				{#if varios}<th>Producto</th>{/if}
 				<th>Estado</th>
 				<th>Comentario</th>
 				<th class="text-right">Mover a</th>
@@ -269,6 +290,7 @@
 						<p class="secundario">{unidad.descripcion}</p>
 					{/if}
 				</td>
+				{#if varios}<td class="text-sm">{unidad.trabajo ?? '—'}</td>{/if}
 				<td><EstadoBadge class="badge-sm" estado={unidad.estado} /></td>
 				<td class="text-sm text-base-content/70">{unidad.comentario_estado ?? ''}</td>
 				<td>
@@ -326,16 +348,17 @@
 		<div class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2">
 			<Seccion
 				titulo="Información para fabricar"
-				descripcion={[orden.producto?.codigo, orden.producto?.nombre ?? orden.descripcion_producto]
-					.filter(Boolean)
-					.join(' · ') || 'Trabajo personalizado'}
+				descripcion={varios
+					? `${orden.trabajos.length} productos del pedido`
+					: orden.trabajos[0]
+						? nombreTrabajo(orden.trabajos[0])
+						: 'Trabajo personalizado'}
 			>
 				{#snippet acciones()}
-					{#if orden.producto}
+					{#if !varios && orden.producto}
 						<a class="btn btn-sm" href={resolve(`/productos/${orden.producto.id}`)}>Ver producto</a>
 					{/if}
 				{/snippet}
-				<AtributosResumen grupos={orden.atributos} />
 				{#if orden.observaciones}
 					<div>
 						<h3 class="mb-1 text-sm font-medium text-base-content/60">Especificaciones técnicas</h3>
@@ -344,29 +367,43 @@
 						</p>
 					</div>
 				{/if}
-				{#if orden.producto?.notas_fabricacion}
-					<p class="rounded-box bg-base-200/60 p-3 text-sm whitespace-pre-line">
-						{orden.producto.notas_fabricacion}
-					</p>
-				{/if}
-				{#each listasInsumos as lista (lista.titulo)}
-					{#if lista.items.length}
-						<div>
-							<h3 class="mb-1 text-sm font-medium text-base-content/60">{lista.titulo}</h3>
-							<ul class="list rounded-box border border-base-300">
-								{#each lista.items as insumo, indice (indice)}
-									<li class="list-row py-2">
-										<span class="font-mono text-xs text-base-content/60">
-											{insumo.codigo ?? '—'}
-										</span>
-										<span>{insumo.nombre}</span>
-										<span class="numero font-medium">{insumo.cantidad} {insumo.unidad ?? ''}</span>
-									</li>
-								{/each}
-							</ul>
-						</div>
-					{/if}
+				{#each orden.trabajos as trabajo, indice (trabajo.linea_id ?? indice)}
+					<div class={['flex flex-col gap-3', varios && 'rounded-box border border-base-300 p-3']}>
+						{#if varios}
+							<div class="flex items-center justify-between gap-2">
+								<h3 class="font-medium">
+									{indice + 1}. {nombreTrabajo(trabajo)}
+									<span class="font-normal text-base-content/60">
+										· {trabajo.cantidad}
+										{trabajo.cantidad === 1 ? 'unidad' : 'unidades'}
+									</span>
+								</h3>
+								{#if trabajo.producto}
+									<a
+										class="btn btn-ghost btn-xs"
+										href={resolve(`/productos/${trabajo.producto.id}`)}
+									>
+										Ver producto
+									</a>
+								{/if}
+							</div>
+						{/if}
+						<AtributosResumen grupos={trabajo.atributos} />
+						{#if trabajo.producto?.notas_fabricacion}
+							<p class="rounded-box bg-base-200/60 p-3 text-sm whitespace-pre-line">
+								{trabajo.producto.notas_fabricacion}
+							</p>
+						{/if}
+						{@render listaInsumos(
+							'Insumos requeridos',
+							trabajo.insumos_requeridos as MaterialSnapshot[]
+						)}
+					</div>
 				{/each}
+				{@render listaInsumos(
+					'Adicionales del pedido',
+					orden.insumos_adicionales as MaterialSnapshot[]
+				)}
 			</Seccion>
 
 			{#if puedeVerMovimientos}

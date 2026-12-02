@@ -46,7 +46,7 @@ import {
 	type LineaComercialEntrada
 } from '$lib/modulos/ventas/lineas.server';
 import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import { resumenOrdenes } from '$lib/modulos/fabricacion/fabricacion.server';
+import { lineaTieneOrden, resumenLineas } from '$lib/modulos/fabricacion/fabricacion.server';
 import {
 	procesarReservasPedidoTx,
 	reservarStockParaLineaTx
@@ -184,7 +184,7 @@ export async function obtenerPedidoDetalle(id: number) {
 		.limit(1);
 	if (!pedido) error(404, 'Pedido no encontrado');
 
-	const resumen = resumenOrdenes();
+	const resumen = resumenLineas();
 	const distribuidor = aliasedTable(contactos, 'distribuidor');
 	const [transiciones, filas, insumosAdicionales, [cotizacion]] = await Promise.all([
 		transicionesDesde(pedido.estado.id),
@@ -204,7 +204,7 @@ export async function obtenerPedidoDetalle(id: number) {
 				producto_id: lineas_pedido.producto_id,
 				producto_codigo: productos.codigo,
 				producto_nombre: productos.nombre,
-				orden_id: ordenes_fabricacion.id,
+				orden_id: resumen.orden_id,
 				unidades_total: resumen.total,
 				unidades_terminadas: resumen.terminadas,
 				reserva_stock: {
@@ -216,8 +216,7 @@ export async function obtenerPedidoDetalle(id: number) {
 			})
 			.from(lineas_pedido)
 			.leftJoin(productos, eq(lineas_pedido.producto_id, productos.id))
-			.leftJoin(ordenes_fabricacion, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-			.leftJoin(resumen, eq(resumen.orden_id, ordenes_fabricacion.id))
+			.leftJoin(resumen, eq(resumen.linea_id, lineas_pedido.id))
 			.leftJoin(reservas_stock, eq(reservas_stock.linea_pedido_id, lineas_pedido.id))
 			.leftJoin(ubicaciones_stock, eq(reservas_stock.ubicacion_stock_id, ubicaciones_stock.id))
 			.leftJoin(distribuidor, eq(distribuidor.id, ubicaciones_stock.contacto_distribuidor_id))
@@ -257,7 +256,7 @@ export async function obtenerPedidoDetalle(id: number) {
 			: null,
 		reserva_stock: reserva_stock ? { linea_pedido_id: linea.id, ...reserva_stock } : null
 	}));
-	const ordenes = lineas.flatMap((linea) => (linea.orden_id ? [linea.orden_id] : []));
+	const ordenes = [...new Set(lineas.flatMap((linea) => (linea.orden_id ? [linea.orden_id] : [])))];
 
 	const { entrega_propia, entrega_cliente, ...datosPedido } = pedido;
 	return {
@@ -331,7 +330,7 @@ export async function getPedidosListado({
 					)
 					from ${unidades_fabricacion}
 					join ${ordenes_fabricacion} on ${ordenes_fabricacion.id} = ${unidades_fabricacion.orden_fabricacion_id}
-					join ${lineas_pedido} on ${lineas_pedido.id} = ${ordenes_fabricacion.linea_pedido_id}
+					join ${lineas_pedido} on ${lineas_pedido.id} = coalesce(${unidades_fabricacion.linea_pedido_id}, ${ordenes_fabricacion.linea_pedido_id})
 					join ${estados} on ${estados.id} = ${unidades_fabricacion.estado_id}
 					where ${lineas_pedido.pedido_id} = ${pedidos.id}
 				)`,
@@ -351,6 +350,7 @@ export async function getPedidosListado({
 			.where(where)
 			.orderBy(
 				prioridadPorEstado(estados.slug, ['pendiente', 'en_produccion', 'preparando_material']),
+				sql`${pedidos.fecha_pedido} desc nulls last`,
 				desc(pedidos.id)
 			)
 			.limit(limit)
@@ -765,6 +765,7 @@ export function getLineasPedidoSinOrdenServicio({
 	return db
 		.select({
 			id: lineas_pedido.id,
+			pedido_id: lineas_pedido.pedido_id,
 			pedido_numero: pedidos.numero_pedido,
 			producto_nombre: productos.nombre,
 			cantidad: lineas_pedido.cantidad,
@@ -775,7 +776,6 @@ export function getLineasPedidoSinOrdenServicio({
 		.innerJoin(pedidos, eq(lineas_pedido.pedido_id, pedidos.id))
 		.innerJoin(estados, eq(estados.id, pedidos.estado_id))
 		.leftJoin(productos, eq(lineas_pedido.producto_id, productos.id))
-		.leftJoin(ordenes_fabricacion, eq(ordenes_fabricacion.linea_pedido_id, lineas_pedido.id))
 		.leftJoin(
 			reservas_stock,
 			and(
@@ -785,12 +785,13 @@ export function getLineasPedidoSinOrdenServicio({
 		)
 		.where(
 			and(
-				isNull(ordenes_fabricacion.id),
+				sql`not ${lineaTieneOrden(lineas_pedido.id)}`,
 				isNull(reservas_stock.id),
 				eq(lineas_pedido.es_flete_recepcion, false),
 				eq(estados.es_final, false),
 				pedido_id ? eq(lineas_pedido.pedido_id, pedido_id) : undefined
 			)
 		)
+		.orderBy(desc(lineas_pedido.pedido_id), lineas_pedido.orden_linea, lineas_pedido.id)
 		.limit(limit);
 }

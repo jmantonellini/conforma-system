@@ -33,14 +33,18 @@ export async function listarAdjuntosRelacionados(relacion: {
 	ordenIds?: number[];
 	unidadIds?: number[];
 	productoPlanosId?: number | null;
+	productosPlanosIds?: number[];
 }): Promise<Adjunto[]> {
+	const planos = [
+		...(relacion.productosPlanosIds ?? []),
+		...(relacion.productoPlanosId ? [relacion.productoPlanosId] : [])
+	];
 	const condiciones = [
 		relacion.cotizacionId && eq(adjuntos.cotizacion_id, relacion.cotizacionId),
 		relacion.pedidoId && eq(adjuntos.pedido_id, relacion.pedidoId),
 		relacion.ordenIds?.length && inArray(adjuntos.orden_fabricacion_id, relacion.ordenIds),
 		relacion.unidadIds?.length && inArray(adjuntos.unidad_fabricacion_id, relacion.unidadIds),
-		relacion.productoPlanosId &&
-			and(eq(adjuntos.producto_id, relacion.productoPlanosId), eq(adjuntos.categoria, 'plano'))
+		planos.length && and(inArray(adjuntos.producto_id, planos), eq(adjuntos.categoria, 'plano'))
 	].filter((condicion): condicion is SQL => Boolean(condicion));
 	if (!condiciones.length) return [];
 

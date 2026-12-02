@@ -7,13 +7,12 @@ import {
 	empleados,
 	controlaStockInsumo,
 	insumos,
-	lineas_pedido,
 	movimientos_insumos,
-	ordenes_fabricacion,
 	producto_componentes,
 	producto_insumos
 } from '$lib/server/db/schema';
 import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
+import { trabajosDeOrden } from '$lib/modulos/fabricacion/fabricacion.server';
 
 export type TipoMovimientoInsumo = 'ingreso' | 'consumo';
 
@@ -84,19 +83,8 @@ export async function registrarMovimientoInsumoTx(
 }
 
 export async function obtenerInsumosRequeridosOrdenTx(tx: Tx, ordenId: number) {
-	const [orden] = await tx
-		.select({
-			cantidad_total: ordenes_fabricacion.cantidad_total,
-			producto_id: sql<
-				number | null
-			>`COALESCE(${lineas_pedido.producto_id}, ${ordenes_fabricacion.producto_id})`,
-			insumos_snapshot: lineas_pedido.insumos_snapshot
-		})
-		.from(ordenes_fabricacion)
-		.leftJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.where(eq(ordenes_fabricacion.id, ordenId))
-		.limit(1);
-	if (!orden) error(404, 'Orden de fabricación no encontrada');
+	const trabajos = await trabajosDeOrden(ordenId, tx);
+	if (!trabajos.length) error(404, 'Orden de fabricación no encontrada');
 
 	const cantidades = new Map<number, number>();
 	const acumularProducto = async (
@@ -137,30 +125,37 @@ export async function obtenerInsumosRequeridosOrdenTx(tx: Tx, ordenId: number) {
 		}
 	};
 
-	const snapshot = Array.isArray(orden.insumos_snapshot)
-		? (orden.insumos_snapshot as MaterialSnapshot[])
-		: [];
-	if (!orden.producto_id && !snapshot.length) {
-		error(400, 'Esta orden no tiene una receta de insumos para consumir');
-	}
-	if (snapshot.length) {
-		for (const material of snapshot) {
-			if (material.insumo_id) {
-				cantidades.set(
-					material.insumo_id,
-					(cantidades.get(material.insumo_id) ?? 0) + material.cantidad
-				);
-			} else if (material.producto_id) {
-				await acumularProducto(material.producto_id, material.cantidad, new Set());
+	let conReceta = false;
+	for (const trabajo of trabajos) {
+		const snapshot = Array.isArray(trabajo.insumos_snapshot)
+			? (trabajo.insumos_snapshot as MaterialSnapshot[])
+			: [];
+		if (snapshot.length) {
+			conReceta = true;
+			for (const material of snapshot) {
+				if (material.insumo_id) {
+					cantidades.set(
+						material.insumo_id,
+						(cantidades.get(material.insumo_id) ?? 0) + material.cantidad * trabajo.cantidad
+					);
+				} else if (material.producto_id) {
+					await acumularProducto(
+						material.producto_id,
+						material.cantidad * trabajo.cantidad,
+						new Set()
+					);
+				}
 			}
+		} else if (trabajo.producto_id) {
+			conReceta = true;
+			await acumularProducto(trabajo.producto_id, trabajo.cantidad, new Set());
 		}
-	} else if (orden.producto_id) {
-		await acumularProducto(orden.producto_id, 1, new Set());
 	}
+	if (!conReceta) error(400, 'Esta orden no tiene una receta de insumos para consumir');
 
 	const requeridos = Array.from(cantidades, ([insumo_id, cantidad]) => ({
 		insumo_id,
-		cantidad: cantidad * orden.cantidad_total
+		cantidad
 	})).filter((item) => item.cantidad > 0);
 	if (!requeridos.length) error(400, 'La receta no tiene insumos para consumir');
 	return requeridos.sort((a, b) => a.insumo_id - b.insumo_id);
