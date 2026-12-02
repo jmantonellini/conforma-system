@@ -75,13 +75,18 @@
 		})}
 		class="space-y-6"
 	>
+		<input {...form.fields.origen.as('hidden', origenStock ? 'stock' : 'pedido')} />
 		<div class="card">
 			<div class="card-body">
-				<h3 class="card-title">Datos de la orden</h3>
+				<h3 class="card-title">Qué se fabrica</h3>
 				<div class="grid gap-4 lg:grid-cols-3">
-					<input {...form.fields.origen.as('hidden', origenStock ? 'stock' : 'pedido')} />
 					{#if origenStock}
-						<FormFieldWrapper id="producto_id" label="Producto para stock" required>
+						<FormFieldWrapper
+							class="lg:col-span-2"
+							id="producto_id"
+							label="Producto para stock"
+							required
+						>
 							<select
 								{...form.fields.producto_id.as('select')}
 								class="select"
@@ -100,7 +105,12 @@
 							</select>
 						</FormFieldWrapper>
 					{:else}
-						<FormFieldWrapper id="linea_pedido_id" label="Línea de pedido" required>
+						<FormFieldWrapper
+							class="lg:col-span-2"
+							id="linea_pedido_id"
+							label="Línea de pedido"
+							required
+						>
 							{#if bloqueado}
 								<input {...form.fields.linea_pedido_id.as('hidden', lineaUrl)} />
 								<input
@@ -124,47 +134,6 @@
 						</FormFieldWrapper>
 					{/if}
 
-					{#if !origenStock && delMismoPedido.length}
-						<fieldset class="fieldset lg:col-span-3">
-							<legend class="fieldset-legend">
-								Otras líneas del pedido {lineaSeleccionada?.pedido_numero} en la misma orden
-							</legend>
-							<p class="text-sm text-base-content/60">
-								Útil para trabajos chicos: una sola OF impresa con todos los productos. Cada unidad
-								queda ligada a su línea, con sus medidas y su receta.
-							</p>
-							<div class="flex flex-col gap-1.5 pt-1">
-								{#each delMismoPedido as lp (lp.id)}
-									<label class="label gap-2 text-base-content">
-										<input
-											class="checkbox checkbox-sm"
-											{...form.fields.lineas_adicionales.as('checkbox', String(lp.id))}
-										/>
-										{nombreLinea(lp)}
-										<span class="text-base-content/50">({lp.cantidad}u)</span>
-									</label>
-								{/each}
-							</div>
-						</fieldset>
-					{/if}
-
-					<FormFieldWrapper id="nombre_trabajo" label="Nombre del trabajo" required>
-						<input
-							class="input"
-							{...form.fields.nombre_trabajo.as('text')}
-							value={nombreSugerido}
-						/>
-					</FormFieldWrapper>
-
-					<FormFieldWrapper id="asignado_a" label="Asignar a">
-						<select {...form.fields.asignado_a.as('select')} class="select">
-							<option value="">Sin asignar</option>
-							{#each empleados as emp (emp.id)}
-								<option value={String(emp.id)}>{emp.nombre} {emp.apellido}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-
 					<FormFieldWrapper id="cantidad_total" label="Cantidad total" required>
 						<input
 							class="input {lineaSeleccionada ? 'bg-base-300' : ''}"
@@ -175,11 +144,66 @@
 						/>
 					</FormFieldWrapper>
 
+					{#if !origenStock && delMismoPedido.length}
+						<fieldset class="campo lg:col-span-3">
+							<legend class="mb-1.5 text-sm font-medium text-base-content/80">
+								Incluir otras líneas de {lineaSeleccionada?.pedido_numero}
+							</legend>
+							<ul class="divide-y divide-base-300 rounded-field border border-base-300">
+								{#each delMismoPedido as lp (lp.id)}
+									<li>
+										<label class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+											<input
+												class="checkbox checkbox-sm"
+												{...form.fields.lineas_adicionales.as('checkbox', String(lp.id))}
+											/>
+											<span class="flex-1">{nombreLinea(lp)}</span>
+											<span class="numero text-base-content/60">{lp.cantidad} u.</span>
+										</label>
+									</li>
+								{/each}
+							</ul>
+							<p class="text-xs text-base-content/60">
+								Se imprime una sola OF con todos los productos marcados. Cada unidad queda ligada a
+								su línea, con sus medidas y su receta.
+							</p>
+						</fieldset>
+					{/if}
+
+					<FormFieldWrapper
+						class="lg:col-span-3"
+						id="nombre_trabajo"
+						label="Nombre del trabajo"
+						required
+					>
+						<input
+							class="input"
+							{...form.fields.nombre_trabajo.as('text')}
+							value={nombreSugerido}
+						/>
+					</FormFieldWrapper>
+				</div>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-body">
+				<h3 class="card-title">Planificación</h3>
+				<div class="grid gap-4 lg:grid-cols-3">
 					<FormFieldWrapper id="prioridad" label="Prioridad">
 						<select {...form.fields.prioridad.as('select', '0')} class="select">
 							<option value="0">Normal</option>
 							<option value="1">Urgente</option>
 							<option value="2">Crítica</option>
+						</select>
+					</FormFieldWrapper>
+
+					<FormFieldWrapper id="asignado_a" label="Asignar a">
+						<select {...form.fields.asignado_a.as('select')} class="select">
+							<option value="">Sin asignar</option>
+							{#each empleados as emp (emp.id)}
+								<option value={String(emp.id)}>{emp.nombre} {emp.apellido}</option>
+							{/each}
 						</select>
 					</FormFieldWrapper>
 

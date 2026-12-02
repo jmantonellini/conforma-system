@@ -7,6 +7,14 @@ import { requirePermission } from '$lib/server/auth/permissions';
 import { eliminarObjeto, leerObjeto } from '$lib/server/almacenamiento';
 import { ENTIDADES_ADJUNTO, propietarioAdjunto } from '$lib/modulos/adjuntos/adjuntos.server';
 
+function disposicion(nombre: string) {
+	const ascii = nombre
+		.normalize('NFD')
+		.replace(/[^\x20-\x7e]/g, '')
+		.replace(/["\\]/g, '_');
+	return `inline; filename="${ascii || 'archivo'}"; filename*=UTF-8''${encodeURIComponent(nombre).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+}
+
 async function obtenerAdjunto(id: number) {
 	const [adjunto] = await db.select().from(adjuntos).where(eq(adjuntos.id, id)).limit(1);
 	if (!adjunto) error(404, 'Archivo no encontrado');
@@ -39,7 +47,7 @@ export async function GET({ params }) {
 	return new Response(new Uint8Array(contenido), {
 		headers: {
 			'Content-Type': adjunto.mime_type || 'application/octet-stream',
-			'Content-Disposition': 'inline',
+			'Content-Disposition': disposicion(adjunto.nombre_original),
 			'Cache-Control': 'private, max-age=3600',
 			'X-Content-Type-Options': 'nosniff'
 		}
