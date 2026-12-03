@@ -18,6 +18,8 @@ export type Indicador = {
 	formato: Formato;
 	mejorSiSube?: boolean;
 	ayuda?: string;
+	grupo?: 'hoy';
+	detalle?: string;
 };
 
 export type Serie = {
@@ -39,6 +41,6 @@ export type Reporte = {
 	previo: Rango;
 	agrupacion: Agrupacion;
 	indicadores: Indicador[];
-	serie: Serie;
+	series: Serie[];
 	tablas: Tabla[];
 };

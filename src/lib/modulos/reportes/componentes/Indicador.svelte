@@ -28,6 +28,9 @@
 	<span class="text-2xl font-semibold tabular-nums">
 		{formatear(indicador.valor, indicador.formato)}
 	</span>
+	{#if indicador.detalle}
+		<span class="text-xs text-base-content/60">{indicador.detalle}</span>
+	{/if}
 	{#if indicador.previo !== null}
 		<span class="flex items-center gap-1 text-xs text-base-content/60">
 			{#if cambio !== null}

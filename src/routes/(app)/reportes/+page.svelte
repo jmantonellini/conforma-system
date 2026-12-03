@@ -13,6 +13,10 @@
 	const reporte = $derived(await getReporte(consulta));
 	const AGRUPACION = { day: 'por día', week: 'por semana', month: 'por mes' } as const;
 	let verTabla = $state(false);
+	let elegida = $state<string | null>(null);
+	const delPeriodo = $derived(reporte.indicadores.filter((i) => i.grupo !== 'hoy'));
+	const deHoy = $derived(reporte.indicadores.filter((i) => i.grupo === 'hoy'));
+	const serie = $derived(reporte.series.find((s) => s.titulo === elegida) ?? reporte.series[0]);
 </script>
 
 {#snippet tabla(datos: Tabla)}
@@ -68,8 +72,10 @@
 						role="tab"
 						class={['tab', consulta.seccion === seccion.valor && 'tab-active']}
 						aria-selected={consulta.seccion === seccion.valor}
-						onclick={() => filtrar({ seccion: seccion.valor })}>{seccion.etiqueta}</button
+						onclick={() => filtrar({ seccion: seccion.valor })}
 					>
+						{seccion.etiqueta}
+					</button>
 				{/each}
 			</div>
 			<div class="ml-auto flex flex-wrap items-center gap-2">
@@ -104,13 +110,38 @@
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		{#each reporte.indicadores as indicador (indicador.etiqueta)}
+		{#each delPeriodo as indicador (indicador.etiqueta)}
 			<Indicador {indicador} />
 		{/each}
 	</section>
 
-	<Seccion titulo={reporte.serie.titulo} descripcion="Evolución {AGRUPACION[reporte.agrupacion]}">
+	{#if deHoy.length}
+		<section class="flex flex-col gap-2">
+			<h2 class="text-sm font-medium text-base-content/60">Situación hoy</h2>
+			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+				{#each deHoy as indicador (indicador.etiqueta)}
+					<Indicador {indicador} />
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	<Seccion titulo={serie.titulo} descripcion="Evolución {AGRUPACION[reporte.agrupacion]}">
 		{#snippet acciones()}
+			{#if reporte.series.length > 1}
+				<div role="tablist" class="tabs-box tabs tabs-xs">
+					{#each reporte.series as opcion (opcion.titulo)}
+						<button
+							role="tab"
+							class={['tab', serie.titulo === opcion.titulo && 'tab-active']}
+							aria-selected={serie.titulo === opcion.titulo}
+							onclick={() => (elegida = opcion.titulo)}
+						>
+							{opcion.titulo}
+						</button>
+					{/each}
+				</div>
+			{/if}
 			<button class="btn btn-ghost btn-xs" onclick={() => (verTabla = !verTabla)}>
 				<Icono nombre={verTabla ? 'tablero' : 'lista'} />
 				{verTabla ? 'Ver gráfico' : 'Ver tabla'}
@@ -118,19 +149,26 @@
 		{/snippet}
 		{#if verTabla}
 			{@render tabla({
-				titulo: reporte.serie.titulo,
+				titulo: serie.titulo,
 				columnas: [
 					{ clave: 'etiqueta', etiqueta: 'Período', formato: 'texto' },
-					{ clave: 'valor', etiqueta: reporte.serie.titulo, formato: reporte.serie.formato }
+					...reporte.series.map((s) => ({
+						clave: s.titulo,
+						etiqueta: s.titulo,
+						formato: s.formato
+					}))
 				],
-				filas: reporte.serie.puntos
+				filas: serie.puntos.map((punto, indice) => ({
+					etiqueta: punto.etiqueta,
+					...Object.fromEntries(reporte.series.map((s) => [s.titulo, s.puntos[indice]?.valor ?? 0]))
+				}))
 			})}
 		{:else}
 			<GraficoColumnas
-				titulo="{reporte.serie.titulo} {AGRUPACION[reporte.agrupacion]}"
-				puntos={reporte.serie.puntos}
-				formatear={(valor) => formatear(valor, reporte.serie.formato)}
-				formatearEje={(valor) => formatearEje(valor, reporte.serie.formato)}
+				titulo="{serie.titulo} {AGRUPACION[reporte.agrupacion]}"
+				puntos={serie.puntos}
+				formatear={(valor) => formatear(valor, serie.formato)}
+				formatearEje={(valor) => formatearEje(valor, serie.formato)}
 			/>
 		{/if}
 	</Seccion>

@@ -82,141 +82,378 @@ const comparar = async <T>(contexto: Contexto, calcular: (rango: Rango) => Promi
 };
 
 const estadoPedido = aliasedTable(estados, 'estado_pedido');
-const usdPedido = (columna: PgColumn) =>
+const usdPedido = (columna: PgColumn | SQL) =>
 	sql<number>`${columna} / (CASE WHEN ${pedidos.moneda} = 'ARS' THEN ${pedidos.tipo_cambio} ELSE 1 END)`;
 const usdCotizacion = (columna: PgColumn) =>
 	sql<number>`${columna} / (CASE WHEN ${cotizaciones.moneda} = 'ARS' THEN ${cotizaciones.tipo_cambio} ELSE 1 END)`;
 const pedidoVigente = (rango: Rango) =>
 	and(enRango(pedidos.fecha_pedido, rango), ne(estadoPedido.slug, 'cancelado'));
 
+const contar = (condicion: SQL) =>
+	sql<number>`count(*) filter (where ${condicion})`.mapWith(Number);
+const entregado = (rango: Rango) =>
+	and(eq(estadoPedido.slug, 'entregado'), enRango(pedidos.fecha_entrega_real, rango));
+const saldoPedido = usdPedido(
+	sql`${pedidos.precio_total} - coalesce(${pedidos.anticipo}, 0) - coalesce((
+		select sum(${pagos.monto_aplicado}) from ${pagos} where ${pagos.pedido_id} = ${pedidos.id}
+	), 0)`
+);
+const sumaUsd = (expresion: SQL) => sql<number>`coalesce(sum(${expresion}), 0)`.mapWith(Number);
+const atrasado = sql`(${pedidos.fecha_entrega_prometida} AT TIME ZONE ${ZONA_HORARIA})::date < (now() AT TIME ZONE ${ZONA_HORARIA})::date`;
+const enCartera = and(eq(estadoPedido.es_final, false), eq(pedidos.historico, false));
+
+function sumarSeries(...listas: { grupo: string; valor: unknown }[][]) {
+	const total = new Map<string, number>();
+	for (const fila of listas.flat()) {
+		total.set(fila.grupo, (total.get(fila.grupo) ?? 0) + numero(fila.valor));
+	}
+	return [...total].map(([grupo, valor]) => ({ grupo, valor }));
+}
+
+const plural = (cantidad: number, singular: string, varios: string) =>
+	`${cantidad} ${cantidad === 1 ? singular : varios}`;
+
 async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto | 'seccion'>> {
-	const { importes } = contexto;
-	const totales = async (rango: Rango) => {
-		const [fila] = await db
-			.select({
-				pedidos: count(),
-				monto: sum(usdPedido(pedidos.precio_total)),
-				anticipos: sum(usdPedido(pedidos.anticipo))
-			})
-			.from(pedidos)
-			.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
-			.where(pedidoVigente(rango));
-		const [cobros] = await db
-			.select({ monto: sum(usdPedido(pagos.monto_aplicado)) })
-			.from(pagos)
-			.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
-			.where(enRango(pagos.fecha_pago, rango));
-		const monto = numero(fila.monto);
+	const { importes, rango, agrupacion } = contexto;
+	const totales = async (periodo: Rango) => {
+		const [[tomados], [entregados], [anticipos], [cobros]] = await Promise.all([
+			db
+				.select({ pedidos: count(), monto: sumaUsd(usdPedido(pedidos.precio_total)) })
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(pedidoVigente(periodo)),
+			db
+				.select({ pedidos: count(), monto: sumaUsd(usdPedido(pedidos.precio_total)) })
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(entregado(periodo)),
+			db
+				.select({ monto: sumaUsd(usdPedido(pedidos.anticipo)) })
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(pedidoVigente(periodo)),
+			db
+				.select({ monto: sumaUsd(usdPedido(pagos.monto_aplicado)) })
+				.from(pagos)
+				.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
+				.where(enRango(pagos.fecha_pago, periodo))
+		]);
 		return {
-			pedidos: fila.pedidos,
-			monto,
-			ticket: division(monto, fila.pedidos),
-			cobrado: numero(fila.anticipos) + numero(cobros.monto)
+			tomados: tomados.pedidos,
+			tomado: tomados.monto,
+			entregados: entregados.pedidos,
+			entregado: entregados.monto,
+			cobrado: anticipos.monto + cobros.monto,
+			ticket: division(tomados.monto, tomados.pedidos)
 		};
 	};
-	const { actual, previo } = await comparar(contexto, totales);
 
-	const [porGrupo, clientes, articulos] = await Promise.all([
-		db
-			.select({
-				grupo: grupoDe(pedidos.fecha_pedido, contexto.agrupacion),
-				valor: importes ? sum(usdPedido(pedidos.precio_total)) : count()
-			})
-			.from(pedidos)
-			.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
-			.where(pedidoVigente(contexto.rango))
-			.groupBy(sql`1`),
-		db
-			.select({
-				cliente: contactos.razon_social,
-				pedidos: count(),
-				monto: sum(usdPedido(pedidos.precio_total))
-			})
-			.from(pedidos)
-			.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
-			.innerJoin(contactos, eq(contactos.id, pedidos.contacto_id))
-			.where(pedidoVigente(contexto.rango))
-			.groupBy(contactos.razon_social)
-			.orderBy(desc(importes ? sum(usdPedido(pedidos.precio_total)) : count()))
-			.limit(10),
-		db
-			.select({
-				articulo: sql<string>`coalesce(${productos.nombre}, ${lineas_pedido.descripcion_personalizada}, 'Trabajo personalizado')`,
-				unidades: sum(lineas_pedido.cantidad),
-				monto: sum(usdPedido(lineas_pedido.subtotal))
-			})
-			.from(lineas_pedido)
-			.innerJoin(pedidos, eq(pedidos.id, lineas_pedido.pedido_id))
-			.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
-			.leftJoin(productos, eq(productos.id, lineas_pedido.producto_id))
-			.where(pedidoVigente(contexto.rango))
-			.groupBy(sql`1`)
-			.orderBy(desc(sum(lineas_pedido.cantidad)))
-			.limit(10)
-	]);
+	const [{ actual, previo }, serieTomado, serieEntregado, serieAnticipos, seriePagos] =
+		await Promise.all([
+			comparar(contexto, totales),
+			db
+				.select({
+					grupo: grupoDe(pedidos.fecha_pedido, agrupacion),
+					valor: importes ? sumaUsd(usdPedido(pedidos.precio_total)) : count()
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(pedidoVigente(rango))
+				.groupBy(sql`1`),
+			db
+				.select({
+					grupo: grupoDe(pedidos.fecha_entrega_real, agrupacion),
+					valor: importes ? sumaUsd(usdPedido(pedidos.precio_total)) : count()
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(entregado(rango))
+				.groupBy(sql`1`),
+			db
+				.select({
+					grupo: grupoDe(pedidos.fecha_pedido, agrupacion),
+					valor: sumaUsd(usdPedido(pedidos.anticipo))
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(pedidoVigente(rango))
+				.groupBy(sql`1`),
+			db
+				.select({
+					grupo: grupoDe(pagos.fecha_pago, agrupacion),
+					valor: sumaUsd(usdPedido(pagos.monto_aplicado))
+				})
+				.from(pagos)
+				.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
+				.where(enRango(pagos.fecha_pago, rango))
+				.groupBy(sql`1`)
+		]);
 
-	const monto = (valor: number | null) => (importes ? valor : null);
+	const [[cartera], [porCobrar], carteraPorEstado, deudores, clientes, articulos] =
+		await Promise.all([
+			db
+				.select({
+					pedidos: count(),
+					monto: sumaUsd(usdPedido(pedidos.precio_total)),
+					listos: contar(eq(estadoPedido.slug, 'completado')),
+					montoListos: sumaUsd(
+						sql`case when ${estadoPedido.slug} = 'completado' then ${usdPedido(pedidos.precio_total)} end`
+					),
+					atrasados: contar(atrasado)
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(enCartera),
+			db
+				.select({ pedidos: count(), saldo: sumaUsd(saldoPedido) })
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(
+					and(
+						eq(estadoPedido.slug, 'entregado'),
+						eq(pedidos.historico, false),
+						sql`${saldoPedido} > 0.5`
+					)
+				),
+			db
+				.select({
+					estado: estadoPedido.nombre,
+					pedidos: count(),
+					monto: sumaUsd(usdPedido(pedidos.precio_total)),
+					atrasados: contar(atrasado)
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.where(enCartera)
+				.groupBy(estadoPedido.nombre, estadoPedido.orden)
+				.orderBy(estadoPedido.orden),
+			importes
+				? db
+						.select({
+							pedido: sql<string>`${pedidos.numero_pedido} || coalesce(' · ' || ${contactos.razon_social}, '')`,
+							dias: sql<number>`extract(epoch from now() - ${pedidos.fecha_entrega_real}) / 86400`.mapWith(
+								Number
+							),
+							total: usdPedido(pedidos.precio_total).mapWith(Number),
+							saldo: saldoPedido.mapWith(Number)
+						})
+						.from(pedidos)
+						.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+						.leftJoin(contactos, eq(contactos.id, pedidos.contacto_id))
+						.where(
+							and(
+								eq(estadoPedido.slug, 'entregado'),
+								eq(pedidos.historico, false),
+								sql`${saldoPedido} > 0.5`
+							)
+						)
+						.orderBy(desc(saldoPedido))
+						.limit(15)
+				: Promise.resolve([]),
+			db
+				.select({
+					cliente: contactos.razon_social,
+					pedidos: count(),
+					monto: sumaUsd(usdPedido(pedidos.precio_total))
+				})
+				.from(pedidos)
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.innerJoin(contactos, eq(contactos.id, pedidos.contacto_id))
+				.where(pedidoVigente(rango))
+				.groupBy(contactos.razon_social)
+				.orderBy(desc(importes ? sumaUsd(usdPedido(pedidos.precio_total)) : count()))
+				.limit(10),
+			db
+				.select({
+					articulo: sql<string>`coalesce(${productos.nombre}, ${lineas_pedido.descripcion_personalizada}, 'Trabajo personalizado')`,
+					unidades: sum(lineas_pedido.cantidad),
+					monto: sumaUsd(usdPedido(lineas_pedido.subtotal))
+				})
+				.from(lineas_pedido)
+				.innerJoin(pedidos, eq(pedidos.id, lineas_pedido.pedido_id))
+				.innerJoin(estadoPedido, eq(estadoPedido.id, pedidos.estado_id))
+				.leftJoin(productos, eq(productos.id, lineas_pedido.producto_id))
+				.where(pedidoVigente(rango))
+				.groupBy(sql`1`)
+				.orderBy(desc(sum(lineas_pedido.cantidad)))
+				.limit(10)
+		]);
+
+	const enPedidos = (cantidad: number) => plural(cantidad, 'pedido', 'pedidos');
+	const indicadoresPeriodo: Indicador[] = importes
+		? [
+				{
+					etiqueta: 'Pedidos tomados',
+					valor: actual.tomado,
+					previo: previo.tomado,
+					formato: 'moneda',
+					mejorSiSube: true,
+					detalle: enPedidos(actual.tomados),
+					ayuda: 'Pedidos aceptados en el período, por fecha del pedido. Mide cuánto trabajo entró.'
+				},
+				{
+					etiqueta: 'Entregado',
+					valor: actual.entregado,
+					previo: previo.entregado,
+					formato: 'moneda',
+					mejorSiSube: true,
+					detalle: enPedidos(actual.entregados),
+					ayuda:
+						'Pedidos que pasaron a Entregado en el período, sin importar cuándo se tomaron. Es lo que se vendió en términos contables.'
+				},
+				{
+					etiqueta: 'Cobrado',
+					valor: actual.cobrado,
+					previo: previo.cobrado,
+					formato: 'moneda',
+					mejorSiSube: true,
+					ayuda:
+						'Pagos recibidos en el período, de cualquier pedido, más los anticipos de los pedidos tomados en el período.'
+				},
+				{
+					etiqueta: 'Ticket promedio',
+					valor: actual.ticket,
+					previo: previo.ticket,
+					formato: 'moneda',
+					mejorSiSube: true,
+					ayuda: 'Monto promedio de los pedidos tomados en el período.'
+				}
+			]
+		: [
+				{
+					etiqueta: 'Pedidos tomados',
+					valor: actual.tomados,
+					previo: previo.tomados,
+					formato: 'numero',
+					mejorSiSube: true,
+					ayuda: 'Pedidos aceptados en el período, por fecha del pedido.'
+				},
+				{
+					etiqueta: 'Pedidos entregados',
+					valor: actual.entregados,
+					previo: previo.entregados,
+					formato: 'numero',
+					mejorSiSube: true,
+					ayuda: 'Pedidos que pasaron a Entregado en el período.'
+				}
+			];
+	const atrasados: Indicador = {
+		etiqueta: 'Entregas atrasadas',
+		valor: cartera.atrasados,
+		previo: null,
+		formato: 'numero',
+		grupo: 'hoy',
+		ayuda: 'Pedidos sin entregar cuya fecha de entrega prometida ya pasó.'
+	};
+	const indicadoresHoy: Indicador[] = importes
+		? [
+				{
+					etiqueta: 'Por entregar',
+					valor: cartera.monto,
+					previo: null,
+					formato: 'moneda',
+					grupo: 'hoy',
+					detalle: enPedidos(cartera.pedidos),
+					ayuda: 'Cartera: pedidos aceptados que todavía no se entregaron, de cualquier fecha.'
+				},
+				{
+					etiqueta: 'Listo para entregar',
+					valor: cartera.montoListos,
+					previo: null,
+					formato: 'moneda',
+					grupo: 'hoy',
+					detalle: enPedidos(cartera.listos),
+					ayuda: 'Pedidos completados que esperan ser entregados o retirados.'
+				},
+				{
+					etiqueta: 'Por cobrar',
+					valor: porCobrar.saldo,
+					previo: null,
+					formato: 'moneda',
+					grupo: 'hoy',
+					detalle: enPedidos(porCobrar.pedidos),
+					ayuda: 'Saldo pendiente de los pedidos ya entregados.'
+				},
+				atrasados
+			]
+		: [
+				{
+					etiqueta: 'Por entregar',
+					valor: cartera.pedidos,
+					previo: null,
+					formato: 'numero',
+					grupo: 'hoy',
+					ayuda: 'Pedidos aceptados que todavía no se entregaron, de cualquier fecha.'
+				},
+				{
+					etiqueta: 'Listos para entregar',
+					valor: cartera.listos,
+					previo: null,
+					formato: 'numero',
+					grupo: 'hoy',
+					ayuda: 'Pedidos completados que esperan ser entregados o retirados.'
+				},
+				atrasados
+			];
+
+	const formato = importes ? 'moneda' : 'numero';
+	const montoSi = importes
+		? [{ clave: 'monto', etiqueta: 'Monto', formato: 'moneda' as const }]
+		: [];
 	return {
-		indicadores: [
-			{
-				etiqueta: 'Ventas',
-				valor: monto(actual.monto),
-				previo: monto(previo.monto),
-				formato: 'moneda',
-				mejorSiSube: true
-			},
-			{
-				etiqueta: 'Pedidos',
-				valor: actual.pedidos,
-				previo: previo.pedidos,
-				formato: 'numero',
-				mejorSiSube: true
-			},
-			{
-				etiqueta: 'Ticket promedio',
-				valor: monto(actual.ticket),
-				previo: monto(previo.ticket),
-				formato: 'moneda',
-				mejorSiSube: true
-			},
-			{
-				etiqueta: 'Cobrado',
-				valor: monto(actual.cobrado),
-				previo: monto(previo.cobrado),
-				formato: 'moneda',
-				mejorSiSube: true,
-				ayuda: 'Anticipos de los pedidos del período más pagos recibidos en el período.'
-			}
-		].filter((indicador) => importes || indicador.formato !== 'moneda') as Indicador[],
-		serie: serie(
-			importes ? 'Ventas' : 'Pedidos',
-			importes ? 'moneda' : 'numero',
-			contexto,
-			porGrupo
-		),
+		indicadores: [...indicadoresPeriodo, ...indicadoresHoy],
+		series: [
+			serie('Pedidos tomados', formato, contexto, serieTomado),
+			serie(importes ? 'Entregado' : 'Pedidos entregados', formato, contexto, serieEntregado),
+			...(importes
+				? [serie('Cobrado', 'moneda', contexto, sumarSeries(serieAnticipos, seriePagos))]
+				: [])
+		],
 		tablas: [
 			{
 				titulo: 'Principales clientes',
 				columnas: [
 					{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' },
 					{ clave: 'pedidos', etiqueta: 'Pedidos', formato: 'numero' },
-					...(importes ? [{ clave: 'monto', etiqueta: 'Total', formato: 'moneda' as const }] : [])
+					...montoSi
 				],
-				filas: clientes.map((c) => ({ ...c, monto: numero(c.monto) }))
+				filas: clientes
 			},
 			{
 				titulo: 'Artículos más vendidos',
 				columnas: [
 					{ clave: 'articulo', etiqueta: 'Artículo', formato: 'texto' },
 					{ clave: 'unidades', etiqueta: 'Unidades', formato: 'numero' },
-					...(importes ? [{ clave: 'monto', etiqueta: 'Total', formato: 'moneda' as const }] : [])
+					...montoSi
 				],
-				filas: articulos.map((a) => ({
-					...a,
-					unidades: numero(a.unidades),
-					monto: numero(a.monto)
-				}))
-			}
+				filas: articulos.map((a) => ({ ...a, unidades: numero(a.unidades) }))
+			},
+			{
+				titulo: 'Cartera por estado · hoy',
+				columnas: [
+					{ clave: 'estado', etiqueta: 'Estado', formato: 'texto' },
+					{ clave: 'pedidos', etiqueta: 'Pedidos', formato: 'numero' },
+					{ clave: 'atrasados', etiqueta: 'Atrasados', formato: 'numero' },
+					...montoSi
+				],
+				filas: carteraPorEstado,
+				vacio: 'No hay pedidos por entregar'
+			},
+			...(importes
+				? [
+						{
+							titulo: 'Entregados con saldo · hoy',
+							columnas: [
+								{ clave: 'pedido', etiqueta: 'Pedido', formato: 'texto' as const },
+								{ clave: 'dias', etiqueta: 'Entregado hace', formato: 'dias' as const },
+								{ clave: 'total', etiqueta: 'Total', formato: 'moneda' as const },
+								{ clave: 'saldo', etiqueta: 'Saldo', formato: 'moneda' as const }
+							],
+							filas: deudores,
+							vacio: 'No hay saldos pendientes'
+						}
+					]
+				: [])
 		]
 	};
 }
@@ -224,8 +461,6 @@ async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto 
 const estadoCotizacion = aliasedTable(estados, 'estado_cotizacion');
 const aprobada = sql`(${estadoCotizacion.slug} = 'aprobada' OR ${cotizaciones.pedido_id} IS NOT NULL)`;
 const rechazada = sql`${estadoCotizacion.slug} = 'rechazada'`;
-const contar = (condicion: SQL) =>
-	sql<number>`count(*) filter (where ${condicion})`.mapWith(Number);
 
 async function cotizacionesReporte(
 	contexto: Contexto
@@ -325,7 +560,7 @@ async function cotizacionesReporte(
 						mejorSiSube: false
 					}
 		],
-		serie: serie('Cotizaciones recibidas', 'numero', contexto, porGrupo),
+		series: [serie('Cotizaciones recibidas', 'numero', contexto, porGrupo)],
 		tablas: [
 			{
 				titulo: 'Por canal',
@@ -473,7 +708,7 @@ async function produccion(contexto: Contexto): Promise<Omit<Reporte, keyof Conte
 				ayuda: 'Unidades que todavía no llegaron a un estado final.'
 			}
 		],
-		serie: serie('Unidades terminadas', 'numero', contexto, porGrupo),
+		series: [serie('Unidades terminadas', 'numero', contexto, porGrupo)],
 		tablas: [
 			{
 				titulo: 'Por responsable',
@@ -614,12 +849,14 @@ async function insumosReporte(
 				formato: 'numero'
 			}
 		],
-		serie: serie(
-			importes ? 'Consumo valorizado' : 'Movimientos de salida',
-			importes ? 'moneda' : 'numero',
-			contexto,
-			porGrupo
-		),
+		series: [
+			serie(
+				importes ? 'Consumo valorizado' : 'Movimientos de salida',
+				importes ? 'moneda' : 'numero',
+				contexto,
+				porGrupo
+			)
+		],
 		tablas: [
 			{
 				titulo: 'Insumos más consumidos',

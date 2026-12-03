@@ -20,7 +20,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			[],
 			['Indicador', 'Período', 'Período anterior', 'Variación'],
 			...reporte.indicadores.map((i) => [
-				i.etiqueta,
+				i.grupo === 'hoy' ? `${i.etiqueta} (hoy)` : i.etiqueta,
 				i.valor,
 				i.previo,
 				variacion(i.valor, i.previo)
@@ -31,8 +31,11 @@ export const GET: RequestHandler = async ({ url }) => {
 	XLSX.utils.book_append_sheet(
 		libro,
 		XLSX.utils.aoa_to_sheet([
-			['Desde', reporte.serie.titulo],
-			...reporte.serie.puntos.map((p) => [p.clave, p.valor])
+			['Desde', ...reporte.series.map((s) => s.titulo)],
+			...(reporte.series[0]?.puntos ?? []).map((p, indice) => [
+				p.clave,
+				...reporte.series.map((s) => s.puntos[indice]?.valor ?? null)
+			])
 		]),
 		'Evolución'
 	);
