@@ -182,6 +182,8 @@ async function pagoDelPedido(tx: Tx, pagoId: number, pedidoId: number) {
 		.where(and(eq(pagos.id, pagoId), eq(pagos.pedido_id, pedidoId)))
 		.for('update');
 	if (!pago) error(404, 'Pago no encontrado');
+	if (pago.recibo_id)
+		error(400, `Este pago es parte del recibo ${pago.recibo}: se modifica desde Finanzas`);
 	return pago;
 }
 

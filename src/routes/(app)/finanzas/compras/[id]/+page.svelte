@@ -1,0 +1,172 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { Can, PageLayout, Seccion } from '$lib/ui';
+	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
+	import { anularComprobante, getComprobante } from '$lib/modulos/finanzas/compras.remote';
+	import {
+		ETIQUETA_CATEGORIA,
+		ETIQUETA_COMPROBANTE,
+		esNotaCredito
+	} from '$lib/modulos/finanzas/tipos';
+	import { formatearFecha } from '$lib/utils/fechas';
+	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
+
+	const id = $derived(Number(page.params.id));
+	const comprobante = $derived(await getComprobante(id));
+
+	const lineas = $derived(
+		[
+			['Neto gravado', comprobante.neto_gravado],
+			['IVA 21%', comprobante.iva_21],
+			['IVA 10,5%', comprobante.iva_105],
+			['IVA 27%', comprobante.iva_27],
+			['No gravado', comprobante.no_gravado],
+			['Exento', comprobante.exento],
+			['Percepción IVA', comprobante.percepcion_iva],
+			['Percepción IIBB', comprobante.percepcion_iibb],
+			['Otros impuestos', comprobante.otros_impuestos]
+		].filter(([, valor]) => Number(valor) > 0) as [string, number][]
+	);
+
+	function anular() {
+		confirmarYEjecutar({
+			titulo: 'Anular comprobante',
+			accion: 'Anular',
+			mensaje:
+				'El comprobante deja de figurar en la deuda con el proveedor. Queda visible como anulado.',
+			ejecutar: () => anularComprobante(comprobante.id),
+			exito: 'Comprobante anulado'
+		});
+	}
+</script>
+
+<PageLayout>
+	<header class="flex flex-wrap items-end justify-between gap-3">
+		<div>
+			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/compras')}>
+				← Compras
+			</a>
+			<h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+				<span class="font-mono">{comprobante.codigo}</span>
+				{#if comprobante.anulado}<span class="badge badge-error">Anulado</span>{/if}
+			</h1>
+			<p class="text-sm text-base-content/60">
+				{ETIQUETA_COMPROBANTE[comprobante.tipo]} de
+				<a class="link-hover" href={resolve(`/finanzas/proveedores/${comprobante.proveedor_id}`)}>
+					{comprobante.proveedor}
+				</a>
+				{#if comprobante.cuit}· CUIT {comprobante.cuit}{/if}
+			</p>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			{#if !comprobante.anulado && !comprobante.pagos.some((p) => !p.anulado)}
+				<Can modulo="finanzas" accion="delete">
+					<button class="btn btn-ghost text-error btn-sm" onclick={anular}>Anular</button>
+				</Can>
+			{/if}
+			{#if !comprobante.anulado && comprobante.saldo > 0.009 && !esNotaCredito(comprobante.tipo)}
+				<Can modulo="finanzas" accion="create">
+					<a
+						class="btn btn-primary btn-sm"
+						href={resolve(
+							`/finanzas/pagos/nueva?proveedor=${comprobante.proveedor_id}&comprobante=${comprobante.id}`
+						)}
+					>
+						Pagar
+					</a>
+				</Can>
+			{/if}
+		</div>
+	</header>
+
+	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Total</span>
+			<span class="text-2xl font-semibold tabular-nums">
+				{formatearMoneda(comprobante.total, comprobante.moneda)}
+			</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Saldo</span>
+			<span class="text-2xl font-semibold tabular-nums">
+				{formatearMoneda(comprobante.anulado ? 0 : comprobante.saldo, comprobante.moneda)}
+			</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Fecha</span>
+			<span class="text-lg font-semibold">{formatearFecha(comprobante.fecha)}</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Vencimiento</span>
+			<span class="text-lg font-semibold">
+				{comprobante.fecha_vencimiento ? formatearFecha(comprobante.fecha_vencimiento) : '—'}
+			</span>
+		</article>
+	</section>
+
+	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-2">
+		<Seccion titulo="Detalle">
+			<dl class="datos mb-4">
+				<div>
+					<dt>Categoría</dt>
+					<dd>{ETIQUETA_CATEGORIA[comprobante.categoria]}</dd>
+				</div>
+				{#if comprobante.regimen_ganancias}
+					<div>
+						<dt>Régimen Ganancias</dt>
+						<dd>{comprobante.regimen_ganancias}</dd>
+					</div>
+				{/if}
+				{#if comprobante.tipo_cambio}
+					<div>
+						<dt>Tipo de cambio</dt>
+						<dd>{formatearDosDecimales(comprobante.tipo_cambio)}</dd>
+					</div>
+				{/if}
+				{#if comprobante.descripcion}
+					<div class="col-span-2">
+						<dt>Descripción</dt>
+						<dd>{comprobante.descripcion}</dd>
+					</div>
+				{/if}
+			</dl>
+			<table class="table table-sm">
+				<tbody>
+					{#each lineas as [etiqueta, valor] (etiqueta)}
+						<tr>
+							<td>{etiqueta}</td>
+							<td class="numero">{formatearMoneda(valor, comprobante.moneda)}</td>
+						</tr>
+					{/each}
+				</tbody>
+				<tfoot>
+					<tr>
+						<th>Total</th>
+						<th class="numero">{formatearMoneda(comprobante.total, comprobante.moneda)}</th>
+					</tr>
+				</tfoot>
+			</table>
+		</Seccion>
+
+		<Seccion titulo={esNotaCredito(comprobante.tipo) ? 'Aplicada en' : 'Pagos'}>
+			{#if comprobante.pagos.length}
+				<ul class="list -mx-4 sm:-mx-5">
+					{#each comprobante.pagos as pago (pago.id)}
+						<li class="list-row items-center">
+							<a class="font-mono link-hover" href={resolve(`/finanzas/pagos/${pago.id}`)}>
+								{pago.codigo}
+							</a>
+							<span class="text-sm text-base-content/70">{formatearFecha(pago.fecha)}</span>
+							<span class={['numero', pago.anulado && 'line-through opacity-50']}>
+								{formatearMoneda(pago.importe, comprobante.moneda)}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="text-sm text-base-content/60">Sin pagos todavía.</p>
+			{/if}
+		</Seccion>
+	</div>
+</PageLayout>

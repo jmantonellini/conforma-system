@@ -28,8 +28,15 @@
 	} from '$lib/utils/moneda';
 	import { ESTADO_PAGO, METODO_PAGO } from '$lib/modulos/pedidos/tipos';
 	import AjustePrecioDialog from './AjustePrecioDialog.svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { can } from '$lib/utils/permissions';
 
-	let { pedidoId }: { pedidoId: number } = $props();
+	let { pedidoId, clienteId }: { pedidoId: number; clienteId: number | null } = $props();
+
+	const conRecibo = $derived(
+		!!clienteId && can(page.data.user, page.data.permisos, 'finanzas', 'create')
+	);
 
 	let facturacion = $derived(await getPagosByPedido(pedidoId));
 	let dolar = $derived(await getDolarBNA());
@@ -119,7 +126,16 @@
 			<button class="btn btn-ghost btn-sm" onclick={() => dialogoAjuste?.abrir()}>
 				Ajustar precio
 			</button>
-			<button class="btn btn-sm" onclick={() => (showModal = true)}>+ Registrar</button>
+			{#if conRecibo}
+				<a
+					class="btn btn-sm"
+					href={resolve(`/finanzas/cobranzas/nuevo?cliente=${clienteId}&pedido=${pedidoId}`)}
+				>
+					+ Recibo
+				</a>
+			{:else}
+				<button class="btn btn-sm" onclick={() => (showModal = true)}>+ Registrar</button>
+			{/if}
 		</Can>
 	{/snippet}
 	{#if facturacion.historico && facturacion.estado !== ESTADO_PAGO.PAGADO}
@@ -166,17 +182,23 @@
 						</p>
 						<p class="text-xs">{formatearFecha(pago.fecha_pago)} {pago.observaciones ?? ''}</p>
 					</div>
-					<Can modulo="pedidos" accion="edit">
-						<MenuDesplegable
-							alFinal
-							class="btn btn-square btn-ghost btn-xs"
-							titulo="Acciones del pago"
-						>
-							{#snippet etiqueta()}<Icono nombre="mas" />{/snippet}
-							<li><button onclick={() => editar(pago)}>Editar</button></li>
-							<li><button class="text-error" onclick={() => eliminar(pago)}>Eliminar</button></li>
-						</MenuDesplegable>
-					</Can>
+					{#if pago.recibo_id}
+						<a class="btn btn-ghost btn-xs" href={resolve(`/finanzas/cobranzas/${pago.recibo_id}`)}>
+							Ver recibo
+						</a>
+					{:else}
+						<Can modulo="pedidos" accion="edit">
+							<MenuDesplegable
+								alFinal
+								class="btn btn-square btn-ghost btn-xs"
+								titulo="Acciones del pago"
+							>
+								{#snippet etiqueta()}<Icono nombre="mas" />{/snippet}
+								<li><button onclick={() => editar(pago)}>Editar</button></li>
+								<li><button class="text-error" onclick={() => eliminar(pago)}>Eliminar</button></li>
+							</MenuDesplegable>
+						</Can>
+					{/if}
 				</li>
 			{/each}
 		</ul>

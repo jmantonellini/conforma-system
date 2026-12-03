@@ -9,7 +9,8 @@ export enum Modulos {
 	STOCK = 'stock',
 	ENVIOS = 'envios',
 	TAREAS = 'tareas',
-	REPORTES = 'reportes'
+	REPORTES = 'reportes',
+	FINANZAS = 'finanzas'
 }
 
 export enum Paths {
@@ -25,6 +26,13 @@ export enum Paths {
 	STOCK = '/' + Modulos.STOCK,
 	ENVIOS = '/' + Modulos.ENVIOS,
 	REPORTES = '/' + Modulos.REPORTES,
+	FINANZAS = '/' + Modulos.FINANZAS,
+	FINANZAS_COBRANZAS = '/' + Modulos.FINANZAS + '/cobranzas',
+	FINANZAS_CHEQUES = '/' + Modulos.FINANZAS + '/cheques',
+	FINANZAS_CLIENTES = '/' + Modulos.FINANZAS + '/clientes',
+	FINANZAS_COMPRAS = '/' + Modulos.FINANZAS + '/compras',
+	FINANZAS_PAGOS = '/' + Modulos.FINANZAS + '/pagos',
+	FINANZAS_PROVEEDORES = '/' + Modulos.FINANZAS + '/proveedores',
 	CONFIGURACION = '/' + Modulos.CONFIGURACION,
 	CONFIGURACION_ESTADOS = '/' + Modulos.CONFIGURACION + '/estados',
 	CONFIGURACION_EMPRESA = '/' + Modulos.CONFIGURACION + '/empresa',

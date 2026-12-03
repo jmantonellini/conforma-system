@@ -28,6 +28,7 @@ import {
 import { MONEDAS } from '$lib/utils/moneda';
 import { usuarios } from './acceso';
 import { contactos } from './contactos';
+import { recibos } from './finanzas';
 import { lineas_cotizacion } from './cotizaciones';
 import { estados } from './estados';
 import { insumos } from './insumos';
@@ -145,6 +146,7 @@ export const pagos = pgTable(
 		tipo_cambio: tipoCambio('tipo_cambio'),
 		monto_aplicado: importe('monto_aplicado').notNull(),
 		recibo: text('recibo'),
+		recibo_id: integer('recibo_id').references(() => recibos.id, { onDelete: 'restrict' }),
 		cantidad_cuotas: integer('cantidad_cuotas'),
 		fecha_pago: fecha('fecha_pago').defaultNow(),
 		metodo_pago: text('metodo_pago'),
@@ -153,6 +155,7 @@ export const pagos = pgTable(
 	},
 	(t) => [
 		index('idx_pagos_pedido').on(t.pedido_id),
+		index('idx_pagos_recibo').on(t.recibo_id),
 		check('pagos_moneda_valida', sql`${t.moneda} IN ('USD', 'ARS')`),
 		check('pagos_tipo_cambio_positivo', sql`${t.tipo_cambio} IS NULL OR ${t.tipo_cambio} > 0`),
 		aislamiento()

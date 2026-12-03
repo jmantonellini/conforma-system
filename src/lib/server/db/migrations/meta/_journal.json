@@ -141,6 +141,20 @@
       "when": 1796238722968,
       "tag": "0019_unidades_linea_pedido",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796337293144,
+      "tag": "0020_finanzas_tesoreria",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796338607437,
+      "tag": "0021_finanzas_compras_pagos",
+      "breakpoints": true
     }
   ]
 }

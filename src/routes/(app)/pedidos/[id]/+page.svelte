@@ -442,7 +442,10 @@
 		</div>
 
 		<div class="flex min-w-0 flex-col gap-4 sm:gap-6">
-			{#if veImportes}<PedidoPagos pedidoId={pedido.id} />{/if}
+			{#if veImportes}<PedidoPagos
+					pedidoId={pedido.id}
+					clienteId={pedido.cliente?.id ?? null}
+				/>{/if}
 			<PedidoEntrega
 				pedidoId={pedido.id}
 				entrega={pedido.entrega}

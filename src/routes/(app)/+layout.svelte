@@ -8,6 +8,7 @@
 	import {
 		Fabricacion,
 		Document,
+		Finanzas,
 		Graph,
 		Price,
 		Producto,
@@ -53,6 +54,23 @@
 			: []),
 		...(can(data.user, data.permisos, Modulos.ENVIOS)
 			? [{ href: Paths.ENVIOS, label: 'Envíos', icon: Truck }]
+			: []),
+		...(can(data.user, data.permisos, Modulos.FINANZAS)
+			? [
+					{
+						href: Paths.FINANZAS,
+						label: 'Finanzas',
+						icon: Finanzas,
+						subtabs: [
+							{ href: Paths.FINANZAS_COBRANZAS, label: 'Cobranzas' },
+							{ href: Paths.FINANZAS_CLIENTES, label: 'Saldos de clientes' },
+							{ href: Paths.FINANZAS_COMPRAS, label: 'Compras' },
+							{ href: Paths.FINANZAS_PAGOS, label: 'Pagos' },
+							{ href: Paths.FINANZAS_PROVEEDORES, label: 'Saldos de proveedores' },
+							{ href: Paths.FINANZAS_CHEQUES, label: 'Cheques' }
+						]
+					}
+				]
 			: []),
 		...(can(data.user, data.permisos, Modulos.REPORTES)
 			? [{ href: Paths.REPORTES, label: 'Reportes', icon: Document }]

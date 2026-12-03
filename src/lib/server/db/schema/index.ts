@@ -20,6 +20,7 @@ export * from './contactos';
 export * from './productos';
 export * from './insumos';
 export * from './cotizaciones';
+export * from './finanzas';
 export * from './pedidos';
 export * from './fabricacion';
 export * from './stock';

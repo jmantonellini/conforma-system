@@ -1,0 +1,158 @@
+<script lang="ts">
+	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { toast } from '$lib/ui/toast.svelte';
+	import { mensajeError } from '$lib/utils/errores';
+	import { fechaInput } from '$lib/utils/fechas';
+	import { NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
+	import { guardarCuenta } from '../tesoreria.remote';
+	import type { TipoCuenta } from '../tipos';
+
+	type Cuenta = {
+		id: number;
+		nombre: string;
+		tipo: TipoCuenta;
+		moneda: Moneda;
+		banco: string | null;
+		numero: string | null;
+		cbu: string | null;
+		alias: string | null;
+		activa: boolean;
+	};
+
+	let abierto = $state(false);
+	let guardando = $state(false);
+	let id = $state<number | undefined>();
+	let nombre = $state('');
+	let tipo = $state<TipoCuenta>('banco');
+	let moneda = $state<Moneda>('ARS');
+	let banco = $state('');
+	let numero = $state('');
+	let cbu = $state('');
+	let alias = $state('');
+	let activa = $state(true);
+	let saldoInicial = $state('');
+	let fechaSaldo = $state(fechaInput());
+
+	export function abrir(cuenta?: Cuenta) {
+		id = cuenta?.id;
+		nombre = cuenta?.nombre ?? '';
+		tipo = cuenta?.tipo ?? 'banco';
+		moneda = cuenta?.moneda ?? 'ARS';
+		banco = cuenta?.banco ?? '';
+		numero = cuenta?.numero ?? '';
+		cbu = cuenta?.cbu ?? '';
+		alias = cuenta?.alias ?? '';
+		activa = cuenta?.activa ?? true;
+		saldoInicial = '';
+		fechaSaldo = fechaInput();
+		abierto = true;
+	}
+
+	async function guardar(event: SubmitEvent) {
+		event.preventDefault();
+		if (guardando) return;
+		guardando = true;
+		try {
+			await guardarCuenta({
+				id,
+				nombre,
+				tipo,
+				moneda,
+				banco,
+				numero,
+				cbu,
+				alias,
+				activa,
+				saldo_inicial: Number(saldoInicial.replace(',', '.')) || 0,
+				fecha_saldo: fechaSaldo
+			});
+			toast.success(id ? 'Cuenta actualizada' : 'Cuenta creada');
+			abierto = false;
+		} catch (error) {
+			toast.error(mensajeError(error, 'No se pudo guardar la cuenta'));
+		} finally {
+			guardando = false;
+		}
+	}
+</script>
+
+<Modal
+	bind:open={abierto}
+	titulo={id ? 'Editar cuenta' : 'Nueva cuenta'}
+	descripcion="Las cajas y cuentas bancarias donde entra y sale el dinero."
+	accion={{ etiqueta: 'Guardar', form: 'cuenta-form', pendiente: guardando }}
+>
+	<form id="cuenta-form" onsubmit={guardar}>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<FormFieldWrapper label="Tipo" id="cuenta-tipo">
+				<select id="cuenta-tipo" class="select" bind:value={tipo}>
+					<option value="banco">Cuenta bancaria</option>
+					<option value="caja">Caja (efectivo)</option>
+				</select>
+			</FormFieldWrapper>
+			<FormFieldWrapper label="Moneda" id="cuenta-moneda">
+				<select id="cuenta-moneda" class="select" bind:value={moneda}>
+					<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
+					<option value="USD">{NOMBRE_MONEDA.USD}</option>
+				</select>
+			</FormFieldWrapper>
+		</div>
+		<FormFieldWrapper label="Nombre" id="cuenta-nombre" required>
+			<input
+				id="cuenta-nombre"
+				class="input"
+				required
+				maxlength="80"
+				placeholder={tipo === 'banco' ? 'Ej.: Credicoop cuenta corriente' : 'Ej.: Caja oficina'}
+				bind:value={nombre}
+			/>
+		</FormFieldWrapper>
+		{#if tipo === 'banco'}
+			<div class="grid gap-4 sm:grid-cols-2">
+				<FormFieldWrapper label="Banco" id="cuenta-banco">
+					<input id="cuenta-banco" class="input" maxlength="80" bind:value={banco} />
+				</FormFieldWrapper>
+				<FormFieldWrapper label="Número de cuenta" id="cuenta-numero">
+					<input id="cuenta-numero" class="input" maxlength="40" bind:value={numero} />
+				</FormFieldWrapper>
+				<FormFieldWrapper label="CBU" id="cuenta-cbu">
+					<input
+						id="cuenta-cbu"
+						class="input font-mono"
+						inputmode="numeric"
+						maxlength="30"
+						bind:value={cbu}
+					/>
+				</FormFieldWrapper>
+				<FormFieldWrapper label="Alias" id="cuenta-alias">
+					<input id="cuenta-alias" class="input" maxlength="40" bind:value={alias} />
+				</FormFieldWrapper>
+			</div>
+		{/if}
+		{#if id}
+			<label class="label gap-2 text-sm">
+				<input type="checkbox" class="toggle toggle-sm" bind:checked={activa} />
+				Cuenta activa
+			</label>
+		{:else}
+			<div class="grid gap-4 sm:grid-cols-2">
+				<FormFieldWrapper
+					label="Saldo inicial"
+					id="cuenta-saldo"
+					ayuda="El saldo real a la fecha en que empezás a usarla"
+				>
+					<input
+						id="cuenta-saldo"
+						class="input"
+						inputmode="decimal"
+						placeholder="0"
+						bind:value={saldoInicial}
+					/>
+				</FormFieldWrapper>
+				<FormFieldWrapper label="A la fecha" id="cuenta-fecha-saldo">
+					<input id="cuenta-fecha-saldo" type="date" class="input" bind:value={fechaSaldo} />
+				</FormFieldWrapper>
+			</div>
+		{/if}
+	</form>
+</Modal>

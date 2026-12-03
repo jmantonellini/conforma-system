@@ -1,4 +1,5 @@
 import { boolean, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { CONDICIONES_IVA } from '$lib/modulos/finanzas/tipos';
 import {
 	actualizado,
 	aislamiento,
@@ -55,6 +56,13 @@ export const proveedores = pgTable(
 		contacto_email: text('contacto_email'),
 		contacto_telefono: text('contacto_telefono'),
 		condiciones_pago: text('condiciones_pago'),
+		condicion_iva: text('condicion_iva', { enum: CONDICIONES_IVA })
+			.notNull()
+			.default('responsable_inscripto'),
+		regimen_ganancias: text('regimen_ganancias'),
+		excluido_ganancias: boolean('excluido_ganancias').notNull().default(false),
+		cbu: text('cbu'),
+		alias: text('alias'),
 		activo: boolean('activo').default(true),
 		created_at: creado(),
 		updated_at: actualizado()
