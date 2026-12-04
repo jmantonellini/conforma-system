@@ -7,8 +7,9 @@
 
 	let { children } = $props();
 
-	beforeNavigate(({ willUnload, to }) => {
+	beforeNavigate(({ willUnload, to, cancel }) => {
 		if (updated.current && !willUnload && to?.url) {
+			cancel();
 			location.href = to.url.href;
 		}
 	});

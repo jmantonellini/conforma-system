@@ -164,10 +164,15 @@
 				class="input w-20 text-right input-sm"
 				type="number"
 				min="1"
+				step="1"
 				disabled={estructuraFija}
 				value={linea.cantidad}
 				aria-label="Cantidad"
-				oninput={(event) => onActualizarCantidad(linea.idx, Number(event.currentTarget.value) || 1)}
+				oninput={(event) =>
+					onActualizarCantidad(
+						linea.idx,
+						Math.max(1, Math.round(Number(event.currentTarget.value) || 1))
+					)}
 			/>
 			{#if linea.unidad}<span class="text-xs text-base-content/60">{linea.unidad}</span>{/if}
 		</div>

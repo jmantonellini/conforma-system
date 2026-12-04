@@ -7,6 +7,7 @@
 	import Logo from '$lib/assets/Logo.png';
 
 	const form = login;
+	let entrando = $state(false);
 </script>
 
 <div class="flex min-h-screen flex-col items-center justify-center gap-4">
@@ -14,18 +15,21 @@
 
 	<form
 		{...form.enhance(async (form) => {
+			if (entrando) return;
+			entrando = true;
 			try {
 				if (await form.submit()) {
 					form.element.reset();
-
 					toast.success('Bienvenido!');
-					goto(resolve('/'));
+					await goto(resolve('/'));
 				} else {
 					toast.error('Error de validación');
 				}
 			} catch (error) {
 				console.log(error);
 				toast.error('Error del servidor');
+			} finally {
+				entrando = false;
 			}
 		})}
 	>
@@ -57,8 +61,8 @@
 			</FormFieldWrapper>
 			<FormErrors {form} />
 
-			<button class="btn mt-4 btn-neutral" type="submit" disabled={!!form.pending}>
-				{form.pending ? 'Ingresando...' : 'Ingresar'}
+			<button class="btn mt-4 btn-neutral" type="submit" disabled={!!form.pending || entrando}>
+				{form.pending || entrando ? 'Ingresando...' : 'Ingresar'}
 			</button>
 		</fieldset>
 	</form>

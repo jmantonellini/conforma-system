@@ -1,18 +1,23 @@
 import * as Sentry from '@sentry/sveltekit';
 import { env } from '$env/dynamic/public';
+import { updated } from '$app/state';
 
 const CLAVE_RECARGA = 'recarga-por-version';
 
-window.addEventListener('vite:preloadError', (evento) => {
+function recargar() {
 	try {
 		const ultima = Number(sessionStorage.getItem(CLAVE_RECARGA) ?? 0);
-		if (Date.now() - ultima < 10_000) return;
+		if (Date.now() - ultima < 10_000) return false;
 		sessionStorage.setItem(CLAVE_RECARGA, String(Date.now()));
 	} catch {
-		return;
+		return false;
 	}
-	evento.preventDefault();
 	window.location.reload();
+	return true;
+}
+
+window.addEventListener('vite:preloadError', (evento) => {
+	if (recargar()) evento.preventDefault();
 });
 
 if (env.PUBLIC_SENTRY_DSN) {
@@ -33,4 +38,6 @@ if (env.PUBLIC_SENTRY_DSN) {
 	});
 }
 
-export const handleError = Sentry.handleErrorWithSentry();
+export const handleError = Sentry.handleErrorWithSentry(async () => {
+	if (await updated.check().catch(() => false)) recargar();
+});

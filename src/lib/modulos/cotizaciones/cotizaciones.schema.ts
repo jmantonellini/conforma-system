@@ -16,7 +16,11 @@ export const LineaCotizacionSchema = v.object({
 		})
 	),
 	descripcion: v.pipe(v.string(), v.nonEmpty('La descripción es requerida')),
-	cantidad: v.pipe(v.number(), v.toMinValue(1)),
+	cantidad: v.pipe(
+		v.number(),
+		v.integer('La cantidad de cada línea tiene que ser un número entero'),
+		v.toMinValue(1)
+	),
 	precio_unitario: v.pipe(v.number(), v.toMinValue(0)),
 	precio_lista_unitario: v.optional(v.pipe(v.number(), v.toMinValue(0))),
 	insumos_asociados: v.optional(
