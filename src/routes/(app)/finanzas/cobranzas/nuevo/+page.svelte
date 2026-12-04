@@ -70,10 +70,13 @@
 	let medios = $state<Medio[]>([]);
 	let importes = $state<Record<number, string>>({});
 	let guardando = $state(false);
+	let imputacionManual = $state(false);
 	let claves = 0;
+	let prefijado = false;
 	let solicitud = 0;
 
 	const pedidoInicial = Number(page.url.searchParams.get('pedido')) || null;
+	let prioridad = pedidoInicial;
 	const opciones = $derived(
 		opcionesBuscadas ??
 			clientesIniciales.map((cliente) => ({
@@ -100,11 +103,13 @@
 	}
 
 	$effect(() => {
-		if (!pedidoInicial || !pedidos.length) return;
+		if (prefijado || !pedidoInicial || !pedidos.length) return;
 		const pedido = pedidos.find((p) => p.id === pedidoInicial);
 		if (!pedido || importes[pedido.id] !== undefined) return;
 		const saldo = saldoEnRecibo(pedido);
-		if (saldo !== null) importes[pedido.id] = formatearDosDecimales(saldo);
+		if (saldo === null) return;
+		importes[pedido.id] = formatearDosDecimales(saldo);
+		prefijado = true;
 	});
 
 	async function buscar(termino: string) {
@@ -139,10 +144,12 @@
 		});
 	}
 
-	function imputarAutomatico() {
-		let resto = total;
+	function repartir(monto: number) {
+		const primero = prioridad ? pedidos.filter((p) => p.id === prioridad) : [];
+		const orden = [...primero, ...pedidos.filter((p) => !primero.includes(p))];
+		let resto = redondearPrecio(monto);
 		const nuevos: Record<number, string> = {};
-		for (const pedido of pedidos) {
+		for (const pedido of orden) {
 			const saldo = saldoEnRecibo(pedido);
 			if (saldo === null || resto <= 0) continue;
 			const parte = Math.min(saldo, resto);
@@ -152,7 +159,34 @@
 		importes = nuevos;
 	}
 
+	function imputarAutomatico() {
+		imputacionManual = false;
+		prioridad = null;
+		repartir(total);
+	}
+
+	function recortarImputacion() {
+		let exceso = redondearPrecio(imputado - total);
+		for (const pedido of [...pedidos].reverse()) {
+			if (exceso <= 0) break;
+			if (importes[pedido.id] === undefined) continue;
+			const actual = numero(importes[pedido.id]);
+			if (actual <= 0) continue;
+			const quitar = Math.min(actual, exceso);
+			const queda = redondearPrecio(actual - quitar);
+			if (queda > 0) importes[pedido.id] = formatearDosDecimales(queda);
+			else delete importes[pedido.id];
+			exceso = redondearPrecio(exceso - quitar);
+		}
+	}
+
+	function seguirCobrado() {
+		if (!imputacionManual) repartir(total);
+		else if (imputado > total) recortarImputacion();
+	}
+
 	function alternarPedido(pedido: (typeof pedidos)[number], marcado: boolean) {
+		imputacionManual = true;
 		if (!marcado) {
 			delete importes[pedido.id];
 			return;
@@ -365,6 +399,10 @@
 										inputmode="decimal"
 										required
 										bind:value={medio.importe}
+										oninput={(event) => {
+											medio.importe = event.currentTarget.value;
+											seguirCobrado();
+										}}
 									/>
 								</FormFieldWrapper>
 								{#if medio.tipo === 'cheque'}
@@ -476,7 +514,10 @@
 									type="button"
 									class="btn btn-square justify-self-end btn-ghost btn-sm"
 									aria-label="Quitar medio"
-									onclick={() => medios.splice(indice, 1)}
+									onclick={() => {
+										medios.splice(indice, 1);
+										seguirCobrado();
+									}}
 								>
 									<Icono nombre="cerrar" />
 								</button>
@@ -565,7 +606,10 @@
 												inputmode="decimal"
 												aria-label={`Importe imputado a ${pedido.numero}`}
 												value={importes[pedido.id] ?? ''}
-												oninput={(event) => (importes[pedido.id] = event.currentTarget.value)}
+												oninput={(event) => {
+													imputacionManual = true;
+													importes[pedido.id] = event.currentTarget.value;
+												}}
 											/>
 										</td>
 									</tr>
@@ -609,6 +653,11 @@
 					</dd>
 				</div>
 			</dl>
+			{#if aCuenta < -0.01}
+				<p class="text-sm text-error">
+					Lo imputado supera lo cobrado: bajá la imputación o usá «Imputar a los más antiguos».
+				</p>
+			{/if}
 			<div class="flex gap-2">
 				<a class="btn btn-ghost" href={resolve('/finanzas/cobranzas')}>Cancelar</a>
 				<button class="btn btn-primary" disabled={guardando || aCuenta < -0.01 || !total}>
