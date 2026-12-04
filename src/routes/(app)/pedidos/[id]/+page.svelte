@@ -11,7 +11,8 @@
 		Historial,
 		PageLayout,
 		Seccion,
-		Table
+		Table,
+		CampoFecha
 	} from '$lib/ui';
 	import type { Transicion } from '$lib/ui/EncabezadoDetalle.svelte';
 	import {
@@ -248,12 +249,7 @@
 					</FormFieldWrapper>
 				{/if}
 				<FormFieldWrapper id="pedido-entrega" label="Entrega prometida">
-					<input
-						id="pedido-entrega"
-						type="date"
-						class="input w-full"
-						bind:value={borrador.entrega}
-					/>
+					<CampoFecha id="pedido-entrega" class="w-full" bind:value={borrador.entrega} />
 				</FormFieldWrapper>
 				<FormFieldWrapper id="pedido-factura" label="Factura">
 					<input

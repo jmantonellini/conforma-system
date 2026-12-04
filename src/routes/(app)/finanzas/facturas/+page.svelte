@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, EstadoBadge, Icono, Listado, filtrar, parametro } from '$lib/ui';
+	import { CampoFecha, Can, EstadoBadge, Icono, Listado, filtrar, parametro } from '$lib/ui';
 	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import { getConfigFacturacion, getFacturas } from '$lib/modulos/finanzas/facturas.remote';
 	import { ESTADO_FACTURA, claseFactura } from '$lib/modulos/finanzas/tipos';
@@ -79,22 +79,20 @@
 				<option value={opcion}>{ETIQUETA_CLASE[opcion]}</option>
 			{/each}
 		</select>
-		<label class="input w-40 input-sm">
-			<span class="label">Desde</span>
-			<input
-				type="date"
-				value={desde}
-				onchange={(event) => filtrar({ desde: event.currentTarget.value || null })}
-			/>
-		</label>
-		<label class="input w-40 input-sm">
-			<span class="label">Hasta</span>
-			<input
-				type="date"
-				value={hasta}
-				onchange={(event) => filtrar({ hasta: event.currentTarget.value || null })}
-			/>
-		</label>
+		<CampoFecha
+			chico
+			class="w-48"
+			etiqueta="Desde"
+			value={desde}
+			onchange={(valor) => filtrar({ desde: valor || null })}
+		/>
+		<CampoFecha
+			chico
+			class="w-48"
+			etiqueta="Hasta"
+			value={hasta}
+			onchange={(valor) => filtrar({ hasta: valor || null })}
+		/>
 	{/snippet}
 	{#snippet herramientas()}
 		{#if config.simulada}

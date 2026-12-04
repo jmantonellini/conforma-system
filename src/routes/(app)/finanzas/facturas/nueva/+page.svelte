@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, Icono, PageLayout, SearchSelect } from '$lib/ui';
+	import { FormFieldWrapper, Icono, PageLayout, SearchSelect, CampoFecha } from '$lib/ui';
 	import { confirmar } from '$lib/ui/confirmar.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { getClientes } from '$lib/modulos/finanzas/cobranzas.remote';
@@ -450,7 +450,7 @@
 						id="factura-fecha"
 						ayuda="ARCA acepta hasta 10 días atrás"
 					>
-						<input id="factura-fecha" type="date" class="input" required bind:value={fecha} />
+						<CampoFecha id="factura-fecha" required bind:value={fecha} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Concepto" id="factura-concepto">
 						<select id="factura-concepto" class="select" bind:value={concepto}>
@@ -468,31 +468,13 @@
 					</FormFieldWrapper>
 					{#if concepto !== 1}
 						<FormFieldWrapper label="Vencimiento del pago" id="factura-vto">
-							<input
-								id="factura-vto"
-								type="date"
-								class="input"
-								required
-								bind:value={vencimientoPago}
-							/>
+							<CampoFecha id="factura-vto" required bind:value={vencimientoPago} />
 						</FormFieldWrapper>
 						<FormFieldWrapper label="Período desde" id="factura-desde">
-							<input
-								id="factura-desde"
-								type="date"
-								class="input"
-								required
-								bind:value={servicioDesde}
-							/>
+							<CampoFecha id="factura-desde" required bind:value={servicioDesde} />
 						</FormFieldWrapper>
 						<FormFieldWrapper label="Período hasta" id="factura-hasta">
-							<input
-								id="factura-hasta"
-								type="date"
-								class="input"
-								required
-								bind:value={servicioHasta}
-							/>
+							<CampoFecha id="factura-hasta" required bind:value={servicioHasta} />
 						</FormFieldWrapper>
 					{/if}
 				</div>

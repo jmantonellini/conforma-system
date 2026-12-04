@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { mensajeError } from '$lib/utils/errores';
 	import { fechaInput } from '$lib/utils/fechas';
@@ -76,7 +76,7 @@
 				/>
 			</FormFieldWrapper>
 			<FormFieldWrapper label="Inicio de actividades" id="config-inicio">
-				<input id="config-inicio" type="date" class="input" bind:value={inicio} />
+				<CampoFecha id="config-inicio" bind:value={inicio} />
 			</FormFieldWrapper>
 		</div>
 	</form>

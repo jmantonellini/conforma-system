@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, SearchSelect, Seccion } from '$lib/ui';
+	import { FormFieldWrapper, SearchSelect, Seccion, CampoFecha } from '$lib/ui';
 	import type { Option } from '$lib/ui/SearchSelect.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { mensajeError } from '$lib/utils/errores';
@@ -151,7 +151,7 @@
 				</select>
 			</FormFieldWrapper>
 			<FormFieldWrapper id="editar-orden-fecha" label="Entrega estimada">
-				<input id="editar-orden-fecha" type="date" class="input w-full" bind:value={fecha} />
+				<CampoFecha id="editar-orden-fecha" class="w-full" bind:value={fecha} />
 			</FormFieldWrapper>
 		</div>
 

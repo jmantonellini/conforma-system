@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, Icono, MenuDesplegable, PageLayout, Table } from '$lib/ui';
+	import { Can, Icono, MenuDesplegable, PageLayout, Table, CampoFecha } from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import CuentaDialog from '$lib/modulos/finanzas/componentes/CuentaDialog.svelte';
@@ -177,9 +177,9 @@
 						<span class="text-sm text-base-content/70">
 							{seleccion.length} seleccionados · {formatearMoneda(totalSeleccion, cuenta.moneda)}
 						</span>
-						<input
-							type="date"
-							class="input w-40 input-sm"
+						<CampoFecha
+							class="w-40"
+							chico
 							aria-label="Fecha en el extracto"
 							bind:value={fechaConciliacion}
 						/>

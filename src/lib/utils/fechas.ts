@@ -83,3 +83,24 @@ export function fechaInput(fecha: string | Date = new Date()): string {
 }
 
 export const fechaDesdeInput = (valor: string) => new Date(`${valor}T12:00:00-03:00`);
+
+export function textoFecha(valor: string): string {
+	const [anio, mes, dia] = valor.split('-');
+	return anio && mes && dia ? `${dia}/${mes}/${anio}` : '';
+}
+
+export function leerFecha(texto: string, hoy: string = fechaInput()): string | null {
+	const limpio = texto.trim();
+	if (!limpio) return '';
+	const partes = /^\d{6}$|^\d{8}$/.test(limpio)
+		? [limpio.slice(0, 2), limpio.slice(2, 4), limpio.slice(4)]
+		: limpio.split(/[/.\-\s]+/);
+	if (partes.length < 2 || partes.length > 3 || partes.some((p) => !/^\d+$/.test(p))) return null;
+	const [dia, mes] = partes.map(Number);
+	let anio = partes[2] ? Number(partes[2]) : Number(hoy.slice(0, 4));
+	if (partes[2]?.length === 2) anio += 2000;
+	if (anio < 1900 || anio > 2200) return null;
+	const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+	if (fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return null;
+	return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}

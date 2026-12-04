@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fechaDesdeInput, fechaInput, haceCuanto } from './fechas';
+import { fechaDesdeInput, fechaInput, haceCuanto, leerFecha, textoFecha } from './fechas';
 
 describe('haceCuanto', () => {
 	const ahora = new Date('2026-11-12T15:00:00');
@@ -23,5 +23,26 @@ describe('fechaInput', () => {
 
 	it('ida y vuelta con fechaDesdeInput', () => {
 		expect(fechaInput(fechaDesdeInput('2026-10-29'))).toBe('2026-10-29');
+	});
+});
+
+describe('leerFecha', () => {
+	it('acepta los formatos que se escriben a mano', () => {
+		expect(leerFecha('4/12/2026')).toBe('2026-12-04');
+		expect(leerFecha('04-12-26')).toBe('2026-12-04');
+		expect(leerFecha('04122026')).toBe('2026-12-04');
+		expect(leerFecha('4.12', '2026-05-01')).toBe('2026-12-04');
+		expect(leerFecha('  ')).toBe('');
+	});
+
+	it('rechaza fechas que no existen', () => {
+		expect(leerFecha('31/2/2026')).toBeNull();
+		expect(leerFecha('hola')).toBeNull();
+		expect(leerFecha('1/13/2026')).toBeNull();
+	});
+
+	it('muestra el valor como dd/mm/aaaa', () => {
+		expect(textoFecha('2026-12-04')).toBe('04/12/2026');
+		expect(textoFecha('')).toBe('');
 	});
 });

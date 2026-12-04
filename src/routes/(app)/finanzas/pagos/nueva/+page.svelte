@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Icono, PageLayout } from '$lib/ui';
+	import { FormFieldWrapper, Icono, PageLayout, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import SelectorProveedor from '$lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
 	import { getComprobantesPendientes } from '$lib/modulos/finanzas/compras.remote';
@@ -183,7 +183,7 @@
 						<SelectorProveedor bind:valor={proveedorId} alCambiar={cambiarProveedor} />
 					</div>
 					<FormFieldWrapper label="Fecha" id="pago-fecha">
-						<input id="pago-fecha" type="date" class="input" required bind:value={fecha} />
+						<CampoFecha id="pago-fecha" required bind:value={fecha} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Moneda" id="pago-moneda">
 						<select
@@ -422,10 +422,8 @@
 												id={`medio-fecha-${medio.clave}`}
 												required
 											>
-												<input
+												<CampoFecha
 													id={`medio-fecha-${medio.clave}`}
-													type="date"
-													class="input"
 													required
 													bind:value={medio.fecha_pago}
 												/>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { mensajeError } from '$lib/utils/errores';
 	import { fechaInput } from '$lib/utils/fechas';
@@ -129,7 +129,7 @@
 				</FormFieldWrapper>
 			{:else}
 				<FormFieldWrapper label="Fecha" id="movimiento-fecha">
-					<input id="movimiento-fecha" type="date" class="input" required bind:value={fecha} />
+					<CampoFecha id="movimiento-fecha" required bind:value={fecha} />
 				</FormFieldWrapper>
 			{/if}
 		</div>
@@ -163,13 +163,13 @@
 				</FormFieldWrapper>
 			{:else if tipo === 'transferencia' || tipo === 'ajuste'}
 				<FormFieldWrapper label="Fecha" id="movimiento-fecha-2">
-					<input id="movimiento-fecha-2" type="date" class="input" required bind:value={fecha} />
+					<CampoFecha id="movimiento-fecha-2" required bind:value={fecha} />
 				</FormFieldWrapper>
 			{/if}
 		</div>
 		{#if conCambio}
 			<FormFieldWrapper label="Fecha" id="movimiento-fecha-3">
-				<input id="movimiento-fecha-3" type="date" class="input" required bind:value={fecha} />
+				<CampoFecha id="movimiento-fecha-3" required bind:value={fecha} />
 			</FormFieldWrapper>
 		{/if}
 		<FormFieldWrapper

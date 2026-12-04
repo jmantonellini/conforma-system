@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, PageLayout } from '$lib/ui';
+	import { FormFieldWrapper, PageLayout, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import SelectorProveedor from '$lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
 	import { crearComprobante, getRegimenes } from '$lib/modulos/finanzas/compras.remote';
@@ -168,10 +168,10 @@
 						</FormFieldWrapper>
 					</div>
 					<FormFieldWrapper label="Fecha" id="compra-fecha">
-						<input id="compra-fecha" type="date" class="input" required bind:value={fecha} />
+						<CampoFecha id="compra-fecha" required bind:value={fecha} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Vencimiento" id="compra-vencimiento">
-						<input id="compra-vencimiento" type="date" class="input" bind:value={vencimiento} />
+						<CampoFecha id="compra-vencimiento" bind:value={vencimiento} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Moneda" id="compra-moneda">
 						<select id="compra-moneda" class="select" bind:value={moneda}>

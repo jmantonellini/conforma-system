@@ -116,7 +116,7 @@ export function renderizarFactura(d: DatosPdfFactura) {
 		{ tamano: 8, color: COLOR.suave, interlineado: 1.35, ajustar: true }
 	);
 
-	const xDerecha = centro + 12;
+	const xDerecha = centro + 16;
 	const anchoDerecha = derecha - xDerecha - 4;
 	p.texto(xDerecha, arriba + 4, anchoDerecha, 8, d.titulo.toUpperCase(), {
 		tamano: 15,

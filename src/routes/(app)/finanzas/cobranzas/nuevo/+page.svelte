@@ -2,7 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { EstadoBadge, FormFieldWrapper, Icono, PageLayout, SearchSelect } from '$lib/ui';
+	import {
+		EstadoBadge,
+		FormFieldWrapper,
+		Icono,
+		PageLayout,
+		SearchSelect,
+		CampoFecha
+	} from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
 		crearRecibo,
@@ -245,7 +252,7 @@
 						/>
 					</div>
 					<FormFieldWrapper label="Fecha" id="recibo-fecha">
-						<input id="recibo-fecha" type="date" class="input" required bind:value={fecha} />
+						<CampoFecha id="recibo-fecha" required bind:value={fecha} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Moneda" id="recibo-moneda">
 						<select
@@ -385,10 +392,8 @@
 											id={`medio-fecha-${medio.clave}`}
 											required
 										>
-											<input
+											<CampoFecha
 												id={`medio-fecha-${medio.clave}`}
-												type="date"
-												class="input"
 												required
 												bind:value={medio.fecha_pago}
 											/>

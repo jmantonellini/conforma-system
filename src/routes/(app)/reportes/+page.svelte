@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { GraficoColumnas, Icono, PageLayout, Seccion, Table, filtrar } from '$lib/ui';
+	import { CampoFecha, GraficoColumnas, Icono, PageLayout, Seccion, Table, filtrar } from '$lib/ui';
 	import Indicador from '$lib/modulos/reportes/componentes/Indicador.svelte';
 	import { consultaDesdeUrl } from '$lib/modulos/reportes/consulta';
 	import { formatear, formatearEje } from '$lib/modulos/reportes/formato';
@@ -90,19 +90,19 @@
 					{/each}
 				</select>
 				{#if consulta.periodo === 'personalizado'}
-					<input
-						type="date"
-						class="input w-40 input-sm"
+					<CampoFecha
+						chico
+						class="w-44"
 						aria-label="Desde"
 						value={reporte.rango.desde}
-						onchange={(e) => filtrar({ desde: e.currentTarget.value })}
+						onchange={(valor) => valor && filtrar({ desde: valor })}
 					/>
-					<input
-						type="date"
-						class="input w-40 input-sm"
+					<CampoFecha
+						chico
+						class="w-44"
 						aria-label="Hasta"
 						value={reporte.rango.hasta}
-						onchange={(e) => filtrar({ hasta: e.currentTarget.value })}
+						onchange={(valor) => valor && filtrar({ hasta: valor })}
 					/>
 				{/if}
 			</div>

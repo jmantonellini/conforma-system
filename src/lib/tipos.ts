@@ -34,6 +34,7 @@ export enum Paths {
 	FINANZAS_COMPRAS = '/' + Modulos.FINANZAS + '/compras',
 	FINANZAS_PAGOS = '/' + Modulos.FINANZAS + '/pagos',
 	FINANZAS_PROVEEDORES = '/' + Modulos.FINANZAS + '/proveedores',
+	FINANZAS_IMPUESTOS = '/' + Modulos.FINANZAS + '/impuestos',
 	CONFIGURACION = '/' + Modulos.CONFIGURACION,
 	CONFIGURACION_ESTADOS = '/' + Modulos.CONFIGURACION + '/estados',
 	CONFIGURACION_EMPRESA = '/' + Modulos.CONFIGURACION + '/empresa',

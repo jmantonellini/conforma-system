@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { mensajeError } from '$lib/utils/errores';
 	import { fechaInput } from '$lib/utils/fechas';
@@ -150,7 +150,7 @@
 					/>
 				</FormFieldWrapper>
 				<FormFieldWrapper label="A la fecha" id="cuenta-fecha-saldo">
-					<input id="cuenta-fecha-saldo" type="date" class="input" bind:value={fechaSaldo} />
+					<CampoFecha id="cuenta-fecha-saldo" bind:value={fechaSaldo} />
 				</FormFieldWrapper>
 			</div>
 		{/if}

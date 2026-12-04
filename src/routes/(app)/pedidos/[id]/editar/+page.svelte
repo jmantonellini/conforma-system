@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, PageLayout, Seccion } from '$lib/ui';
+	import { FormFieldWrapper, PageLayout, Seccion, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import LineasConceptosEditor from '$lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
 	import {
@@ -247,7 +247,7 @@
 					/>
 				</FormFieldWrapper>
 				<FormFieldWrapper id="entrega" label="Entrega prometida">
-					<input id="entrega" class="input w-full" type="date" bind:value={entrega} />
+					<CampoFecha id="entrega" class="w-full" bind:value={entrega} />
 				</FormFieldWrapper>
 				<div class="md:col-span-3">
 					<FormFieldWrapper id="observaciones" label="Observaciones">

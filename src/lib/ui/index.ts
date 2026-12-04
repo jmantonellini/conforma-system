@@ -25,3 +25,4 @@ export { filtrar, ordenar, parametro } from './url-filtros';
 export { default as SelectorVista } from './SelectorVista.svelte';
 export { default as TarjetaImagen } from './TarjetaImagen.svelte';
 export { default as GraficoColumnas } from './GraficoColumnas.svelte';
+export { default as CampoFecha } from './CampoFecha.svelte';

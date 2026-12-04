@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { mensajeError } from '$lib/utils/errores';
 	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
@@ -129,7 +129,7 @@
 			</FormFieldWrapper>
 		{/if}
 		<FormFieldWrapper label="Fecha" id="cheque-fecha">
-			<input id="cheque-fecha" type="date" class="input" required bind:value={fecha} />
+			<CampoFecha id="cheque-fecha" required bind:value={fecha} />
 		</FormFieldWrapper>
 		{#if accion === 'vender'}
 			<div class="grid gap-4 sm:grid-cols-2">
