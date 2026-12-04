@@ -27,6 +27,7 @@ export enum Paths {
 	ENVIOS = '/' + Modulos.ENVIOS,
 	REPORTES = '/' + Modulos.REPORTES,
 	FINANZAS = '/' + Modulos.FINANZAS,
+	FINANZAS_FACTURAS = '/' + Modulos.FINANZAS + '/facturas',
 	FINANZAS_COBRANZAS = '/' + Modulos.FINANZAS + '/cobranzas',
 	FINANZAS_CHEQUES = '/' + Modulos.FINANZAS + '/cheques',
 	FINANZAS_CLIENTES = '/' + Modulos.FINANZAS + '/clientes',

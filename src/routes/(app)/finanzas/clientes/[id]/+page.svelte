@@ -3,13 +3,16 @@
 	import { page } from '$app/state';
 	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table } from '$lib/ui';
 	import { getCuentaCorriente } from '$lib/modulos/finanzas/cobranzas.remote';
-	import { ESTADO_CHEQUE } from '$lib/modulos/finanzas/tipos';
+	import { getFacturasCliente } from '$lib/modulos/finanzas/facturas.remote';
+	import { ESTADO_CHEQUE, ESTADO_FACTURA, claseFactura } from '$lib/modulos/finanzas/tipos';
 	import { formatearFecha } from '$lib/utils/fechas';
 	import type { Moneda } from '$lib/utils/moneda';
 	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 
 	const id = $derived(Number(page.params.id));
-	const cuenta = $derived(await getCuentaCorriente(id));
+	const [cuenta, facturas] = $derived(
+		await Promise.all([getCuentaCorriente(id), getFacturasCliente(id)])
+	);
 
 	const suma = (filas: { moneda: Moneda; valor: number }[], moneda: Moneda) =>
 		redondearPrecio(filas.filter((f) => f.moneda === moneda).reduce((s, f) => s + f.valor, 0));
@@ -168,4 +171,46 @@
 			</div>
 		</Seccion>
 	</div>
+
+	<Seccion titulo="Facturas">
+		{#snippet acciones()}
+			<Can modulo="finanzas" accion="create">
+				<a class="btn btn-sm" href={resolve(`/finanzas/facturas/nueva?cliente=${id}`)}>
+					+ Factura
+				</a>
+			</Can>
+		{/snippet}
+		<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
+			<Table data={facturas} emptyMessage="Sin facturas emitidas desde el sistema">
+				{#snippet header()}
+					<th>Comprobante</th>
+					<th>Fecha</th>
+					<th>Pedido</th>
+					<th class="text-right">Total</th>
+				{/snippet}
+				{#snippet row(factura)}
+					<td>
+						<a class="enlace-fila font-mono" href={resolve(`/finanzas/facturas/${factura.id}`)}>
+							{factura.codigo}
+						</a>
+						{#if factura.estado !== 'autorizada'}
+							<EstadoBadge class="badge-xs" estado={ESTADO_FACTURA[factura.estado]} />
+						{:else if factura.acreditado > 0}
+							<span class="badge badge-soft badge-xs">
+								NC {formatearMoneda(factura.acreditado, 'ARS')}
+							</span>
+						{/if}
+					</td>
+					<td class="text-base-content/70">{formatearFecha(factura.fecha)}</td>
+					<td class="font-mono text-sm">{factura.pedido ?? ''}</td>
+					<td class={['numero', factura.estado !== 'autorizada' && 'opacity-50']}>
+						{formatearMoneda(
+							claseFactura(factura.tipo) === 'credito' ? -factura.total : factura.total,
+							'ARS'
+						)}
+					</td>
+				{/snippet}
+			</Table>
+		</div>
+	</Seccion>
 </PageLayout>

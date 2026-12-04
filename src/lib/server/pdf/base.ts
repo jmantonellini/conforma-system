@@ -1,6 +1,6 @@
 import type { Template } from '@pdfme/common';
 import { generate } from '@pdfme/generator';
-import { image, line, rectangle, table, text } from '@pdfme/schemas';
+import { barcodes, image, line, rectangle, table, text } from '@pdfme/schemas';
 
 export type Schema = Template['schemas'][number][number];
 export type Entradas = Record<string, string>;
@@ -19,7 +19,7 @@ export const COLOR = {
 	blanco: '#ffffff'
 };
 
-const PLUGINS = { text, image, rectangle, line, table };
+const PLUGINS = { text, image, rectangle, line, table, qrcode: barcodes.qrcode };
 
 type OpcionesTexto = {
 	tamano?: number;
@@ -119,6 +119,20 @@ export class Lienzo {
 			height: alto
 		} as Schema);
 		this.entradas[name] = datos;
+	}
+
+	qr(x: number, y: number, lado: number, valor: string) {
+		const name = this.nombre('q');
+		this.schemas.push({
+			name,
+			type: 'qrcode',
+			position: { x, y },
+			width: lado,
+			height: lado,
+			backgroundColor: COLOR.blanco,
+			barColor: '#000000'
+		} as Schema);
+		this.entradas[name] = valor;
 	}
 
 	tabla(

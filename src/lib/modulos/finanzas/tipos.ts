@@ -188,3 +188,103 @@ export const formatearComprobante = (
 	puntoVenta: number | null,
 	numero: number | null
 ) => `${tipo} ${String(puntoVenta ?? 0).padStart(5, '0')}-${String(numero ?? 0).padStart(8, '0')}`;
+
+export const TIPOS_FACTURA = ['FA', 'FB', 'NCA', 'NCB', 'NDA', 'NDB'] as const;
+export type TipoFactura = (typeof TIPOS_FACTURA)[number];
+
+export const ETIQUETA_FACTURA: Record<TipoFactura, string> = {
+	FA: 'Factura A',
+	FB: 'Factura B',
+	NCA: 'Nota de crédito A',
+	NCB: 'Nota de crédito B',
+	NDA: 'Nota de débito A',
+	NDB: 'Nota de débito B'
+};
+
+export const CODIGO_ARCA_FACTURA: Record<TipoFactura, number> = {
+	FA: 1,
+	NDA: 2,
+	NCA: 3,
+	FB: 6,
+	NDB: 7,
+	NCB: 8
+};
+
+export const letraFactura = (tipo: TipoFactura): 'A' | 'B' => (tipo.endsWith('A') ? 'A' : 'B');
+export const claseFactura = (tipo: TipoFactura) =>
+	tipo.startsWith('NC') ? 'credito' : tipo.startsWith('ND') ? 'debito' : 'factura';
+export const tipoFactura = (clase: 'factura' | 'credito' | 'debito', letra: 'A' | 'B') =>
+	`${clase === 'factura' ? 'F' : clase === 'credito' ? 'NC' : 'ND'}${letra}` as TipoFactura;
+
+export const ESTADOS_FACTURA = ['pendiente', 'autorizada', 'rechazada'] as const;
+export type EstadoFactura = (typeof ESTADOS_FACTURA)[number];
+
+export const ESTADO_FACTURA: Record<EstadoFactura, { nombre: string; color: string }> = {
+	pendiente: { nombre: 'Sin CAE', color: 'warning' },
+	autorizada: { nombre: 'Autorizada', color: 'success' },
+	rechazada: { nombre: 'Rechazada', color: 'error' }
+};
+
+export const ALICUOTAS = ['21', '10.5', '27', '0', 'exento', 'no_gravado'] as const;
+export type Alicuota = (typeof ALICUOTAS)[number];
+
+export const ETIQUETA_ALICUOTA: Record<Alicuota, string> = {
+	'21': 'IVA 21%',
+	'10.5': 'IVA 10,5%',
+	'27': 'IVA 27%',
+	'0': 'IVA 0%',
+	exento: 'Exento',
+	no_gravado: 'No gravado'
+};
+
+export const CONCEPTOS_FACTURA = [1, 2, 3] as const;
+export type ConceptoFactura = (typeof CONCEPTOS_FACTURA)[number];
+
+export const ETIQUETA_CONCEPTO: Record<ConceptoFactura, string> = {
+	1: 'Productos',
+	2: 'Servicios',
+	3: 'Productos y servicios'
+};
+
+export const CONDICIONES_VENTA = [
+	'cuenta_corriente',
+	'contado',
+	'transferencia',
+	'cheque',
+	'tarjeta',
+	'otra'
+] as const;
+export type CondicionVenta = (typeof CONDICIONES_VENTA)[number];
+
+export const ETIQUETA_CONDICION_VENTA: Record<CondicionVenta, string> = {
+	cuenta_corriente: 'Cuenta corriente',
+	contado: 'Contado',
+	transferencia: 'Transferencia bancaria',
+	cheque: 'Cheque',
+	tarjeta: 'Tarjeta',
+	otra: 'Otra'
+};
+
+export const CONDICION_IVA_ARCA: Record<CondicionIva, number> = {
+	responsable_inscripto: 1,
+	monotributo: 6,
+	exento: 4,
+	no_inscripto: 7,
+	consumidor_final: 5
+};
+
+export const ETIQUETA_CONDICION_IVA_CLIENTE: Record<CondicionIva, string> = {
+	responsable_inscripto: 'IVA Responsable inscripto',
+	monotributo: 'Responsable monotributo',
+	exento: 'IVA sujeto exento',
+	no_inscripto: 'Sujeto no categorizado',
+	consumidor_final: 'Consumidor final'
+};
+
+export const letraParaCliente = (condicion: CondicionIva): 'A' | 'B' =>
+	condicion === 'responsable_inscripto' || condicion === 'monotributo' ? 'A' : 'B';
+
+export const DOCUMENTOS_RECEPTOR = { CUIT: 80, DNI: 96, SIN_IDENTIFICAR: 99 } as const;
+
+export const formatearFactura = (tipo: TipoFactura, puntoVenta: number, numero: number | null) =>
+	`${tipo} ${String(puntoVenta).padStart(4, '0')}-${numero ? String(numero).padStart(8, '0') : '········'}`;

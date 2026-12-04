@@ -42,6 +42,7 @@
 	import RecepcionPieza from '$lib/modulos/recepciones/componentes/RecepcionPieza.svelte';
 	import { esFotoDeControl } from '$lib/modulos/adjuntos/tipos';
 	import PedidoPagos from './PedidoPagos.svelte';
+	import PedidoFacturas from './PedidoFacturas.svelte';
 	import ArchivosAdjuntos from '$lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import CambiarMonedaDialog from '$lib/modulos/ventas/componentes/CambiarMonedaDialog.svelte';
 	import { getPagosByPedido } from '$lib/modulos/pedidos/facturacion.remote';
@@ -446,6 +447,11 @@
 					pedidoId={pedido.id}
 					clienteId={pedido.cliente?.id ?? null}
 				/>{/if}
+			{#if veImportes && pedido.cliente}
+				<Can modulo="finanzas">
+					<PedidoFacturas pedidoId={pedido.id} />
+				</Can>
+			{/if}
 			<PedidoEntrega
 				pedidoId={pedido.id}
 				entrega={pedido.entrega}

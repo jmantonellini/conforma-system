@@ -1,0 +1,318 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { Can, EstadoBadge, Icono, PageLayout, Seccion } from '$lib/ui';
+	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
+	import { toast } from '$lib/ui/toast.svelte';
+	import {
+		eliminarFactura,
+		getFactura,
+		reintentarFactura
+	} from '$lib/modulos/finanzas/facturas.remote';
+	import {
+		DOCUMENTOS_RECEPTOR,
+		ESTADO_FACTURA,
+		ETIQUETA_ALICUOTA,
+		ETIQUETA_CONCEPTO,
+		ETIQUETA_CONDICION_IVA_CLIENTE,
+		ETIQUETA_CONDICION_VENTA,
+		ETIQUETA_FACTURA,
+		type ConceptoFactura
+	} from '$lib/modulos/finanzas/tipos';
+	import { mensajeError } from '$lib/utils/errores';
+	import { formatearFecha } from '$lib/utils/fechas';
+	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
+
+	const id = $derived(Number(page.params.id));
+	const factura = $derived(await getFactura(id));
+	let reintentando = $state(false);
+
+	const etiquetaDocumento = $derived(
+		factura.receptor_documento_tipo === DOCUMENTOS_RECEPTOR.CUIT
+			? 'CUIT'
+			: factura.receptor_documento_tipo === DOCUMENTOS_RECEPTOR.DNI
+				? 'DNI'
+				: 'Documento'
+	);
+
+	async function reintentar() {
+		if (reintentando) return;
+		reintentando = true;
+		try {
+			const resultado = await reintentarFactura(factura.id);
+			if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
+			else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
+		} catch (error) {
+			toast.error(mensajeError(error, 'No se pudo reintentar'));
+		} finally {
+			reintentando = false;
+		}
+	}
+
+	async function eliminar() {
+		const hecho = await confirmarYEjecutar({
+			titulo: 'Descartar comprobante',
+			accion: 'Descartar',
+			mensaje: 'No tiene CAE, así que no existe para ARCA. Se borra del sistema.',
+			ejecutar: () => eliminarFactura(factura.id),
+			exito: 'Comprobante descartado'
+		});
+		if (hecho) goto(resolve('/finanzas/facturas'));
+	}
+</script>
+
+<PageLayout>
+	<header class="flex flex-wrap items-end justify-between gap-3">
+		<div>
+			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/facturas')}>
+				← Facturas
+			</a>
+			<h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+				<span class="font-mono">{factura.codigo}</span>
+				<EstadoBadge estado={ESTADO_FACTURA[factura.estado]} />
+				{#if factura.simulada}<span class="badge badge-warning">Simulada</span>{/if}
+			</h1>
+			<p class="text-sm text-base-content/60">
+				{ETIQUETA_FACTURA[factura.tipo]} a
+				<a class="link-hover" href={resolve(`/finanzas/clientes/${factura.contacto_id}`)}>
+					{factura.receptor_razon_social}
+				</a>
+				{#if factura.pedido_id && factura.pedido}
+					· pedido
+					<a class="font-mono link-hover" href={resolve(`/pedidos/${factura.pedido_id}`)}>
+						{factura.pedido}
+					</a>
+				{/if}
+			</p>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			{#if factura.estado !== 'autorizada'}
+				<Can modulo="finanzas" accion="delete">
+					<button class="btn btn-ghost text-error btn-sm" onclick={eliminar}>Descartar</button>
+				</Can>
+				<Can modulo="finanzas" accion="create">
+					<a class="btn btn-sm" href={resolve(`/finanzas/facturas/nueva?copiar=${factura.id}`)}>
+						Corregir y emitir de nuevo
+					</a>
+					<button class="btn btn-primary btn-sm" disabled={reintentando} onclick={reintentar}>
+						{#if reintentando}<span class="loading loading-sm loading-spinner"></span>{/if}
+						Reintentar en ARCA
+					</button>
+				</Can>
+			{:else}
+				{#if factura.clase === 'factura'}
+					<Can modulo="finanzas" accion="create">
+						<a
+							class="btn btn-ghost btn-sm"
+							href={resolve(`/finanzas/facturas/nueva?asociada=${factura.id}&clase=debito`)}
+						>
+							Nota de débito
+						</a>
+						{#if factura.acreditable > 0.009}
+							<a
+								class="btn btn-ghost btn-sm"
+								href={resolve(`/finanzas/facturas/nueva?asociada=${factura.id}&clase=credito`)}
+							>
+								Nota de crédito
+							</a>
+						{/if}
+					</Can>
+				{/if}
+				<a class="btn btn-sm" href={resolve(`/finanzas/facturas/${factura.id}/pdf?descargar`)}>
+					<Icono nombre="archivo" /> Descargar
+				</a>
+				<a
+					class="btn btn-primary btn-sm"
+					href={resolve(`/finanzas/facturas/${factura.id}/pdf`)}
+					target="_blank"
+					rel="noopener"
+				>
+					<Icono nombre="imprimir" /> Ver PDF
+				</a>
+			{/if}
+		</div>
+	</header>
+
+	{#if factura.estado !== 'autorizada' && factura.mensaje_arca}
+		<div
+			role="alert"
+			class={['alert', factura.estado === 'rechazada' ? 'alert-error' : 'alert-warning']}
+		>
+			<Icono nombre="alerta" />
+			<div>
+				<p class="font-medium">
+					{factura.estado === 'rechazada' ? 'ARCA rechazó el comprobante' : 'Sin respuesta de ARCA'}
+				</p>
+				<p class="text-sm">{factura.mensaje_arca}</p>
+			</div>
+		</div>
+	{:else if factura.simulada}
+		<div role="alert" class="alert alert-warning">
+			<Icono nombre="alerta" />
+			<span>Comprobante de prueba: el CAE es ficticio y no se envió a ARCA.</span>
+		</div>
+	{/if}
+
+	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Total</span>
+			<span class="text-2xl font-semibold tabular-nums">
+				{formatearMoneda(factura.total, 'ARS')}
+			</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Fecha</span>
+			<span class="text-lg font-semibold">{formatearFecha(factura.fecha)}</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">CAE</span>
+			<span class="font-mono text-lg font-semibold">{factura.cae ?? '—'}</span>
+		</article>
+		<article class="flex flex-col gap-1 seccion">
+			<span class="text-sm text-base-content/60">Vencimiento del CAE</span>
+			<span class="text-lg font-semibold">
+				{factura.cae_vencimiento ? formatearFecha(factura.cae_vencimiento) : '—'}
+			</span>
+		</article>
+	</section>
+
+	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-[2fr_1fr]">
+		<Seccion titulo="Detalle">
+			<div class="-mx-4 overflow-x-auto sm:-mx-5">
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th>Descripción</th>
+							<th class="text-right">Cant.</th>
+							<th class="text-right">Precio {factura.precios_con_iva ? 'c/IVA' : 'neto'}</th>
+							<th>Alícuota</th>
+							<th class="text-right">Importe</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each factura.lineas as linea (linea.id)}
+							<tr>
+								<td>{linea.descripcion}</td>
+								<td class="numero">{linea.cantidad}</td>
+								<td class="numero">{formatearDosDecimales(linea.precio_unitario)}</td>
+								<td class="text-sm text-base-content/70">{ETIQUETA_ALICUOTA[linea.alicuota]}</td>
+								<td class="numero">{formatearMoneda(linea.importe, 'ARS')}</td>
+							</tr>
+						{/each}
+					</tbody>
+					<tfoot>
+						<tr>
+							<td colspan="4">Neto gravado</td>
+							<td class="numero">{formatearMoneda(factura.neto_gravado, 'ARS')}</td>
+						</tr>
+						{#each factura.alicuotas.filter((a) => a.iva > 0) as alicuota (alicuota.alicuota)}
+							<tr>
+								<td colspan="4">{ETIQUETA_ALICUOTA[alicuota.alicuota]}</td>
+								<td class="numero">{formatearMoneda(alicuota.iva, 'ARS')}</td>
+							</tr>
+						{/each}
+						{#if factura.no_gravado}
+							<tr>
+								<td colspan="4">No gravado</td>
+								<td class="numero">{formatearMoneda(factura.no_gravado, 'ARS')}</td>
+							</tr>
+						{/if}
+						{#if factura.exento}
+							<tr>
+								<td colspan="4">Exento</td>
+								<td class="numero">{formatearMoneda(factura.exento, 'ARS')}</td>
+							</tr>
+						{/if}
+						<tr class="text-base">
+							<th colspan="4">Total</th>
+							<th class="numero">{formatearMoneda(factura.total, 'ARS')}</th>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			{#if factura.observaciones}
+				<p class="mt-3 text-sm text-base-content/70">{factura.observaciones}</p>
+			{/if}
+		</Seccion>
+
+		<div class="flex flex-col gap-4 sm:gap-6">
+			<Seccion titulo="Receptor">
+				<dl class="datos">
+					<div class="col-span-2">
+						<dt>Razón social</dt>
+						<dd>{factura.receptor_razon_social}</dd>
+					</div>
+					<div>
+						<dt>{etiquetaDocumento}</dt>
+						<dd class="font-mono">
+							{factura.receptor_documento === '0'
+								? 'Sin identificar'
+								: factura.documento_formateado}
+						</dd>
+					</div>
+					<div>
+						<dt>Condición IVA</dt>
+						<dd>{ETIQUETA_CONDICION_IVA_CLIENTE[factura.receptor_condicion_iva]}</dd>
+					</div>
+					{#if factura.receptor_domicilio}
+						<div class="col-span-2">
+							<dt>Domicilio</dt>
+							<dd>{factura.receptor_domicilio}</dd>
+						</div>
+					{/if}
+					<div>
+						<dt>Concepto</dt>
+						<dd>{ETIQUETA_CONCEPTO[factura.concepto as ConceptoFactura]}</dd>
+					</div>
+					<div>
+						<dt>Condición de venta</dt>
+						<dd>{ETIQUETA_CONDICION_VENTA[factura.condicion_venta]}</dd>
+					</div>
+					{#if factura.cotizacion_usd}
+						<div>
+							<dt>Dólar usado</dt>
+							<dd>{formatearDosDecimales(factura.cotizacion_usd)}</dd>
+						</div>
+					{/if}
+					{#if factura.usuario}
+						<div>
+							<dt>Emitida por</dt>
+							<dd>{factura.usuario}</dd>
+						</div>
+					{/if}
+				</dl>
+			</Seccion>
+
+			{#if factura.asociada || factura.notas.length}
+				<Seccion titulo="Comprobantes relacionados">
+					<ul class="list -mx-4 sm:-mx-5">
+						{#if factura.asociada}
+							<li class="list-row items-center">
+								<a
+									class="font-mono link-hover"
+									href={resolve(`/finanzas/facturas/${factura.asociada.id}`)}
+								>
+									{factura.asociada.codigo}
+								</a>
+								<span class="text-sm text-base-content/60">Factura original</span>
+								<span class="numero">{formatearMoneda(factura.asociada.total, 'ARS')}</span>
+							</li>
+						{/if}
+						{#each factura.notas as nota (nota.id)}
+							<li class="list-row items-center">
+								<a class="font-mono link-hover" href={resolve(`/finanzas/facturas/${nota.id}`)}>
+									{nota.codigo}
+								</a>
+								<span class="text-sm text-base-content/60">{formatearFecha(nota.fecha)}</span>
+								<span class={['numero', nota.estado !== 'autorizada' && 'opacity-50']}>
+									{formatearMoneda(nota.total, 'ARS')}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</Seccion>
+			{/if}
+		</div>
+	</div>
+</PageLayout>

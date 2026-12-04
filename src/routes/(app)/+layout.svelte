@@ -62,6 +62,7 @@
 						label: 'Finanzas',
 						icon: Finanzas,
 						subtabs: [
+							{ href: Paths.FINANZAS_FACTURAS, label: 'Facturas' },
 							{ href: Paths.FINANZAS_COBRANZAS, label: 'Cobranzas' },
 							{ href: Paths.FINANZAS_CLIENTES, label: 'Saldos de clientes' },
 							{ href: Paths.FINANZAS_COMPRAS, label: 'Compras' },

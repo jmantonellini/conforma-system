@@ -20,6 +20,7 @@ export const contactos = pgTable(
 		apellido: text('apellido'),
 		cuit: text('cuit'),
 		dni: text('dni'),
+		condicion_iva: text('condicion_iva', { enum: CONDICIONES_IVA }),
 		email: text('email'),
 		telefono: text('telefono'),
 		pais: text('pais').default('Argentina'),

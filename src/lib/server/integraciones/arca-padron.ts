@@ -1,10 +1,6 @@
-import { env } from '$env/dynamic/private';
-import { Arca } from '@arcasdk/core';
 import { provincias } from '$lib/ui/direcciones';
 import { esCuitValido } from '$lib/utils/cuit';
-import { mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { clienteArca } from './arca';
 
 type DatosContactoARCA = {
 	razon_social?: string;
@@ -68,25 +64,8 @@ function textoOpcional(valor: unknown): string | undefined {
 }
 
 export async function consultarCuitARCA(cuit: string): Promise<DatosContactoARCA | null> {
-	const cuitRepresentada = env.ARCA_CUIT?.trim();
-	const cert = env.ARCA_CERT?.replace(/\\n/g, '\n').trim();
-	const key = env.ARCA_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
-
-	if (!cuitRepresentada || !esCuitValido(cuitRepresentada) || !cert || !key) {
-		throw new Error('La conexión de producción con ARCA no está configurada.');
-	}
 	if (!esCuitValido(cuit)) throw new Error('El CUIT ingresado no es válido.');
-
-	const ticketPath = join(tmpdir(), 'conforma-system-arca-tickets');
-	await mkdir(ticketPath, { recursive: true, mode: 0o700 });
-
-	const arca = new Arca({
-		cuit: Number(cuitRepresentada),
-		cert,
-		key,
-		production: true,
-		ticketPath
-	});
+	const arca = await clienteArca();
 	const resultado = await arca.registerScopeThirteenService.getTaxpayerDetails(Number(cuit));
 	const persona = resultado?.datosGenerales as Record<string, unknown> | undefined;
 	if (!persona) return null;

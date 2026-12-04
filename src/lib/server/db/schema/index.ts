@@ -22,6 +22,7 @@ export * from './insumos';
 export * from './cotizaciones';
 export * from './finanzas';
 export * from './pedidos';
+export * from './facturas';
 export * from './fabricacion';
 export * from './stock';
 export * from './adjuntos';

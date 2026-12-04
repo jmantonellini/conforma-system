@@ -13,7 +13,8 @@ export type AccionAuditada =
 	| 'tipo_trabajo'
 	| 'recepcion'
 	| 'producto'
-	| 'numeracion';
+	| 'numeracion'
+	| 'factura';
 
 export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	edicion: 'Datos editados',
@@ -25,7 +26,8 @@ export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	tipo_trabajo: 'Tipo de trabajo cambiado',
 	recepcion: 'Pieza del cliente recibida',
 	producto: 'Producto cambiado',
-	numeracion: 'Unidades numeradas'
+	numeracion: 'Unidades numeradas',
+	factura: 'Factura emitida'
 };
 
 export async function registrarAuditoria(
