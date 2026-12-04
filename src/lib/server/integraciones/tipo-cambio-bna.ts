@@ -36,7 +36,11 @@ export function parsearCotizacionDolarBNA(html: string): CotizacionDolarBNA {
 
 	const fecha = billetes
 		.match(/<th\b[^>]*class=["'][^"']*\bfechaCot\b[^"']*["'][^>]*>\s*([^<]+)\s*<\/th>/i)?.[1]
-		?.trim();
+		?.trim()
+		.replace(
+			/^(\d{1,2})\/(\d{1,2})\//,
+			(_, dia, mes) => `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/`
+		);
 	const dolar = billetes.match(
 		/<tr\b[^>]*>\s*<td\b[^>]*class=["'][^"']*\btit\b[^"']*["'][^>]*>\s*Dolar\s+U\.S\.A\s*<\/td>\s*<td\b[^>]*>\s*([\d.,]+)\s*<\/td>\s*<td\b[^>]*>\s*([\d.,]+)\s*<\/td>\s*<\/tr>/i
 	);

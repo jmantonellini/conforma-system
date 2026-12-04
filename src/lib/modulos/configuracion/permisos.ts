@@ -73,6 +73,12 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 		acciones: ['view']
 	},
 	{
+		modulo: 'finanzas',
+		etiqueta: 'Finanzas',
+		descripcion: 'Facturación, cobranzas, compras, pagos, bancos e impuestos',
+		acciones: COMPLETO
+	},
+	{
 		modulo: 'configuracion',
 		etiqueta: 'Configuración',
 		descripcion: 'Empresa, usuarios, empleados, roles y catálogos',

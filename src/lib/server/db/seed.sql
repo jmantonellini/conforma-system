@@ -11,6 +11,7 @@ FROM (VALUES
 ('view', 'stock'), ('edit', 'stock'),
 ('view', 'importes'),
 ('view', 'reportes'),
+('view', 'finanzas'), ('create', 'finanzas'), ('edit', 'finanzas'), ('delete', 'finanzas'),
 ('view', 'configuracion'), ('edit', 'configuracion')
 ) AS datos(accion, modulo)
 WHERE NOT EXISTS (
