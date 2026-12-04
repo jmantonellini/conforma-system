@@ -128,9 +128,14 @@
 					</Can>
 				{/if}
 			{/if}
-			<button class="btn btn-sm" onclick={() => window.print()}>
-				<Icono nombre="imprimir" /> Imprimir
-			</button>
+			<a
+				class="btn btn-primary btn-sm"
+				href={resolve(`/finanzas/cobranzas/${recibo.id}/pdf`)}
+				target="_blank"
+				rel="noopener"
+			>
+				<Icono nombre="imprimir" /> Ver PDF
+			</a>
 		</div>
 	</header>
 
