@@ -235,6 +235,8 @@ export const comprobantes_compra = pgTable(
 		categoria: text('categoria', { enum: CATEGORIAS_COMPRA }).notNull().default('otros'),
 		descripcion: text('descripcion'),
 		regimen_ganancias: text('regimen_ganancias'),
+		saldo_inicial: boolean('saldo_inicial').notNull().default(false),
+		pagado_previo: importe('pagado_previo').notNull().default(0),
 		anulado: boolean('anulado').notNull().default(false),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado(),

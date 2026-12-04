@@ -162,6 +162,20 @@
       "when": 1796352099304,
       "tag": "0022_finanzas_facturacion",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796405668598,
+      "tag": "0023_usuario_log_opcional",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796410076772,
+      "tag": "0024_saldos_iniciales_compras",
+      "breakpoints": true
     }
   ]
 }

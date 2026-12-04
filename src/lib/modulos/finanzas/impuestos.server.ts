@@ -137,6 +137,7 @@ async function comprasDe(desde: Date, hasta: Date): Promise<CompraPeriodo[]> {
 		.where(
 			and(
 				eq(comprobantes_compra.anulado, false),
+				eq(comprobantes_compra.saldo_inicial, false),
 				gte(comprobantes_compra.fecha, desde),
 				lt(comprobantes_compra.fecha, hasta)
 			)

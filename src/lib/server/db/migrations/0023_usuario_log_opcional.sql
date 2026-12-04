@@ -1,0 +1,1 @@
+ALTER TABLE "logs_cambios_estado" ALTER COLUMN "usuario_id" DROP NOT NULL;

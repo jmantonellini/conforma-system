@@ -11,7 +11,9 @@ export const imputadoComprobante = sql<number>`coalesce((
 ), 0)`.mapWith(Number);
 
 export const saldoComprobante =
-	sql<number>`(${ref(comprobantes_compra.total)} - (${imputadoComprobante}))`.mapWith(Number);
+	sql<number>`(${ref(comprobantes_compra.total)} - ${ref(comprobantes_compra.pagado_previo)} - (${imputadoComprobante}))`.mapWith(
+		Number
+	);
 
 export const esCredito = sql<boolean>`${comprobantes_compra.tipo} like 'NC%'`;
 

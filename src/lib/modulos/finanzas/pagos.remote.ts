@@ -101,6 +101,7 @@ async function datosRetencion(
 					numero: comprobantes_compra.numero,
 					moneda: comprobantes_compra.moneda,
 					total: comprobantes_compra.total,
+					pagado_previo: comprobantes_compra.pagado_previo,
 					neto_gravado: comprobantes_compra.neto_gravado,
 					no_gravado: comprobantes_compra.no_gravado,
 					exento: comprobantes_compra.exento,
@@ -231,7 +232,9 @@ export const crearOrdenPago = command(OrdenSchema, async (data) => {
 			if (comprobante.moneda !== data.moneda) {
 				error(400, 'Los comprobantes tienen que estar en la misma moneda que el pago');
 			}
-			const saldo = redondearPrecio(comprobante.total - comprobante.imputado);
+			const saldo = redondearPrecio(
+				comprobante.total - comprobante.pagado_previo - comprobante.imputado
+			);
 			if (imputacion.importe > saldo + 0.01) {
 				error(
 					400,

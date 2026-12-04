@@ -150,6 +150,18 @@
 		</Seccion>
 
 		<Seccion titulo={esNotaCredito(comprobante.tipo) ? 'Aplicada en' : 'Pagos'}>
+			{#if comprobante.saldo_inicial}
+				<p class="mb-2 flex justify-between text-sm">
+					<span class="text-base-content/70">
+						Saldo inicial de Manager{comprobante.pagado_previo > 0 ? ', ya pagado allá' : ''}
+					</span>
+					{#if comprobante.pagado_previo > 0}
+						<span class="numero">
+							{formatearMoneda(comprobante.pagado_previo, comprobante.moneda)}
+						</span>
+					{/if}
+				</p>
+			{/if}
 			{#if comprobante.pagos.length}
 				<ul class="list -mx-4 sm:-mx-5">
 					{#each comprobante.pagos as pago (pago.id)}

@@ -391,6 +391,8 @@ export const getComprobante = query(v.number(), async (id) => {
 			percepcion_iibb: comprobantes_compra.percepcion_iibb,
 			otros_impuestos: comprobantes_compra.otros_impuestos,
 			regimen_ganancias: comprobantes_compra.regimen_ganancias,
+			saldo_inicial: comprobantes_compra.saldo_inicial,
+			pagado_previo: comprobantes_compra.pagado_previo,
 			created_at: comprobantes_compra.created_at,
 			proveedor_id: comprobantes_compra.proveedor_id,
 			proveedor: contactos.razon_social,

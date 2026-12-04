@@ -63,9 +63,7 @@ export const logs_cambios_estado = pgTable(
 		empresa_id: empresa(),
 		entidad_tipo: text('entidad_tipo', { enum: ['cotizacion', 'pedido', 'unidad'] }).notNull(),
 		entidad_id: integer('entidad_id').notNull(),
-		usuario_id: integer('usuario_id')
-			.references(() => usuarios.id, { onDelete: 'set null' })
-			.notNull(),
+		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		estado_anterior_id: integer('estado_anterior_id'),
 		estado_nuevo_id: integer('estado_nuevo_id'),
 		comentario: text('comentario'),

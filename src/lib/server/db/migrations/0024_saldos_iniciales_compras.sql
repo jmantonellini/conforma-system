@@ -1,0 +1,2 @@
+ALTER TABLE "comprobantes_compra" ADD COLUMN "saldo_inicial" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "comprobantes_compra" ADD COLUMN "pagado_previo" numeric(14, 2) DEFAULT 0 NOT NULL;
