@@ -1,5 +1,6 @@
 import { command, form, getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
+import { comoSistema } from '$lib/server/db/contexto';
 import { usuarios, sesiones, feedback } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
@@ -10,11 +11,13 @@ import * as v from 'valibot';
 export const login = form(LoginSchema, async (data) => {
 	const event = getRequestEvent();
 
-	const [user] = await db
-		.select()
-		.from(usuarios)
-		.where(sql`lower(${usuarios.username}) = ${data.username}`)
-		.limit(1);
+	const [user] = await comoSistema(() =>
+		db
+			.select()
+			.from(usuarios)
+			.where(sql`lower(${usuarios.username}) = ${data.username}`)
+			.limit(1)
+	);
 
 	const motivo = !user
 		? 'usuario inexistente'
@@ -34,10 +37,12 @@ export const login = form(LoginSchema, async (data) => {
 	const expiresAt = new Date();
 	expiresAt.setDate(expiresAt.getDate() + 30);
 
-	await Promise.all([
-		db.insert(sesiones).values({ id: sessionId, user_id: user.id, expires_at: expiresAt }),
-		db.update(usuarios).set({ ultimo_acceso: new Date() }).where(eq(usuarios.id, user.id))
-	]);
+	await comoSistema(() =>
+		Promise.all([
+			db.insert(sesiones).values({ id: sessionId, user_id: user.id, expires_at: expiresAt }),
+			db.update(usuarios).set({ ultimo_acceso: new Date() }).where(eq(usuarios.id, user.id))
+		])
+	);
 
 	event.cookies.set('session', sessionId, {
 		path: '/',

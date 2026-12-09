@@ -64,20 +64,24 @@ export const empleados = pgTable(
 	]
 );
 
-export const usuarios = pgTable('usuarios', {
-	id: serial('id').primaryKey(),
-	empresa_id: empresa(),
-	username: text('username').notNull().unique(),
-	password_hash: text('password_hash').notNull(),
-	rol_id: integer('rol_id').references(() => roles.id, { onDelete: 'set null' }),
-	empleado_id: integer('empleado_id')
-		.references(() => empleados.id, { onDelete: 'set null' })
-		.unique(),
-	activo: boolean('activo').default(true),
-	ultimo_acceso: fecha('ultimo_acceso'),
-	created_at: creado(),
-	updated_at: actualizado()
-});
+export const usuarios = pgTable(
+	'usuarios',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		username: text('username').notNull().unique(),
+		password_hash: text('password_hash').notNull(),
+		rol_id: integer('rol_id').references(() => roles.id, { onDelete: 'set null' }),
+		empleado_id: integer('empleado_id')
+			.references(() => empleados.id, { onDelete: 'set null' })
+			.unique(),
+		activo: boolean('activo').default(true),
+		ultimo_acceso: fecha('ultimo_acceso'),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	() => [aislamiento()]
+);
 
 export const sesiones = pgTable('sesiones', {
 	id: text('id').primaryKey(),

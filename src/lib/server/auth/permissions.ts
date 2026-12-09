@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
+import { comoSistema } from '$lib/server/db/contexto';
 import {
 	empleados,
 	permisos,
@@ -25,7 +26,7 @@ export function usuarioDeSesion() {
 	if (!sessionId) return Promise.resolve(null);
 	const cache = sesionesPorRequest.get(event);
 	if (cache?.sessionId === sessionId) return cache.usuario;
-	const usuario = buscarUsuarioDeSesion(sessionId);
+	const usuario = comoSistema(() => buscarUsuarioDeSesion(sessionId));
 	sesionesPorRequest.set(event, { sessionId, usuario });
 	return usuario;
 }

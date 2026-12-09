@@ -3,6 +3,7 @@ import { precargarCotizacionDolarBNA } from '$lib/server/integraciones/tipo-camb
 import { programarLimpiezaNotificaciones } from '$lib/modulos/notificaciones/notificaciones.server';
 import { causaRaiz, iniciarMonitoreo } from '$lib/server/monitoreo/sentry';
 import { usuarioDeSesion } from '$lib/server/auth/permissions';
+import { comoAnonimo, conEmpresa } from '$lib/server/db/contexto';
 import * as Sentry from '@sentry/sveltekit';
 import { sequence } from '@sveltejs/kit/hooks';
 import type { Handle, HandleServerError, HandleValidationError, ServerInit } from '@sveltejs/kit';
@@ -96,6 +97,13 @@ const registrarRequest: Handle = async ({ event, resolve }) => {
 	}
 };
 
+const aislarEmpresa: Handle = async ({ event, resolve }) => {
+	const usuario = await usuarioDeSesion().catch(() => null);
+	if (!usuario) return comoAnonimo(() => resolve(event));
+	Sentry.setTag('empresa', String(usuario.empresa_id));
+	return conEmpresa(usuario.empresa_id, () => resolve(event));
+};
+
 const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 	const remota = remotaInvocada(new URL(event.request.url));
 	if (
@@ -140,7 +148,12 @@ const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 	}
 };
 
-export const handle = sequence(Sentry.sentryHandle(), registrarRequest, protegerYTraducirErrores);
+export const handle = sequence(
+	Sentry.sentryHandle(),
+	aislarEmpresa,
+	registrarRequest,
+	protegerYTraducirErrores
+);
 
 const registrarError: HandleServerError = ({ error, event, status, message }) => {
 	if (status < 500) return { message };
