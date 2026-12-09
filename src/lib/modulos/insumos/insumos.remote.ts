@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, form, query, requested } from '$app/server';
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import {
 	categorias_insumos,
@@ -17,12 +17,13 @@ import {
 	tipos_insumo,
 	unidades_medida,
 	unidadInsumo,
-	tipoInsumo,
 	controlaStockInsumo
 } from '$lib/server/db/schema';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
+import { listarInsumos } from './insumos.server';
 import {
 	ocultar,
+	requireImportes,
 	requirePermission,
 	tienePermiso,
 	veImportesSesion
@@ -254,91 +255,7 @@ export const getInsumos = query(
 		}),
 		{}
 	),
-	async ({
-		search,
-		tipo,
-		categoriaId,
-		sort = 'nombre',
-		direction = 'asc',
-		page = 1,
-		limit = 50
-	}) => {
-		const conImportes = await veImportesSesion();
-		if (!conImportes && sort === 'costo_unitario') sort = 'nombre';
-		const conditions: (SQL | undefined)[] = [eq(insumos.activo, true)];
-		if (search) {
-			const term = `%${search}%`;
-			conditions.push(or(ilike(insumos.codigo, term), ilike(insumos.nombre, term)));
-		}
-		if (tipo) {
-			const tipoId = Number(tipo);
-			conditions.push(
-				Number.isInteger(tipoId) ? eq(insumos.tipo_id, tipoId) : eq(tipoInsumo, tipo)
-			);
-		}
-		if (categoriaId) conditions.push(eq(insumos.categoria_id, categoriaId));
-		const where = and(...conditions);
-		const columnaOrden = {
-			nombre: insumos.nombre,
-			codigo: insumos.codigo,
-			costo_unitario: insumos.costo_unitario
-		}[sort];
-		const orden = direction === 'desc' ? desc(columnaOrden) : asc(columnaOrden);
-		const data = await db
-			.select({
-				insumo: insumos,
-				unidad: unidadInsumo,
-				tipo: {
-					id: tipos_insumo.id,
-					nombre: tipos_insumo.nombre
-				},
-				controla_stock: controlaStockInsumo,
-				categoria: {
-					id: categorias_insumos.id,
-					nombre: categorias_insumos.nombre
-				},
-				proveedor: {
-					id: proveedores.id,
-					nombre: contactos.razon_social
-				}
-			})
-			.from(insumos)
-			.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
-			.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-			.leftJoin(proveedores, eq(insumos.proveedor_id, proveedores.id))
-			.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
-			.where(where)
-			.orderBy(orden)
-			.limit(limit)
-			.offset((page - 1) * limit);
-		const [total] = await db.select({ count: count() }).from(insumos).where(where);
-		const insumoIds = data.map((item) => item.insumo.id);
-		const saldos = insumoIds.length
-			? await db
-					.select({
-						insumo_id: movimientos_insumos.insumo_id,
-						saldo: saldoMovimientos
-					})
-					.from(movimientos_insumos)
-					.where(inArray(movimientos_insumos.insumo_id, insumoIds))
-					.groupBy(movimientos_insumos.insumo_id)
-			: [];
-		const saldosPorInsumo = new Map(saldos.map((item) => [item.insumo_id, Number(item.saldo)]));
-		return {
-			data: data.map(({ insumo, unidad, tipo, categoria, proveedor, controla_stock }) => ({
-				...(conImportes ? insumo : ocultar(insumo, ['costo_unitario', 'flete_porcentaje'])),
-				unidad,
-				tipo,
-				categoria,
-				proveedor,
-				controla_stock,
-				stock: saldosPorInsumo.get(insumo.id) ?? 0
-			})),
-			total: total?.count ?? 0,
-			totalPages: Math.ceil((total?.count ?? 0) / limit),
-			currentPage: page
-		};
-	}
+	async (filtros) => listarInsumos(filtros, await veImportesSesion('insumos'))
 );
 
 export const getMovimientosInsumos = query(
@@ -580,7 +497,7 @@ export const getInsumoById = query(v.number(), async (id) => {
 			.orderBy(productos.nombre)
 	]);
 
-	const conImportes = await veImportesSesion();
+	const conImportes = await veImportesSesion('insumos');
 	return {
 		...(conImportes
 			? resultado.insumo
@@ -597,7 +514,7 @@ export const getInsumoById = query(v.number(), async (id) => {
 
 export const crearInsumo = form(InsumoSchema, async (data) => {
 	await requirePermission('insumos', 'create');
-	const conImportes = await veImportesSesion();
+	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
 	const datos = normalizarOpcionales(data);
 	const [insumo] = await db
@@ -617,7 +534,7 @@ export const crearInsumo = form(InsumoSchema, async (data) => {
 
 export const actualizarInsumo = form(InsumoSchemaUpdate, async ({ id, ...data }) => {
 	await requirePermission('insumos', 'edit');
-	const conImportes = await veImportesSesion();
+	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
 	const { flete_porcentaje: _flete, ...datos } = normalizarOpcionales(data);
 	const [insumo] = await db
@@ -648,7 +565,7 @@ export const eliminarInsumo = command(v.number(), async (id) => {
 
 export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requirePermission('insumos', 'create');
-	await requirePermission('importes', 'view');
+	await requireImportes('insumos');
 	for (const fila of filas) {
 		const catalogo = await resolverImportacion(fila);
 		const costoConFlete = fila.costo_unitario * (1 + (fila.flete_porcentaje ?? 0) / 100);

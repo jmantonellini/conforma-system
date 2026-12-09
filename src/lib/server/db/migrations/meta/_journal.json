@@ -176,6 +176,13 @@
       "when": 1796410076772,
       "tag": "0024_saldos_iniciales_compras",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796824373201,
+      "tag": "0025_importes_por_modulo",
+      "breakpoints": true
     }
   ]
 }

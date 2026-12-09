@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -24,7 +24,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	const busqueda = $derived(parametro('search'));
 	const listado = $derived(getProductos(data.filtros));
 	const resultado = $derived(await listado);

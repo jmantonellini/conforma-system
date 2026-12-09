@@ -5,7 +5,7 @@
 	import Logo from '$lib/assets/Logo.png';
 	import { enviarFeedback, logout } from '$lib/modulos/auth/auth.remote';
 	import type { UsuarioSesion } from '$lib/server/auth/permissions';
-	import { can } from '$lib/utils/permissions';
+	import { can, veAlgunImporte } from '$lib/utils/permissions';
 	import CampanaNotificaciones from '$lib/modulos/notificaciones/componentes/CampanaNotificaciones.svelte';
 	import DolarBNA from '$lib/modulos/ventas/componentes/DolarBNA.svelte';
 	import FormFieldWrapper from './FormFieldWrapper.svelte';
@@ -50,7 +50,7 @@
 	] as const;
 	const accesos = $derived(ACCESOS.filter((a) => can(usuario, permisos, a.modulo, 'create')));
 	const veConfiguracion = $derived(can(usuario, permisos, 'configuracion', 'view'));
-	const veImportes = $derived(can(usuario, permisos, 'importes', 'view'));
+	const veImportes = $derived(veAlgunImporte(usuario, permisos));
 
 	async function salir() {
 		await logout();
@@ -120,8 +120,10 @@
 			{#snippet etiqueta()}
 				<span
 					class="grid size-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-content"
-					aria-hidden="true">{iniciales}</span
+					aria-hidden="true"
 				>
+					{iniciales}
+				</span>
 				<span class="hidden max-w-40 truncate text-sm font-medium md:block">{nombre}</span>
 				<Icono nombre="abajo" class="hidden size-3.5 opacity-60 md:block" />
 			{/snippet}

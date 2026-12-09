@@ -152,7 +152,7 @@ export const getOrdenesFabricacion = query(
 
 export const getOrdenFabricacion = query(v.number(), async (id) => {
 	const usuario = await requirePermission('fabricacion', 'view');
-	const conImportes = await puedeVerImportes(usuario);
+	const conImportes = await puedeVerImportes(usuario, 'fabricacion');
 	const { consulta } = consultaOrdenes();
 	const [orden] = await consulta.where(eq(ordenes_fabricacion.id, id));
 	if (!orden) error(404, 'Orden no encontrada');
@@ -361,7 +361,7 @@ async function listarUnidades(
 	user: Awaited<ReturnType<typeof requirePermission>>,
 	{ search, producto_id, id, page, limit }: FiltroUnidades
 ) {
-	const conImportes = await puedeVerImportes(user);
+	const conImportes = await puedeVerImportes(user, 'fabricacion');
 	const clienteUnidad = aliasedTable(contactos, 'cliente_unidad');
 	const productoStock = aliasedTable(productos, 'producto_stock');
 	const productoUnidad = aliasedTable(productos, 'producto_unidad');

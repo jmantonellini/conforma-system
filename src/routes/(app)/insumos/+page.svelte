@@ -17,12 +17,12 @@
 		getInsumos
 	} from '$lib/modulos/insumos/insumos.remote';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import { formatearMoneda } from '$lib/utils/precios';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const veImportes = $derived(can(data.user, data.permisos, 'importes', 'view'));
+	const veImportes = $derived(tieneImportes(data.user, data.permisos, 'insumos'));
 	const busqueda = $derived(parametro('search'));
 	const listado = $derived(getInsumos(data.filtros));
 	const resultado = $derived(await listado);

@@ -9,7 +9,7 @@ import {
 	sesiones,
 	usuarios
 } from '$lib/server/db/schema';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, or } from 'drizzle-orm';
 import { ROLES } from '$lib/utils/permissions';
 
 type UsuarioConRol = { rol?: { id?: number | null; nombre?: string | null } | null };
@@ -72,11 +72,38 @@ export async function tienePermiso(user: UsuarioConRol, modulo: string, accion =
 	return Boolean(permiso);
 }
 
-export const puedeVerImportes = (user: UsuarioConRol) => tienePermiso(user, 'importes', 'view');
+export const puedeVerImportes = (user: UsuarioConRol, modulo: string) =>
+	tienePermiso(user, modulo, 'importes');
 
-export async function veImportesSesion() {
+export async function veImportesSesion(modulo: string) {
 	const user = await usuarioDeSesion();
-	return user ? puedeVerImportes(user) : false;
+	return user ? puedeVerImportes(user, modulo) : false;
+}
+
+export async function puedeVerAlgunImporte(user: UsuarioConRol) {
+	if (user.rol?.nombre === ROLES.ADMIN) return true;
+	if (!user.rol?.id) return false;
+	const [permiso] = await db
+		.select({ id: permisos.id })
+		.from(roles_permisos)
+		.innerJoin(permisos, eq(roles_permisos.permiso_id, permisos.id))
+		.where(
+			and(
+				eq(roles_permisos.rol_id, user.rol.id),
+				or(eq(permisos.accion, 'importes'), eq(permisos.modulo, 'finanzas'))
+			)
+		)
+		.limit(1);
+	return Boolean(permiso);
+}
+
+export async function requireImportes(modulo: string) {
+	const user = await usuarioDeSesion();
+	if (!user) error(401, 'No autorizado');
+	if (!(await puedeVerImportes(user, modulo))) {
+		error(403, 'No tenés permiso para ver importes');
+	}
+	return user;
 }
 
 export async function requirePermission(modulo: string, accion = 'view') {

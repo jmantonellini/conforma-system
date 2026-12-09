@@ -44,13 +44,13 @@
 	import { getCotizaciones } from '$lib/modulos/cotizaciones/cotizaciones-consultas.remote';
 	import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
 	import { formatearFecha } from '$lib/utils/fechas';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const cotizacion = $derived(data.cotizacion);
 	const puede = (accion: string) => can(page.data.user, page.data.permisos, 'cotizaciones', accion);
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'cotizaciones');
 	const cliente = $derived(cotizacion.cliente);
 	const notas = $derived(data.notas.map((nota) => ({ ...nota, detalle: nota.contenido })));
 

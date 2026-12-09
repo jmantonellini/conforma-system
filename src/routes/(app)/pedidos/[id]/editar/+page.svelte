@@ -197,6 +197,7 @@
 		{/if}
 
 		<LineasConceptosEditor
+			documento="pedidos"
 			bind:lineas
 			{productos}
 			onBuscarProducto={buscarProductos}

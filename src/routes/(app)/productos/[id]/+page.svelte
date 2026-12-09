@@ -33,7 +33,7 @@
 		redondearPrecio
 	} from '$lib/utils/precios';
 	import MargenPrecio from '$lib/modulos/productos/componentes/MargenPrecio.svelte';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import type { PageProps } from './$types';
 	import {
 		CATEGORIAS_PRODUCTO,
@@ -74,7 +74,7 @@
 		}
 	}
 
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	let categorias: { id: number; nombre: string; slug: string }[] = page.data.categorias;
 	let tiposVehiculo = page.data.tiposVehiculo;
 	let marcas = page.data.marcas;

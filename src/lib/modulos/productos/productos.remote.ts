@@ -17,10 +17,16 @@ import {
 	actualizarProductoServicio,
 	eliminarProductoServicio,
 	obtenerPrecioProducto,
-	getAtributosCategoriaService
+	getAtributosCategoriaService,
+	recetaSinImportes
 } from '$lib/modulos/productos/productos.server';
 
-import { ocultar, requirePermission, veImportesSesion } from '$lib/server/auth/permissions';
+import {
+	ocultar,
+	requireImportes,
+	requirePermission,
+	veImportesSesion
+} from '$lib/server/auth/permissions';
 import { toOptionalId } from '$lib/utils/ids';
 import { TIPOS_PIEZA } from '$lib/modulos/productos/tipos';
 
@@ -71,7 +77,7 @@ export const getProductos = query(
 			direction,
 			page,
 			limit,
-			incluirPrecios: incluirPrecios && (await veImportesSesion())
+			incluirPrecios: incluirPrecios && (await veImportesSesion('productos'))
 		});
 	}
 );
@@ -94,34 +100,25 @@ export const getProductoById = query(
 	v.pipe(v.string(), v.transform(Number), v.number()),
 	async (id) => {
 		const producto = await getProductoByIdService(id);
-		if (await veImportesSesion()) return producto;
+		if (await veImportesSesion('productos')) return producto;
 		return ocultar(producto, ['costo_materiales', 'precio_venta', 'margen_porcentaje']);
 	}
 );
 
 export const getProductoPrecio = query(v.number(), async (productoId) => {
-	await requirePermission('importes', 'view');
+	await requireImportes('productos');
 	return obtenerPrecioProducto(productoId);
 });
 
 export const getProductoInsumos = query(v.number(), async (productoId) => {
 	const insumos = await getProductoInsumosService(productoId);
-	if (await veImportesSesion()) return insumos;
+	if (await veImportesSesion('productos')) return insumos;
 	return insumos.map((insumo) => ocultar(insumo, ['costo_unitario']));
 });
 
 export const getProductoConReceta = query(v.number(), async (productoId) => {
 	const resultado = await getProductoConRecetaService(productoId);
-	if (await veImportesSesion()) return resultado;
-	return {
-		...resultado,
-		producto: ocultar(resultado.producto, [
-			'costo_materiales',
-			'precio_venta',
-			'margen_porcentaje'
-		]),
-		receta: resultado.receta.map((insumo) => ocultar(insumo, ['costo_unitario']))
-	};
+	return (await veImportesSesion('productos')) ? resultado : recetaSinImportes(resultado);
 });
 
 export const getCategorias = query(async () => {
@@ -152,7 +149,8 @@ export const crearProducto = form(ProductoSchema, async (data) => {
 
 export const actualizarProducto = form(ProductoSchemaUpdate, async (data) => {
 	const datos = normalizarProductoPayload(data);
-	if (!(await veImportesSesion())) delete (datos as Partial<typeof datos>).margen_porcentaje;
+	if (!(await veImportesSesion('productos')))
+		delete (datos as Partial<typeof datos>).margen_porcentaje;
 	const result = await actualizarProductoServicio({
 		...datos,
 		receta: data.receta

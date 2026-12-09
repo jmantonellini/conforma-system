@@ -1,16 +1,15 @@
 INSERT INTO permisos (accion, modulo)
 SELECT datos.accion, datos.modulo
 FROM (VALUES
-('view', 'cotizaciones'), ('create', 'cotizaciones'), ('edit', 'cotizaciones'), ('delete', 'cotizaciones'),
-('view', 'pedidos'), ('create', 'pedidos'), ('edit', 'pedidos'), ('delete', 'pedidos'),
-('view', 'fabricacion'), ('create', 'fabricacion'), ('edit', 'fabricacion'), ('delete', 'fabricacion'),
+('view', 'cotizaciones'), ('create', 'cotizaciones'), ('edit', 'cotizaciones'), ('delete', 'cotizaciones'), ('importes', 'cotizaciones'),
+('view', 'pedidos'), ('create', 'pedidos'), ('edit', 'pedidos'), ('delete', 'pedidos'), ('importes', 'pedidos'),
+('view', 'fabricacion'), ('create', 'fabricacion'), ('edit', 'fabricacion'), ('delete', 'fabricacion'), ('importes', 'fabricacion'),
 ('view', 'envios'), ('create', 'envios'), ('edit', 'envios'), ('delete', 'envios'),
-('view', 'contactos'), ('create', 'contactos'), ('edit', 'contactos'), ('delete', 'contactos'),
-('view', 'productos'), ('create', 'productos'), ('edit', 'productos'), ('delete', 'productos'),
-('view', 'insumos'), ('create', 'insumos'), ('edit', 'insumos'), ('delete', 'insumos'),
+('view', 'contactos'), ('create', 'contactos'), ('edit', 'contactos'), ('delete', 'contactos'), ('importes', 'contactos'),
+('view', 'productos'), ('create', 'productos'), ('edit', 'productos'), ('delete', 'productos'), ('importes', 'productos'),
+('view', 'insumos'), ('create', 'insumos'), ('edit', 'insumos'), ('delete', 'insumos'), ('importes', 'insumos'),
 ('view', 'stock'), ('edit', 'stock'),
-('view', 'importes'),
-('view', 'reportes'),
+('view', 'reportes'), ('importes', 'reportes'),
 ('view', 'finanzas'), ('create', 'finanzas'), ('edit', 'finanzas'), ('delete', 'finanzas'),
 ('view', 'configuracion'), ('edit', 'configuracion')
 ) AS datos(accion, modulo)
@@ -39,7 +38,8 @@ JOIN (VALUES
 	('ventas', 'pedidos', 'view'), ('ventas', 'pedidos', 'create'), ('ventas', 'pedidos', 'edit'),
 	('ventas', 'contactos', 'view'), ('ventas', 'contactos', 'create'), ('ventas', 'contactos', 'edit'),
 	('ventas', 'productos', 'view'), ('ventas', 'fabricacion', 'view'), ('ventas', 'envios', 'view'),
-	('ventas', 'stock', 'view'), ('ventas', 'importes', 'view'),
+	('ventas', 'stock', 'view'),
+	('ventas', 'cotizaciones', 'importes'), ('ventas', 'pedidos', 'importes'), ('ventas', 'contactos', 'importes'), ('ventas', 'productos', 'importes'),
 	('produccion', 'cotizaciones', 'view'), ('produccion', 'cotizaciones', 'edit'),
 	('produccion', 'pedidos', 'view'),
 	('produccion', 'fabricacion', 'view'), ('produccion', 'fabricacion', 'create'), ('produccion', 'fabricacion', 'edit'), ('produccion', 'fabricacion', 'delete'),
@@ -49,7 +49,8 @@ JOIN (VALUES
 	('administracion', 'cotizaciones', 'view'), ('administracion', 'pedidos', 'view'), ('administracion', 'pedidos', 'edit'),
 	('administracion', 'envios', 'view'), ('administracion', 'envios', 'create'), ('administracion', 'envios', 'edit'),
 	('administracion', 'contactos', 'view'), ('administracion', 'contactos', 'create'), ('administracion', 'contactos', 'edit'),
-	('administracion', 'importes', 'view'), ('administracion', 'reportes', 'view')
+	('administracion', 'cotizaciones', 'importes'), ('administracion', 'pedidos', 'importes'), ('administracion', 'contactos', 'importes'),
+	('administracion', 'reportes', 'view'), ('administracion', 'reportes', 'importes')
 ) AS d(rol, modulo, accion) ON d.rol = r.nombre
 JOIN permisos p ON p.modulo = d.modulo AND p.accion = d.accion
 WHERE NOT EXISTS (SELECT 1 FROM roles_permisos x WHERE x.rol_id = r.id)

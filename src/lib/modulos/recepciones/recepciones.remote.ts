@@ -36,7 +36,8 @@ export const getRecepcion = query(
 			['fabricacion', 'view']
 		]);
 		const recepcion = await buscarRecepcion(dueno);
-		if (!recepcion || (await tienePermiso(user, 'importes', 'view'))) return recepcion;
+		const modulo = dueno.pedidoId ? 'pedidos' : 'cotizaciones';
+		if (!recepcion || (await tienePermiso(user, modulo, 'importes'))) return recepcion;
 		return { ...recepcion, flete_pagado: null };
 	}
 );
@@ -95,7 +96,11 @@ export const guardarRecepcion = form(
 		const tabla = tipo === 'cotizacion' ? cotizaciones : pedidos;
 		const columna =
 			tipo === 'cotizacion' ? recepciones_pieza.cotizacion_id : recepciones_pieza.pedido_id;
-		const cargaFlete = await tienePermiso(user, 'importes', 'view');
+		const cargaFlete = await tienePermiso(
+			user,
+			tipo === 'cotizacion' ? 'cotizaciones' : 'pedidos',
+			'importes'
+		);
 		const valores = {
 			fecha_recepcion: fechaDesdeInput(fecha_recepcion),
 			llego_por: llego_por || null,

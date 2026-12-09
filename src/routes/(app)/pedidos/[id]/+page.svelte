@@ -30,7 +30,7 @@
 	import { ESTADO_RESERVA } from '$lib/modulos/stock/tipos';
 	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import PedidoEnvios from './PedidoEnvios.svelte';
 	import PedidoEntrega from './PedidoEntrega.svelte';
 	import { cambiarTipoTrabajoPedido } from '$lib/modulos/pedidos/entrega.remote';
@@ -57,7 +57,7 @@
 	);
 	const historial = $derived(await getHistorialPedido(id));
 	const estados = $derived(await getEstadosPedido());
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'pedidos');
 	const editable = $derived(
 		veImportes &&
 			can(page.data.user, page.data.permisos, 'pedidos', 'edit') &&

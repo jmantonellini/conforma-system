@@ -21,14 +21,14 @@
 	import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const listado = $derived(getCotizaciones(data.filtros));
 	const resultado = $derived(await listado);
 	const estados = $derived(await getEstadosCotizacion());
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'cotizaciones');
 	const busqueda = $derived(parametro('search'));
 </script>
 
@@ -96,13 +96,9 @@
 				estado={{ nombre: cot.estado_nombre, color: cot.estado_color }}
 			/>
 		</td>
-		<td
-			><Persona
-				nombre={cot.asignado_nombre}
-				apellido={cot.asignado_apellido}
-				vacio="Sin asignar"
-			/></td
-		>
+		<td>
+			<Persona nombre={cot.asignado_nombre} apellido={cot.asignado_apellido} vacio="Sin asignar" />
+		</td>
 		<td class="w-0">
 			<Can modulo="cotizaciones" accion="delete">
 				<button

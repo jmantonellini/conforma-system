@@ -6,7 +6,7 @@
 	import { getNombresTransportistas } from '$lib/modulos/pedidos/transportistas.remote';
 	import { getRecepcion, guardarRecepcion } from '$lib/modulos/recepciones/recepciones.remote';
 	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import { formatearMoneda } from '$lib/utils/precios';
 	import { toast } from '$lib/ui/toast.svelte';
 
@@ -46,7 +46,13 @@
 					can(page.data.user, page.data.permisos, 'cotizaciones', 'create'))
 	);
 	const visible = $derived(esperada || Boolean(recepcion) || fotos.length > 0);
-	const veImportes = $derived(can(page.data.user, page.data.permisos, 'importes', 'view'));
+	const veImportes = $derived(
+		tieneImportes(
+			page.data.user,
+			page.data.permisos,
+			destino.tipo === 'pedido' ? 'pedidos' : 'cotizaciones'
+		)
+	);
 
 	let abierto = $state(false);
 	const form = guardarRecepcion;

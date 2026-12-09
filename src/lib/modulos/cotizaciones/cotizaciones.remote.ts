@@ -20,7 +20,7 @@ import {
 	precioNetoCubreCosto,
 	redondearPrecio
 } from '$lib/utils/precios';
-import { requirePermission, tienePermiso } from '$lib/server/auth/permissions';
+import { requireImportes, requirePermission, tienePermiso } from '$lib/server/auth/permissions';
 import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
 import { resolverLineaComercial } from '$lib/modulos/ventas/lineas.server';
 import { cambiarMonedaTx, dolarBNA } from '$lib/modulos/ventas/moneda.server';
@@ -44,7 +44,7 @@ import {
 	getHistorialCotizacion,
 	getNotasCotizacion
 } from './cotizaciones-consultas.remote';
-import { getInsumos } from '../insumos/insumos.remote';
+import { getInsumosVenta } from '../ventas/catalogo.remote';
 import { es } from '$lib/modulos/cotizaciones/textos';
 import {
 	combinar,
@@ -257,7 +257,7 @@ export const cotizarCotizacion = command(
 	}),
 	async ({ cotizacion_id, lineas, ...totales }) => {
 		await requirePermission('cotizaciones', 'edit');
-		await requirePermission('importes', 'view');
+		await requireImportes('cotizaciones');
 		const creaInsumos = lineas.some((linea) => linea.nuevo_insumo);
 		if (creaInsumos) await requirePermission('insumos', 'create');
 
@@ -347,7 +347,7 @@ export const cotizarCotizacion = command(
 				.where(eq(cotizaciones.id, cotizacion_id));
 		});
 
-		if (creaInsumos) getInsumos({}).refresh();
+		if (creaInsumos) getInsumosVenta({ documento: 'cotizaciones', limit: 100 }).refresh();
 		getCotizacionById(cotizacion_id).refresh();
 		return { success: true };
 	}
@@ -528,7 +528,7 @@ export const eliminarCotizacion = command(v.number(), async (cotizacionId) => {
 
 export const cambiarMonedaCotizacion = command(CambioMonedaSchema, async (cambio) => {
 	const user = await requirePermission('cotizaciones', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('cotizaciones');
 	await db.transaction((tx) =>
 		cambiarMonedaTx(tx, { ...cambio, documento: 'cotizacion' }, user.id)
 	);

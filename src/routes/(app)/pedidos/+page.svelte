@@ -4,12 +4,12 @@
 	import { Can, EstadoBadge, Highlight, Icono, Listado, filtrar, parametro } from '$lib/ui';
 	import { diasHasta, fechaRelativa, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '$lib/modulos/ventas/trabajo';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'pedidos');
 	const busqueda = $derived(parametro('search'));
 
 	type Pedido = (typeof data.pedidos)[number];

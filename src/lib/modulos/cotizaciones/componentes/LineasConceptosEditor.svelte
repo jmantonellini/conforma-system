@@ -5,7 +5,10 @@
 	import CotizacionNuevoInsumoDialog from '$lib/modulos/cotizaciones/componentes/CotizacionNuevoInsumoDialog.svelte';
 	import ProductoRapido from '$lib/modulos/productos/componentes/ProductoRapido.svelte';
 	import { Seccion } from '$lib/ui';
-	import { getProductoConReceta, getProductoPrecio } from '$lib/modulos/productos/productos.remote';
+	import {
+		getProductoPrecioVenta,
+		getProductoRecetaVenta
+	} from '$lib/modulos/ventas/catalogo.remote';
 	import {
 		llevaComposicion,
 		type InsumoOpcion,
@@ -30,6 +33,7 @@
 	} from '$lib/utils/precios';
 
 	type Props = {
+		documento: 'cotizaciones' | 'pedidos';
 		lineas: LineaEdicion[];
 		productos: ProductoOpcion[];
 		onBuscarProducto?: (search: string) => Promise<void>;
@@ -52,6 +56,7 @@
 	};
 
 	let {
+		documento,
 		lineas = $bindable(),
 		productos,
 		onBuscarProducto,
@@ -166,8 +171,8 @@
 
 		let snapshot: MaterialSnapshot[] = [];
 		const [recetaResultado, precioResultado] = await Promise.allSettled([
-			getProductoConReceta(Number(productoId)),
-			getProductoPrecio(Number(productoId))
+			getProductoRecetaVenta({ documento, productoId: Number(productoId) }),
+			getProductoPrecioVenta({ documento, productoId: Number(productoId) })
 		]);
 		if (solicitud !== solicitudProducto) return;
 		if (precioResultado.status === 'rejected') {

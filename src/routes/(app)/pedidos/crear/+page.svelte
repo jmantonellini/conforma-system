@@ -491,6 +491,7 @@
 
 		<input type="hidden" name="lineas" value={serializarLineas(lineas)} />
 		<LineasConceptosEditor
+			documento="pedidos"
 			bind:lineas
 			{productos}
 			onBuscarProducto={buscarProductos}

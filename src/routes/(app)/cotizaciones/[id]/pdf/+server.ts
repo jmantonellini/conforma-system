@@ -5,7 +5,7 @@ import { error } from '@sveltejs/kit';
 
 export async function GET({ params, url }) {
 	const user = await requirePermission('cotizaciones', 'view');
-	if (!(await tienePermiso(user, 'importes', 'view'))) {
+	if (!(await tienePermiso(user, 'cotizaciones', 'importes'))) {
 		throw error(403, 'No tenés permiso para ver importes');
 	}
 

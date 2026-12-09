@@ -19,9 +19,9 @@
 	} from '$lib/modulos/insumos/insumos.remote';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { page } from '$app/state';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'insumos');
 
 	const form = crearInsumo;
 	let imagen = $state<File | null>(null);

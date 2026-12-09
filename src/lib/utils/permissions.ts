@@ -18,3 +18,20 @@ export function can(
 	if (esRol(user, ROLES.ADMIN)) return true;
 	return permisos.some((p) => p.modulo === modulo && p.accion === accion);
 }
+
+export function tieneImportes(
+	user: { rol?: { nombre?: string } | null } | null,
+	permisos: Permiso[],
+	modulo: string
+) {
+	return can(user, permisos, modulo, 'importes');
+}
+
+export function veAlgunImporte(
+	user: { rol?: { nombre?: string } | null } | null,
+	permisos: Permiso[]
+) {
+	if (!user) return false;
+	if (esRol(user, ROLES.ADMIN)) return true;
+	return permisos.some((p) => p.accion === 'importes' || p.modulo === 'finanzas');
+}

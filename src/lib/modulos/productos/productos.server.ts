@@ -30,7 +30,7 @@ import {
 	or,
 	sql
 } from 'drizzle-orm';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { ocultar, requirePermission } from '$lib/server/auth/permissions';
 import {
 	parsearRecetaProducto,
 	sincronizarRecetaProducto,
@@ -556,4 +556,18 @@ export async function getAtributosCategoriaService(categoriaId: number | null | 
 		.from(atributos_categoria)
 		.where(eq(atributos_categoria.categoria_id, categoriaId))
 		.orderBy(asc(atributos_categoria.orden), asc(atributos_categoria.id));
+}
+
+export function recetaSinImportes(
+	resultado: Awaited<ReturnType<typeof getProductoConRecetaService>>
+) {
+	return {
+		...resultado,
+		producto: ocultar(resultado.producto, [
+			'costo_materiales',
+			'precio_venta',
+			'margen_porcentaje'
+		]),
+		receta: resultado.receta.map((insumo) => ocultar(insumo, ['costo_unitario']))
+	};
 }

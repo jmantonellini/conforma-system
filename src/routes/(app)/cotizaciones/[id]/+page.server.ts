@@ -5,21 +5,20 @@ import {
 	getHistorialCotizacion,
 	getNotasCotizacion
 } from '$lib/modulos/cotizaciones/cotizaciones-consultas.remote';
-import { getProductos } from '$lib/modulos/productos/productos.remote';
+import { getInsumosVenta, getProductosVenta } from '$lib/modulos/ventas/catalogo.remote';
 import {
 	getCategoriasInsumo,
-	getInsumos,
 	getTiposInsumo,
 	getUnidadesInsumo
 } from '$lib/modulos/insumos/insumos.remote';
 import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-import { can } from '$lib/utils/permissions';
+import { can, tieneImportes } from '$lib/utils/permissions';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, parent }) => {
 	const { user, permisos } = await parent();
 	const puedeEditarCotizacion =
-		can(user, permisos, 'cotizaciones', 'edit') && can(user, permisos, 'importes', 'view');
+		can(user, permisos, 'cotizaciones', 'edit') && tieneImportes(user, permisos, 'cotizaciones');
 	const id = Number(params.id);
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Cotización no encontrada');
 	const { cotizacion, lineas, adjuntos } = await getCotizacionById(id);
@@ -31,8 +30,8 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 	]);
 	const catalogos = puedeEditarCotizacion
 		? await Promise.all([
-				getProductos({ limit: 100 }),
-				getInsumos({ limit: 100 }),
+				getProductosVenta({ documento: 'cotizaciones', limit: 100 }),
+				getInsumosVenta({ documento: 'cotizaciones', limit: 100 }),
 				getTiposInsumo(),
 				getCategoriasInsumo(),
 				getUnidadesInsumo()

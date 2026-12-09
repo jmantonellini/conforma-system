@@ -23,11 +23,11 @@
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '$lib/modulos/insumos/tipos';
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
-	import { can } from '$lib/utils/permissions';
+	import { can, tieneImportes } from '$lib/utils/permissions';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const veImportes = $derived(can(data.user, data.permisos, 'importes', 'view'));
+	const veImportes = $derived(tieneImportes(data.user, data.permisos, 'insumos'));
 	const insumo = $derived(data.insumo);
 	let editando = $state(false);
 	let version = $state(0);

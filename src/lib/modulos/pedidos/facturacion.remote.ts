@@ -7,7 +7,7 @@ import { and, desc, eq, sum } from 'drizzle-orm';
 import * as v from 'valibot';
 import { getCurrentUser } from '../configuracion/usuarios.remote';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { requireImportes, requirePermission } from '$lib/server/auth/permissions';
 import { registrarAuditoria } from '$lib/server/auditoria';
 import { ESTADO_PAGO, METODO_PAGO, PEDIDO_SLUG, type EstadoPago } from '$lib/modulos/pedidos/tipos';
 import {
@@ -57,7 +57,7 @@ const AjustePrecioSchema = v.object({
 
 export const getPagosByPedido = query(v.number(), async (pedidoId) => {
 	await requirePermission('pedidos', 'view');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 
 	const [pagosRows, pedidoRow] = await Promise.all([
 		db.select().from(pagos).where(eq(pagos.pedido_id, pedidoId)).orderBy(desc(pagos.created_at)),
@@ -189,7 +189,7 @@ async function pagoDelPedido(tx: Tx, pagoId: number, pedidoId: number) {
 
 export const registrarPago = form(RegistrarPagoSchema, async (data) => {
 	await requirePermission('pedidos', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 	const user = await getCurrentUser();
 	if (!user) error(401, 'No autorizado');
 
@@ -273,7 +273,7 @@ export const eliminarPago = command(
 	v.object({ pedido_id: v.number(), pago_id: v.number() }),
 	async ({ pedido_id, pago_id }) => {
 		const user = await requirePermission('pedidos', 'edit');
-		await requirePermission('importes', 'view');
+		await requireImportes('pedidos');
 
 		await db.transaction(async (tx) => {
 			const pedido = await bloquearPedidoConSaldo(tx, pedido_id);
@@ -295,7 +295,7 @@ export const eliminarPago = command(
 
 export const ajustarPrecio = form(AjustePrecioSchema, async (data) => {
 	const user = await requirePermission('pedidos', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 
 	await db.transaction(async (tx) => {
 		const pedido = await bloquearPedidoConSaldo(tx, data.pedido_id);

@@ -116,7 +116,7 @@ export const getCotizaciones = query(
 			.leftJoin(contactos, eq(cotizaciones.contacto_id, contactos.id))
 			.where(where);
 
-		const veImportes = await puedeVerImportes(user);
+		const veImportes = await puedeVerImportes(user, 'cotizaciones');
 		return {
 			data: veImportes ? data : data.map((cotizacion) => ocultar(cotizacion, ['precio_total'])),
 			total: totalResult?.count || 0,
@@ -128,7 +128,7 @@ export const getCotizaciones = query(
 
 export const getCotizacionById = query(v.number(), async (id) => {
 	const user = await requirePermission('cotizaciones', 'view');
-	const veImportes = await puedeVerImportes(user);
+	const veImportes = await puedeVerImportes(user, 'cotizaciones');
 	const [cotizacion] = await db
 		.select({
 			id: cotizaciones.id,

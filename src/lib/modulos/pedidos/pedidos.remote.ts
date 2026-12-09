@@ -5,10 +5,15 @@ import { command, form, query, requested } from '$app/server';
 import { db } from '$lib/server/db';
 import { pedidos } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { ocultar, puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
+import {
+	ocultar,
+	puedeVerImportes,
+	requireImportes,
+	requirePermission
+} from '$lib/server/auth/permissions';
 import { listarEstados } from '$lib/server/estados';
 import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
-import { getInsumos } from '$lib/modulos/insumos/insumos.remote';
+import { getInsumosVenta } from '$lib/modulos/ventas/catalogo.remote';
 import {
 	PedidoSchema,
 	crearPedidoServicio,
@@ -50,7 +55,7 @@ export const getPedidos = query(
 	async (filtros) => {
 		const user = await requirePermission('pedidos', 'view');
 		const resultado = await getPedidosListado(filtros);
-		if (await puedeVerImportes(user)) return resultado;
+		if (await puedeVerImportes(user, 'pedidos')) return resultado;
 		return {
 			...resultado,
 			data: resultado.data.map((pedido) => ocultar(pedido, ['total', 'pagado']))
@@ -61,7 +66,7 @@ export const getPedidos = query(
 export const getPedidoById = query(v.number(), async (id) => {
 	const user = await requirePermission('pedidos', 'view');
 	const detalle = await obtenerPedidoDetalle(id);
-	if (await puedeVerImportes(user)) return detalle;
+	if (await puedeVerImportes(user, 'pedidos')) return detalle;
 
 	return {
 		...detalle,
@@ -107,7 +112,7 @@ export const getLineasPedidoSinOrden = query(
 export const getHistorialPedido = query(v.number(), async (pedidoId) => {
 	const user = await requirePermission('pedidos', 'view');
 	const historial = await getHistorialPedidoServicio(pedidoId);
-	if (await puedeVerImportes(user)) return historial;
+	if (await puedeVerImportes(user, 'pedidos')) return historial;
 	return historial.map((evento) =>
 		evento.tipo === 'pago' ? { ...evento, detalle: null } : evento
 	);
@@ -118,7 +123,7 @@ export const getPedidosActivos = query(
 	async ({ semana }) => {
 		const user = await requirePermission('pedidos', 'view');
 		const activos = await getPedidosActivosServicio({ semana });
-		if (await puedeVerImportes(user)) return activos;
+		if (await puedeVerImportes(user, 'pedidos')) return activos;
 		return activos.map((pedido) => ocultar(pedido, ['total', 'saldo_pendiente']));
 	}
 );
@@ -152,7 +157,7 @@ export const eliminarPedido = command(v.number(), async (pedidoId) => {
 
 export const crearPedido = form(PedidoSchema, async (data) => {
 	const user = await requirePermission('pedidos', 'create');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 	if (data.lineas.some((linea) => linea.stock_ubicacion_id)) {
 		await requirePermission('stock', 'edit');
 	}
@@ -162,13 +167,13 @@ export const crearPedido = form(PedidoSchema, async (data) => {
 	const pedido = await crearPedidoServicio(data, user.id);
 	await avisarPedidoNuevo(pedido.id, user.id);
 	refrescarPedidos();
-	if (creaInsumos) getInsumos({ limit: 100 }).refresh();
+	if (creaInsumos) getInsumosVenta({ documento: 'pedidos', limit: 100 }).refresh();
 	return { pedidoId: pedido.id };
 });
 
 export const getPedidoParaEditar = query(v.number(), async (id) => {
 	await requirePermission('pedidos', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 	const [detalle, bloqueos] = await Promise.all([
 		obtenerPedidoDetalle(id),
 		bloqueosLineasPedido(id)
@@ -182,7 +187,7 @@ export const getPedidoParaEditar = query(v.number(), async (id) => {
 
 export const editarPedido = command(EdicionPedidoSchema, async (data) => {
 	const user = await requirePermission('pedidos', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 	if (data.lineas.some((linea) => linea.nuevo_insumo)) await requirePermission('insumos', 'create');
 	await editarPedidoServicio(data, user.id);
 	refrescarPedidos(data.pedido_id);
@@ -192,7 +197,7 @@ export const editarPedido = command(EdicionPedidoSchema, async (data) => {
 
 export const cambiarMonedaPedido = command(CambioMonedaSchema, async (cambio) => {
 	const user = await requirePermission('pedidos', 'edit');
-	await requirePermission('importes', 'view');
+	await requireImportes('pedidos');
 	await db.transaction((tx) => cambiarMonedaTx(tx, { ...cambio, documento: 'pedido' }, user.id));
 	refrescarPedidos(cambio.id);
 	return { success: true };

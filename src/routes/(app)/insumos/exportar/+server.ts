@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { requireImportes, requirePermission } from '$lib/server/auth/permissions';
 import { db } from '$lib/server/db';
 import {
 	categorias_insumos,
@@ -15,7 +15,7 @@ import {
 export async function GET() {
 	try {
 		await requirePermission('insumos', 'view');
-		await requirePermission('importes', 'view');
+		await requireImportes('insumos');
 	} catch (cause) {
 		if (
 			cause instanceof Error &&

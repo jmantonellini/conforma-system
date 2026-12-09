@@ -21,7 +21,7 @@
 		type LineaInicial,
 		type ProductoOpcion
 	} from '$lib/modulos/cotizaciones/tipos';
-	import { getProductos } from '$lib/modulos/productos/productos.remote';
+	import { getProductosVenta } from '$lib/modulos/ventas/catalogo.remote';
 	import { factorDesdeUsd, type Moneda } from '$lib/utils/moneda';
 
 	type Props = {
@@ -74,7 +74,11 @@
 
 	async function buscarProductos(search: string) {
 		const solicitud = ++solicitudProductos;
-		const resultado = await getProductos({ search: search || undefined, limit: 100 });
+		const resultado = await getProductosVenta({
+			documento: 'cotizaciones',
+			search: search || undefined,
+			limit: 100
+		});
 		if (solicitud === solicitudProductos) catalogoProductos = resultado.data;
 	}
 	const factor = $derived(factorDesdeUsd({ moneda, tipo_cambio: tipoCambio }));
@@ -193,6 +197,7 @@
 </script>
 
 <LineasConceptosEditor
+	documento="cotizaciones"
 	bind:lineas
 	{moneda}
 	{factor}

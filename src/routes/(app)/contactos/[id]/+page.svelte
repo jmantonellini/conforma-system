@@ -19,11 +19,11 @@
 	} from '$lib/modulos/contactos/contactos.remote';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { formatearMoneda } from '$lib/utils/precios';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const veImportes = $derived(can(data.user, data.permisos, 'importes', 'view'));
+	const veImportes = $derived(tieneImportes(data.user, data.permisos, 'contactos'));
 	let version = $state(0);
 	const form = $derived(actualizarContacto.for(`${data.contacto.id}-${version}`));
 	const contacto = $derived(data.contacto);

@@ -3,12 +3,8 @@ import { query } from '$app/server';
 import { obtenerContactoPorId, obtenerContactosCliente } from '../contactos/contactos.remote';
 import { getProductoById, getProductosCatalogo } from '../productos/productos.remote';
 import { getStockDisponibilidad } from '../stock/stock.remote';
-import {
-	getCategoriasInsumo,
-	getInsumos,
-	getTiposInsumo,
-	getUnidadesInsumo
-} from '../insumos/insumos.remote';
+import { getInsumosVenta } from '../ventas/catalogo.remote';
+import { getCategoriasInsumo, getTiposInsumo, getUnidadesInsumo } from '../insumos/insumos.remote';
 
 const LIMITE_CATALOGO_PEDIDO = 100;
 
@@ -24,7 +20,7 @@ export const getDatosCreacionPedido = query(
 			await Promise.all([
 				obtenerContactosCliente({ limit: LIMITE_CATALOGO_PEDIDO }),
 				getProductosCatalogo({ limit: LIMITE_CATALOGO_PEDIDO }),
-				getInsumos({ limit: LIMITE_CATALOGO_PEDIDO }),
+				getInsumosVenta({ documento: 'pedidos', limit: LIMITE_CATALOGO_PEDIDO }),
 				getTiposInsumo(),
 				getCategoriasInsumo(),
 				getUnidadesInsumo(),

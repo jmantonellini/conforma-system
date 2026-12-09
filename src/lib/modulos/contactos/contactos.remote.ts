@@ -512,7 +512,7 @@ export const actualizarContacto = form(
 		...data
 	}) => {
 		const user = await requirePermission('contactos', 'edit');
-		if (!(await tienePermiso(user, 'importes', 'view'))) {
+		if (!(await tienePermiso(user, 'contactos', 'importes'))) {
 			(data as { saldo_disponible?: number }).saldo_disponible = undefined;
 		}
 		const contactoId = Number(id);
@@ -598,7 +598,7 @@ export const obtenerContactoPorId = query(v.number(), async (id) => {
 		.limit(1);
 	return {
 		...contacto,
-		saldo_disponible: (await tienePermiso(user, 'importes', 'view'))
+		saldo_disponible: (await tienePermiso(user, 'contactos', 'importes'))
 			? contacto.saldo_disponible
 			: null,
 		proveedor: proveedor ?? null
@@ -621,7 +621,7 @@ export const obtenerPedidosContacto = query(v.number(), async (contactoId) => {
 		.leftJoin(estados, eq(pedidos.estado_id, estados.id))
 		.where(eq(pedidos.contacto_id, contactoId))
 		.orderBy(sql`${pedidos.fecha_pedido} DESC`);
-	if (await tienePermiso(user, 'importes', 'view')) return pedidosContacto;
+	if (await tienePermiso(user, 'contactos', 'importes')) return pedidosContacto;
 	return pedidosContacto.map((pedido) => ({ ...pedido, precio_total: null }));
 });
 

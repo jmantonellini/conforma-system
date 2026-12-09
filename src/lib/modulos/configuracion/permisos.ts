@@ -2,7 +2,8 @@ export const ACCIONES = [
 	{ valor: 'view', etiqueta: 'Ver' },
 	{ valor: 'create', etiqueta: 'Crear' },
 	{ valor: 'edit', etiqueta: 'Editar' },
-	{ valor: 'delete', etiqueta: 'Eliminar' }
+	{ valor: 'delete', etiqueta: 'Eliminar' },
+	{ valor: 'importes', etiqueta: 'Importes' }
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number]['valor'];
@@ -15,44 +16,45 @@ type EntradaCatalogo = {
 };
 
 const COMPLETO = ['view', 'create', 'edit', 'delete'] as const;
+const CON_IMPORTES = [...COMPLETO, 'importes'] as const;
 
 export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 	{
 		modulo: 'cotizaciones',
 		etiqueta: 'Cotizaciones',
 		descripcion: 'Consultas, cotizar, asignar y enviar',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{
 		modulo: 'pedidos',
 		etiqueta: 'Pedidos',
 		descripcion: 'Incluye generar pedidos desde cotizaciones',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{
 		modulo: 'fabricacion',
 		etiqueta: 'Fabricación',
 		descripcion: 'Órdenes y unidades en producción',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{ modulo: 'envios', etiqueta: 'Envíos', descripcion: 'Despachos y entregas', acciones: COMPLETO },
 	{
 		modulo: 'contactos',
 		etiqueta: 'Contactos',
 		descripcion: 'Clientes, distribuidores y proveedores',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{
 		modulo: 'productos',
 		etiqueta: 'Productos',
 		descripcion: 'Catálogo, recetas y planos',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{
 		modulo: 'insumos',
 		etiqueta: 'Insumos',
 		descripcion: 'Catálogo, importación y movimientos',
-		acciones: COMPLETO
+		acciones: CON_IMPORTES
 	},
 	{
 		modulo: 'stock',
@@ -61,16 +63,10 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 		acciones: ['view', 'edit']
 	},
 	{
-		modulo: 'importes',
-		etiqueta: 'Importes',
-		descripcion: 'Precios, costos, márgenes y cobros',
-		acciones: ['view']
-	},
-	{
 		modulo: 'reportes',
 		etiqueta: 'Reportes',
 		descripcion: 'Ventas, cotizaciones, producción e insumos',
-		acciones: ['view']
+		acciones: ['view', 'importes']
 	},
 	{
 		modulo: 'finanzas',
@@ -89,5 +85,9 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 export const PERMISOS_ESTANDAR = CATALOGO_PERMISOS.flatMap(({ modulo, acciones }) =>
 	acciones.map((accion) => ({ modulo, accion }))
 );
+
+export const MODULOS_CON_IMPORTES = CATALOGO_PERMISOS.filter(({ acciones }) =>
+	(acciones as readonly Accion[]).includes('importes')
+).map(({ modulo }) => modulo);
 
 export const ROL_ADMINISTRADOR = 'admin';

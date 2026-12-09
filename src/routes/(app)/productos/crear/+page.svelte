@@ -15,7 +15,7 @@
 	import { resolve } from '$app/paths';
 	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 	import MargenPrecio from '$lib/modulos/productos/componentes/MargenPrecio.svelte';
-	import { can } from '$lib/utils/permissions';
+	import { tieneImportes } from '$lib/utils/permissions';
 	import {
 		CATEGORIAS_PRODUCTO,
 		ETIQUETA_TIPO_PIEZA,
@@ -25,7 +25,7 @@
 	import AtributosCampos from '$lib/modulos/productos/componentes/AtributosCampos.svelte';
 	import type { ValoresAtributos } from '$lib/modulos/productos/atributos';
 
-	const veImportes = can(page.data.user, page.data.permisos, 'importes', 'view');
+	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	let categorias: { id: number; nombre: string; slug: string }[] = page.data.categorias;
 	let marcas = page.data.marcas;
 	let tiposDeUso: { id: number; nombre: string; slug: string }[] = page.data.tiposDeUso;

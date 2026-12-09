@@ -913,5 +913,5 @@ export async function generarReporte(
 export async function reporteDe({ seccion, periodo, desde, hasta }: ConsultaReporte) {
 	const usuario = await requirePermission('reportes', 'view');
 	const rango = rangoDe(periodo, hoyLocal(), { desde, hasta });
-	return generarReporte(seccion, rango, await puedeVerImportes(usuario), periodo);
+	return generarReporte(seccion, rango, await puedeVerImportes(usuario, 'reportes'), periodo);
 }
