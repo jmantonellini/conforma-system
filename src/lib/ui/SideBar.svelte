@@ -19,14 +19,45 @@
 	onMount(() => {
 		if (esMobile()) abierto = false;
 	});
-	const navegar = (tab: Tab) => {
+	let expandida = $state<string | null>(null);
+	const navegar = (evento: MouseEvent, tab: Tab) => {
+		if (tab.subtabs?.length && esMobile()) {
+			evento.preventDefault();
+			expandida = expandida === tab.href ? null : tab.href;
+			return;
+		}
 		if (esMobile()) abierto = false;
 		else if (tab.subtabs?.length) abierto = true;
 	};
 
-	const activo = (href: string) =>
-		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
-	const tabActivo = (tab: Tab) => activo(tab.href) || !!tab.subtabs?.some((s) => activo(s.href));
+	function puntaje(href: string) {
+		const destino = new URL(href, page.url.origin);
+		const ruta = page.url.pathname;
+		const coincide =
+			destino.pathname === '/'
+				? ruta === '/'
+				: ruta === destino.pathname || ruta.startsWith(`${destino.pathname}/`);
+		if (!coincide) return 0;
+		for (const [clave, valor] of destino.searchParams) {
+			if (page.url.searchParams.get(clave) !== valor) return 0;
+		}
+		return destino.pathname.length * 10 + [...destino.searchParams].length + 1;
+	}
+
+	const enlaceActivo = $derived.by(() => {
+		let mejor = { href: '', puntaje: 0 };
+		for (const tab of tabs) {
+			for (const enlace of tab.subtabs?.length ? tab.subtabs : [tab]) {
+				const valor = puntaje(enlace.href);
+				if (valor > mejor.puntaje) mejor = { href: enlace.href, puntaje: valor };
+			}
+		}
+		return mejor.href;
+	});
+
+	const activo = (href: string) => href === enlaceActivo;
+	const tabActivo = (tab: Tab) =>
+		tab.subtabs?.length ? tab.subtabs.some((s) => activo(s.href)) : activo(tab.href);
 </script>
 
 <div class="drawer grow lg:drawer-open">
@@ -44,7 +75,7 @@
 	</div>
 
 	<div
-		class="drawer-side z-30 lg:top-16 lg:h-[calc(100dvh-4rem)] print:hidden is-drawer-close:overflow-visible"
+		class="drawer-side top-16 z-30 h-[calc(100dvh-4rem)] print:hidden is-drawer-close:overflow-visible"
 	>
 		<label for="menu-lateral" aria-label="Cerrar menú" class="drawer-overlay"></label>
 		<aside
@@ -53,11 +84,14 @@
 			<label
 				for="menu-lateral"
 				aria-label="Contraer menú"
-				class={['btn m-2 btn-square self-end btn-ghost btn-sm', abierto && 'rotate-180']}
+				class={[
+					'btn m-2 btn-square self-end btn-ghost btn-sm max-lg:hidden',
+					abierto && 'rotate-180'
+				]}
 			>
 				<SideBarToggle />
 			</label>
-			<ul class="menu w-full grow gap-1">
+			<ul class="menu w-full grow gap-1 max-lg:pt-3">
 				{#each tabs as tab (tab.href)}
 					<li>
 						<a
@@ -67,19 +101,19 @@
 								'is-drawer-close:tooltip is-drawer-close:tooltip-right'
 							]}
 							data-tip={tab.label}
-							onclick={() => navegar(tab)}
+							onclick={(evento) => navegar(evento, tab)}
 						>
 							{#if tab.icon}<tab.icon />{/if}
 							<span class="is-drawer-close:hidden">{tab.label}</span>
 						</a>
-						{#if tab.subtabs && tabActivo(tab) && abierto}
+						{#if tab.subtabs && abierto && (tabActivo(tab) || expandida === tab.href)}
 							<ul>
 								{#each tab.subtabs as subtab (subtab.href)}
 									<li>
 										<a
 											href={resolve(subtab.href as Pathname as '/')}
 											class={[activo(subtab.href) && 'menu-active']}
-											onclick={() => navegar(subtab)}
+											onclick={(evento) => navegar(evento, subtab)}
 										>
 											{subtab.label}
 										</a>

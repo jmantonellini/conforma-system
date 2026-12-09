@@ -5,21 +5,19 @@
 	import { recordarListado, registrarNavegacion } from '$lib/ui/volver';
 	import Header from '$lib/ui/Header.svelte';
 	import { SideBar } from '$lib/ui';
+	import type { Component } from 'svelte';
 	import {
 		Fabricacion,
 		Document,
 		Finanzas,
 		Graph,
 		Price,
-		Producto,
-		Puzzle,
 		Rocket,
 		Settings,
-		Stock,
 		Truck,
 		Users
 	} from '$lib/ui/icons';
-	import Pedido from '$lib/ui/icons/Pedido.svelte';
+	import { SECCIONES_REPORTE } from '$lib/modulos/reportes/tipos';
 	import { Modulos, Paths } from '$lib/tipos';
 	import { can } from '$lib/utils/permissions';
 
@@ -28,40 +26,49 @@
 	afterNavigate(registrarNavegacion);
 	$effect(() => recordarListado(page.url));
 
+	const puede = (modulo: string) => can(data.user, data.permisos, modulo);
+	const visibles = (subtabs: { href: string; label: string; modulo: string }[]) =>
+		subtabs.filter((subtab) => puede(subtab.modulo));
+	const area = (
+		label: string,
+		icon: Component,
+		subtabs: { href: string; label: string; modulo: string }[]
+	) => {
+		const permitidos = visibles(subtabs);
+		return permitidos.length
+			? [{ href: permitidos[0].href, label, icon, subtabs: permitidos }]
+			: [];
+	};
+
 	const tabs = $derived([
 		{ href: Paths.INICIO, label: 'Inicio', icon: Graph },
 		{ href: Paths.TAREAS, label: 'Tareas', icon: Rocket },
-		...(can(data.user, data.permisos, Modulos.COTIZACIONES)
-			? [{ href: Paths.COTIZACIONES, label: 'Cotizaciones', icon: Price }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.PEDIDOS)
-			? [{ href: Paths.PEDIDOS, label: 'Pedidos', icon: Pedido }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.FABRICACION)
-			? [{ href: Paths.FABRICACION, label: 'Fabricación', icon: Fabricacion }]
-			: []),
-		...(can(data.user, data.permisos, 'contactos')
+		...area('Ventas', Price, [
+			{ href: Paths.COTIZACIONES, label: 'Cotizaciones', modulo: Modulos.COTIZACIONES },
+			{ href: Paths.PEDIDOS, label: 'Pedidos', modulo: Modulos.PEDIDOS },
+			{ href: `${Paths.CONTACTOS}?rol=cliente`, label: 'Clientes', modulo: Modulos.CONTACTOS }
+		]),
+		...area('Producción', Fabricacion, [
+			{ href: Paths.FABRICACION, label: 'Órdenes de fabricación', modulo: Modulos.FABRICACION },
+			{ href: Paths.FABRICACION_ESCAPES, label: 'Escapes fabricados', modulo: Modulos.FABRICACION },
+			{ href: Paths.PRODUCTOS, label: 'Productos', modulo: Modulos.PRODUCTOS },
+			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS }
+		]),
+		...area('Logística', Truck, [
+			{ href: Paths.STOCK, label: 'Stock', modulo: Modulos.STOCK },
+			{ href: Paths.ENVIOS, label: 'Envíos', modulo: Modulos.ENVIOS }
+		]),
+		...(puede(Modulos.CONTACTOS)
 			? [{ href: Paths.CONTACTOS, label: 'Contactos', icon: Users }]
 			: []),
-		...(can(data.user, data.permisos, Modulos.PRODUCTOS)
-			? [{ href: Paths.PRODUCTOS, label: 'Productos', icon: Producto }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.INSUMOS)
-			? [{ href: Paths.INSUMOS, label: 'Insumos', icon: Puzzle }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.STOCK)
-			? [{ href: Paths.STOCK, label: 'Stock', icon: Stock }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.ENVIOS)
-			? [{ href: Paths.ENVIOS, label: 'Envíos', icon: Truck }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.FINANZAS)
+		...(puede(Modulos.FINANZAS)
 			? [
 					{
 						href: Paths.FINANZAS,
 						label: 'Finanzas',
 						icon: Finanzas,
 						subtabs: [
+							{ href: Paths.FINANZAS, label: 'Resumen' },
 							{ href: Paths.FINANZAS_FACTURAS, label: 'Facturas' },
 							{ href: Paths.FINANZAS_COBRANZAS, label: 'Cobranzas' },
 							{ href: Paths.FINANZAS_CLIENTES, label: 'Saldos de clientes' },
@@ -74,13 +81,19 @@
 					}
 				]
 			: []),
-		...(can(data.user, data.permisos, Modulos.REPORTES)
-			? [{ href: Paths.REPORTES, label: 'Reportes', icon: Document }]
-			: []),
-		...(can(data.user, data.permisos, Modulos.CONFIGURACION)
+		...area(
+			'Reportes',
+			Document,
+			SECCIONES_REPORTE.map((seccion, indice) => ({
+				href: indice === 0 ? Paths.REPORTES : `${Paths.REPORTES}?seccion=${seccion.valor}`,
+				label: seccion.etiqueta,
+				modulo: Modulos.REPORTES
+			}))
+		),
+		...(puede(Modulos.CONFIGURACION)
 			? [
 					{
-						href: Paths.CONFIGURACION_ESTADOS,
+						href: Paths.CONFIGURACION_EMPRESA,
 						label: 'Configuración',
 						icon: Settings,
 						subtabs: [
