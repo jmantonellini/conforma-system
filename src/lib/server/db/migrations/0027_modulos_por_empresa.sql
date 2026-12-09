@@ -1,0 +1,1 @@
+ALTER TABLE "empresas" ADD COLUMN "modulos" text[] DEFAULT '{"cotizaciones","pedidos","fabricacion","envios","productos","insumos","stock","reportes","finanzas"}' NOT NULL;

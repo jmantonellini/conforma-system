@@ -45,7 +45,14 @@ import {
 } from './periodos';
 import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
 import type { ConsultaReporte } from './consulta';
-import type { Indicador, Reporte, SeccionReporte, Serie } from './tipos';
+import {
+	seccionesHabilitadas,
+	type Indicador,
+	type Reporte,
+	type SeccionReporte,
+	type Serie
+} from './tipos';
+import { error } from '@sveltejs/kit';
 
 type Contexto = { rango: Rango; previo: Rango; agrupacion: Agrupacion; importes: boolean };
 
@@ -912,6 +919,9 @@ export async function generarReporte(
 
 export async function reporteDe({ seccion, periodo, desde, hasta }: ConsultaReporte) {
 	const usuario = await requirePermission('reportes', 'view');
+	if (!seccionesHabilitadas(usuario.modulos).some((s) => s.valor === seccion)) {
+		error(404, 'Sección no habilitada');
+	}
 	const rango = rangoDe(periodo, hoyLocal(), { desde, hasta });
 	return generarReporte(seccion, rango, await puedeVerImportes(usuario, 'reportes'), periodo);
 }

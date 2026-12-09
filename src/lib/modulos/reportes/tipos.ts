@@ -1,11 +1,15 @@
+import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
 import type { Agrupacion, Rango } from './periodos';
 
 export const SECCIONES_REPORTE = [
-	{ valor: 'ventas', etiqueta: 'Ventas' },
-	{ valor: 'cotizaciones', etiqueta: 'Cotizaciones' },
-	{ valor: 'produccion', etiqueta: 'Producción' },
-	{ valor: 'insumos', etiqueta: 'Consumo de insumos' }
+	{ valor: 'ventas', etiqueta: 'Ventas', modulo: 'pedidos' },
+	{ valor: 'cotizaciones', etiqueta: 'Cotizaciones', modulo: 'cotizaciones' },
+	{ valor: 'produccion', etiqueta: 'Producción', modulo: 'fabricacion' },
+	{ valor: 'insumos', etiqueta: 'Consumo de insumos', modulo: 'insumos' }
 ] as const;
+
+export const seccionesHabilitadas = (modulos: readonly string[] | null | undefined) =>
+	SECCIONES_REPORTE.filter((seccion) => moduloHabilitado(modulos, seccion.modulo));
 
 export type SeccionReporte = (typeof SECCIONES_REPORTE)[number]['valor'];
 export type Formato = 'moneda' | 'numero' | 'porcentaje' | 'dias' | 'texto';

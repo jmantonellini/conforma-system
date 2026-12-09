@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { comoSistema } from '$lib/server/db/contexto';
 import {
 	empleados,
+	empresas,
 	permisos,
 	roles,
 	roles_permisos,
@@ -12,8 +13,12 @@ import {
 } from '$lib/server/db/schema';
 import { and, eq, gt, or } from 'drizzle-orm';
 import { ROLES } from '$lib/utils/permissions';
+import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
 
-type UsuarioConRol = { rol?: { id?: number | null; nombre?: string | null } | null };
+type UsuarioConRol = {
+	rol?: { id?: number | null; nombre?: string | null } | null;
+	modulos?: readonly string[] | null;
+};
 
 const sesionesPorRequest = new WeakMap<
 	object,
@@ -37,12 +42,14 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 			id: usuarios.id,
 			username: usuarios.username,
 			empresa_id: usuarios.empresa_id,
+			modulos: empresas.modulos,
 			empleado_id: usuarios.empleado_id,
 			empleado: { nombre: empleados.nombre, apellido: empleados.apellido },
 			rol: { id: roles.id, nombre: roles.nombre, descripcion: roles.descripcion }
 		})
 		.from(sesiones)
 		.innerJoin(usuarios, eq(usuarios.id, sesiones.user_id))
+		.innerJoin(empresas, eq(empresas.id, usuarios.empresa_id))
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
 		.where(and(eq(sesiones.id, sessionId), gt(sesiones.expires_at, new Date())))
@@ -54,6 +61,7 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 export type UsuarioSesion = NonNullable<Awaited<ReturnType<typeof usuarioDeSesion>>>;
 
 export async function tienePermiso(user: UsuarioConRol, modulo: string, accion = 'view') {
+	if (!moduloHabilitado(user.modulos, modulo)) return false;
 	if (user.rol?.nombre === ROLES.ADMIN) return true;
 	if (!user.rol?.id) return false;
 
@@ -84,8 +92,8 @@ export async function veImportesSesion(modulo: string) {
 export async function puedeVerAlgunImporte(user: UsuarioConRol) {
 	if (user.rol?.nombre === ROLES.ADMIN) return true;
 	if (!user.rol?.id) return false;
-	const [permiso] = await db
-		.select({ id: permisos.id })
+	const concedidos = await db
+		.select({ modulo: permisos.modulo })
 		.from(roles_permisos)
 		.innerJoin(permisos, eq(roles_permisos.permiso_id, permisos.id))
 		.where(
@@ -93,9 +101,8 @@ export async function puedeVerAlgunImporte(user: UsuarioConRol) {
 				eq(roles_permisos.rol_id, user.rol.id),
 				or(eq(permisos.accion, 'importes'), eq(permisos.modulo, 'finanzas'))
 			)
-		)
-		.limit(1);
-	return Boolean(permiso);
+		);
+	return concedidos.some(({ modulo }) => moduloHabilitado(user.modulos, modulo));
 }
 
 export async function requireImportes(modulo: string) {

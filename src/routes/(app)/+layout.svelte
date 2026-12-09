@@ -17,7 +17,7 @@
 		Truck,
 		Users
 	} from '$lib/ui/icons';
-	import { SECCIONES_REPORTE } from '$lib/modulos/reportes/tipos';
+	import { seccionesHabilitadas } from '$lib/modulos/reportes/tipos';
 	import { Modulos, Paths } from '$lib/tipos';
 	import { can } from '$lib/utils/permissions';
 
@@ -84,8 +84,11 @@
 		...area(
 			'Reportes',
 			Document,
-			SECCIONES_REPORTE.map((seccion, indice) => ({
-				href: indice === 0 ? Paths.REPORTES : `${Paths.REPORTES}?seccion=${seccion.valor}`,
+			seccionesHabilitadas(page.data.user?.modulos).map((seccion) => ({
+				href:
+					seccion.valor === 'ventas'
+						? Paths.REPORTES
+						: `${Paths.REPORTES}?seccion=${seccion.valor}`,
 				label: seccion.etiqueta,
 				modulo: Modulos.REPORTES
 			}))

@@ -7,8 +7,9 @@
 	import { formatear, formatearEje } from '$lib/modulos/reportes/formato';
 	import { PERIODOS, describirRango } from '$lib/modulos/reportes/periodos';
 	import { getReporte } from '$lib/modulos/reportes/reportes.remote';
-	import { SECCIONES_REPORTE, type Tabla } from '$lib/modulos/reportes/tipos';
+	import { seccionesHabilitadas, type Tabla } from '$lib/modulos/reportes/tipos';
 
+	const secciones = $derived(seccionesHabilitadas(page.data.user?.modulos));
 	const consulta = $derived(consultaDesdeUrl(page.url.searchParams));
 	const reporte = $derived(await getReporte(consulta));
 	const AGRUPACION = { day: 'por día', week: 'por semana', month: 'por mes' } as const;
@@ -67,7 +68,7 @@
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
 			<div role="tablist" class="tabs-box tabs tabs-sm">
-				{#each SECCIONES_REPORTE as seccion (seccion.valor)}
+				{#each secciones as seccion (seccion.valor)}
 					<button
 						role="tab"
 						class={['tab', consulta.seccion === seccion.valor && 'tab-active']}

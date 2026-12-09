@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { MONEDAS } from '$lib/utils/moneda';
 import { MODALIDADES_ENTREGA, TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
+import { TODOS_LOS_MODULOS } from '$lib/modulos/configuracion/modulos';
 import {
 	boolean,
 	integer,
@@ -56,6 +57,7 @@ export const empresas = pgTable('empresas', {
 	ingresos_brutos: text('ingresos_brutos'),
 	inicio_actividades: fecha('inicio_actividades'),
 	punto_venta_fe: integer('punto_venta_fe'),
+	modulos: text('modulos').array().notNull().default(TODOS_LOS_MODULOS),
 	created_at: creado(),
 	updated_at: actualizado()
 });

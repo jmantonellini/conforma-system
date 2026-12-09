@@ -7,6 +7,7 @@
 	import { can } from '$lib/utils/permissions';
 	import { mensajeError } from '$lib/utils/errores';
 	import { ACCIONES, CATALOGO_PERMISOS, type Accion } from '$lib/modulos/configuracion/permisos';
+	import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
 	import {
 		actualizarRol,
 		crearRol,
@@ -17,6 +18,9 @@
 		type RolListado
 	} from '$lib/modulos/configuracion/roles.remote';
 
+	const catalogo = CATALOGO_PERMISOS.filter(({ modulo }) =>
+		moduloHabilitado(page.data.user?.modulos, modulo)
+	);
 	const puedeEditar = can(page.data.user, page.data.permisos, 'configuracion', 'edit');
 	const roles = $derived(await getRoles());
 	let rolId = $state(Number(page.url.searchParams.get('rol')) || null);
@@ -177,8 +181,10 @@
 												id: rol.id,
 												nombre: rol.nombre,
 												descripcion: rol.descripcion ?? ''
-											})}>Renombrar</button
+											})}
 									>
+										Renombrar
+									</button>
 								</li>
 								<li>
 									<button
@@ -211,7 +217,7 @@
 								</tr>
 							</thead>
 							<tbody>
-								{#each CATALOGO_PERMISOS as entrada (entrada.modulo)}
+								{#each catalogo as entrada (entrada.modulo)}
 									<tr>
 										<td class="min-w-48">
 											<p class="font-medium">{entrada.etiqueta}</p>
@@ -267,8 +273,10 @@
 								<button
 									class="btn btn-ghost btn-sm"
 									disabled={!sinGuardar || guardando}
-									onclick={() => (borrador = new Set(original))}>Descartar</button
+									onclick={() => (borrador = new Set(original))}
 								>
+									Descartar
+								</button>
 								<button
 									class="btn btn-primary btn-sm"
 									disabled={!sinGuardar || guardando}
