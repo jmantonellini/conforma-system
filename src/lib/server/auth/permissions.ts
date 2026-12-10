@@ -42,6 +42,8 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 			id: usuarios.id,
 			username: usuarios.username,
 			empresa_id: usuarios.empresa_id,
+			empresa: empresas.razon_social,
+			es_plataforma: usuarios.es_plataforma,
 			modulos: empresas.modulos,
 			empleado_id: usuarios.empleado_id,
 			empleado: { nombre: empleados.nombre, apellido: empleados.apellido },
@@ -111,6 +113,13 @@ export async function requireImportes(modulo: string) {
 	if (!(await puedeVerImportes(user, modulo))) {
 		error(403, 'No tenés permiso para ver importes');
 	}
+	return user;
+}
+
+export async function requirePlataforma() {
+	const user = await usuarioDeSesion();
+	if (!user) error(401, 'No autorizado');
+	if (!user.es_plataforma) error(404, 'No encontrado');
 	return user;
 }
 

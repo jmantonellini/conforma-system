@@ -12,6 +12,7 @@
 		Finanzas,
 		Graph,
 		Price,
+		Puzzle,
 		Rocket,
 		Settings,
 		Truck,
@@ -108,6 +109,9 @@
 						]
 					}
 				]
+			: []),
+		...(data.user?.es_plataforma
+			? [{ href: Paths.PLATAFORMA, label: 'Plataforma', icon: Puzzle }]
 			: [])
 	]);
 </script>

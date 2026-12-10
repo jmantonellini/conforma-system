@@ -76,6 +76,7 @@ export const usuarios = pgTable(
 			.references(() => empleados.id, { onDelete: 'set null' })
 			.unique(),
 		activo: boolean('activo').default(true),
+		es_plataforma: boolean('es_plataforma').notNull().default(false),
 		ultimo_acceso: fecha('ultimo_acceso'),
 		created_at: creado(),
 		updated_at: actualizado()

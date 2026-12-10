@@ -4,6 +4,7 @@ import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, form, query } from '$app/server';
 import { db } from '$lib/server/db';
+import { comoSistema } from '$lib/server/db/contexto';
 import { empleados, roles, usuarios } from '$lib/server/db/schema';
 import { requirePermission, usuarioDeSesion } from '$lib/server/auth/permissions';
 import { getEmpleados, getEmpleadosSinUsuario } from './empleados.remote';
@@ -42,15 +43,17 @@ async function asegurarEmpleadoLibre(empleadoId: number | null, usuarioId?: numb
 }
 
 async function asegurarUsernameLibre(username: string, usuarioId?: number) {
-	const [existente] = await db
-		.select({ id: usuarios.id })
-		.from(usuarios)
-		.where(
-			and(
-				sql`lower(${usuarios.username}) = ${username}`,
-				usuarioId ? ne(usuarios.id, usuarioId) : undefined
+	const [existente] = await comoSistema(() =>
+		db
+			.select({ id: usuarios.id })
+			.from(usuarios)
+			.where(
+				and(
+					sql`lower(${usuarios.username}) = ${username}`,
+					usuarioId ? ne(usuarios.id, usuarioId) : undefined
+				)
 			)
-		);
+	);
 	if (existente) error(400, 'Ese nombre de usuario ya existe');
 }
 
