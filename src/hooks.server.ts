@@ -2,7 +2,7 @@ import { calentarMotorPdf } from '$lib/server/pdf/base';
 import { precargarCotizacionDolarBNA } from '$lib/server/integraciones/tipo-cambio-bna';
 import { programarLimpiezaNotificaciones } from '$lib/modulos/notificaciones/notificaciones.server';
 import { causaRaiz, iniciarMonitoreo } from '$lib/server/monitoreo/sentry';
-import { usuarioDeSesion } from '$lib/server/auth/permissions';
+import { accesoDe, usuarioDeSesion } from '$lib/server/auth/permissions';
 import { comoAnonimo, conEmpresa } from '$lib/server/db/contexto';
 import { resolverInquilino } from '$lib/server/inquilino';
 import * as Sentry from '@sentry/sveltekit';
@@ -117,6 +117,32 @@ const aislarEmpresa: Handle = async ({ event, resolve }) => {
 	return conEmpresa(usuario.empresa_id, () => resolve(event));
 };
 
+const REMOTAS_SIN_SUSCRIPCION = new Set([
+	'login',
+	'logout',
+	'getCurrentUser',
+	'getNotificaciones',
+	'enviarFeedback',
+	'getMiSuscripcion',
+	'suscribirme',
+	'cancelarMiSuscripcion'
+]);
+
+const exigirSuscripcion: Handle = async ({ event, resolve }) => {
+	const remota = remotaInvocada(new URL(event.request.url))?.split('/').pop();
+	if (!remota || REMOTAS_SIN_SUSCRIPCION.has(remota)) return resolve(event);
+	const usuario = await usuarioDeSesion().catch(() => null);
+	if (!usuario || accesoDe(usuario).tipo !== 'bloqueada') return resolve(event);
+	return new Response(
+		JSON.stringify({
+			type: 'error',
+			status: 402,
+			error: { message: 'La suscripción está vencida. Renovala para seguir usando el sistema.' }
+		}),
+		{ status: 402, headers: { 'Content-Type': 'application/json' } }
+	);
+};
+
 const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 	const remota = remotaInvocada(new URL(event.request.url));
 	if (
@@ -166,6 +192,7 @@ export const handle = sequence(
 	resolverHost,
 	aislarEmpresa,
 	registrarRequest,
+	exigirSuscripcion,
 	protegerYTraducirErrores
 );
 

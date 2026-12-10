@@ -1,21 +1,24 @@
 <script lang="ts">
 	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
-	import { fechaRelativa } from '$lib/utils/fechas';
+	import { fechaInput, fechaRelativa, formatearFecha } from '$lib/utils/fechas';
+	import { formatearMoneda } from '$lib/utils/precios';
+	import { accesoSuscripcion } from '$lib/modulos/suscripcion/reglas';
 	import { TODOS_LOS_MODULOS } from '$lib/modulos/configuracion/modulos';
 	import { CATALOGO_PERMISOS } from '$lib/modulos/configuracion/permisos';
 	import SelectorModulos from '$lib/modulos/plataforma/componentes/SelectorModulos.svelte';
 	import {
 		crearEmpresaPlataforma,
 		getEmpresasPlataforma,
-		getDominioPlataforma,
+		getConfigPlataforma,
 		guardarEmpresaPlataforma,
 		type EmpresaPlataforma
 	} from '$lib/modulos/plataforma/plataforma.remote';
 	import { problemaSubdominio, sugerirSubdominio } from '$lib/modulos/plataforma/subdominio';
 
 	const empresas = $derived(await getEmpresasPlataforma());
-	const dominio = $derived(await getDominioPlataforma());
+	const config = $derived(await getConfigPlataforma());
+	const dominio = $derived(config.dominio);
 	const campos = crearEmpresaPlataforma.fields;
 
 	let creando = $state(false);
@@ -24,7 +27,25 @@
 	let modulosEdicion = $state<string[]>([]);
 	let subdominioEdicion = $state('');
 	let subdominioTocado = $state(false);
+	let facturacionEdicion = $state<'suscripcion' | 'exenta'>('suscripcion');
+	let precioEdicion = $state<number | null>(null);
+	let pruebaEdicion = $state('');
 	let guardando = $state(false);
+
+	const ETIQUETA_ACCESO = {
+		libre: { texto: 'Exenta', clase: 'badge-ghost' },
+		vigente: { texto: 'Al día', clase: 'badge-success' },
+		gracia: { texto: 'En gracia', clase: 'badge-warning' },
+		bloqueada: { texto: 'Bloqueada', clase: 'badge-error' }
+	} as const;
+
+	const acceso = (empresa: EmpresaPlataforma) =>
+		accesoSuscripcion({
+			facturacion: empresa.facturacion,
+			estado: empresa.suscripcion?.estado ?? null,
+			prueba_hasta: empresa.suscripcion?.prueba_hasta ?? null,
+			pagado_hasta: empresa.suscripcion?.pagado_hasta ?? null
+		});
 
 	const errorSubdominio = $derived(
 		subdominioEdicion ? problemaSubdominio(subdominioEdicion) : 'Poné un subdominio'
@@ -46,17 +67,26 @@
 	function abrirEdicion(empresa: EmpresaPlataforma) {
 		modulosEdicion = [...empresa.modulos];
 		subdominioEdicion = empresa.subdominio ?? sugerirSubdominio(empresa.razon_social);
+		facturacionEdicion = empresa.facturacion;
+		precioEdicion = empresa.suscripcion?.precio_mensual ?? config.precioSugerido;
+		pruebaEdicion = empresa.suscripcion?.prueba_hasta
+			? fechaInput(empresa.suscripcion.prueba_hasta)
+			: '';
 		editando = empresa;
 	}
 
 	async function guardarEdicion() {
 		if (!editando || errorSubdominio) return;
+		if (!precioEdicion || precioEdicion <= 0) return toast.error('Poné el precio mensual');
 		guardando = true;
 		try {
 			await guardarEmpresaPlataforma({
 				empresa_id: editando.id,
 				subdominio: subdominioEdicion.trim().toLowerCase(),
-				modulos: modulosEdicion
+				modulos: modulosEdicion,
+				facturacion: facturacionEdicion,
+				precio_mensual: precioEdicion,
+				prueba_hasta: pruebaEdicion || null
 			});
 			toast.success('Empresa actualizada');
 			editando = null;
@@ -73,11 +103,13 @@
 {#snippet encabezado()}
 	<th>Empresa</th>
 	<th class="hidden md:table-cell">Módulos</th>
+	<th>Suscripción</th>
 	<th class="text-right">Usuarios</th>
 	<th class="hidden md:table-cell">Último acceso</th>
 	<th class="w-0"></th>
 {/snippet}
 {#snippet fila(empresa: EmpresaPlataforma)}
+	{@const estado = acceso(empresa)}
 	<td>
 		<div class="font-medium">{empresa.razon_social}</div>
 		<div class="text-xs text-base-content/60">
@@ -108,6 +140,21 @@
 				{:else}
 					<span class="text-base-content/40">Solo la base</span>
 				{/each}
+			</div>
+		{/if}
+	</td>
+	<td>
+		<span class="badge badge-soft badge-sm {ETIQUETA_ACCESO[estado.tipo].clase}">
+			{ETIQUETA_ACCESO[estado.tipo].texto}
+		</span>
+		{#if empresa.facturacion === 'suscripcion' && empresa.suscripcion}
+			<div class="mt-1 text-xs text-base-content/60">
+				{formatearMoneda(empresa.suscripcion.precio_mensual, 'ARS')}/mes
+				{#if estado.tipo !== 'libre' && estado.hasta}
+					· hasta {formatearFecha(estado.hasta)}
+				{/if}
+				{#if empresa.suscripcion.estado === 'prueba'}· prueba{/if}
+				{#if empresa.suscripcion.mp_estado === 'authorized'}· débito activo{/if}
 			</div>
 		{/if}
 	</td>
@@ -236,6 +283,26 @@
 			/>
 		</FormFieldWrapper>
 
+		<FormFieldWrapper
+			id="precio_mensual"
+			label="Precio mensual (ARS)"
+			required
+			ayuda="Arranca con 14 días de prueba gratis."
+		>
+			<input
+				id="precio_mensual"
+				class="input"
+				inputmode="decimal"
+				{...campos.precio_mensual.as(
+					'text',
+					config.precioSugerido ? String(config.precioSugerido) : ''
+				)}
+			/>
+			{#each campos.precio_mensual.issues() ?? [] as issue (issue.message)}
+				<p class="text-sm text-error">{issue.message}</p>
+			{/each}
+		</FormFieldWrapper>
+
 		<SelectorModulos bind:seleccionados={modulosNueva} />
 		<FormErrors form={crearEmpresaPlataforma} />
 	</form>
@@ -270,5 +337,44 @@
 			<p class="text-sm text-error">{errorSubdominio}</p>
 		{/if}
 	</FormFieldWrapper>
+	<fieldset class="fieldset">
+		<legend class="fieldset-legend">Suscripción</legend>
+		<label class="label text-base-content">
+			<input
+				type="checkbox"
+				class="toggle toggle-sm"
+				checked={facturacionEdicion === 'exenta'}
+				onchange={(evento) =>
+					(facturacionEdicion = evento.currentTarget.checked ? 'exenta' : 'suscripcion')}
+			/>
+			Exenta: no paga ni se bloquea
+		</label>
+	</fieldset>
+	{#if facturacionEdicion === 'suscripcion'}
+		<div class="grid gap-x-3 sm:grid-cols-2">
+			<FormFieldWrapper
+				id="precio_edicion"
+				label="Precio mensual (ARS)"
+				required
+				ayuda="Si ya tiene débito activo, Mercado Pago cobra el nuevo precio desde el próximo mes."
+			>
+				<input
+					id="precio_edicion"
+					class="input"
+					type="number"
+					min="1"
+					step="any"
+					bind:value={precioEdicion}
+				/>
+			</FormFieldWrapper>
+			<FormFieldWrapper
+				id="prueba_edicion"
+				label="Prueba hasta"
+				ayuda="Extendela para darle más días sin pagar."
+			>
+				<input id="prueba_edicion" class="input" type="date" bind:value={pruebaEdicion} />
+			</FormFieldWrapper>
+		</div>
+	{/if}
 	<SelectorModulos bind:seleccionados={modulosEdicion} />
 </Modal>

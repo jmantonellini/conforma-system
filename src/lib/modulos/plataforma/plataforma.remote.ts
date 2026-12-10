@@ -26,7 +26,10 @@ export const guardarEmpresaPlataforma = command(
 	}
 );
 
-export const getDominioPlataforma = query(async () => {
+export const getConfigPlataforma = query(async () => {
 	await requirePlataforma();
-	return env.DOMINIO_BASE?.trim().toLowerCase() || null;
+	return {
+		dominio: env.DOMINIO_BASE?.trim().toLowerCase() || null,
+		precioSugerido: Number(env.PRECIO_MENSUAL_ARS) || null
+	};
 });

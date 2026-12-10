@@ -12,6 +12,7 @@ import {
 	regimenes_retencion,
 	roles,
 	roles_permisos,
+	suscripciones,
 	transiciones_estado,
 	ubicaciones_stock,
 	usuarios
@@ -21,8 +22,12 @@ import {
 	modulosActivos,
 	MODULOS_CONTRATABLES
 } from '$lib/modulos/configuracion/modulos';
+import { cambiarPrecio } from '$lib/modulos/suscripcion/suscripcion.server';
+import { DIAS_PRUEBA, sumarDias } from '$lib/modulos/suscripcion/reglas';
 import { ESTADOS_INICIALES, ROLES_INICIALES, TRANSICIONES_INICIALES } from './plantilla';
 import type { NuevaEmpresa } from './plataforma.schema';
+
+const finDelDia = (fecha: string) => new Date(`${fecha}T23:59:59-03:00`);
 
 export function validarModulos(elegidos: readonly string[]) {
 	const desconocido = elegidos.find((modulo) => !esContratable(modulo));
@@ -40,12 +45,20 @@ export const listarEmpresas = () =>
 		db
 			.select({
 				...getTableColumns(empresas),
+				suscripcion: {
+					estado: suscripciones.estado,
+					precio_mensual: suscripciones.precio_mensual,
+					prueba_hasta: suscripciones.prueba_hasta,
+					pagado_hasta: suscripciones.pagado_hasta,
+					mp_estado: suscripciones.mp_estado
+				},
 				usuarios: count(usuarios.id),
 				ultimo_acceso: max(usuarios.ultimo_acceso)
 			})
 			.from(empresas)
 			.leftJoin(usuarios, eq(usuarios.empresa_id, empresas.id))
-			.groupBy(empresas.id)
+			.leftJoin(suscripciones, eq(suscripciones.empresa_id, empresas.id))
+			.groupBy(empresas.id, suscripciones.id)
 			.orderBy(asc(empresas.id))
 	);
 
@@ -115,6 +128,13 @@ export function crearEmpresa(datos: NuevaEmpresa) {
 				)
 			);
 
+			await tx.insert(suscripciones).values({
+				empresa_id,
+				estado: 'prueba',
+				precio_mensual: datos.precio_mensual,
+				prueba_hasta: sumarDias(new Date(), DIAS_PRUEBA)
+			});
+
 			await tx
 				.insert(ubicaciones_stock)
 				.values({ empresa_id, tipo: 'deposito', nombre: 'Depósito central' });
@@ -171,17 +191,45 @@ async function asegurarSubdominioLibre(
 
 export async function actualizarEmpresa(
 	empresaId: number,
-	datos: { subdominio: string; modulos: readonly string[] }
+	datos: {
+		subdominio: string;
+		modulos: readonly string[];
+		facturacion: 'suscripcion' | 'exenta';
+		precio_mensual: number;
+		prueba_hasta: string | null;
+	}
 ) {
 	const modulos = validarModulos(datos.modulos);
 	const [empresa] = await comoSistema(async () => {
 		await asegurarSubdominioLibre(db, datos.subdominio, empresaId);
 		return db
 			.update(empresas)
-			.set({ subdominio: datos.subdominio, modulos, updated_at: new Date() })
+			.set({
+				subdominio: datos.subdominio,
+				modulos,
+				facturacion: datos.facturacion,
+				updated_at: new Date()
+			})
 			.where(eq(empresas.id, empresaId))
 			.returning({ id: empresas.id });
 	});
 	if (!empresa) error(404, 'Empresa no encontrada');
+	await cambiarPrecio(empresaId, datos.precio_mensual);
+	await comoSistema(() =>
+		db
+			.insert(suscripciones)
+			.values({
+				empresa_id: empresaId,
+				precio_mensual: datos.precio_mensual,
+				prueba_hasta: datos.prueba_hasta ? finDelDia(datos.prueba_hasta) : null
+			})
+			.onConflictDoUpdate({
+				target: suscripciones.empresa_id,
+				set: {
+					prueba_hasta: datos.prueba_hasta ? finDelDia(datos.prueba_hasta) : null,
+					updated_at: new Date()
+				}
+			})
+	);
 	olvidarSubdominios();
 }

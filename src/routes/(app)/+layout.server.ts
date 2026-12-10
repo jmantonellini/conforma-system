@@ -4,8 +4,9 @@ import { getCurrentUser } from '$lib/modulos/configuracion/usuarios.remote';
 import { getPermisosByRol } from '$lib/modulos/configuracion/roles.remote';
 import { Paths } from '$lib/tipos';
 import { obtenerEmpresa } from '$lib/server/empresa';
+import { accesoDe } from '$lib/server/auth/permissions';
 
-export const load = (async ({ cookies }) => {
+export const load = (async ({ cookies, url }) => {
 	const session = cookies.get('session');
 
 	if (!session) {
@@ -15,6 +16,11 @@ export const load = (async ({ cookies }) => {
 	const user = await getCurrentUser();
 	if (!user) throw redirect(303, Paths.LOGIN);
 
+	const acceso = accesoDe(user);
+	if (acceso.tipo === 'bloqueada' && url.pathname !== Paths.SUSCRIPCION) {
+		throw redirect(303, Paths.SUSCRIPCION);
+	}
+
 	const [permisos, empresa] = await Promise.all([
 		user.rol?.id ? getPermisosByRol(user.rol.id) : [],
 		obtenerEmpresa()
@@ -23,6 +29,7 @@ export const load = (async ({ cookies }) => {
 	return {
 		user,
 		permisos,
+		acceso,
 		empresa: empresa ? { razon_social: empresa.razon_social } : null,
 		session
 	};

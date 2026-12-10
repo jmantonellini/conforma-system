@@ -2,6 +2,7 @@
 	import type { LayoutProps } from './$types';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { recordarListado, registrarNavegacion } from '$lib/ui/volver';
 	import Header from '$lib/ui/Header.svelte';
 	import { SideBar } from '$lib/ui';
@@ -21,6 +22,7 @@
 	import { seccionesHabilitadas } from '$lib/modulos/reportes/tipos';
 	import { Modulos, Paths } from '$lib/tipos';
 	import { can } from '$lib/utils/permissions';
+	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
 
 	let { children, data }: LayoutProps = $props();
 
@@ -40,6 +42,27 @@
 			? [{ href: permitidos[0].href, label, icon, subtabs: permitidos }]
 			: [];
 	};
+
+	const aviso = $derived.by(() => {
+		const acceso = data.acceso;
+		if (acceso.tipo === 'gracia') {
+			return {
+				clase: 'alert-warning',
+				texto: `La suscripción venció el ${formatearFecha(acceso.hasta)}. El sistema se bloquea el ${formatearFecha(acceso.bloqueaEl)}.`
+			};
+		}
+		if (
+			acceso.tipo === 'vigente' &&
+			data.user?.suscripcion?.estado !== 'activa' &&
+			diasHasta(acceso.hasta) <= 3
+		) {
+			return {
+				clase: 'alert-info',
+				texto: `Tu acceso vence el ${formatearFecha(acceso.hasta)}. Suscribite para no perderlo.`
+			};
+		}
+		return null;
+	});
 
 	const tabs = $derived([
 		{ href: Paths.INICIO, label: 'Inicio', icon: Graph },
@@ -105,7 +128,10 @@
 							{ href: Paths.CONFIGURACION_USUARIOS, label: 'Usuarios' },
 							{ href: Paths.CONFIGURACION_EMPLEADOS, label: 'Empleados' },
 							{ href: Paths.CONFIGURACION_ROLES, label: 'Roles' },
-							{ href: Paths.CONFIGURACION_ESTADOS, label: 'Catálogos y estados' }
+							{ href: Paths.CONFIGURACION_ESTADOS, label: 'Catálogos y estados' },
+							...(data.user?.facturacion === 'suscripcion'
+								? [{ href: Paths.SUSCRIPCION, label: 'Suscripción' }]
+								: [])
 						]
 					}
 				]
@@ -121,6 +147,12 @@
 		<Header usuario={data.user} permisos={data.permisos} empresa={data.empresa} />
 	</div>
 	<SideBar {tabs}>
+		{#if aviso && page.url.pathname !== Paths.SUSCRIPCION}
+			<div role="alert" class="alert alert-soft {aviso.clase} m-3 mb-0 rounded-box print:hidden">
+				<span>{aviso.texto}</span>
+				<a class="btn btn-sm" href={resolve('/suscripcion')}>Ver suscripción</a>
+			</div>
+		{/if}
 		{@render children()}
 	</SideBar>
 </div>

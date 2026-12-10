@@ -36,7 +36,13 @@ export const NuevaEmpresaSchema = v.object({
 	apellido: opcional,
 	username: v.pipe(v.string(), v.trim(), v.toLowerCase(), v.nonEmpty('Usuario requerido')),
 	password: v.pipe(v.string(), v.minLength(8, 'La contraseña debe tener al menos 8 caracteres')),
-	modulos: v.optional(v.array(v.string()), [])
+	modulos: v.optional(v.array(v.string()), []),
+	precio_mensual: v.pipe(
+		v.string(),
+		v.transform((valor) => Number(valor.replace(/\./g, '').replace(',', '.'))),
+		v.number('Poné el precio mensual'),
+		v.minValue(1, 'El precio mensual tiene que ser mayor a cero')
+	)
 });
 
 export type NuevaEmpresa = v.InferOutput<typeof NuevaEmpresaSchema>;
@@ -44,5 +50,8 @@ export type NuevaEmpresa = v.InferOutput<typeof NuevaEmpresaSchema>;
 export const EdicionEmpresaSchema = v.object({
 	empresa_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
 	subdominio,
-	modulos: v.array(v.string())
+	modulos: v.array(v.string()),
+	facturacion: v.picklist(['suscripcion', 'exenta']),
+	precio_mensual: v.pipe(v.number(), v.minValue(1, 'El precio mensual tiene que ser mayor a cero')),
+	prueba_hasta: v.nullable(v.pipe(v.string(), v.isoDate('Fecha inválida')))
 });

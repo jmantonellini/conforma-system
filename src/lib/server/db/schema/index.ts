@@ -28,6 +28,7 @@ export * from './stock';
 export * from './adjuntos';
 export * from './recepciones';
 export * from './sistema';
+export * from './plataforma';
 
 export type Usuario = typeof usuarios.$inferSelect;
 export type Rol = typeof roles.$inferSelect;

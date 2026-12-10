@@ -10,11 +10,17 @@ import {
 	roles,
 	roles_permisos,
 	sesiones,
+	suscripciones,
 	usuarios
 } from '$lib/server/db/schema';
 import { and, eq, gt, or } from 'drizzle-orm';
 import { ROLES } from '$lib/utils/permissions';
 import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
+import {
+	accesoSuscripcion,
+	type EstadoSuscripcion,
+	type Facturacion
+} from '$lib/modulos/suscripcion/reglas';
 
 type UsuarioConRol = {
 	rol?: { id?: number | null; nombre?: string | null } | null;
@@ -49,6 +55,12 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 			empresa: empresas.razon_social,
 			es_plataforma: usuarios.es_plataforma,
 			modulos: empresas.modulos,
+			facturacion: empresas.facturacion,
+			suscripcion: {
+				estado: suscripciones.estado,
+				prueba_hasta: suscripciones.prueba_hasta,
+				pagado_hasta: suscripciones.pagado_hasta
+			},
 			empleado_id: usuarios.empleado_id,
 			empleado: { nombre: empleados.nombre, apellido: empleados.apellido },
 			rol: { id: roles.id, nombre: roles.nombre, descripcion: roles.descripcion }
@@ -56,12 +68,29 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 		.from(sesiones)
 		.innerJoin(usuarios, eq(usuarios.id, sesiones.user_id))
 		.innerJoin(empresas, eq(empresas.id, usuarios.empresa_id))
+		.leftJoin(suscripciones, eq(suscripciones.empresa_id, usuarios.empresa_id))
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
 		.where(and(eq(sesiones.id, sessionId), gt(sesiones.expires_at, new Date())))
 		.limit(1);
 
 	return user ?? null;
+}
+
+export function accesoDe(user: {
+	facturacion: Facturacion;
+	suscripcion: {
+		estado: EstadoSuscripcion;
+		prueba_hasta: Date | null;
+		pagado_hasta: Date | null;
+	} | null;
+}) {
+	return accesoSuscripcion({
+		facturacion: user.facturacion,
+		estado: user.suscripcion?.estado ?? null,
+		prueba_hasta: user.suscripcion?.prueba_hasta ?? null,
+		pagado_hasta: user.suscripcion?.pagado_hasta ?? null
+	});
 }
 
 export type UsuarioSesion = NonNullable<Awaited<ReturnType<typeof usuarioDeSesion>>>;
