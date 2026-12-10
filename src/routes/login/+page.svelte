@@ -6,12 +6,17 @@
 	import { toast } from '$lib/ui/toast.svelte';
 	import Logo from '$lib/assets/Logo.png';
 
+	let { data } = $props();
+
 	const form = login;
 	let entrando = $state(false);
 </script>
 
 <div class="flex min-h-screen flex-col items-center justify-center gap-4">
 	<img src={Logo} alt="Conforma Logo" class="h-10 w-auto" />
+	{#if data.empresaHost}
+		<p class="text-sm text-base-content/70">{data.empresaHost}</p>
+	{/if}
 
 	<form
 		{...form.enhance(async (form) => {
@@ -26,8 +31,9 @@
 					toast.error('Error de validación');
 				}
 			} catch (error) {
-				console.log(error);
-				toast.error('Error del servidor');
+				toast.error(
+					(error as { body?: { message?: string } }).body?.message ?? 'Error del servidor'
+				);
 			} finally {
 				entrando = false;
 			}

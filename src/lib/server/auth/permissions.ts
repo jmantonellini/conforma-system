@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
 import { comoSistema } from '$lib/server/db/contexto';
+import { admiteEmpresa } from '$lib/server/inquilino';
 import {
 	empleados,
 	empresas,
@@ -22,7 +23,7 @@ type UsuarioConRol = {
 
 const sesionesPorRequest = new WeakMap<
 	object,
-	{ sessionId: string; usuario: ReturnType<typeof buscarUsuarioDeSesion> }
+	{ sessionId: string; usuario: Promise<Awaited<ReturnType<typeof buscarUsuarioDeSesion>> | null> }
 >();
 
 export function usuarioDeSesion() {
@@ -31,7 +32,10 @@ export function usuarioDeSesion() {
 	if (!sessionId) return Promise.resolve(null);
 	const cache = sesionesPorRequest.get(event);
 	if (cache?.sessionId === sessionId) return cache.usuario;
-	const usuario = comoSistema(() => buscarUsuarioDeSesion(sessionId));
+	const inquilino = event.locals.inquilino ?? { tipo: 'libre' as const };
+	const usuario = comoSistema(() => buscarUsuarioDeSesion(sessionId)).then((encontrado) =>
+		encontrado && admiteEmpresa(inquilino, encontrado.empresa_id) ? encontrado : null
+	);
 	sesionesPorRequest.set(event, { sessionId, usuario });
 	return usuario;
 }

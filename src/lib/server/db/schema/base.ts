@@ -49,6 +49,7 @@ export const moneda = () => text('moneda', { enum: MONEDAS }).notNull().default(
 export const empresas = pgTable('empresas', {
 	id: serial('id').primaryKey(),
 	razon_social: text('razon_social').notNull(),
+	subdominio: text('subdominio').unique(),
 	cuit: text('cuit').unique(),
 	direccion: text('direccion'),
 	telefono: text('telefono'),

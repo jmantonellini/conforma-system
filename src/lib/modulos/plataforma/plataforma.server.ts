@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit';
 import bcrypt from 'bcryptjs';
-import { asc, count, eq, getTableColumns, max, sql } from 'drizzle-orm';
+import { and, asc, count, ne, eq, getTableColumns, max, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { comoSistema } from '$lib/server/db/contexto';
+import { olvidarSubdominios } from '$lib/server/inquilino';
 import {
 	empleados,
 	empresas,
@@ -57,6 +58,7 @@ export function crearEmpresa(datos: NuevaEmpresa) {
 				.from(usuarios)
 				.where(sql`lower(${usuarios.username}) = ${datos.username}`);
 			if (ocupado) error(400, 'Ese nombre de usuario ya existe');
+			await asegurarSubdominioLibre(tx, datos.subdominio);
 			if (datos.cuit) {
 				const [repetida] = await tx
 					.select({ id: empresas.id })
@@ -69,6 +71,7 @@ export function crearEmpresa(datos: NuevaEmpresa) {
 				.insert(empresas)
 				.values({
 					razon_social: datos.razon_social,
+					subdominio: datos.subdominio,
 					cuit: datos.cuit || null,
 					email: datos.email || null,
 					modulos
@@ -152,14 +155,33 @@ export function crearEmpresa(datos: NuevaEmpresa) {
 	);
 }
 
-export async function actualizarModulos(empresaId: number, elegidos: readonly string[]) {
-	const modulos = validarModulos(elegidos);
-	const [empresa] = await comoSistema(() =>
-		db
+async function asegurarSubdominioLibre(
+	ejecutor: Pick<typeof db, 'select'>,
+	subdominio: string,
+	empresaId?: number
+) {
+	const [ocupada] = await ejecutor
+		.select({ id: empresas.id })
+		.from(empresas)
+		.where(
+			and(eq(empresas.subdominio, subdominio), empresaId ? ne(empresas.id, empresaId) : undefined)
+		);
+	if (ocupada) error(400, 'Ese subdominio ya lo usa otra empresa');
+}
+
+export async function actualizarEmpresa(
+	empresaId: number,
+	datos: { subdominio: string; modulos: readonly string[] }
+) {
+	const modulos = validarModulos(datos.modulos);
+	const [empresa] = await comoSistema(async () => {
+		await asegurarSubdominioLibre(db, datos.subdominio, empresaId);
+		return db
 			.update(empresas)
-			.set({ modulos, updated_at: new Date() })
+			.set({ subdominio: datos.subdominio, modulos, updated_at: new Date() })
 			.where(eq(empresas.id, empresaId))
-			.returning({ id: empresas.id })
-	);
+			.returning({ id: empresas.id });
+	});
 	if (!empresa) error(404, 'Empresa no encontrada');
+	olvidarSubdominios();
 }

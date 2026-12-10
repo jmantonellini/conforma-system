@@ -1,9 +1,21 @@
 import * as v from 'valibot';
+import { problemaSubdominio } from './subdominio';
 
 const opcional = v.optional(v.pipe(v.string(), v.trim()), '');
 
+const subdominio = v.pipe(
+	v.string(),
+	v.trim(),
+	v.toLowerCase(),
+	v.check(
+		(valor) => !problemaSubdominio(valor),
+		(issue) => problemaSubdominio(issue.input as string) ?? 'Subdominio inválido'
+	)
+);
+
 export const NuevaEmpresaSchema = v.object({
 	razon_social: v.pipe(v.string(), v.trim(), v.nonEmpty('Poné la razón social'), v.maxLength(120)),
+	subdominio,
 	cuit: v.optional(
 		v.union([
 			v.literal(''),
@@ -29,7 +41,8 @@ export const NuevaEmpresaSchema = v.object({
 
 export type NuevaEmpresa = v.InferOutput<typeof NuevaEmpresaSchema>;
 
-export const ModulosEmpresaSchema = v.object({
+export const EdicionEmpresaSchema = v.object({
 	empresa_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+	subdominio,
 	modulos: v.array(v.string())
 });

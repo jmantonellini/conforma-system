@@ -1,7 +1,8 @@
 import { command, form, query } from '$app/server';
+import { env } from '$env/dynamic/private';
 import { requirePlataforma } from '$lib/server/auth/permissions';
-import { ModulosEmpresaSchema, NuevaEmpresaSchema } from './plataforma.schema';
-import { actualizarModulos, crearEmpresa, listarEmpresas } from './plataforma.server';
+import { EdicionEmpresaSchema, NuevaEmpresaSchema } from './plataforma.schema';
+import { actualizarEmpresa, crearEmpresa, listarEmpresas } from './plataforma.server';
 
 export const getEmpresasPlataforma = query(async () => {
 	await requirePlataforma();
@@ -16,11 +17,16 @@ export const crearEmpresaPlataforma = form(NuevaEmpresaSchema, async (datos) => 
 	getEmpresasPlataforma().refresh();
 });
 
-export const guardarModulosEmpresa = command(
-	ModulosEmpresaSchema,
-	async ({ empresa_id, modulos }) => {
+export const guardarEmpresaPlataforma = command(
+	EdicionEmpresaSchema,
+	async ({ empresa_id, ...datos }) => {
 		await requirePlataforma();
-		await actualizarModulos(empresa_id, modulos);
+		await actualizarEmpresa(empresa_id, datos);
 		getEmpresasPlataforma().refresh();
 	}
 );
+
+export const getDominioPlataforma = query(async () => {
+	await requirePlataforma();
+	return env.DOMINIO_BASE?.trim().toLowerCase() || null;
+});

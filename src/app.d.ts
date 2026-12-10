@@ -1,7 +1,11 @@
 import type { HTMLAttributes } from 'svelte/elements';
 
 declare global {
-	namespace App {}
+	namespace App {
+		interface Locals {
+			inquilino?: import('$lib/server/inquilino').Inquilino;
+		}
+	}
 }
 
 declare module 'svelte/elements' {

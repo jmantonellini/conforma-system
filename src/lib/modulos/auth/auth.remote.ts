@@ -1,6 +1,7 @@
 import { command, form, getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
 import { comoSistema } from '$lib/server/db/contexto';
+import { admiteEmpresa } from '$lib/server/inquilino';
 import { usuarios, sesiones, feedback } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
@@ -21,11 +22,13 @@ export const login = form(LoginSchema, async (data) => {
 
 	const motivo = !user
 		? 'usuario inexistente'
-		: !user.activo
-			? 'usuario inactivo'
-			: !(await bcrypt.compare(data.password, user.password_hash))
-				? 'contraseña incorrecta'
-				: null;
+		: !admiteEmpresa(event.locals.inquilino ?? { tipo: 'libre' }, user.empresa_id)
+			? 'usuario de otra empresa'
+			: !user.activo
+				? 'usuario inactivo'
+				: !(await bcrypt.compare(data.password, user.password_hash))
+					? 'contraseña incorrecta'
+					: null;
 	if (motivo) {
 		console.warn(
 			`[login] Rechazado "${data.username}": ${motivo} (ip ${event.request.headers.get('cf-connecting-ip') ?? event.getClientAddress()})`

@@ -4,6 +4,7 @@ import { programarLimpiezaNotificaciones } from '$lib/modulos/notificaciones/not
 import { causaRaiz, iniciarMonitoreo } from '$lib/server/monitoreo/sentry';
 import { usuarioDeSesion } from '$lib/server/auth/permissions';
 import { comoAnonimo, conEmpresa } from '$lib/server/db/contexto';
+import { resolverInquilino } from '$lib/server/inquilino';
 import * as Sentry from '@sentry/sveltekit';
 import { sequence } from '@sveltejs/kit/hooks';
 import type { Handle, HandleServerError, HandleValidationError, ServerInit } from '@sveltejs/kit';
@@ -97,6 +98,18 @@ const registrarRequest: Handle = async ({ event, resolve }) => {
 	}
 };
 
+const resolverHost: Handle = async ({ event, resolve }) => {
+	if (RUTAS_SIN_REGISTRO.has(event.url.pathname)) return resolve(event);
+	event.locals.inquilino = await resolverInquilino(event);
+	if (event.locals.inquilino.tipo === 'inexistente') {
+		return new Response('No encontramos esta empresa', {
+			status: 404,
+			headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+		});
+	}
+	return resolve(event);
+};
+
 const aislarEmpresa: Handle = async ({ event, resolve }) => {
 	const usuario = await usuarioDeSesion().catch(() => null);
 	if (!usuario) return comoAnonimo(() => resolve(event));
@@ -150,6 +163,7 @@ const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 
 export const handle = sequence(
 	Sentry.sentryHandle(),
+	resolverHost,
 	aislarEmpresa,
 	registrarRequest,
 	protegerYTraducirErrores

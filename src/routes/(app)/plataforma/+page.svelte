@@ -8,42 +8,61 @@
 	import {
 		crearEmpresaPlataforma,
 		getEmpresasPlataforma,
-		guardarModulosEmpresa,
+		getDominioPlataforma,
+		guardarEmpresaPlataforma,
 		type EmpresaPlataforma
 	} from '$lib/modulos/plataforma/plataforma.remote';
+	import { problemaSubdominio, sugerirSubdominio } from '$lib/modulos/plataforma/subdominio';
 
 	const empresas = $derived(await getEmpresasPlataforma());
+	const dominio = $derived(await getDominioPlataforma());
+	const campos = crearEmpresaPlataforma.fields;
 
 	let creando = $state(false);
 	let modulosNueva = $state<string[]>([...TODOS_LOS_MODULOS]);
 	let editando = $state<EmpresaPlataforma | null>(null);
 	let modulosEdicion = $state<string[]>([]);
+	let subdominioEdicion = $state('');
+	let subdominioTocado = $state(false);
 	let guardando = $state(false);
+
+	const errorSubdominio = $derived(
+		subdominioEdicion ? problemaSubdominio(subdominioEdicion) : 'Poné un subdominio'
+	);
 
 	const etiqueta = (modulo: string) =>
 		CATALOGO_PERMISOS.find((entrada) => entrada.modulo === modulo)?.etiqueta ?? modulo;
 
 	function abrirNueva() {
 		modulosNueva = [...TODOS_LOS_MODULOS];
+		subdominioTocado = false;
 		creando = true;
 	}
 
-	function abrirModulos(empresa: EmpresaPlataforma) {
+	function sugerir(evento: Event & { currentTarget: HTMLInputElement }) {
+		if (!subdominioTocado) campos.subdominio.set(sugerirSubdominio(evento.currentTarget.value));
+	}
+
+	function abrirEdicion(empresa: EmpresaPlataforma) {
 		modulosEdicion = [...empresa.modulos];
+		subdominioEdicion = empresa.subdominio ?? sugerirSubdominio(empresa.razon_social);
 		editando = empresa;
 	}
 
-	async function guardarModulos() {
-		if (!editando) return;
+	async function guardarEdicion() {
+		if (!editando || errorSubdominio) return;
 		guardando = true;
 		try {
-			await guardarModulosEmpresa({ empresa_id: editando.id, modulos: modulosEdicion });
-			toast.success('Módulos actualizados');
+			await guardarEmpresaPlataforma({
+				empresa_id: editando.id,
+				subdominio: subdominioEdicion.trim().toLowerCase(),
+				modulos: modulosEdicion
+			});
+			toast.success('Empresa actualizada');
 			editando = null;
 		} catch (error) {
 			toast.error(
-				(error as { body?: { message?: string } }).body?.message ??
-					'No se pudieron guardar los módulos'
+				(error as { body?: { message?: string } }).body?.message ?? 'No se pudo guardar la empresa'
 			);
 		} finally {
 			guardando = false;
@@ -64,6 +83,20 @@
 		<div class="text-xs text-base-content/60">
 			{empresa.cuit ? `CUIT ${empresa.cuit}` : 'Sin CUIT'} · #{empresa.id}
 		</div>
+		{#if empresa.subdominio && dominio}
+			<a
+				class="link text-xs link-primary"
+				href={`https://${empresa.subdominio}.${dominio}`}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{empresa.subdominio}.{dominio}
+			</a>
+		{:else if empresa.subdominio}
+			<div class="font-mono text-xs text-base-content/60">{empresa.subdominio}</div>
+		{:else}
+			<div class="text-xs text-warning">Sin subdominio</div>
+		{/if}
 	</td>
 	<td class="hidden md:table-cell">
 		{#if empresa.modulos.length === TODOS_LOS_MODULOS.length}
@@ -83,7 +116,7 @@
 		{empresa.ultimo_acceso ? fechaRelativa(empresa.ultimo_acceso) : 'Nunca'}
 	</td>
 	<td>
-		<button class="btn btn-ghost btn-sm" onclick={() => abrirModulos(empresa)}>Módulos</button>
+		<button class="btn btn-ghost btn-sm" onclick={() => abrirEdicion(empresa)}>Editar</button>
 	</td>
 {/snippet}
 
@@ -135,8 +168,28 @@
 			<input
 				id="razon_social"
 				class="input"
-				{...crearEmpresaPlataforma.fields.razon_social.as('text')}
+				{...campos.razon_social.as('text')}
+				oninput={sugerir}
 			/>
+		</FormFieldWrapper>
+		<FormFieldWrapper
+			id="subdominio"
+			label="Subdominio"
+			required
+			ayuda={dominio
+				? `Van a entrar por ${campos.subdominio.value() || '…'}.${dominio}`
+				: undefined}
+		>
+			<input
+				id="subdominio"
+				class="input font-mono"
+				autocomplete="off"
+				{...campos.subdominio.as('text')}
+				onkeydown={() => (subdominioTocado = true)}
+			/>
+			{#each campos.subdominio.issues() ?? [] as issue (issue.message)}
+				<p class="text-sm text-error">{issue.message}</p>
+			{/each}
 		</FormFieldWrapper>
 		<div class="grid gap-x-3 sm:grid-cols-2">
 			<FormFieldWrapper id="cuit" label="CUIT">
@@ -191,10 +244,31 @@
 <Modal
 	open={!!editando}
 	lateral
-	titulo={editando ? `Módulos de ${editando.razon_social}` : 'Módulos'}
-	descripcion="Lo que se apaga desaparece del menú y deja de responder para todos sus usuarios. Los datos se conservan."
+	titulo={editando ? `Editar ${editando.razon_social}` : 'Editar empresa'}
+	descripcion="Los módulos que se apagan desaparecen del menú y dejan de responder para todos sus usuarios. Los datos se conservan."
 	alCerrar={() => (editando = null)}
-	accion={{ etiqueta: 'Guardar módulos', onclick: guardarModulos, pendiente: guardando }}
+	accion={{
+		etiqueta: 'Guardar cambios',
+		onclick: guardarEdicion,
+		pendiente: guardando,
+		deshabilitada: !!errorSubdominio
+	}}
 >
+	<FormFieldWrapper
+		id="subdominio_edicion"
+		label="Subdominio"
+		required
+		ayuda="Si lo cambiás, la dirección anterior deja de funcionar y sus usuarios tienen que volver a entrar."
+	>
+		<input
+			id="subdominio_edicion"
+			class="input font-mono"
+			autocomplete="off"
+			bind:value={subdominioEdicion}
+		/>
+		{#if subdominioEdicion && errorSubdominio}
+			<p class="text-sm text-error">{errorSubdominio}</p>
+		{/if}
+	</FormFieldWrapper>
 	<SelectorModulos bind:seleccionados={modulosEdicion} />
 </Modal>
