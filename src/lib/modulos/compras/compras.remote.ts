@@ -111,7 +111,11 @@ export const getProveedoresCompra = query(
 					? or(ilike(contactos.razon_social, termino), ilike(contactos.cuit, termino))
 					: undefined
 			)
-			.orderBy(sql`${proveedores.id} = ${incluir ?? 0} desc`, asc(contactos.razon_social))
+			.orderBy(
+				sql`${proveedores.id} = ${incluir ?? 0} desc`,
+				desc(proveedores.activo),
+				asc(contactos.razon_social)
+			)
 			.limit(50);
 	}
 );

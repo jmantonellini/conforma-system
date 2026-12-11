@@ -70,7 +70,11 @@ export const getProveedoresFinanzas = query(
 					? sql`(${contactos.razon_social} ilike ${termino} or ${contactos.cuit} ilike ${termino})`
 					: undefined
 			)
-			.orderBy(sql`${proveedores.id} = ${incluir ?? 0} desc`, asc(contactos.razon_social))
+			.orderBy(
+				sql`${proveedores.id} = ${incluir ?? 0} desc`,
+				desc(proveedores.activo),
+				asc(contactos.razon_social)
+			)
 			.limit(50);
 	}
 );
