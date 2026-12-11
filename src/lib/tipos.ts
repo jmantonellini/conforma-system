@@ -10,7 +10,8 @@ export enum Modulos {
 	ENVIOS = 'envios',
 	TAREAS = 'tareas',
 	REPORTES = 'reportes',
-	FINANZAS = 'finanzas'
+	FINANZAS = 'finanzas',
+	COMPRAS = 'compras'
 }
 
 export enum Paths {
@@ -27,6 +28,7 @@ export enum Paths {
 	STOCK = '/' + Modulos.STOCK,
 	ENVIOS = '/' + Modulos.ENVIOS,
 	REPORTES = '/' + Modulos.REPORTES,
+	COMPRAS = '/' + Modulos.COMPRAS,
 	FINANZAS = '/' + Modulos.FINANZAS,
 	FINANZAS_FACTURAS = '/' + Modulos.FINANZAS + '/facturas',
 	FINANZAS_COBRANZAS = '/' + Modulos.FINANZAS + '/cobranzas',

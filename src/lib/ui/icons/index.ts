@@ -18,3 +18,4 @@ export { default as Puzzle } from './Puzzle.svelte';
 export { default as Graph } from './Graph.svelte';
 export { default as Archive } from './Archive.svelte';
 export { default as Finanzas } from './Finanzas.svelte';
+export { default as Carrito } from './Carrito.svelte';

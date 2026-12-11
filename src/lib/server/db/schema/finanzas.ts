@@ -35,6 +35,7 @@ import {
 } from '$lib/modulos/finanzas/tipos';
 import { usuarios } from './acceso';
 import { contactos, proveedores } from './contactos';
+import { ordenes_compra } from './compras';
 
 const monedaFinanzas = () => text('moneda', { enum: MONEDAS }).notNull().default('ARS');
 
@@ -235,6 +236,9 @@ export const comprobantes_compra = pgTable(
 		categoria: text('categoria', { enum: CATEGORIAS_COMPRA }).notNull().default('otros'),
 		descripcion: text('descripcion'),
 		regimen_ganancias: text('regimen_ganancias'),
+		orden_compra_id: integer('orden_compra_id').references(() => ordenes_compra.id, {
+			onDelete: 'set null'
+		}),
 		saldo_inicial: boolean('saldo_inicial').notNull().default(false),
 		pagado_previo: importe('pagado_previo').notNull().default(0),
 		anulado: boolean('anulado').notNull().default(false),
@@ -251,6 +255,7 @@ export const comprobantes_compra = pgTable(
 			t.numero
 		),
 		index('idx_comprobantes_compra_proveedor').on(t.proveedor_id, t.fecha),
+		index('idx_comprobantes_compra_orden').on(t.orden_compra_id),
 		check('comprobantes_compra_total_positivo', sql`${t.total} > 0`),
 		aislamiento()
 	]

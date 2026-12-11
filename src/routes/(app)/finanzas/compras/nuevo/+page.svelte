@@ -6,12 +6,15 @@
 	import { toast } from '$lib/ui/toast.svelte';
 	import SelectorProveedor from '$lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
 	import { crearComprobante, getRegimenes } from '$lib/modulos/finanzas/compras.remote';
+	import { getOrdenesCompraProveedor } from '$lib/modulos/compras/compras.remote';
+	import { ESTADO_ORDEN_COMPRA } from '$lib/modulos/compras/tipos';
 	import {
 		CATEGORIAS_COMPRA,
 		ETIQUETA_CATEGORIA,
 		ETIQUETA_COMPROBANTE,
 		TIPOS_COMPROBANTE_COMPRA,
 		discriminaIva,
+		esNotaCredito,
 		type CategoriaCompra,
 		type TipoComprobanteCompra
 	} from '$lib/modulos/finanzas/tipos';
@@ -39,6 +42,17 @@
 	let descripcion = $state('');
 	let regimen = $state('');
 	let guardando = $state(false);
+	let ordenId = $state(page.url.searchParams.get('orden') ?? '');
+
+	const ordenes = $derived(
+		proveedorId
+			? await getOrdenesCompraProveedor({
+					proveedor_id: Number(proveedorId),
+					incluir: Number(ordenId) || undefined
+				})
+			: []
+	);
+	const orden = $derived(ordenes.find((o) => String(o.id) === ordenId));
 
 	const CAMPOS = [
 		{ clave: 'neto_gravado', etiqueta: 'Neto gravado' },
@@ -73,6 +87,10 @@
 	);
 	const valor = (campo: Campo) => parsearNumeroDecimal(importes[campo]) ?? 0;
 	const total = $derived(redondearPrecio(visibles.reduce((s, c) => s + valor(c.clave), 0)));
+	const netoOrden = $derived(
+		(esNotaCredito(tipo) ? -1 : 1) *
+			redondearPrecio(valor('neto_gravado') + valor('no_gravado') + valor('exento'))
+	);
 
 	function calcularIva() {
 		const neto = valor('neto_gravado');
@@ -101,7 +119,8 @@
 				...numeros,
 				categoria,
 				descripcion,
-				regimen_ganancias: regimen
+				regimen_ganancias: regimen,
+				orden_compra_id: orden ? orden.id : undefined
 			});
 			toast.success('Comprobante cargado');
 			goto(
@@ -184,7 +203,29 @@
 							<input id="compra-cambio" class="input" inputmode="decimal" bind:value={tipoCambio} />
 						</FormFieldWrapper>
 					{/if}
+					{#if ordenes.length}
+						<FormFieldWrapper label="Orden de compra" id="compra-orden">
+							<select id="compra-orden" class="select" bind:value={ordenId}>
+								<option value="">Sin orden</option>
+								{#each ordenes as opcion (opcion.id)}
+									<option value={String(opcion.id)}>
+										{opcion.codigo} · {ESTADO_ORDEN_COMPRA[opcion.estado].nombre}
+									</option>
+								{/each}
+							</select>
+						</FormFieldWrapper>
+					{/if}
 				</div>
+				{#if orden}
+					{@const facturado = orden.facturado + (moneda === orden.moneda ? netoOrden : 0)}
+					<p class={['text-sm', facturado > orden.total * 1.01 ? 'text-warning' : 'text-suave']}>
+						{orden.codigo} por {formatearMoneda(orden.total, orden.moneda)}.
+						{#if orden.facturado}Ya facturado {formatearMoneda(orden.facturado, orden.moneda)}.{/if}
+						{#if facturado > orden.total * 1.01}
+							Con este comprobante se factura más de lo pedido.
+						{/if}
+					</p>
+				{/if}
 			</div>
 		</section>
 

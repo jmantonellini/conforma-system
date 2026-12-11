@@ -8,6 +8,7 @@
 	import { SideBar } from '$lib/ui';
 	import type { Component } from 'svelte';
 	import {
+		Carrito,
 		Fabricacion,
 		Document,
 		Finanzas,
@@ -77,6 +78,9 @@
 			{ href: Paths.FABRICACION_ESCAPES, label: 'Escapes fabricados', modulo: Modulos.FABRICACION },
 			{ href: Paths.PRODUCTOS, label: 'Productos', modulo: Modulos.PRODUCTOS },
 			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS }
+		]),
+		...area('Compras', Carrito, [
+			{ href: Paths.COMPRAS, label: 'Órdenes de compra', modulo: Modulos.COMPRAS }
 		]),
 		...area('Logística', Truck, [
 			{ href: Paths.STOCK, label: 'Stock', modulo: Modulos.STOCK },

@@ -21,6 +21,7 @@ export * from './productos';
 export * from './insumos';
 export * from './cotizaciones';
 export * from './finanzas';
+export * from './compras';
 export * from './pedidos';
 export * from './facturas';
 export * from './fabricacion';

@@ -10,6 +10,7 @@ import {
 	comprobantes_compra,
 	contactos,
 	orden_pago_imputaciones,
+	ordenes_compra,
 	ordenes_pago,
 	proveedores,
 	regimenes_retencion
@@ -202,7 +203,8 @@ const ComprobanteSchema = v.object({
 	otros_impuestos: monto,
 	categoria: v.picklist(CATEGORIAS_COMPRA),
 	descripcion: texto(300),
-	regimen_ganancias: texto(10)
+	regimen_ganancias: texto(10),
+	orden_compra_id: v.optional(v.number())
 });
 
 export const crearComprobante = command(ComprobanteSchema, async (data) => {
@@ -234,6 +236,15 @@ export const crearComprobante = command(ComprobanteSchema, async (data) => {
 					)
 			: [];
 	if (repetido.length) error(400, 'Ese comprobante ya está cargado para el proveedor');
+	if (data.orden_compra_id) {
+		const [orden] = await db
+			.select({ proveedor_id: ordenes_compra.proveedor_id })
+			.from(ordenes_compra)
+			.where(eq(ordenes_compra.id, data.orden_compra_id));
+		if (orden?.proveedor_id !== data.proveedor_id) {
+			error(400, 'La orden de compra es de otro proveedor');
+		}
+	}
 	const [comprobante] = await db
 		.insert(comprobantes_compra)
 		.values({
@@ -246,6 +257,7 @@ export const crearComprobante = command(ComprobanteSchema, async (data) => {
 			total,
 			descripcion: data.descripcion || null,
 			regimen_ganancias: data.regimen_ganancias || null,
+			orden_compra_id: data.orden_compra_id ?? null,
 			usuario_id: user.id
 		})
 		.returning({ id: comprobantes_compra.id });

@@ -5,6 +5,7 @@ export const MODULOS_CONTRATABLES = [
 	{ modulo: 'envios', requiere: ['pedidos'] },
 	{ modulo: 'productos', requiere: [] },
 	{ modulo: 'insumos', requiere: [] },
+	{ modulo: 'compras', requiere: [] },
 	{ modulo: 'stock', requiere: ['productos'] },
 	{ modulo: 'reportes', requiere: [] },
 	{ modulo: 'finanzas', requiere: [] }

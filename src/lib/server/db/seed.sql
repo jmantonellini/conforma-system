@@ -8,6 +8,7 @@ FROM (VALUES
 ('view', 'contactos'), ('create', 'contactos'), ('edit', 'contactos'), ('delete', 'contactos'), ('importes', 'contactos'),
 ('view', 'productos'), ('create', 'productos'), ('edit', 'productos'), ('delete', 'productos'), ('importes', 'productos'),
 ('view', 'insumos'), ('create', 'insumos'), ('edit', 'insumos'), ('delete', 'insumos'), ('importes', 'insumos'),
+('view', 'compras'), ('create', 'compras'), ('edit', 'compras'), ('delete', 'compras'), ('importes', 'compras'),
 ('view', 'stock'), ('edit', 'stock'),
 ('view', 'reportes'), ('importes', 'reportes'),
 ('view', 'finanzas'), ('create', 'finanzas'), ('edit', 'finanzas'), ('delete', 'finanzas'),

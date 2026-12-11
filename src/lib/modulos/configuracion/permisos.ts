@@ -57,6 +57,12 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 		acciones: CON_IMPORTES
 	},
 	{
+		modulo: 'compras',
+		etiqueta: 'Compras',
+		descripcion: 'Órdenes de compra y recepción de mercadería',
+		acciones: CON_IMPORTES
+	},
+	{
 		modulo: 'stock',
 		etiqueta: 'Stock',
 		descripcion: 'Existencias y movimientos de productos',
