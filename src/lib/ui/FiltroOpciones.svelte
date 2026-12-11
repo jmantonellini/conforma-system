@@ -13,7 +13,7 @@
 	}: {
 		etiqueta: string;
 		clave: string;
-		opciones: Opcion[];
+		opciones: readonly Opcion[];
 		multiple?: boolean;
 	} = $props();
 

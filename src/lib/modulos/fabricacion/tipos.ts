@@ -46,3 +46,32 @@ export function rangosNumeros(numeros: (number | null)[]) {
 
 export const etiquetaUnidad = (unidad: { numero: number | null; numero_serie: string }) =>
 	unidad.numero ? `N° ${unidad.numero}` : unidad.numero_serie;
+
+export const ORDEN_FABRICACION = [
+	'orden',
+	'trabajo',
+	'estado',
+	'prioridad',
+	'responsable',
+	'inicio',
+	'entrega'
+] as const;
+export type OrdenFabricacion = (typeof ORDEN_FABRICACION)[number];
+
+export const FILTRO_ENTREGA_ORDENES = [
+	{ valor: 'atrasadas', etiqueta: 'Atrasadas' },
+	{ valor: 'proximas', etiqueta: 'Próximos 7 días' },
+	{ valor: 'sin_fecha', etiqueta: 'Sin fecha' },
+	{ valor: 'terminadas', etiqueta: 'Terminadas' }
+] as const;
+export const ENTREGAS_ORDEN = FILTRO_ENTREGA_ORDENES.map((filtro) => filtro.valor);
+export type EntregaOrden = (typeof FILTRO_ENTREGA_ORDENES)[number]['valor'];
+
+export const FILTRO_DESTINO_ORDENES = [
+	{ valor: 'pedido', etiqueta: 'Para pedidos' },
+	{ valor: 'stock', etiqueta: 'Para stock' }
+] as const;
+export const DESTINOS_ORDEN = FILTRO_DESTINO_ORDENES.map((filtro) => filtro.valor);
+export type DestinoOrden = (typeof FILTRO_DESTINO_ORDENES)[number]['valor'];
+
+export const SIN_RESPONSABLE = 'ninguno';

@@ -5,7 +5,6 @@ import { db } from '$lib/server/db';
 import {
 	cotizaciones,
 	estados,
-	empleados,
 	contactos,
 	ordenes_fabricacion,
 	unidades_fabricacion,
@@ -16,16 +15,11 @@ import {
 	pedido_insumos,
 	transiciones_estado
 } from '$lib/server/db/schema';
-import { aliasedTable, and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { aliasedTable, and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
 import { historialEstados, listarEstados } from '$lib/server/estados';
 import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import {
-	estadoDeOrden,
-	ordenDeTrabajo,
-	resumenOrdenes,
-	trabajosDeOrden
-} from '$lib/modulos/fabricacion/fabricacion.server';
+import { trabajosDeOrden } from '$lib/modulos/fabricacion/fabricacion.server';
 import { historialAuditoria } from '$lib/server/auditoria';
 import { motivoProductoFijo } from './edicion.server';
 import {
@@ -34,119 +28,34 @@ import {
 } from '$lib/modulos/productos/productos.server';
 import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
 import { agruparAtributos, gruposConValor } from '$lib/modulos/productos/atributos';
-import { etiquetaUnidad } from './tipos';
+import { DESTINOS_ORDEN, ENTREGAS_ORDEN, ORDEN_FABRICACION, etiquetaUnidad } from './tipos';
+import { consultaOrdenes, listarOrdenesFabricacion } from './listado.server';
+import { direction } from '$lib/server/listados';
 
 export const getEstadosFabricacion = query(async () => {
 	await requirePermission('fabricacion', 'view');
 	return listarEstados('fabricacion');
 });
 
-function consultaOrdenes() {
-	const resumen = resumenOrdenes();
-	const { estadoOrden, condicion } = estadoDeOrden(resumen);
-	const productoStock = aliasedTable(productos, 'producto_stock');
-	const consulta = db
-		.select({
-			id: ordenes_fabricacion.id,
-			numero_orden: ordenes_fabricacion.id,
-			nombre_trabajo: ordenes_fabricacion.nombre_trabajo,
-			cantidad_total: ordenes_fabricacion.cantidad_total,
-			prioridad: ordenes_fabricacion.prioridad,
-			posicion: ordenes_fabricacion.posicion,
-			fecha_inicio: ordenes_fabricacion.fecha_inicio,
-			fecha_fin_estimada: ordenes_fabricacion.fecha_fin_estimada,
-			asignado_a: ordenes_fabricacion.asignado_a,
-			observaciones: ordenes_fabricacion.observaciones,
-			es_para_stock: ordenes_fabricacion.es_para_stock,
-			producto_id: ordenes_fabricacion.producto_id,
-			linea_pedido_id: ordenes_fabricacion.linea_pedido_id,
-			fecha_fin_real: ordenes_fabricacion.fecha_fin_real,
-			created_at: ordenes_fabricacion.created_at,
-			estado: {
-				id: estadoOrden.id,
-				nombre: estadoOrden.nombre,
-				color: estadoOrden.color,
-				es_final: estadoOrden.es_final
-			},
-			cantidad_producida: sql<number>`COALESCE(${resumen.terminadas}, 0)`,
-			cliente_nombre: contactos.razon_social,
-			pedido_id: pedidos.id,
-			pedido_numero: pedidos.numero_pedido,
-			tipo_trabajo: pedidos.tipo_trabajo,
-			producto_nombre: sql<string | null>`COALESCE(${productos.nombre}, ${productoStock.nombre})`,
-			empleado_nombre: empleados.nombre,
-			empleado_apellido: empleados.apellido,
-			total_filas: sql<number>`count(*) over()::int`
-		})
-		.from(ordenes_fabricacion)
-		.leftJoin(resumen, eq(resumen.orden_id, ordenes_fabricacion.id))
-		.leftJoin(estadoOrden, condicion)
-		.leftJoin(lineas_pedido, eq(ordenes_fabricacion.linea_pedido_id, lineas_pedido.id))
-		.leftJoin(pedidos, eq(lineas_pedido.pedido_id, pedidos.id))
-		.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
-		.leftJoin(productos, eq(lineas_pedido.producto_id, productos.id))
-		.leftJoin(productoStock, eq(ordenes_fabricacion.producto_id, productoStock.id))
-		.leftJoin(empleados, eq(ordenes_fabricacion.asignado_a, empleados.id));
-	return { consulta, estadoOrden, productoStock };
-}
-
 export const getOrdenesFabricacion = query(
 	v.object({
 		search: v.optional(v.string()),
-		estado: v.optional(v.number()),
+		estados: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		responsables: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		sinResponsable: v.optional(v.boolean()),
+		prioridades: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		destino: v.optional(v.picklist(DESTINOS_ORDEN)),
+		entrega: v.optional(v.picklist(ENTREGAS_ORDEN)),
+		fecha: v.optional(v.string()),
 		soloActivas: v.optional(v.boolean(), false),
+		sort: v.optional(v.picklist(ORDEN_FABRICACION)),
+		direction,
 		page: v.optional(v.pipe(v.number(), v.minValue(1)), 1),
 		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
 	}),
-	async ({ search, estado, soloActivas, page, limit }) => {
+	async (filtros) => {
 		await requirePermission('fabricacion', 'view');
-		const { consulta, estadoOrden, productoStock } = consultaOrdenes();
-		const termino = search?.trim() ? `%${search.trim()}%` : undefined;
-		const where = and(
-			termino
-				? or(
-						ilike(ordenes_fabricacion.nombre_trabajo, termino),
-						ilike(pedidos.numero_pedido, termino),
-						ilike(contactos.razon_social, termino),
-						ilike(productos.nombre, termino),
-						ilike(productoStock.nombre, termino),
-						/^\d+$/.test(search!.trim())
-							? sql`exists (select 1 from ${unidades_fabricacion} where ${unidades_fabricacion.orden_fabricacion_id} = ${ordenes_fabricacion.id} and ${unidades_fabricacion.numero} = ${Number(search!.trim())})`
-							: undefined
-					)
-				: undefined,
-			estado ? eq(estadoOrden.id, estado) : undefined,
-			soloActivas ? eq(estadoOrden.es_final, false) : undefined
-		);
-
-		const filas = await consulta
-			.where(where)
-			.orderBy(...ordenDeTrabajo(estadoOrden))
-			.limit(limit)
-			.offset((page - 1) * limit);
-		const total = filas[0]?.total_filas ?? 0;
-
-		return {
-			ordenes: filas.map(
-				({
-					pedido_id,
-					pedido_numero,
-					empleado_nombre,
-					empleado_apellido,
-					total_filas,
-					...orden
-				}) => ({
-					...orden,
-					pedido: pedido_id ? { id: pedido_id, numero: pedido_numero } : null,
-					empleado: empleado_nombre
-						? { id: orden.asignado_a, nombre: empleado_nombre, apellido: empleado_apellido }
-						: null
-				})
-			),
-			total,
-			totalPages: Math.ceil(total / limit),
-			currentPage: page
-		};
+		return listarOrdenesFabricacion(filtros);
 	}
 );
 

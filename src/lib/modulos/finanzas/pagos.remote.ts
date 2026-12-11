@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
+import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { ORDEN_ORDENES_PAGO, TIPOS_MEDIO_PAGO } from './tipos';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db, type Tx } from '$lib/server/db';
@@ -478,17 +480,37 @@ export const anularOrdenPago = command(AnularSchema, async (data) => {
 
 const OrdenesSchema = v.object({
 	busqueda: texto(80),
+	medios: v.optional(v.array(v.picklist(TIPOS_MEDIO_PAGO))),
+	sort: v.optional(v.picklist(ORDEN_ORDENES_PAGO)),
+	monedas: v.optional(v.array(v.picklist(MONEDAS))),
+	fecha: v.optional(v.string()),
+	direction,
+	exportar: v.optional(v.boolean()),
 	pagina: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 });
 
-export const getOrdenesPago = query(OrdenesSchema, async ({ busqueda, pagina }) => {
+export const getOrdenesPago = query(OrdenesSchema, async (filtros) => {
+	const { busqueda, pagina } = filtros;
 	await requirePermission('finanzas', 'view');
-	const limite = 50;
+	const limite = filtros.exportar ? 20000 : 50;
 	const numero = Number(busqueda.replace(/\D/g, ''));
-	const condicion = busqueda
-		? sql`(${contactos.razon_social} ilike ${`%${busqueda}%`}${numero ? sql` or ${ordenes_pago.numero} = ${numero}` : sql``})`
-		: undefined;
-	const [filas, [{ total }]] = await Promise.all([
+	const condicion = and(
+		busqueda
+			? sql`(${contactos.razon_social} ilike ${`%${busqueda}%`}${numero ? sql` or ${ordenes_pago.numero} = ${numero}` : sql``})`
+			: undefined,
+		filtros.monedas?.length ? inArray(ordenes_pago.moneda, filtros.monedas) : undefined,
+		filtros.medios?.length
+			? sql`exists (select 1 from ${orden_pago_medios} where ${orden_pago_medios.orden_pago_id} = ${ordenes_pago.id} and ${inArray(orden_pago_medios.tipo, filtros.medios)})`
+			: undefined,
+		condicionPeriodo(ordenes_pago.fecha, filtros.fecha)
+	);
+	const columnasOrden = {
+		numero: [ordenes_pago.numero],
+		fecha: [ordenes_pago.fecha],
+		proveedor: [sql`lower(${contactos.razon_social})`],
+		total: [ordenes_pago.total]
+	};
+	const [filas, totales] = await Promise.all([
 		db
 			.select({
 				id: ordenes_pago.id,
@@ -511,19 +533,33 @@ export const getOrdenesPago = query(OrdenesSchema, async ({ busqueda, pagina }) 
 			.innerJoin(proveedores, eq(proveedores.id, ordenes_pago.proveedor_id))
 			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
 			.where(condicion)
-			.orderBy(desc(ordenes_pago.numero))
+			.orderBy(
+				...(ordenSegun(columnasOrden, filtros.sort, filtros.direction) ?? []),
+				desc(ordenes_pago.numero)
+			)
 			.limit(limite)
 			.offset((pagina - 1) * limite),
 		db
-			.select({ total: sql<number>`count(*)`.mapWith(Number) })
+			.select({
+				moneda: ordenes_pago.moneda,
+				cantidad: sql<number>`count(*)`.mapWith(Number),
+				importe:
+					sql<number>`coalesce(sum(${ordenes_pago.total}) filter (where not ${ordenes_pago.anulado}), 0)`.mapWith(
+						Number
+					)
+			})
 			.from(ordenes_pago)
 			.innerJoin(proveedores, eq(proveedores.id, ordenes_pago.proveedor_id))
 			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
 			.where(condicion)
+			.groupBy(ordenes_pago.moneda)
+			.orderBy(ordenes_pago.moneda)
 	]);
+	const total = totales.reduce((suma, fila) => suma + fila.cantidad, 0);
 	return {
 		data: filas.map((f) => ({ ...f, codigo: formatearOrdenPago(f.numero) })),
 		total,
+		totales,
 		paginas: Math.max(1, Math.ceil(total / limite)),
 		pagina
 	};

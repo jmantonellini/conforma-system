@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import {
+		BotonExportar,
 		Can,
+		ColumnaOrden,
 		EstadoBadge,
 		FiltroOpciones,
+		FiltroPeriodo,
 		Highlight,
 		Icono,
 		Listado,
@@ -18,19 +22,22 @@
 	import { getTrabajosPendientes } from '$lib/modulos/fabricacion/pendientes.remote';
 	import HojaPendientes from '$lib/modulos/fabricacion/componentes/HojaPendientes.svelte';
 	import OrdenarTrabajos from '$lib/modulos/fabricacion/componentes/OrdenarTrabajos.svelte';
-	import { ETIQUETA_PRIORIDAD } from '$lib/modulos/fabricacion/tipos';
+	import {
+		ETIQUETA_PRIORIDAD,
+		FILTRO_DESTINO_ORDENES,
+		FILTRO_ENTREGA_ORDENES,
+		SIN_RESPONSABLE
+	} from '$lib/modulos/fabricacion/tipos';
+	import { leerFiltrosFabricacion } from '$lib/modulos/fabricacion/filtros';
+	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
 	import { toast } from '$lib/ui/toast.svelte';
 	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '$lib/modulos/ventas/trabajo';
 	import { estaVencido, formatearFecha } from '$lib/utils/fechas';
 
-	const estados = await getEstadosFabricacion();
+	const [estados, empleados] = await Promise.all([getEstadosFabricacion(), getEmpleadosOpciones()]);
 	const busqueda = $derived(parametro('search'));
 	const ordenes = $derived(
-		await getOrdenesFabricacion({
-			search: busqueda || undefined,
-			estado: Number(parametro('estado')) || undefined,
-			page: Number(parametro('page')) || 1
-		})
+		await getOrdenesFabricacion(leerFiltrosFabricacion(page.url.searchParams))
 	);
 
 	let hoja = $state<Awaited<ReturnType<typeof getTrabajosPendientes>> | null>(null);
@@ -85,23 +92,57 @@
 			<FiltroOpciones
 				etiqueta="Estado"
 				clave="estado"
-				multiple={false}
 				opciones={estados.map((estado) => ({
 					valor: String(estado.id),
 					etiqueta: estado.nombre,
 					color: estado.color
 				}))}
 			/>
+			<FiltroOpciones
+				etiqueta="Entrega"
+				clave="entrega"
+				multiple={false}
+				opciones={FILTRO_ENTREGA_ORDENES}
+			/>
+			<FiltroOpciones
+				etiqueta="Responsable"
+				clave="responsable"
+				opciones={[
+					{ valor: SIN_RESPONSABLE, etiqueta: 'Sin asignar' },
+					...empleados.map((empleado) => ({
+						valor: String(empleado.id),
+						etiqueta: [empleado.nombre, empleado.apellido].filter(Boolean).join(' ')
+					}))
+				]}
+			/>
+			<FiltroOpciones
+				etiqueta="Prioridad"
+				clave="prioridad"
+				opciones={Object.entries(ETIQUETA_PRIORIDAD).map(([valor, prioridad]) => ({
+					valor,
+					etiqueta: prioridad.nombre
+				}))}
+			/>
+			<FiltroOpciones
+				etiqueta="Destino"
+				clave="destino"
+				multiple={false}
+				opciones={FILTRO_DESTINO_ORDENES}
+			/>
+			<FiltroPeriodo etiqueta="Inicio" clave="fecha" />
+		{/snippet}
+		{#snippet herramientas()}
+			<BotonExportar ruta="/fabricacion/exportar" />
 		{/snippet}
 		{#snippet header()}
-			<th>Orden</th>
-			<th>Trabajo</th>
-			<th>Estado</th>
+			<ColumnaOrden clave="orden" porDefecto="">Orden</ColumnaOrden>
+			<ColumnaOrden clave="trabajo" porDefecto="">Trabajo</ColumnaOrden>
+			<ColumnaOrden clave="estado" porDefecto="">Estado</ColumnaOrden>
 			<th>Progreso</th>
-			<th>Prioridad</th>
-			<th>Responsable</th>
-			<th>Inicio</th>
-			<th>Entrega</th>
+			<ColumnaOrden clave="prioridad" porDefecto="">Prioridad</ColumnaOrden>
+			<ColumnaOrden clave="responsable" porDefecto="">Responsable</ColumnaOrden>
+			<ColumnaOrden clave="inicio" porDefecto="">Inicio</ColumnaOrden>
+			<ColumnaOrden clave="entrega" porDefecto="">Entrega</ColumnaOrden>
 		{/snippet}
 		{#snippet row(orden: (typeof ordenes.ordenes)[number])}
 			<td>

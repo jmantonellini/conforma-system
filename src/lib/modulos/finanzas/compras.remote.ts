@@ -1,5 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
+import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { ORDEN_COMPRAS, type OrdenCompras } from './tipos';
+import type { AnyColumn, SQL } from 'drizzle-orm';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '$lib/server/db';
@@ -315,12 +318,19 @@ export const getComprobantesPendientes = query(v.number(), async (proveedorId) =
 const ComprobantesSchema = v.object({
 	busqueda: texto(80),
 	estado: v.optional(v.picklist(['todos', 'pendientes', 'vencidos']), 'todos'),
+	categorias: v.optional(v.array(v.picklist(CATEGORIAS_COMPRA))),
+	sort: v.optional(v.picklist(ORDEN_COMPRAS)),
+	monedas: v.optional(v.array(v.picklist(MONEDAS))),
+	fecha: v.optional(v.string()),
+	direction,
+	exportar: v.optional(v.boolean()),
 	pagina: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 });
 
-export const getComprobantes = query(ComprobantesSchema, async ({ busqueda, estado, pagina }) => {
+export const getComprobantes = query(ComprobantesSchema, async (filtros) => {
+	const { busqueda, estado, pagina } = filtros;
 	await requirePermission('finanzas', 'view');
-	const limite = 50;
+	const limite = filtros.exportar ? 20000 : 50;
 	const termino = busqueda ? `%${busqueda}%` : null;
 	const condicion = and(
 		termino
@@ -329,8 +339,24 @@ export const getComprobantes = query(ComprobantesSchema, async ({ busqueda, esta
 		estado !== 'todos'
 			? and(eq(comprobantes_compra.anulado, false), sql`${saldoComprobante} > 0.009`)
 			: undefined,
-		estado === 'vencidos' ? sql`${comprobantes_compra.fecha_vencimiento} < now()` : undefined
+		estado === 'vencidos' ? sql`${comprobantes_compra.fecha_vencimiento} < now()` : undefined,
+		filtros.categorias?.length
+			? inArray(comprobantes_compra.categoria, filtros.categorias)
+			: undefined,
+		filtros.monedas?.length ? inArray(comprobantes_compra.moneda, filtros.monedas) : undefined,
+		condicionPeriodo(comprobantes_compra.fecha, filtros.fecha)
 	);
+	const columnasOrden: Record<OrdenCompras, (AnyColumn | SQL)[]> = {
+		fecha: [comprobantes_compra.fecha],
+		comprobante: [
+			comprobantes_compra.tipo,
+			comprobantes_compra.punto_venta,
+			comprobantes_compra.numero
+		],
+		proveedor: [sql`lower(${contactos.razon_social})`],
+		total: [comprobantes_compra.total],
+		saldo: [saldoComprobante]
+	};
 	const [filas, [{ total }], [totales]] = await Promise.all([
 		db
 			.select({
@@ -342,7 +368,11 @@ export const getComprobantes = query(ComprobantesSchema, async ({ busqueda, esta
 			.innerJoin(proveedores, eq(proveedores.id, comprobantes_compra.proveedor_id))
 			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
 			.where(condicion)
-			.orderBy(desc(comprobantes_compra.fecha), desc(comprobantes_compra.id))
+			.orderBy(
+				...(ordenSegun(columnasOrden, filtros.sort, filtros.direction) ?? []),
+				desc(comprobantes_compra.fecha),
+				desc(comprobantes_compra.id)
+			)
 			.limit(limite)
 			.offset((pagina - 1) * limite),
 		db

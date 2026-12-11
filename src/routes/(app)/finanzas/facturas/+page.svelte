@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import {
+		BotonExportar,
 		Can,
+		ColumnaOrden,
 		EstadoBadge,
 		FiltroOpciones,
 		FiltroPeriodo,
@@ -11,13 +13,19 @@
 	} from '$lib/ui';
 	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import { getConfigFacturacion, getFacturas } from '$lib/modulos/finanzas/facturas.remote';
-	import { ESTADO_FACTURA, claseFactura } from '$lib/modulos/finanzas/tipos';
+	import { page } from '$app/state';
+	import {
+		CLASES_FACTURA,
+		ESTADO_FACTURA,
+		ORDEN_FACTURAS,
+		claseFactura,
+		type ClaseFactura
+	} from '$lib/modulos/finanzas/tipos';
+	import { opcionUrl, ordenUrl } from '$lib/utils/filtros-url';
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const CLASES = ['todas', 'factura', 'credito', 'debito', 'sin_cae'] as const;
-	type Clase = (typeof CLASES)[number];
-	const ETIQUETA_CLASE: Record<Exclude<Clase, 'todas'>, string> = {
+	const ETIQUETA_CLASE: Record<Exclude<ClaseFactura, 'todas'>, string> = {
 		factura: 'Facturas',
 		credito: 'Notas de crédito',
 		debito: 'Notas de débito',
@@ -25,17 +33,14 @@
 	};
 
 	const pagina = $derived(Number(parametro('page', '1')) || 1);
-	const clase = $derived(
-		(CLASES as readonly string[]).includes(parametro('clase'))
-			? (parametro('clase') as Clase)
-			: 'todas'
-	);
+	const clase = $derived(opcionUrl(page.url.searchParams, 'clase', CLASES_FACTURA) ?? 'todas');
 	const [facturas, config] = $derived(
 		await Promise.all([
 			getFacturas({
 				busqueda: parametro('search'),
 				clase,
 				fecha: parametro('fecha') || undefined,
+				...ordenUrl(page.url.searchParams, ORDEN_FACTURAS),
 				pagina
 			}),
 			getConfigFacturacion()
@@ -58,6 +63,11 @@
 	vacio="No hay comprobantes en esta vista"
 >
 	{#snippet acciones()}
+		{#if config.simulada}
+			<span class="badge badge-soft badge-warning">Modo prueba: no se envía a ARCA</span>
+		{:else if config.punto_venta}
+			<span class="badge badge-soft badge-success">ARCA · Punto de venta {config.punto_venta}</span>
+		{/if}
 		<Can modulo="finanzas" accion="edit">
 			<button class="btn btn-ghost btn-sm" onclick={() => dialogo?.abrir(config)}>
 				<Icono nombre="ajustes" /> Datos fiscales
@@ -79,20 +89,16 @@
 		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
 	{/snippet}
 	{#snippet herramientas()}
-		{#if config.simulada}
-			<span class="badge badge-soft badge-warning">Modo prueba: no se envía a ARCA</span>
-		{:else if config.punto_venta}
-			<span class="badge badge-soft badge-success">ARCA · Punto de venta {config.punto_venta}</span>
-		{/if}
+		<BotonExportar ruta="/finanzas/facturas/exportar" />
 	{/snippet}
 	{#snippet header()}
-		<th>Comprobante</th>
-		<th>Fecha</th>
-		<th>Cliente</th>
+		<ColumnaOrden clave="comprobante" porDefecto="">Comprobante</ColumnaOrden>
+		<ColumnaOrden clave="fecha" porDefecto="">Fecha</ColumnaOrden>
+		<ColumnaOrden clave="cliente" porDefecto="">Cliente</ColumnaOrden>
 		<th>Pedido</th>
 		<th class="hidden text-right xl:table-cell">Neto</th>
 		<th class="hidden text-right xl:table-cell">IVA</th>
-		<th class="text-right">Total</th>
+		<ColumnaOrden clave="total" porDefecto="" class="text-right">Total</ColumnaOrden>
 	{/snippet}
 	{#snippet row(factura: Factura)}
 		<td class="whitespace-nowrap">

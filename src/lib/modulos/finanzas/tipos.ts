@@ -288,3 +288,13 @@ export const DOCUMENTOS_RECEPTOR = { CUIT: 80, DNI: 96, SIN_IDENTIFICAR: 99 } as
 
 export const formatearFactura = (tipo: TipoFactura, puntoVenta: number, numero: number | null) =>
 	`${tipo} ${String(puntoVenta).padStart(4, '0')}-${numero ? String(numero).padStart(8, '0') : '········'}`;
+
+export const CLASES_FACTURA = ['todas', 'factura', 'credito', 'debito', 'sin_cae'] as const;
+export type ClaseFactura = (typeof CLASES_FACTURA)[number];
+export const ORDEN_FACTURAS = ['comprobante', 'fecha', 'cliente', 'total'] as const;
+export type OrdenFacturas = (typeof ORDEN_FACTURAS)[number];
+
+export const ORDEN_COMPRAS = ['fecha', 'comprobante', 'proveedor', 'total', 'saldo'] as const;
+export type OrdenCompras = (typeof ORDEN_COMPRAS)[number];
+export const ORDEN_RECIBOS = ['numero', 'fecha', 'cliente', 'total'] as const;
+export const ORDEN_ORDENES_PAGO = ['numero', 'fecha', 'proveedor', 'total'] as const;

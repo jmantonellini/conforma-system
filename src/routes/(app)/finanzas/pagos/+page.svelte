@@ -1,13 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, Icono, Listado, parametro } from '$lib/ui';
+	import { page } from '$app/state';
+	import {
+		BotonExportar,
+		Can,
+		ColumnaOrden,
+		FiltroOpciones,
+		FiltroPeriodo,
+		Icono,
+		Listado
+	} from '$lib/ui';
+	import { leerFiltrosOrdenesPago } from '$lib/modulos/finanzas/filtros';
+	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
 	import { getOrdenesPago } from '$lib/modulos/finanzas/pagos.remote';
-	import { ETIQUETA_MEDIO_PAGO, type TipoMedioPago } from '$lib/modulos/finanzas/tipos';
+	import {
+		ETIQUETA_MEDIO_PAGO,
+		TIPOS_MEDIO_PAGO,
+		type TipoMedioPago
+	} from '$lib/modulos/finanzas/tipos';
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const pagina = $derived(Number(parametro('page', '1')) || 1);
-	const ordenes = $derived(await getOrdenesPago({ busqueda: parametro('search'), pagina }));
+	const ordenes = $derived(await getOrdenesPago(leerFiltrosOrdenesPago(page.url.searchParams)));
 	type Orden = (typeof ordenes.data)[number];
 
 	const medios = (orden: Orden) =>
@@ -33,13 +47,40 @@
 			</a>
 		</Can>
 	{/snippet}
+	{#snippet filtros()}
+		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
+		<FiltroOpciones
+			etiqueta="Medio"
+			clave="medio"
+			opciones={TIPOS_MEDIO_PAGO.map((medio) => ({
+				valor: medio,
+				etiqueta: ETIQUETA_MEDIO_PAGO[medio]
+			}))}
+		/>
+		<FiltroOpciones
+			etiqueta="Moneda"
+			clave="moneda"
+			opciones={MONEDAS.map((moneda) => ({ valor: moneda, etiqueta: NOMBRE_MONEDA[moneda] }))}
+		/>
+	{/snippet}
+	{#snippet herramientas()}
+		<BotonExportar ruta="/finanzas/pagos/exportar" />
+	{/snippet}
+	{#snippet resumen()}
+		{#each ordenes.totales.filter((fila) => fila.importe) as fila (fila.moneda)}
+			<span>
+				{fila.moneda}:
+				<strong class="text-base-content">{formatearMoneda(fila.importe, fila.moneda)}</strong>
+			</span>
+		{/each}
+	{/snippet}
 	{#snippet header()}
-		<th>Orden</th>
-		<th>Fecha</th>
-		<th>Proveedor</th>
+		<ColumnaOrden clave="numero" porDefecto="">Orden</ColumnaOrden>
+		<ColumnaOrden clave="fecha" porDefecto="">Fecha</ColumnaOrden>
+		<ColumnaOrden clave="proveedor" porDefecto="">Proveedor</ColumnaOrden>
 		<th>Medios</th>
 		<th class="text-right">Retención</th>
-		<th class="text-right">Total</th>
+		<ColumnaOrden clave="total" porDefecto="" class="text-right">Total</ColumnaOrden>
 	{/snippet}
 	{#snippet row(orden: Orden)}
 		<td>

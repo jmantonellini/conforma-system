@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
+import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { ORDEN_RECIBOS, TIPOS_MEDIO } from './tipos';
 import { and, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db, type Tx } from '$lib/server/db';
@@ -452,6 +454,12 @@ export const anularRecibo = command(AnularSchema, async (data) => {
 const RecibosSchema = v.object({
 	busqueda: texto(80),
 	contacto_id: v.optional(v.number()),
+	medios: v.optional(v.array(v.picklist(TIPOS_MEDIO))),
+	sort: v.optional(v.picklist(ORDEN_RECIBOS)),
+	monedas: v.optional(v.array(v.picklist(MONEDAS))),
+	fecha: v.optional(v.string()),
+	direction,
+	exportar: v.optional(v.boolean()),
 	pagina: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 });
 
@@ -460,17 +468,29 @@ const imputadoRecibo =
 		Number
 	);
 
-export const getRecibos = query(RecibosSchema, async ({ busqueda, contacto_id, pagina }) => {
+export const getRecibos = query(RecibosSchema, async (filtros) => {
+	const { busqueda, contacto_id, pagina } = filtros;
 	await requirePermission('finanzas', 'view');
-	const limite = 50;
+	const limite = filtros.exportar ? 20000 : 50;
 	const numero = Number(busqueda.replace(/\D/g, ''));
 	const condicion = and(
 		contacto_id ? eq(recibos.contacto_id, contacto_id) : undefined,
 		busqueda
 			? sql`(${contactos.razon_social} ilike ${`%${busqueda}%`} or ${recibos.comprobante_externo} ilike ${`%${busqueda}%`}${numero ? sql` or ${recibos.numero} = ${numero}` : sql``})`
-			: undefined
+			: undefined,
+		filtros.monedas?.length ? inArray(recibos.moneda, filtros.monedas) : undefined,
+		filtros.medios?.length
+			? sql`exists (select 1 from ${recibo_medios} where ${recibo_medios.recibo_id} = ${recibos.id} and ${inArray(recibo_medios.tipo, filtros.medios)})`
+			: undefined,
+		condicionPeriodo(recibos.fecha, filtros.fecha)
 	);
-	const [filas, [{ total }]] = await Promise.all([
+	const columnasOrden = {
+		numero: [recibos.numero],
+		fecha: [recibos.fecha],
+		cliente: [sql`lower(${contactos.razon_social})`],
+		total: [recibos.total]
+	};
+	const [filas, totales] = await Promise.all([
 		db
 			.select({
 				id: recibos.id,
@@ -490,18 +510,32 @@ export const getRecibos = query(RecibosSchema, async ({ busqueda, contacto_id, p
 			.from(recibos)
 			.innerJoin(contactos, eq(contactos.id, recibos.contacto_id))
 			.where(condicion)
-			.orderBy(desc(recibos.numero))
+			.orderBy(
+				...(ordenSegun(columnasOrden, filtros.sort, filtros.direction) ?? []),
+				desc(recibos.numero)
+			)
 			.limit(limite)
 			.offset((pagina - 1) * limite),
 		db
-			.select({ total: sql<number>`count(*)`.mapWith(Number) })
+			.select({
+				moneda: recibos.moneda,
+				cantidad: sql<number>`count(*)`.mapWith(Number),
+				importe:
+					sql<number>`coalesce(sum(${recibos.total}) filter (where not ${recibos.anulado}), 0)`.mapWith(
+						Number
+					)
+			})
 			.from(recibos)
 			.innerJoin(contactos, eq(contactos.id, recibos.contacto_id))
 			.where(condicion)
+			.groupBy(recibos.moneda)
+			.orderBy(recibos.moneda)
 	]);
+	const total = totales.reduce((suma, fila) => suma + fila.cantidad, 0);
 	return {
 		data: filas.map((fila) => ({ ...fila, codigo: formatearRecibo(fila.numero) })),
 		total,
+		totales,
 		paginas: Math.max(1, Math.ceil(total / limite)),
 		pagina
 	};

@@ -1,4 +1,5 @@
-import { condicionPeriodo } from '$lib/server/listados';
+import { direction } from '$lib/server/listados';
+import { listarFacturas } from './facturas-listado.server';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
@@ -39,6 +40,7 @@ import {
 	tipoFactura,
 	type CondicionIva
 } from './tipos';
+import { CLASES_FACTURA, ORDEN_FACTURAS } from './tipos';
 
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 const fechaTexto = v.pipe(v.string(), v.isoDate('Ingresá una fecha válida'));
@@ -160,94 +162,17 @@ export const guardarConfigFacturacion = command(ConfigSchema, async (data) => {
 
 const FacturasSchema = v.object({
 	busqueda: v.optional(v.string(), ''),
-	clase: v.optional(v.picklist(['todas', 'factura', 'credito', 'debito', 'sin_cae']), 'todas'),
+	clase: v.optional(v.picklist(CLASES_FACTURA), 'todas'),
 	fecha: v.optional(v.string()),
 	contacto_id: v.optional(v.number()),
+	sort: v.optional(v.picklist(ORDEN_FACTURAS)),
+	direction,
 	pagina: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1)
 });
 
 export const getFacturas = query(FacturasSchema, async (filtros) => {
 	await requirePermission('finanzas', 'view');
-	const limite = 50;
-	const numero = Number(filtros.busqueda.replace(/\D/g, ''));
-	const tipos = {
-		factura: ['FA', 'FB'],
-		credito: ['NCA', 'NCB'],
-		debito: ['NDA', 'NDB']
-	} as const;
-	const condicion = and(
-		filtros.contacto_id ? eq(facturas.contacto_id, filtros.contacto_id) : undefined,
-		condicionPeriodo(facturas.fecha, filtros.fecha),
-		filtros.clase === 'sin_cae'
-			? ne(facturas.estado, 'autorizada')
-			: filtros.clase !== 'todas'
-				? inArray(facturas.tipo, [...tipos[filtros.clase]])
-				: undefined,
-		filtros.busqueda
-			? sql`(${facturas.receptor_razon_social} ilike ${`%${filtros.busqueda}%`} or ${facturas.receptor_documento} ilike ${`%${filtros.busqueda.replace(/\D/g, '') || filtros.busqueda}%`}${numero ? sql` or ${facturas.numero} = ${numero}` : sql``})`
-			: undefined
-	);
-	const autorizada = sql`${facturas.estado} = 'autorizada'`;
-	const [filas, [resumen]] = await Promise.all([
-		db
-			.select({
-				id: facturas.id,
-				tipo: facturas.tipo,
-				punto_venta: facturas.punto_venta,
-				numero: facturas.numero,
-				fecha: facturas.fecha,
-				cliente: facturas.receptor_razon_social,
-				contacto_id: facturas.contacto_id,
-				documento: facturas.receptor_documento,
-				neto: facturas.neto_gravado,
-				iva: facturas.iva,
-				total: facturas.total,
-				estado: facturas.estado,
-				simulada: facturas.simulada,
-				pedido_id: facturas.pedido_id,
-				pedido: pedidos.numero_pedido
-			})
-			.from(facturas)
-			.leftJoin(pedidos, eq(pedidos.id, facturas.pedido_id))
-			.where(condicion)
-			.orderBy(desc(facturas.fecha), desc(facturas.id))
-			.limit(limite)
-			.offset((filtros.pagina - 1) * limite),
-		db
-			.select({
-				cantidad: sql<number>`count(*)`.mapWith(Number),
-				netoFirmado:
-					sql<number>`coalesce(sum((${facturas.neto_gravado} + ${facturas.no_gravado} + ${facturas.exento}) * ${signo}) filter (where ${autorizada}), 0)`.mapWith(
-						Number
-					),
-				iva: sql<number>`coalesce(sum(${facturas.iva} * ${signo}) filter (where ${autorizada}), 0)`.mapWith(
-					Number
-				),
-				total:
-					sql<number>`coalesce(sum(${facturas.total} * ${signo}) filter (where ${autorizada}), 0)`.mapWith(
-						Number
-					),
-				sinCae: sql<number>`count(*) filter (where not ${autorizada})`.mapWith(Number)
-			})
-			.from(facturas)
-			.where(condicion)
-	]);
-	return {
-		data: filas.map((fila) => ({
-			...fila,
-			codigo: formatearFactura(fila.tipo, fila.punto_venta, fila.numero),
-			documento: fila.documento.length === 11 ? formatearCuit(fila.documento) : fila.documento
-		})),
-		total: resumen.cantidad,
-		resumen: {
-			neto: redondearPrecio(resumen.netoFirmado),
-			iva: redondearPrecio(resumen.iva),
-			total: redondearPrecio(resumen.total),
-			sinCae: resumen.sinCae
-		},
-		paginas: Math.max(1, Math.ceil(resumen.cantidad / limite)),
-		pagina: filtros.pagina
-	};
+	return listarFacturas(filtros);
 });
 
 export const getFactura = query(v.number(), async (id) => {

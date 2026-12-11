@@ -1,17 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, FiltroOpciones, Icono, Listado, parametro } from '$lib/ui';
+	import { page } from '$app/state';
+	import {
+		BotonExportar,
+		Can,
+		ColumnaOrden,
+		FiltroOpciones,
+		FiltroPeriodo,
+		Icono,
+		Listado
+	} from '$lib/ui';
+	import { leerFiltrosCompras } from '$lib/modulos/finanzas/filtros';
+	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
 	import { getComprobantes } from '$lib/modulos/finanzas/compras.remote';
-	import { ETIQUETA_CATEGORIA, esNotaCredito } from '$lib/modulos/finanzas/tipos';
+	import {
+		CATEGORIAS_COMPRA,
+		ETIQUETA_CATEGORIA,
+		esNotaCredito
+	} from '$lib/modulos/finanzas/tipos';
 	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const estado = $derived(
-		(['pendientes', 'vencidos'].includes(parametro('estado')) ? parametro('estado') : 'todos') as
-			'todos' | 'pendientes' | 'vencidos'
-	);
-	const pagina = $derived(Number(parametro('page', '1')) || 1);
-	const datos = $derived(await getComprobantes({ busqueda: parametro('search'), estado, pagina }));
+	const datos = $derived(await getComprobantes(leerFiltrosCompras(page.url.searchParams)));
 	type Fila = (typeof datos.data)[number];
 
 	function vencimiento(fila: Fila) {
@@ -51,6 +61,23 @@
 				{ valor: 'vencidos', etiqueta: 'Vencidos' }
 			]}
 		/>
+		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
+		<FiltroOpciones
+			etiqueta="Categoría"
+			clave="categoria"
+			opciones={CATEGORIAS_COMPRA.map((categoria) => ({
+				valor: categoria,
+				etiqueta: ETIQUETA_CATEGORIA[categoria]
+			}))}
+		/>
+		<FiltroOpciones
+			etiqueta="Moneda"
+			clave="moneda"
+			opciones={MONEDAS.map((moneda) => ({ valor: moneda, etiqueta: NOMBRE_MONEDA[moneda] }))}
+		/>
+	{/snippet}
+	{#snippet herramientas()}
+		<BotonExportar ruta="/finanzas/compras/exportar" />
 	{/snippet}
 	{#snippet resumen()}
 		<span>
@@ -65,12 +92,12 @@
 		{/if}
 	{/snippet}
 	{#snippet header()}
-		<th>Fecha</th>
-		<th>Comprobante</th>
-		<th>Proveedor</th>
+		<ColumnaOrden clave="fecha" porDefecto="">Fecha</ColumnaOrden>
+		<ColumnaOrden clave="comprobante" porDefecto="">Comprobante</ColumnaOrden>
+		<ColumnaOrden clave="proveedor" porDefecto="">Proveedor</ColumnaOrden>
 		<th>Categoría</th>
-		<th class="text-right">Total</th>
-		<th class="text-right">Saldo</th>
+		<ColumnaOrden clave="total" porDefecto="" class="text-right">Total</ColumnaOrden>
+		<ColumnaOrden clave="saldo" porDefecto="" class="text-right">Saldo</ColumnaOrden>
 	{/snippet}
 	{#snippet row(fila: Fila)}
 		{@const aviso = vencimiento(fila)}
