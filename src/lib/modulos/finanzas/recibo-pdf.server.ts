@@ -6,8 +6,10 @@ import {
 	cheques,
 	contactos,
 	cuentas_fondos,
+	facturas,
 	pagos,
 	pedidos,
+	recibo_imputaciones,
 	recibo_medios,
 	recibos
 } from '$lib/server/db/schema';
@@ -16,7 +18,13 @@ import { logoEmpresa } from '$lib/server/pdf/imagenes';
 import { formatearCuit } from '$lib/utils/cuit';
 import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 import { renderizarRecibo } from './pdf/recibo';
-import { ETIQUETA_IMPUESTO, ETIQUETA_MEDIO, formatearRecibo } from './tipos';
+import {
+	ETIQUETA_IMPUESTO,
+	ETIQUETA_MEDIO,
+	claseFactura,
+	formatearFactura,
+	formatearRecibo
+} from './tipos';
 
 const fecha = (valor: Date) =>
 	valor.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
@@ -28,7 +36,7 @@ const unir = (partes: (string | null | undefined | false)[], separador = ', ') =
 		.join(separador);
 
 export async function generarPdfRecibo(id: number) {
-	const [[recibo], medios, imputaciones, empresa] = await Promise.all([
+	const [[recibo], medios, imputaciones, imputacionesFacturas, empresa] = await Promise.all([
 		db
 			.select({
 				numero: recibos.numero,
@@ -76,13 +84,31 @@ export async function generarPdfRecibo(id: number) {
 			.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
 			.where(eq(pagos.recibo_id, id))
 			.orderBy(asc(pagos.id)),
+		db
+			.select({
+				tipo: facturas.tipo,
+				punto_venta: facturas.punto_venta,
+				numero: facturas.numero,
+				importe: recibo_imputaciones.importe
+			})
+			.from(recibo_imputaciones)
+			.innerJoin(facturas, eq(facturas.id, recibo_imputaciones.factura_id))
+			.where(eq(recibo_imputaciones.recibo_id, id))
+			.orderBy(asc(recibo_imputaciones.id)),
 		obtenerEmpresa()
 	]);
 	if (!recibo) error(404, 'Recibo no encontrado');
 	const logo = await logoEmpresa(empresa?.logo_url, logoUrl).catch(() => null);
 	const moneda = recibo.moneda === 'USD' ? 'USD' : 'ARS';
 	const cliente = recibo.cliente;
-	const imputado = redondearPrecio(imputaciones.reduce((s, i) => s + i.monto, 0));
+	const aplicadoFacturas = imputacionesFacturas.map((f) => ({
+		pedido: formatearFactura(f.tipo, f.punto_venta, f.numero),
+		importe: claseFactura(f.tipo) === 'credito' ? -f.importe : f.importe
+	}));
+	const imputado = redondearPrecio(
+		imputaciones.reduce((s, i) => s + i.monto, 0) +
+			aplicadoFacturas.reduce((s, f) => s + f.importe, 0)
+	);
 	const codigo = formatearRecibo(recibo.numero);
 
 	const pdf = await renderizarRecibo({
@@ -137,11 +163,17 @@ export async function generarPdfRecibo(id: number) {
 						: unir([m.cuenta, m.detalle], ' · '),
 			importe: m.importe
 		})),
-		imputaciones: imputaciones.map((i) => ({
-			pedido: i.pedido,
-			importe: i.monto,
-			descontado: formatearMoneda(i.monto_aplicado, i.moneda_pedido)
-		})),
+		imputaciones: [
+			...aplicadoFacturas.map((f) => ({
+				...f,
+				descontado: formatearMoneda(f.importe, 'ARS')
+			})),
+			...imputaciones.map((i) => ({
+				pedido: i.pedido,
+				importe: i.monto,
+				descontado: formatearMoneda(i.monto_aplicado, i.moneda_pedido)
+			}))
+		],
 		aCuenta: recibo.anulado ? 0 : redondearPrecio(recibo.total - imputado)
 	});
 

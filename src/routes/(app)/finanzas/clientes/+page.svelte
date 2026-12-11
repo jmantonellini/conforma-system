@@ -32,7 +32,7 @@
 	{/snippet}
 	{#snippet header()}
 		<th>Cliente</th>
-		<th class="text-right">Pedidos</th>
+		<th class="text-right">Pendientes</th>
 		<th>Más antiguo</th>
 		<th class="text-right">Saldo US$</th>
 		<th class="text-right">Saldo $</th>
@@ -49,7 +49,7 @@
 				</p>
 			{/if}
 		</td>
-		<td class="numero">{fila.pedidos || ''}</td>
+		<td class="numero">{fila.pedidos + fila.facturas || ''}</td>
 		<td class="whitespace-nowrap text-suave">
 			{fila.mas_antiguo ? haceCuanto(fila.mas_antiguo) : ''}
 		</td>
@@ -70,7 +70,7 @@
 		>
 			<div class="min-w-0">
 				<p class="truncate font-medium">{fila.cliente}</p>
-				<p class="secundario">{fila.pedidos} pedidos con saldo</p>
+				<p class="secundario">{fila.pedidos + fila.facturas} pendientes</p>
 			</div>
 			<div class="text-right font-semibold tabular-nums">
 				<p>{saldo(fila.neto.USD, 'USD')}</p>

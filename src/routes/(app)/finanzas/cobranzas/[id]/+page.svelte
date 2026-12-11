@@ -5,6 +5,7 @@
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
 		anularRecibo,
+		getFacturasConSaldo,
 		getPedidosConSaldo,
 		getRecibo,
 		imputarRecibo
@@ -22,14 +23,37 @@
 
 	const id = $derived(Number(page.params.id));
 	const recibo = $derived(await getRecibo(id));
-	const pedidos = $derived(
+	const pedidosCliente = $derived(
 		recibo.disponible > 0 ? await getPedidosConSaldo(recibo.contacto_id) : []
+	);
+	const facturasCliente = $derived(
+		recibo.disponible > 0 && recibo.moneda === 'ARS'
+			? await getFacturasConSaldo(recibo.contacto_id)
+			: []
+	);
+	const pedidos = $derived(
+		[
+			...facturasCliente.map((f) => ({
+				clave: `f${f.id}`,
+				numero: f.codigo,
+				fecha: f.fecha,
+				moneda: 'ARS' as const,
+				saldo: f.saldo
+			})),
+			...pedidosCliente.map((p) => ({
+				clave: `p${p.id}`,
+				numero: p.numero,
+				fecha: p.fecha,
+				moneda: p.moneda,
+				saldo: p.saldo
+			}))
+		].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime())
 	);
 
 	let anulando = $state(false);
 	let motivo = $state('');
 	let imputando = $state(false);
-	let importes = $state<Record<number, string>>({});
+	let importes = $state<Record<string, string>>({});
 	let guardando = $state(false);
 
 	const totalImputar = $derived(
@@ -46,12 +70,12 @@
 
 	function abrirImputacion() {
 		let resto = recibo.disponible;
-		const nuevos: Record<number, string> = {};
+		const nuevos: Record<string, string> = {};
 		for (const pedido of pedidos) {
 			const saldo = saldoEnRecibo(pedido);
 			if (saldo === null || resto <= 0) continue;
 			const parte = Math.min(saldo, resto);
-			nuevos[pedido.id] = formatearDosDecimales(parte);
+			nuevos[pedido.clave] = formatearDosDecimales(parte);
 			resto = redondearPrecio(resto - parte);
 		}
 		importes = nuevos;
@@ -65,8 +89,16 @@
 			await imputarRecibo({
 				recibo_id: recibo.id,
 				imputaciones: Object.entries(importes)
-					.map(([pedido, valor]) => ({
-						pedido_id: Number(pedido),
+					.filter(([clave]) => clave.startsWith('p'))
+					.map(([clave, valor]) => ({
+						pedido_id: Number(clave.slice(1)),
+						importe: parsearNumeroDecimal(valor) ?? 0
+					}))
+					.filter((imputacion) => imputacion.importe > 0),
+				facturas: Object.entries(importes)
+					.filter(([clave]) => clave.startsWith('f'))
+					.map(([clave, valor]) => ({
+						factura_id: Number(clave.slice(1)),
 						importe: parsearNumeroDecimal(valor) ?? 0
 					}))
 					.filter((imputacion) => imputacion.importe > 0)
@@ -236,6 +268,35 @@
 
 		<section class="flex flex-col gap-2">
 			<h2 class="font-semibold">Aplicado a</h2>
+			{#if recibo.facturas.length}
+				<div class="overflow-x-auto rounded-box border border-base-300">
+					<table class="table table-sm">
+						<thead>
+							<tr>
+								<th>Comprobante</th>
+								<th class="text-right">Importe</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each recibo.facturas as factura (factura.id)}
+								<tr>
+									<td>
+										<a
+											class="font-mono link-hover"
+											href={resolve(`/finanzas/facturas/${factura.factura_id}`)}
+										>
+											{factura.codigo}
+										</a>
+									</td>
+									<td class="numero">
+										{formatearMoneda(factura.credito ? -factura.importe : factura.importe, 'ARS')}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
 			{#if recibo.imputaciones.length}
 				<div class="overflow-x-auto rounded-box border border-base-300">
 					<table class="table table-sm">
@@ -266,8 +327,8 @@
 						</tbody>
 					</table>
 				</div>
-			{:else}
-				<p class="text-sm text-suave">No se imputó a ningún pedido.</p>
+			{:else if !recibo.facturas.length}
+				<p class="text-sm text-suave">No se imputó a ningún pedido ni factura.</p>
 			{/if}
 			{#if recibo.disponible > 0}
 				<p class="text-sm">
@@ -322,13 +383,13 @@
 		<table class="table table-sm">
 			<thead>
 				<tr>
-					<th>Pedido</th>
+					<th>Pedido o factura</th>
 					<th class="text-right">Saldo</th>
 					<th class="w-40 text-right">Imputar</th>
 				</tr>
 			</thead>
 			<tbody>
-				{#each pedidos as pedido (pedido.id)}
+				{#each pedidos as pedido (pedido.clave)}
 					<tr>
 						<td>
 							<p class="font-mono font-medium">{pedido.numero}</p>
@@ -340,8 +401,8 @@
 								class="numero input w-full input-sm"
 								inputmode="decimal"
 								aria-label={`Imputar a ${pedido.numero}`}
-								value={importes[pedido.id] ?? ''}
-								oninput={(event) => (importes[pedido.id] = event.currentTarget.value)}
+								value={importes[pedido.clave] ?? ''}
+								oninput={(event) => (importes[pedido.clave] = event.currentTarget.value)}
 							/>
 						</td>
 					</tr>

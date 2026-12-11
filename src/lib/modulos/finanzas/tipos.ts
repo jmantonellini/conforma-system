@@ -189,7 +189,24 @@ export const formatearComprobante = (
 	numero: number | null
 ) => `${tipo} ${String(puntoVenta ?? 0).padStart(5, '0')}-${String(numero ?? 0).padStart(8, '0')}`;
 
-export const TIPOS_FACTURA = ['FA', 'FB', 'NCA', 'NCB', 'NDA', 'NDB'] as const;
+export const TIPOS_FACTURA = [
+	'FA',
+	'FB',
+	'NCA',
+	'NCB',
+	'NDA',
+	'NDB',
+	'FE',
+	'NCE',
+	'NDE',
+	'FM',
+	'NCM',
+	'NDM',
+	'FCEA',
+	'NCCEA',
+	'NDCEA',
+	'DI'
+] as const;
 export type TipoFactura = (typeof TIPOS_FACTURA)[number];
 
 export const ETIQUETA_FACTURA: Record<TipoFactura, string> = {
@@ -198,7 +215,17 @@ export const ETIQUETA_FACTURA: Record<TipoFactura, string> = {
 	NCA: 'Nota de crédito A',
 	NCB: 'Nota de crédito B',
 	NDA: 'Nota de débito A',
-	NDB: 'Nota de débito B'
+	NDB: 'Nota de débito B',
+	FE: 'Factura E',
+	NCE: 'Nota de crédito E',
+	NDE: 'Nota de débito E',
+	FM: 'Factura M',
+	NCM: 'Nota de crédito M',
+	NDM: 'Nota de débito M',
+	FCEA: 'Factura de crédito MiPyME A',
+	NCCEA: 'Nota de crédito MiPyME A',
+	NDCEA: 'Nota de débito MiPyME A',
+	DI: 'Débito interno'
 };
 
 export const CODIGO_ARCA_FACTURA: Record<TipoFactura, number> = {
@@ -207,12 +234,24 @@ export const CODIGO_ARCA_FACTURA: Record<TipoFactura, number> = {
 	NCA: 3,
 	FB: 6,
 	NDB: 7,
-	NCB: 8
+	NCB: 8,
+	FE: 19,
+	NDE: 20,
+	NCE: 21,
+	FM: 51,
+	NDM: 52,
+	NCM: 53,
+	FCEA: 201,
+	NDCEA: 202,
+	NCCEA: 203,
+	DI: 0
 };
+
+export const TIPOS_FACTURA_EMITIBLES: TipoFactura[] = ['FA', 'FB', 'NCA', 'NCB', 'NDA', 'NDB'];
 
 export const letraFactura = (tipo: TipoFactura): 'A' | 'B' => (tipo.endsWith('A') ? 'A' : 'B');
 export const claseFactura = (tipo: TipoFactura) =>
-	tipo.startsWith('NC') ? 'credito' : tipo.startsWith('ND') ? 'debito' : 'factura';
+	tipo.startsWith('NC') ? 'credito' : tipo.startsWith('ND') || tipo === 'DI' ? 'debito' : 'factura';
 export const tipoFactura = (clase: 'factura' | 'credito' | 'debito', letra: 'A' | 'B') =>
 	`${clase === 'factura' ? 'F' : clase === 'credito' ? 'NC' : 'ND'}${letra}` as TipoFactura;
 

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import {
 	comprobantes_compra,
@@ -66,6 +66,7 @@ async function ventasDe(desde: Date, hasta: Date): Promise<VentaPeriodo[]> {
 		.where(
 			and(
 				eq(facturas.estado, 'autorizada'),
+				ne(facturas.tipo, 'DI'),
 				gte(facturas.fecha, desde),
 				lt(facturas.fecha, hasta),
 				facturacionSimulada() ? undefined : eq(facturas.simulada, false)

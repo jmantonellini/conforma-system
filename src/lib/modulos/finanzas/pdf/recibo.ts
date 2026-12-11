@@ -157,9 +157,9 @@ export function renderizarRecibo(d: DatosPdfRecibo) {
 		doc.y = t.tabla(
 			doc.y + 7,
 			[
-				{ titulo: 'Pedido', ancho: 60 },
+				{ titulo: 'Pedido o factura', ancho: 60 },
 				{ titulo: 'Importe', ancho: 60, alinear: 'right' },
-				{ titulo: 'Descontado del pedido', ancho: 60, alinear: 'right' }
+				{ titulo: 'Descontado', ancho: 60, alinear: 'right' }
 			],
 			[
 				...d.imputaciones.map((i) => [i.pedido, importe(i.importe), i.descontado]),

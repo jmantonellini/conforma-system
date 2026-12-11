@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
-import { contactos, estados, pagos, pedidos } from '$lib/server/db/schema';
+import { contactos, estados, facturas, pagos, pedidos } from '$lib/server/db/schema';
 import { redondearPrecio } from '$lib/utils/precios';
 import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
 import { ref } from './sql.server';
@@ -17,6 +17,98 @@ export const pedidoCobrable = and(
 	eq(pedidos.historico, false),
 	ne(estados.slug, PEDIDO_SLUG.CANCELADO)
 );
+
+export const esCreditoVenta = sql<boolean>`${ref(facturas.tipo)} like 'NC%'`;
+
+const imputadoFactura = sql<number>`coalesce((
+	select sum(ri.importe) from recibo_imputaciones ri
+	join recibos r on r.id = ri.recibo_id
+	where ri.factura_id = ${ref(facturas.id)} and not r.anulado
+), 0)`;
+
+const notasAplicadas = sql<number>`coalesce((
+	select sum(nc.total) from facturas nc
+	where nc.factura_asociada_id = ${ref(facturas.id)} and nc.estado = 'autorizada' and nc.tipo like 'NC%'
+), 0)`;
+
+const asociadaCobrable = sql<boolean>`exists (
+	select 1 from facturas a where a.id = ${ref(facturas.factura_asociada_id)} and a.pedido_id is null
+)`;
+
+export const saldoFactura = sql<number>`(case when ${esCreditoVenta}
+	then ${ref(facturas.total)} - ${ref(facturas.cobrado_previo)} - ${imputadoFactura} - (case when ${asociadaCobrable} then ${ref(facturas.total)} else 0 end)
+	else ${ref(facturas.total)} - ${ref(facturas.cobrado_previo)} - ${imputadoFactura} - ${notasAplicadas}
+end)`.mapWith(Number);
+
+export const facturaCobrable = and(isNull(facturas.pedido_id), eq(facturas.estado, 'autorizada'));
+
+export const imputadoFacturasRecibo = (reciboId: SQL) => sql<number>`coalesce((
+	select sum(case when f.tipo like 'NC%' then -ri.importe else ri.importe end)
+	from recibo_imputaciones ri join facturas f on f.id = ri.factura_id
+	where ri.recibo_id = ${reciboId}
+), 0)`;
+
+export function facturasConSaldo(contactoId: number) {
+	return db
+		.select({
+			id: facturas.id,
+			tipo: facturas.tipo,
+			punto_venta: facturas.punto_venta,
+			numero: facturas.numero,
+			fecha: facturas.fecha,
+			vencimiento: facturas.fecha_vencimiento_pago,
+			total: facturas.total,
+			saldo: saldoFactura,
+			credito: esCreditoVenta
+		})
+		.from(facturas)
+		.where(and(eq(facturas.contacto_id, contactoId), facturaCobrable, sql`${saldoFactura} > 0.009`))
+		.orderBy(asc(facturas.fecha), asc(facturas.id));
+}
+
+export type FacturaBloqueada = {
+	id: number;
+	tipo: string;
+	punto_venta: number;
+	numero: number | null;
+	credito: boolean;
+	saldo: number;
+};
+
+export async function bloquearFacturas(tx: Tx, contactoId: number, ids: number[]) {
+	if (!ids.length) return new Map<number, FacturaBloqueada>();
+	const filas = await tx
+		.select({
+			id: facturas.id,
+			tipo: facturas.tipo,
+			punto_venta: facturas.punto_venta,
+			numero: facturas.numero,
+			contacto_id: facturas.contacto_id,
+			pedido_id: facturas.pedido_id,
+			estado: facturas.estado
+		})
+		.from(facturas)
+		.where(inArray(facturas.id, ids))
+		.for('update');
+	const saldos = await tx
+		.select({ id: facturas.id, saldo: saldoFactura, credito: esCreditoVenta })
+		.from(facturas)
+		.where(inArray(facturas.id, ids));
+	const resultado = new Map<number, FacturaBloqueada>();
+	for (const fila of filas) {
+		if (fila.contacto_id !== contactoId) error(400, 'Hay una factura de otro cliente');
+		if (fila.pedido_id) error(400, 'Esa factura se cobra desde su pedido');
+		if (fila.estado !== 'autorizada') error(400, 'Solo se cobran facturas autorizadas');
+		const saldo = saldos.find((s) => s.id === fila.id)!;
+		resultado.set(fila.id, {
+			...fila,
+			credito: saldo.credito,
+			saldo: redondearPrecio(saldo.saldo)
+		});
+	}
+	for (const id of ids) if (!resultado.has(id)) error(404, 'Factura no encontrada');
+	return resultado;
+}
 
 export function pedidosConSaldo(contactoId: number) {
 	return db

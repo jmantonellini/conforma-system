@@ -10,9 +10,11 @@ import {
 	contactos,
 	cuentas_fondos,
 	estados,
+	facturas,
 	movimientos_fondos,
 	pagos,
 	pedidos,
+	recibo_imputaciones,
 	recibo_medios,
 	recibos,
 	usuarios
@@ -28,8 +30,15 @@ import { dolarBNA } from '$lib/modulos/ventas/moneda.server';
 import { getHistorialPedido, getPedidoById } from '$lib/modulos/pedidos/pedidos.remote';
 import { getPagosByPedido } from '$lib/modulos/pedidos/facturacion.remote';
 import {
+	bloquearFacturas,
 	bloquearPedidos,
 	clienteExiste,
+	esCreditoVenta,
+	facturaCobrable,
+	facturasConSaldo,
+	imputadoFacturasRecibo,
+	saldoFactura,
+	type FacturaBloqueada,
 	pagadoDelPedido,
 	pedidoCobrable,
 	pedidosConSaldo,
@@ -43,8 +52,17 @@ import {
 	getResumenCheques,
 	getUltimosMovimientos
 } from './tesoreria.remote';
-import { ETIQUETA_MEDIO, IMPUESTOS_RETENCION, formatearRecibo, type TipoMedio } from './tipos';
+import {
+	ETIQUETA_MEDIO,
+	IMPUESTOS_RETENCION,
+	formatearFactura,
+	formatearRecibo,
+	type TipoFactura,
+	type TipoMedio
+} from './tipos';
 import { ref } from './sql.server';
+
+const NUMERO_RECIBO_EXTERNO = 800000;
 
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 const fechaTexto = v.pipe(v.string(), v.isoDate('Ingresá una fecha válida'));
@@ -89,6 +107,7 @@ const MedioSchema = v.variant('tipo', [
 ]);
 
 const ImputacionSchema = v.object({ pedido_id: v.number(), importe });
+const ImputacionFacturaSchema = v.object({ factura_id: v.number(), importe });
 
 const ReciboSchema = v.object({
 	contacto_id: v.number('Elegí el cliente'),
@@ -100,10 +119,12 @@ const ReciboSchema = v.object({
 	comprobante_externo: texto(40),
 	observaciones: texto(500),
 	medios: v.pipe(v.array(MedioSchema), v.minLength(1, 'Agregá al menos un medio de cobro')),
-	imputaciones: v.optional(v.array(ImputacionSchema), [])
+	imputaciones: v.optional(v.array(ImputacionSchema), []),
+	facturas: v.optional(v.array(ImputacionFacturaSchema), [])
 });
 
 type Imputacion = v.InferOutput<typeof ImputacionSchema>;
+type ImputacionFactura = v.InferOutput<typeof ImputacionFacturaSchema>;
 
 export const getClientes = query(
 	v.object({ busqueda: v.optional(v.string(), ''), incluir: v.optional(v.number()) }),
@@ -132,6 +153,53 @@ export const getPedidosConSaldo = query(v.number(), async (contactoId) => {
 	await requirePermission('finanzas', 'view');
 	return pedidosConSaldo(contactoId);
 });
+
+export const getFacturasConSaldo = query(v.number(), async (contactoId) => {
+	await requirePermission('finanzas', 'view');
+	const filas = await facturasConSaldo(contactoId);
+	return filas
+		.filter((f) => !f.credito)
+		.map((f) => ({
+			...f,
+			codigo: formatearFactura(f.tipo as TipoFactura, f.punto_venta, f.numero)
+		}));
+});
+
+function validarFacturas(imputaciones: ImputacionFactura[]) {
+	const repetidas = new Set<number>();
+	for (const imputacion of imputaciones) {
+		if (repetidas.has(imputacion.factura_id)) error(400, 'Hay una factura imputada dos veces');
+		repetidas.add(imputacion.factura_id);
+	}
+}
+
+async function imputarFacturasTx(
+	tx: Tx,
+	recibo: { id: number; numero: number; moneda: Moneda },
+	imputaciones: ImputacionFactura[],
+	bloqueadas: Map<number, FacturaBloqueada>
+) {
+	if (imputaciones.length && recibo.moneda !== 'ARS') {
+		error(400, 'Las facturas se cobran con recibos en pesos');
+	}
+	for (const imputacion of imputaciones) {
+		const factura = bloqueadas.get(imputacion.factura_id)!;
+		if (factura.credito) error(400, 'Las notas de crédito no se cobran');
+		const importe = redondearPrecio(imputacion.importe);
+		if (importe > factura.saldo + 0.01) {
+			error(
+				400,
+				`${formatearFactura(factura.tipo as TipoFactura, factura.punto_venta, factura.numero)}: el saldo es ${formatearMoneda(factura.saldo, 'ARS')}`
+			);
+		}
+		await tx.insert(recibo_imputaciones).values({
+			recibo_id: recibo.id,
+			factura_id: factura.id,
+			importe: Math.min(importe, factura.saldo)
+		});
+		factura.saldo = redondearPrecio(factura.saldo - importe);
+	}
+}
 
 async function tipoDeCambio(
 	moneda: Moneda,
@@ -199,8 +267,11 @@ function metodoDelRecibo(tipos: TipoMedio[]) {
 export const crearRecibo = command(ReciboSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
 	const total = redondearPrecio(data.medios.reduce((suma, medio) => suma + medio.importe, 0));
-	const imputado = redondearPrecio(data.imputaciones.reduce((suma, i) => suma + i.importe, 0));
+	const imputado = redondearPrecio(
+		[...data.imputaciones, ...data.facturas].reduce((suma, i) => suma + i.importe, 0)
+	);
 	if (imputado > total + 0.01) error(400, 'Lo imputado supera el total del recibo');
+	validarFacturas(data.facturas);
 	const repetidos = new Set<number>();
 	for (const imputacion of data.imputaciones) {
 		if (repetidos.has(imputacion.pedido_id)) error(400, 'Hay un pedido imputado dos veces');
@@ -214,6 +285,11 @@ export const crearRecibo = command(ReciboSchema, async (data) => {
 			data.contacto_id,
 			data.imputaciones.map((i) => i.pedido_id)
 		);
+		const facturasBloqueadas = await bloquearFacturas(
+			tx,
+			data.contacto_id,
+			data.facturas.map((i) => i.factura_id)
+		);
 		const tipoCambio = await tipoDeCambio(
 			data.moneda,
 			pedidosBloqueados.values(),
@@ -221,7 +297,12 @@ export const crearRecibo = command(ReciboSchema, async (data) => {
 		);
 		await tx.execute(sql`select pg_advisory_xact_lock(hashtext('recibos'))`);
 		const [{ siguiente }] = await tx
-			.select({ siguiente: sql<number>`coalesce(max(${recibos.numero}), 0) + 1`.mapWith(Number) })
+			.select({
+				siguiente:
+					sql<number>`coalesce(max(${recibos.numero}) filter (where ${recibos.numero} < ${NUMERO_RECIBO_EXTERNO}), 0) + 1`.mapWith(
+						Number
+					)
+			})
 			.from(recibos);
 		const fecha = fechaDesdeInput(data.fecha);
 		const [recibo] = await tx
@@ -311,6 +392,7 @@ export const crearRecibo = command(ReciboSchema, async (data) => {
 			metodoDelRecibo(data.medios.map((m) => m.tipo)),
 			user.id
 		);
+		await imputarFacturasTx(tx, recibo, data.facturas, facturasBloqueadas);
 		return { id: recibo.id, cuentas: [...cuentas], pedidos: [...pedidosBloqueados.values()] };
 	});
 
@@ -322,10 +404,14 @@ export const crearRecibo = command(ReciboSchema, async (data) => {
 	return { id: resultado.id };
 });
 
-const ImputarSchema = v.object({
-	recibo_id: v.number(),
-	imputaciones: v.pipe(v.array(ImputacionSchema), v.minLength(1))
-});
+const ImputarSchema = v.pipe(
+	v.object({
+		recibo_id: v.number(),
+		imputaciones: v.optional(v.array(ImputacionSchema), []),
+		facturas: v.optional(v.array(ImputacionFacturaSchema), [])
+	}),
+	v.check((data) => data.imputaciones.length + data.facturas.length > 0, 'Elegí qué imputar')
+);
 
 export const imputarRecibo = command(ImputarSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'edit');
@@ -337,12 +423,20 @@ export const imputarRecibo = command(ImputarSchema, async (data) => {
 			.for('update');
 		if (!recibo) error(404, 'Recibo no encontrado');
 		if (recibo.anulado) error(400, 'El recibo está anulado');
+		validarFacturas(data.facturas);
 		const [{ usado }] = await tx
-			.select({ usado: sql<number>`coalesce(sum(${pagos.monto}), 0)`.mapWith(Number) })
+			.select({
+				usado:
+					sql<number>`coalesce(sum(${pagos.monto}), 0) + ${imputadoFacturasRecibo(sql`${recibo.id}`)}`.mapWith(
+						Number
+					)
+			})
 			.from(pagos)
 			.where(eq(pagos.recibo_id, recibo.id));
 		const disponible = redondearPrecio(recibo.total - usado);
-		const pedido = redondearPrecio(data.imputaciones.reduce((s, i) => s + i.importe, 0));
+		const pedido = redondearPrecio(
+			[...data.imputaciones, ...data.facturas].reduce((s, i) => s + i.importe, 0)
+		);
 		if (pedido > disponible + 0.01) {
 			error(400, `El recibo tiene ${formatearMoneda(disponible, recibo.moneda)} sin imputar`);
 		}
@@ -368,6 +462,12 @@ export const imputarRecibo = command(ImputarSchema, async (data) => {
 			metodoDelRecibo(medios.map((m) => m.tipo)),
 			user.id
 		);
+		const facturasBloqueadas = await bloquearFacturas(
+			tx,
+			recibo.contacto_id,
+			data.facturas.map((i) => i.factura_id)
+		);
+		await imputarFacturasTx(tx, recibo, data.facturas, facturasBloqueadas);
 		return { contacto: recibo.contacto_id, pedidos: [...pedidosBloqueados.values()] };
 	});
 	await refrescarCobranza(resultado.contacto, [], resultado.pedidos);
@@ -416,6 +516,7 @@ export const anularRecibo = command(AnularSchema, async (data) => {
 			.from(pagos)
 			.where(eq(pagos.recibo_id, recibo.id));
 		await tx.delete(pagos).where(eq(pagos.recibo_id, recibo.id));
+		await tx.delete(recibo_imputaciones).where(eq(recibo_imputaciones.recibo_id, recibo.id));
 		await tx.delete(movimientos_fondos).where(eq(movimientos_fondos.recibo_id, recibo.id));
 		if (chequesRecibo.length) {
 			await tx
@@ -464,7 +565,7 @@ const RecibosSchema = v.object({
 });
 
 const imputadoRecibo =
-	sql<number>`coalesce((select sum(${ref(pagos.monto)}) from ${pagos} where ${ref(pagos.recibo_id)} = ${ref(recibos.id)}), 0)`.mapWith(
+	sql<number>`(coalesce((select sum(${ref(pagos.monto)}) from ${pagos} where ${ref(pagos.recibo_id)} = ${ref(recibos.id)}), 0) + ${imputadoFacturasRecibo(ref(recibos.id))})`.mapWith(
 		Number
 	);
 
@@ -566,7 +667,7 @@ export const getRecibo = query(v.number(), async (id) => {
 		.leftJoin(usuarios, eq(usuarios.id, recibos.usuario_id))
 		.where(eq(recibos.id, id));
 	if (!recibo) error(404, 'Recibo no encontrado');
-	const [medios, imputaciones] = await Promise.all([
+	const [medios, imputaciones, imputacionesFacturas] = await Promise.all([
 		db
 			.select({
 				id: recibo_medios.id,
@@ -603,14 +704,36 @@ export const getRecibo = query(v.number(), async (id) => {
 			.from(pagos)
 			.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
 			.where(eq(pagos.recibo_id, id))
-			.orderBy(pagos.id)
+			.orderBy(pagos.id),
+		db
+			.select({
+				id: recibo_imputaciones.id,
+				factura_id: facturas.id,
+				tipo: facturas.tipo,
+				punto_venta: facturas.punto_venta,
+				numero: facturas.numero,
+				importe: recibo_imputaciones.importe,
+				credito: esCreditoVenta
+			})
+			.from(recibo_imputaciones)
+			.innerJoin(facturas, eq(facturas.id, recibo_imputaciones.factura_id))
+			.where(eq(recibo_imputaciones.recibo_id, id))
+			.orderBy(recibo_imputaciones.id)
 	]);
-	const imputado = redondearPrecio(imputaciones.reduce((s, i) => s + i.monto, 0));
+	const facturasImputadas = imputacionesFacturas.map((f) => ({
+		...f,
+		codigo: formatearFactura(f.tipo as TipoFactura, f.punto_venta, f.numero)
+	}));
+	const imputado = redondearPrecio(
+		imputaciones.reduce((s, i) => s + i.monto, 0) +
+			facturasImputadas.reduce((s, f) => s + (f.credito ? -f.importe : f.importe), 0)
+	);
 	return {
 		...recibo,
 		codigo: formatearRecibo(recibo.numero),
 		medios,
 		imputaciones,
+		facturas: facturasImputadas,
 		imputado,
 		disponible: recibo.anulado ? 0 : redondearPrecio(recibo.total - imputado)
 	};
@@ -624,7 +747,7 @@ const CuentasCorrientesSchema = v.object({
 export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtros) => {
 	await requirePermission('finanzas', 'view');
 	const termino = filtros.busqueda ? `%${filtros.busqueda}%` : null;
-	const [deudas, favor, rechazados, cartera] = await Promise.all([
+	const [deudas, favor, rechazados, cartera, facturasDeuda] = await Promise.all([
 		db
 			.select({
 				contacto_id: pedidos.contacto_id,
@@ -665,7 +788,18 @@ export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtro
 			.where(
 				and(eq(cheques.tipo, 'tercero'), inArray(cheques.estado, ['en_cartera', 'depositado']))
 			)
-			.groupBy(cheques.contacto_id)
+			.groupBy(cheques.contacto_id),
+		db
+			.select({
+				contacto_id: facturas.contacto_id,
+				credito: esCreditoVenta,
+				cantidad: sql<number>`count(*)`.mapWith(Number),
+				saldo: sql<number>`sum(${saldoFactura})`.mapWith(Number),
+				mas_antiguo: sql<Date>`min(${facturas.fecha})`
+			})
+			.from(facturas)
+			.where(and(facturaCobrable, sql`${saldoFactura} > 0.009`))
+			.groupBy(facturas.contacto_id, esCreditoVenta)
 	]);
 
 	type Fila = {
@@ -674,6 +808,7 @@ export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtro
 		a_favor: Record<Moneda, number>;
 		rechazados: number;
 		pedidos: number;
+		facturas: number;
 		mas_antiguo: Date | null;
 		cheques: number;
 	};
@@ -686,6 +821,7 @@ export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtro
 				a_favor: { USD: 0, ARS: 0 },
 				rechazados: 0,
 				pedidos: 0,
+				facturas: 0,
 				mas_antiguo: null,
 				cheques: 0
 			});
@@ -700,6 +836,17 @@ export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtro
 		if (!f.mas_antiguo || fecha < f.mas_antiguo) f.mas_antiguo = fecha;
 	}
 	for (const r of favor) fila(r.contacto_id).a_favor[r.moneda] += r.saldo;
+	for (const d of facturasDeuda) {
+		const f = fila(d.contacto_id);
+		if (d.credito) {
+			f.a_favor.ARS += d.saldo;
+			continue;
+		}
+		f.deuda.ARS += d.saldo;
+		f.facturas += d.cantidad;
+		const fecha = new Date(d.mas_antiguo);
+		if (!f.mas_antiguo || fecha < f.mas_antiguo) f.mas_antiguo = fecha;
+	}
 	for (const c of rechazados) if (c.contacto_id) fila(c.contacto_id).deuda[c.moneda] += c.saldo;
 	for (const c of rechazados) if (c.contacto_id) fila(c.contacto_id).rechazados += c.saldo;
 	for (const c of cartera) if (c.contacto_id) fila(c.contacto_id).cheques = c.saldo;
@@ -744,58 +891,64 @@ export const getCuentaCorriente = query(v.number(), async (contactoId) => {
 		.from(contactos)
 		.where(eq(contactos.id, contactoId));
 	if (!cliente) error(404, 'Cliente no encontrado');
-	const [pendientes, recibosCliente, chequesCliente, historial] = await Promise.all([
-		pedidosConSaldo(contactoId),
-		db
-			.select({
-				id: recibos.id,
-				numero: recibos.numero,
-				fecha: recibos.fecha,
-				moneda: recibos.moneda,
-				total: recibos.total,
-				imputado: imputadoRecibo,
-				anulado: recibos.anulado,
-				comprobante_externo: recibos.comprobante_externo
-			})
-			.from(recibos)
-			.where(eq(recibos.contacto_id, contactoId))
-			.orderBy(desc(recibos.fecha), desc(recibos.numero))
-			.limit(100),
-		db
-			.select({
-				id: cheques.id,
-				banco: cheques.banco,
-				numero: cheques.numero,
-				electronico: cheques.electronico,
-				fecha_pago: cheques.fecha_pago,
-				importe: cheques.importe,
-				moneda: cheques.moneda,
-				estado: cheques.estado,
-				observaciones: cheques.observaciones
-			})
-			.from(cheques)
-			.where(
-				and(
-					eq(cheques.contacto_id, contactoId),
-					inArray(cheques.estado, ['en_cartera', 'depositado', 'rechazado'])
+	const [pendientes, recibosCliente, chequesCliente, historial, facturasCliente] =
+		await Promise.all([
+			pedidosConSaldo(contactoId),
+			db
+				.select({
+					id: recibos.id,
+					numero: recibos.numero,
+					fecha: recibos.fecha,
+					moneda: recibos.moneda,
+					total: recibos.total,
+					imputado: imputadoRecibo,
+					anulado: recibos.anulado,
+					comprobante_externo: recibos.comprobante_externo
+				})
+				.from(recibos)
+				.where(eq(recibos.contacto_id, contactoId))
+				.orderBy(desc(recibos.fecha), desc(recibos.numero))
+				.limit(100),
+			db
+				.select({
+					id: cheques.id,
+					banco: cheques.banco,
+					numero: cheques.numero,
+					electronico: cheques.electronico,
+					fecha_pago: cheques.fecha_pago,
+					importe: cheques.importe,
+					moneda: cheques.moneda,
+					estado: cheques.estado,
+					observaciones: cheques.observaciones
+				})
+				.from(cheques)
+				.where(
+					and(
+						eq(cheques.contacto_id, contactoId),
+						inArray(cheques.estado, ['en_cartera', 'depositado', 'rechazado'])
+					)
 				)
-			)
-			.orderBy(cheques.fecha_pago),
-		db
-			.select({
-				id: pedidos.id,
-				numero: pedidos.numero_pedido,
-				fecha: pedidos.fecha_pedido,
-				moneda: pedidos.moneda,
-				total: pedidos.precio_total,
-				pagado: pagadoDelPedido
-			})
-			.from(pedidos)
-			.innerJoin(estados, eq(estados.id, pedidos.estado_id))
-			.where(and(eq(pedidos.contacto_id, contactoId), pedidoCobrable))
-			.orderBy(desc(pedidos.fecha_pedido))
-			.limit(30)
-	]);
+				.orderBy(cheques.fecha_pago),
+			db
+				.select({
+					id: pedidos.id,
+					numero: pedidos.numero_pedido,
+					fecha: pedidos.fecha_pedido,
+					moneda: pedidos.moneda,
+					total: pedidos.precio_total,
+					pagado: pagadoDelPedido
+				})
+				.from(pedidos)
+				.innerJoin(estados, eq(estados.id, pedidos.estado_id))
+				.where(and(eq(pedidos.contacto_id, contactoId), pedidoCobrable))
+				.orderBy(desc(pedidos.fecha_pedido))
+				.limit(30),
+			facturasConSaldo(contactoId)
+		]);
+	const comprobantes = facturasCliente.map((f) => ({
+		...f,
+		codigo: formatearFactura(f.tipo as TipoFactura, f.punto_venta, f.numero)
+	}));
 	return {
 		cliente,
 		pendientes,
@@ -805,7 +958,9 @@ export const getCuentaCorriente = query(v.number(), async (contactoId) => {
 			disponible: r.anulado ? 0 : redondearPrecio(r.total - r.imputado)
 		})),
 		cheques: chequesCliente,
-		historial
+		historial,
+		facturas: comprobantes.filter((f) => !f.credito),
+		creditos: comprobantes.filter((f) => f.credito)
 	};
 });
 
@@ -828,6 +983,7 @@ async function refrescarCobranza(
 		refrescarTesoreria(...cuentas),
 		refrescarCheques(),
 		getPedidosConSaldo(contactoId).refresh(),
+		getFacturasConSaldo(contactoId).refresh(),
 		getCuentaCorriente(contactoId).refresh(),
 		...pedidosAfectados.flatMap((pedido) => [
 			getPedidoById(pedido.id).refresh(),

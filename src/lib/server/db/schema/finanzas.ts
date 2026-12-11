@@ -79,12 +79,14 @@ export const recibos = pgTable(
 		observaciones: text('observaciones'),
 		anulado: boolean('anulado').notNull().default(false),
 		motivo_anulacion: text('motivo_anulacion'),
+		origen_externo: text('origen_externo'),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado(),
 		updated_at: actualizado()
 	},
 	(t) => [
 		uniqueIndex('idx_recibos_numero').on(t.empresa_id, t.numero),
+		uniqueIndex('idx_recibos_origen').on(t.empresa_id, t.origen_externo),
 		index('idx_recibos_contacto').on(t.contacto_id),
 		check('recibos_total_positivo', sql`${t.total} > 0`),
 		check('recibos_moneda_valida', sql`${t.moneda} IN ('USD', 'ARS')`),

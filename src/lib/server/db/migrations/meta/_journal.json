@@ -232,6 +232,13 @@
       "when": 1797026826351,
       "tag": "0032_origen_externo",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797030933246,
+      "tag": "0033_facturas_cobrables",
+      "breakpoints": true
     }
   ]
 }

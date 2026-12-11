@@ -17,13 +17,19 @@
 	const suma = (filas: { moneda: Moneda; valor: number }[], moneda: Moneda) =>
 		redondearPrecio(filas.filter((f) => f.moneda === moneda).reduce((s, f) => s + f.valor, 0));
 
-	const deuda = $derived(cuenta.pendientes.map((p) => ({ moneda: p.moneda, valor: p.saldo })));
+	const deuda = $derived([
+		...cuenta.pendientes.map((p) => ({ moneda: p.moneda, valor: p.saldo })),
+		...cuenta.facturas.map((f) => ({ moneda: 'ARS' as const, valor: f.saldo }))
+	]);
 	const rechazados = $derived(
 		cuenta.cheques
 			.filter((c) => c.estado === 'rechazado')
 			.map((c) => ({ moneda: c.moneda, valor: c.importe }))
 	);
-	const aFavor = $derived(cuenta.recibos.map((r) => ({ moneda: r.moneda, valor: r.disponible })));
+	const aFavor = $derived([
+		...cuenta.recibos.map((r) => ({ moneda: r.moneda, valor: r.disponible })),
+		...cuenta.creditos.map((c) => ({ moneda: 'ARS' as const, valor: c.saldo }))
+	]);
 	const saldos = $derived(
 		(['USD', 'ARS'] as const)
 			.map((moneda) => ({
@@ -113,6 +119,40 @@
 			</Table>
 		</div>
 	</Seccion>
+
+	{#if cuenta.facturas.length || cuenta.creditos.length}
+		<Seccion titulo="Facturas con saldo">
+			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
+				<Table
+					data={[...cuenta.facturas, ...cuenta.creditos]}
+					emptyMessage="Sin facturas con saldo"
+				>
+					{#snippet header()}
+						<th>Comprobante</th>
+						<th>Fecha</th>
+						<th>Vencimiento</th>
+						<th class="text-right">Total</th>
+						<th class="text-right">Saldo</th>
+					{/snippet}
+					{#snippet row(factura)}
+						<td>
+							<a class="enlace-fila font-mono" href={resolve(`/finanzas/facturas/${factura.id}`)}>
+								{factura.codigo}
+							</a>
+						</td>
+						<td class="text-suave">{formatearFecha(factura.fecha)}</td>
+						<td class="text-suave">
+							{factura.vencimiento ? formatearFecha(factura.vencimiento) : ''}
+						</td>
+						<td class="numero">{formatearMoneda(factura.total, 'ARS')}</td>
+						<td class={['numero font-medium', factura.credito && 'text-success']}>
+							{formatearMoneda(factura.credito ? -factura.saldo : factura.saldo, 'ARS')}
+						</td>
+					{/snippet}
+				</Table>
+			</div>
+		</Seccion>
+	{/if}
 
 	<div class="grid items-start gap-pagina xl:grid-cols-2">
 		<Seccion titulo="Recibos">

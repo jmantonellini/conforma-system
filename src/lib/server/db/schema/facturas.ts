@@ -31,6 +31,7 @@ import {
 import { usuarios } from './acceso';
 import { contactos } from './contactos';
 import { lineas_pedido, pedidos } from './pedidos';
+import { recibos } from './finanzas';
 
 export const facturas = pgTable(
 	'facturas',
@@ -73,6 +74,8 @@ export const facturas = pgTable(
 		cae_vencimiento: fecha('cae_vencimiento'),
 		mensaje_arca: text('mensaje_arca'),
 		simulada: boolean('simulada').notNull().default(false),
+		cobrado_previo: importe('cobrado_previo').notNull().default(0),
+		origen_externo: text('origen_externo'),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado(),
 		updated_at: actualizado()
@@ -82,6 +85,7 @@ export const facturas = pgTable(
 		index('idx_facturas_contacto').on(t.contacto_id, t.fecha),
 		index('idx_facturas_pedido').on(t.pedido_id),
 		index('idx_facturas_asociada').on(t.factura_asociada_id),
+		uniqueIndex('idx_facturas_origen').on(t.empresa_id, t.origen_externo),
 		check('facturas_total_positivo', sql`${t.total} > 0`),
 		check(
 			'facturas_autorizada_con_cae',
@@ -112,6 +116,27 @@ export const factura_lineas = pgTable(
 	(t) => [
 		index('idx_factura_lineas_factura').on(t.factura_id),
 		check('factura_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
+		aislamiento()
+	]
+);
+
+export const recibo_imputaciones = pgTable(
+	'recibo_imputaciones',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		recibo_id: integer('recibo_id')
+			.references(() => recibos.id, { onDelete: 'cascade' })
+			.notNull(),
+		factura_id: integer('factura_id')
+			.references(() => facturas.id, { onDelete: 'restrict' })
+			.notNull(),
+		importe: importe('importe').notNull()
+	},
+	(t) => [
+		index('idx_recibo_imputaciones_recibo').on(t.recibo_id),
+		index('idx_recibo_imputaciones_factura').on(t.factura_id),
+		check('recibo_imputaciones_importe_positivo', sql`${t.importe} > 0`),
 		aislamiento()
 	]
 );

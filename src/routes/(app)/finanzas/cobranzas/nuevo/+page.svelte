@@ -14,6 +14,7 @@
 	import {
 		crearRecibo,
 		getClientes,
+		getFacturasConSaldo,
 		getPedidosConSaldo
 	} from '$lib/modulos/finanzas/cobranzas.remote';
 	import { getCuentas } from '$lib/modulos/finanzas/tesoreria.remote';
@@ -68,7 +69,7 @@
 	let comprobante = $state('');
 	let observaciones = $state('');
 	let medios = $state<Medio[]>([]);
-	let importes = $state<Record<number, string>>({});
+	let importes = $state<Record<string, string>>({});
 	let guardando = $state(false);
 	let imputacionManual = $state(false);
 	let claves = 0;
@@ -76,7 +77,7 @@
 	let solicitud = 0;
 
 	const pedidoInicial = Number(page.url.searchParams.get('pedido')) || null;
-	let prioridad = pedidoInicial;
+	let prioridad = pedidoInicial ? `p${pedidoInicial}` : null;
 	const opciones = $derived(
 		opcionesBuscadas ??
 			clientesIniciales.map((cliente) => ({
@@ -85,6 +86,33 @@
 			}))
 	);
 	const pedidos = $derived(contactoId ? await getPedidosConSaldo(Number(contactoId)) : []);
+	const facturasCliente = $derived(contactoId ? await getFacturasConSaldo(Number(contactoId)) : []);
+	const cobrables = $derived(
+		[
+			...(moneda === 'ARS' ? facturasCliente : []).map((factura) => ({
+				clave: `f${factura.id}`,
+				numero: factura.codigo,
+				fecha: factura.fecha,
+				moneda: 'ARS' as Moneda,
+				total: factura.total,
+				saldo: factura.saldo,
+				estado: null,
+				id: factura.id,
+				factura: true
+			})),
+			...pedidos.map((pedido) => ({
+				clave: `p${pedido.id}`,
+				numero: pedido.numero,
+				fecha: pedido.fecha,
+				moneda: pedido.moneda as Moneda,
+				total: pedido.total ?? 0,
+				saldo: pedido.saldo,
+				estado: pedido.estado,
+				id: pedido.id,
+				factura: false
+			}))
+		].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime())
+	);
 	const cuentasMoneda = $derived(cuentas.filter((c) => c.activa && c.moneda === moneda));
 	const conCambio = $derived(pedidos.some((pedido) => pedido.moneda !== moneda));
 	const cambio = $derived(parsearNumeroDecimal(tipoCambio) ?? dolar?.venta ?? null);
@@ -92,11 +120,13 @@
 	const numero = (valor: string) => parsearNumeroDecimal(valor) ?? 0;
 	const total = $derived(redondearPrecio(medios.reduce((s, m) => s + numero(m.importe), 0)));
 	const imputado = $derived(
-		redondearPrecio(pedidos.reduce((suma, pedido) => suma + numero(importes[pedido.id] ?? ''), 0))
+		redondearPrecio(cobrables.reduce((suma, item) => suma + numero(importes[item.clave] ?? ''), 0))
 	);
 	const aCuenta = $derived(redondearPrecio(total - imputado));
 
-	function saldoEnRecibo(pedido: (typeof pedidos)[number]) {
+	type Cobrable = (typeof cobrables)[number];
+
+	function saldoEnRecibo(pedido: Cobrable) {
 		if (pedido.moneda === moneda) return redondearPrecio(pedido.saldo);
 		if (!cambio) return null;
 		return convertirEntreMonedas(pedido.saldo, pedido.moneda, moneda, cambio);
@@ -104,11 +134,11 @@
 
 	$effect(() => {
 		if (prefijado || !pedidoInicial || !pedidos.length) return;
-		const pedido = pedidos.find((p) => p.id === pedidoInicial);
-		if (!pedido || importes[pedido.id] !== undefined) return;
+		const pedido = cobrables.find((p) => p.clave === `p${pedidoInicial}`);
+		if (!pedido || importes[pedido.clave] !== undefined) return;
 		const saldo = saldoEnRecibo(pedido);
 		if (saldo === null) return;
-		importes[pedido.id] = formatearDosDecimales(saldo);
+		importes[pedido.clave] = formatearDosDecimales(saldo);
 		prefijado = true;
 	});
 
@@ -145,15 +175,15 @@
 	}
 
 	function repartir(monto: number) {
-		const primero = prioridad ? pedidos.filter((p) => p.id === prioridad) : [];
-		const orden = [...primero, ...pedidos.filter((p) => !primero.includes(p))];
+		const primero = prioridad ? cobrables.filter((p) => p.clave === prioridad) : [];
+		const orden = [...primero, ...cobrables.filter((p) => !primero.includes(p))];
 		let resto = redondearPrecio(monto);
-		const nuevos: Record<number, string> = {};
+		const nuevos: Record<string, string> = {};
 		for (const pedido of orden) {
 			const saldo = saldoEnRecibo(pedido);
 			if (saldo === null || resto <= 0) continue;
 			const parte = Math.min(saldo, resto);
-			nuevos[pedido.id] = formatearDosDecimales(parte);
+			nuevos[pedido.clave] = formatearDosDecimales(parte);
 			resto = redondearPrecio(resto - parte);
 		}
 		importes = nuevos;
@@ -167,15 +197,15 @@
 
 	function recortarImputacion() {
 		let exceso = redondearPrecio(imputado - total);
-		for (const pedido of [...pedidos].reverse()) {
+		for (const pedido of [...cobrables].reverse()) {
 			if (exceso <= 0) break;
-			if (importes[pedido.id] === undefined) continue;
-			const actual = numero(importes[pedido.id]);
+			if (importes[pedido.clave] === undefined) continue;
+			const actual = numero(importes[pedido.clave]);
 			if (actual <= 0) continue;
 			const quitar = Math.min(actual, exceso);
 			const queda = redondearPrecio(actual - quitar);
-			if (queda > 0) importes[pedido.id] = formatearDosDecimales(queda);
-			else delete importes[pedido.id];
+			if (queda > 0) importes[pedido.clave] = formatearDosDecimales(queda);
+			else delete importes[pedido.clave];
 			exceso = redondearPrecio(exceso - quitar);
 		}
 	}
@@ -185,15 +215,15 @@
 		else if (imputado > total) recortarImputacion();
 	}
 
-	function alternarPedido(pedido: (typeof pedidos)[number], marcado: boolean) {
+	function alternarPedido(pedido: Cobrable, marcado: boolean) {
 		imputacionManual = true;
 		if (!marcado) {
-			delete importes[pedido.id];
+			delete importes[pedido.clave];
 			return;
 		}
 		const saldo = saldoEnRecibo(pedido);
 		const disponible = total ? Math.max(redondearPrecio(total - imputado), 0) : saldo;
-		importes[pedido.id] =
+		importes[pedido.clave] =
 			saldo === null ? '' : formatearDosDecimales(Math.min(saldo, disponible || saldo));
 	}
 
@@ -248,7 +278,12 @@
 					};
 				}),
 				imputaciones: Object.entries(importes)
-					.map(([pedido, valor]) => ({ pedido_id: Number(pedido), importe: numero(valor) }))
+					.filter(([clave]) => clave.startsWith('p'))
+					.map(([clave, valor]) => ({ pedido_id: Number(clave.slice(1)), importe: numero(valor) }))
+					.filter((imputacion) => imputacion.importe > 0),
+				facturas: Object.entries(importes)
+					.filter(([clave]) => clave.startsWith('f') && moneda === 'ARS')
+					.map(([clave, valor]) => ({ factura_id: Number(clave.slice(1)), importe: numero(valor) }))
 					.filter((imputacion) => imputacion.importe > 0)
 			});
 			toast.success('Recibo registrado');
@@ -540,10 +575,10 @@
 					<div>
 						<h2 class="card-title">Imputación</h2>
 						<p class="text-sm text-suave">
-							A qué pedidos se aplica. Lo que no se imputa queda a cuenta del cliente.
+							A qué pedidos o facturas se aplica. Lo que no se imputa queda a cuenta del cliente.
 						</p>
 					</div>
-					{#if pedidos.length && total}
+					{#if cobrables.length && total}
 						<button type="button" class="btn btn-ghost btn-sm" onclick={imputarAutomatico}>
 							Imputar a los más antiguos
 						</button>
@@ -551,9 +586,11 @@
 				</div>
 				{#if !contactoId}
 					<p class="text-sm text-suave">Elegí el cliente para ver sus pedidos con saldo.</p>
-				{:else if !pedidos.length}
+				{:else if !cobrables.length}
 					<p class="text-sm text-suave">
-						El cliente no tiene pedidos con saldo. El recibo queda entero a cuenta.
+						{facturasCliente.length && moneda !== 'ARS'
+							? 'Las facturas con saldo se cobran con recibos en pesos. El recibo queda entero a cuenta.'
+							: 'El cliente no tiene pedidos ni facturas con saldo. El recibo queda entero a cuenta.'}
 					</p>
 				{:else}
 					<div class="overflow-x-auto rounded-box border border-base-300">
@@ -561,7 +598,7 @@
 							<thead>
 								<tr>
 									<th class="w-0"></th>
-									<th>Pedido</th>
+									<th>Pedido o factura</th>
 									<th>Estado</th>
 									<th class="text-right">Total</th>
 									<th class="text-right">Saldo</th>
@@ -569,7 +606,7 @@
 								</tr>
 							</thead>
 							<tbody>
-								{#each pedidos as pedido (pedido.id)}
+								{#each cobrables as pedido (pedido.clave)}
 									{@const enRecibo = saldoEnRecibo(pedido)}
 									<tr>
 										<td>
@@ -577,20 +614,28 @@
 												type="checkbox"
 												class="checkbox checkbox-sm"
 												aria-label={`Imputar a ${pedido.numero}`}
-												checked={importes[pedido.id] !== undefined}
+												checked={importes[pedido.clave] !== undefined}
 												onchange={(event) => alternarPedido(pedido, event.currentTarget.checked)}
 											/>
 										</td>
 										<td>
 											<a
 												class="font-mono font-medium link-hover"
-												href={resolve(`/pedidos/${pedido.id}`)}
+												href={pedido.factura
+													? resolve(`/finanzas/facturas/${pedido.id}`)
+													: resolve(`/pedidos/${pedido.id}`)}
 											>
 												{pedido.numero}
 											</a>
 											<p class="secundario">{formatearFecha(pedido.fecha)}</p>
 										</td>
-										<td><EstadoBadge class="badge-sm" estado={pedido.estado} /></td>
+										<td>
+											{#if pedido.estado}
+												<EstadoBadge class="badge-sm" estado={pedido.estado} />
+											{:else}
+												<span class="badge badge-ghost badge-sm">Factura</span>
+											{/if}
+										</td>
 										<td class="numero">{formatearMoneda(pedido.total, pedido.moneda)}</td>
 										<td class="numero">
 											<p class="font-medium">{formatearMoneda(pedido.saldo, pedido.moneda)}</p>
@@ -603,10 +648,10 @@
 												class="numero input w-full input-sm"
 												inputmode="decimal"
 												aria-label={`Importe imputado a ${pedido.numero}`}
-												value={importes[pedido.id] ?? ''}
+												value={importes[pedido.clave] ?? ''}
 												oninput={(event) => {
 													imputacionManual = true;
-													importes[pedido.id] = event.currentTarget.value;
+													importes[pedido.clave] = event.currentTarget.value;
 												}}
 											/>
 										</td>
