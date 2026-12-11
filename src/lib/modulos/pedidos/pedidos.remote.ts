@@ -33,6 +33,14 @@ import { cambiarMonedaTx } from '$lib/modulos/ventas/moneda.server';
 import { CambioMonedaSchema } from '$lib/modulos/ventas/moneda.schema';
 import { registrarAuditoria } from '$lib/server/auditoria';
 import { fechaDesdeInput, fechaInput } from '$lib/utils/fechas';
+import { MONEDAS } from '$lib/utils/moneda';
+import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
+import { direction } from '$lib/server/listados';
+import {
+	FILTRO_COBRO_PEDIDOS,
+	FILTRO_ENTREGA_PEDIDOS,
+	ORDEN_PEDIDOS
+} from '$lib/modulos/pedidos/tipos';
 
 const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.integer());
 
@@ -45,23 +53,35 @@ function refrescarPedidos(id?: number) {
 	}
 }
 
-export const getPedidos = query(
-	v.object({
-		search: v.optional(v.string()),
-		estadoId: v.optional(v.number()),
-		page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1),
-		limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
-	}),
-	async (filtros) => {
-		const user = await requirePermission('pedidos', 'view');
-		const resultado = await getPedidosListado(filtros);
-		if (await puedeVerImportes(user, 'pedidos')) return resultado;
-		return {
-			...resultado,
-			data: resultado.data.map((pedido) => ocultar(pedido, ['total', 'pagado']))
-		};
-	}
-);
+const FiltrosPedidosSchema = v.object({
+	search: v.optional(v.string()),
+	estados: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+	tipos: v.optional(v.array(v.picklist(TIPOS_TRABAJO))),
+	monedas: v.optional(v.array(v.picklist(MONEDAS))),
+	fecha: v.optional(v.string()),
+	entrega: v.optional(v.picklist(FILTRO_ENTREGA_PEDIDOS.map((filtro) => filtro.valor))),
+	cobro: v.optional(v.picklist(FILTRO_COBRO_PEDIDOS.map((filtro) => filtro.valor))),
+	sort: v.optional(v.picklist(ORDEN_PEDIDOS)),
+	direction,
+	page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1),
+	limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
+});
+
+export const getPedidos = query(FiltrosPedidosSchema, async (filtros) => {
+	const user = await requirePermission('pedidos', 'view');
+	const veImportes = await puedeVerImportes(user, 'pedidos');
+	const resultado = await getPedidosListado({
+		...filtros,
+		cobro: veImportes ? filtros.cobro : undefined,
+		sort: !veImportes && filtros.sort === 'total' ? undefined : filtros.sort
+	});
+	if (veImportes) return resultado;
+	return {
+		...resultado,
+		totales: resultado.totales.map((fila) => ({ ...fila, importe: 0, saldo: 0 })),
+		data: resultado.data.map((pedido) => ocultar(pedido, ['total', 'pagado']))
+	};
+});
 
 export const getPedidoById = query(v.number(), async (id) => {
 	const user = await requirePermission('pedidos', 'view');

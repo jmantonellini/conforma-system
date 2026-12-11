@@ -21,6 +21,9 @@ import {
 import {
 	aliasedTable,
 	and,
+	inArray,
+	type AnyColumn,
+	type SQL,
 	desc,
 	eq,
 	gte,
@@ -32,7 +35,14 @@ import {
 	sql
 } from 'drizzle-orm';
 import { avisarCambioEstadoPedido } from './avisos.server';
-import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
+import {
+	PEDIDO_SLUG,
+	type FiltroCobroPedidos,
+	type FiltroEntregaPedidos,
+	type OrdenPedidos
+} from '$lib/modulos/pedidos/tipos';
+import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
+import type { Moneda } from '$lib/utils/moneda';
 import {
 	estadoPorSlug,
 	historialEstados,
@@ -53,7 +63,12 @@ import {
 } from '$lib/modulos/stock/stock.server';
 import { siguienteNumero } from '$lib/server/db/numeracion';
 import { columnasEntrega } from './entrega.server';
-import { ENTREGA_VACIA, TIPOS_TRABAJO, resolverEntrega } from '$lib/modulos/ventas/trabajo';
+import {
+	ENTREGA_VACIA,
+	TIPOS_TRABAJO,
+	resolverEntrega,
+	type TipoTrabajo
+} from '$lib/modulos/ventas/trabajo';
 import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
 import { historialAuditoria } from '$lib/server/auditoria';
 import { monedaParaDocumento } from '$lib/modulos/ventas/moneda.server';
@@ -74,9 +89,9 @@ const precio = v.pipe(
 	v.transform((valor) => normalizarPrecioPendiente(valor))
 );
 
-const pagadoPedido = sql<number>`coalesce(${pedidos.anticipo}, 0) + coalesce((
+const pagadoPedido = sql<number>`(coalesce(${pedidos.anticipo}, 0) + coalesce((
 	select sum(${pagos.monto_aplicado}) from ${pagos} where ${pagos.pedido_id} = ${pedidos.id}
-), 0)`.mapWith(Number);
+), 0))`.mapWith(Number);
 
 export const LineaPedidoSchema = v.object({
 	tipo: v.optional(v.picklist(['producto', 'insumo', 'concepto']), 'producto'),
@@ -279,17 +294,58 @@ export async function obtenerPedidoDetalle(id: number) {
 	};
 }
 
-export async function getPedidosListado({
-	search,
-	estadoId,
-	page = 1,
-	limit = 10
-}: {
+export type FiltrosPedidos = {
 	search?: string;
-	estadoId?: number;
+	estados?: number[];
+	tipos?: TipoTrabajo[];
+	monedas?: Moneda[];
+	fecha?: string;
+	entrega?: FiltroEntregaPedidos;
+	cobro?: FiltroCobroPedidos;
+	sort?: OrdenPedidos;
+	direction?: 'asc' | 'desc';
 	page?: number;
 	limit?: number;
-}) {
+};
+
+const saldoPedido = sql<number>`(coalesce(${pedidos.precio_total}, 0) - ${pagadoPedido})`;
+const entregaPedido = sql`coalesce(${pedidos.fecha_entrega_real}, ${pedidos.fecha_entrega_prometida})`;
+const pendienteDeEntrega = sql`${pedidos.fecha_entrega_real} is null and not coalesce(${estados.es_final}, false)`;
+
+const CONDICION_ENTREGA: Record<FiltroEntregaPedidos, SQL> = {
+	atrasados: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} < now()`,
+	proximos: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} between now() and now() + interval '7 days'`,
+	sin_fecha: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} is null`,
+	entregados: sql`${pedidos.fecha_entrega_real} is not null`
+};
+
+const CONDICION_COBRO: Record<FiltroCobroPedidos, SQL> = {
+	sin_cobrar: sql`coalesce(${pedidos.precio_total}, 0) > 0 and ${pagadoPedido} = 0`,
+	con_saldo: sql`${saldoPedido} > 0.005`,
+	pagados: sql`coalesce(${pedidos.precio_total}, 0) > 0 and ${saldoPedido} <= 0.005`
+};
+
+const COLUMNAS_ORDEN_PEDIDOS: Record<OrdenPedidos, (AnyColumn | SQL)[]> = {
+	pedido: [pedidos.fecha_pedido],
+	cliente: [sql`lower(${contactos.razon_social})`],
+	estado: [estados.orden],
+	total: [pedidos.precio_total],
+	entrega: [entregaPedido]
+};
+
+export async function getPedidosListado({
+	search,
+	estados: estadosElegidos,
+	tipos,
+	monedas,
+	fecha,
+	entrega,
+	cobro,
+	sort,
+	direction = 'asc',
+	page = 1,
+	limit = 10
+}: FiltrosPedidos) {
 	const distribuidor = aliasedTable(contactos, 'distribuidor');
 	const where = and(
 		search
@@ -298,9 +354,14 @@ export async function getPedidosListado({
 					ilike(contactos.razon_social, `%${search}%`)
 				)
 			: undefined,
-		estadoId ? eq(pedidos.estado_id, estadoId) : undefined
+		estadosElegidos?.length ? inArray(pedidos.estado_id, estadosElegidos) : undefined,
+		tipos?.length ? inArray(pedidos.tipo_trabajo, tipos) : undefined,
+		monedas?.length ? inArray(pedidos.moneda, monedas) : undefined,
+		condicionPeriodo(pedidos.fecha_pedido, fecha),
+		entrega ? CONDICION_ENTREGA[entrega] : undefined,
+		cobro ? CONDICION_COBRO[cobro] : undefined
 	);
-	const [data, [{ total }]] = await Promise.all([
+	const [data, totales] = await Promise.all([
 		db
 			.select({
 				id: pedidos.id,
@@ -359,18 +420,29 @@ export async function getPedidosListado({
 			.leftJoin(estados, eq(pedidos.estado_id, estados.id))
 			.where(where)
 			.orderBy(
-				prioridadPorEstado(estados.slug, ['pendiente', 'en_produccion', 'preparando_material']),
-				sql`${pedidos.fecha_pedido} desc nulls last`,
+				...(ordenSegun(COLUMNAS_ORDEN_PEDIDOS, sort, direction) ?? [
+					prioridadPorEstado(estados.slug, ['pendiente', 'en_produccion', 'preparando_material']),
+					sql`${pedidos.fecha_pedido} desc nulls last`
+				]),
 				desc(pedidos.id)
 			)
 			.limit(limit)
 			.offset((page - 1) * limit),
 		db
-			.select({ total: sql<number>`count(*)::int` })
+			.select({
+				moneda: pedidos.moneda,
+				cantidad: sql<number>`count(*)::int`,
+				importe: sql<number>`coalesce(sum(${pedidos.precio_total}), 0)`.mapWith(Number),
+				saldo: sql<number>`coalesce(sum(greatest(${saldoPedido}, 0)), 0)`.mapWith(Number)
+			})
 			.from(pedidos)
 			.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
+			.leftJoin(estados, eq(pedidos.estado_id, estados.id))
 			.where(where)
+			.groupBy(pedidos.moneda)
+			.orderBy(pedidos.moneda)
 	]);
+	const total = totales.reduce((suma, fila) => suma + fila.cantidad, 0);
 
 	return {
 		data: data.map(({ entrega_propia, entrega_cliente, ...pedido }) => ({
@@ -378,6 +450,7 @@ export async function getPedidosListado({
 			faltan_entrega: resolverEntrega(entrega_propia ?? ENTREGA_VACIA, entrega_cliente).faltan
 		})),
 		total,
+		totales,
 		totalPages: Math.ceil(total / limit),
 		currentPage: page
 	};

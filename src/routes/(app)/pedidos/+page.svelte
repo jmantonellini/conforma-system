@@ -1,11 +1,28 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, EstadoBadge, Highlight, Icono, Listado, filtrar, parametro } from '$lib/ui';
+	import {
+		BotonExportar,
+		Can,
+		ColumnaOrden,
+		EstadoBadge,
+		FiltroOpciones,
+		FiltroPeriodo,
+		Highlight,
+		Icono,
+		Listado,
+		parametro
+	} from '$lib/ui';
+	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
+	import { FILTRO_COBRO_PEDIDOS, FILTRO_ENTREGA_PEDIDOS } from '$lib/modulos/pedidos/tipos';
 	import { diasHasta, fechaRelativa, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 	import { tieneImportes } from '$lib/utils/permissions';
-	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '$lib/modulos/ventas/trabajo';
+	import {
+		ETIQUETA_TIPO_TRABAJO,
+		TIPOS_TRABAJO,
+		TIPO_TRABAJO_COLOR
+	} from '$lib/modulos/ventas/trabajo';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -54,25 +71,70 @@
 		{/if}
 	{/snippet}
 	{#snippet filtros()}
-		<select
-			class="select w-48 select-sm"
-			value={parametro('estado')}
-			onchange={(e) => filtrar({ estado: e.currentTarget.value })}
-		>
-			<option value="">Todos los estados</option>
-			{#each data.estados as estado (estado.id)}
-				<option value={String(estado.id)}>{estado.nombre}</option>
+		<FiltroOpciones
+			etiqueta="Estado"
+			clave="estado"
+			opciones={data.estados.map((estado) => ({
+				valor: String(estado.id),
+				etiqueta: estado.nombre,
+				color: estado.color
+			}))}
+		/>
+		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
+		<FiltroOpciones
+			etiqueta="Entrega"
+			clave="entrega"
+			multiple={false}
+			opciones={[...FILTRO_ENTREGA_PEDIDOS]}
+		/>
+		{#if veImportes}
+			<FiltroOpciones
+				etiqueta="Cobro"
+				clave="cobro"
+				multiple={false}
+				opciones={[...FILTRO_COBRO_PEDIDOS]}
+			/>
+		{/if}
+		<FiltroOpciones
+			etiqueta="Tipo"
+			clave="tipo"
+			opciones={TIPOS_TRABAJO.map((tipo) => ({
+				valor: tipo,
+				etiqueta: ETIQUETA_TIPO_TRABAJO[tipo]
+			}))}
+		/>
+		<FiltroOpciones
+			etiqueta="Moneda"
+			clave="moneda"
+			opciones={MONEDAS.map((moneda) => ({ valor: moneda, etiqueta: NOMBRE_MONEDA[moneda] }))}
+		/>
+	{/snippet}
+	{#snippet herramientas()}
+		<BotonExportar ruta="/pedidos/exportar" />
+	{/snippet}
+	{#snippet resumen()}
+		{#if veImportes}
+			{#each data.totales.filter((fila) => fila.importe) as fila (fila.moneda)}
+				<span>
+					{fila.moneda}:
+					<strong class="text-base-content">{formatearMoneda(fila.importe, fila.moneda)}</strong>
+					{#if fila.saldo > 0.005}
+						· saldo <strong class="text-warning">{formatearMoneda(fila.saldo, fila.moneda)}</strong>
+					{/if}
+				</span>
 			{/each}
-		</select>
+		{/if}
 	{/snippet}
 	{#snippet header()}
-		<th>Pedido</th>
-		<th>Cliente</th>
+		<ColumnaOrden clave="pedido" porDefecto="">Pedido</ColumnaOrden>
+		<ColumnaOrden clave="cliente" porDefecto="">Cliente</ColumnaOrden>
 		<th class="hidden lg:table-cell">Artículos</th>
-		<th>Estado</th>
+		<ColumnaOrden clave="estado" porDefecto="">Estado</ColumnaOrden>
 		<th class="hidden md:table-cell">Producción</th>
-		{#if veImportes}<th class="text-right">Total</th>{/if}
-		<th>Entrega</th>
+		{#if veImportes}
+			<ColumnaOrden clave="total" porDefecto="" class="text-right">Total</ColumnaOrden>
+		{/if}
+		<ColumnaOrden clave="entrega" porDefecto="">Entrega</ColumnaOrden>
 	{/snippet}
 	{#snippet row(pedido: Pedido)}
 		{@const aviso = entrega(pedido)}

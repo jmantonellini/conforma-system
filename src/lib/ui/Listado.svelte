@@ -4,7 +4,7 @@
 	import PageLayout from './PageLayout.svelte';
 	import SelectorVista from './SelectorVista.svelte';
 	import Table from './Table.svelte';
-	import { filtrar, parametro } from './url-filtros';
+	import { filtrar, filtrosActivos, limpiarFiltros, parametro } from './url-filtros';
 	import { debounce } from '$lib/utils/debounce';
 
 	let {
@@ -21,6 +21,7 @@
 		header,
 		row,
 		footer,
+		resumen,
 		tarjeta
 	}: {
 		titulo: string;
@@ -36,11 +37,13 @@
 		header: Snippet;
 		row: Snippet<[T]>;
 		footer?: Snippet;
+		resumen?: Snippet;
 		tarjeta?: Snippet<[T]>;
 	} = $props();
 
 	const enCuadricula = $derived(!!tarjeta && parametro('vista') === 'cuadricula');
 	const busquedaUrl = $derived(parametro('search'));
+	const hayFiltros = $derived(!!filtros && filtrosActivos().length > 0);
 	let texto = $state('');
 	let escribiendo = $state(false);
 
@@ -48,7 +51,13 @@
 		if (!escribiendo) texto = busquedaUrl;
 	});
 
-	const porPagina = $derived(paginas > 0 ? Math.ceil(total / paginas) : total);
+	const porPagina = $derived(
+		pagina < paginas
+			? datos.length
+			: paginas > 1
+				? Math.round((total - datos.length) / (paginas - 1))
+				: total
+	);
 	const desde = $derived(total ? (pagina - 1) * porPagina + 1 : 0);
 	const hasta = $derived(Math.min(pagina * porPagina, total));
 </script>
@@ -84,7 +93,22 @@
 						/>
 					</label>
 				{/if}
-				{@render filtros?.()}
+				{#if filtros}
+					<div
+						class="flex items-center gap-2 *:shrink-0 max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)] max-sm:overflow-x-auto max-sm:px-3 sm:contents"
+					>
+						{@render filtros()}
+						{#if hayFiltros}
+							<button
+								type="button"
+								class="btn shrink-0 btn-ghost font-normal btn-sm"
+								onclick={limpiarFiltros}
+							>
+								Limpiar filtros
+							</button>
+						{/if}
+					</div>
+				{/if}
 				{#if herramientas || tarjeta}
 					<div class="ml-auto flex items-center gap-2">
 						{@render herramientas?.()}
@@ -123,6 +147,9 @@
 				class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2.5 text-sm text-base-content/60"
 			>
 				<span>Mostrando {desde}–{hasta} de {total}</span>
+				{#if resumen}
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-1">{@render resumen()}</div>
+				{/if}
 				{#if paginas > 1}
 					<div class="join">
 						<button

@@ -32,3 +32,13 @@ export function ordenar(clave: string, porDefecto: string) {
 		direction: actual === clave && direccion === 'asc' ? 'desc' : 'asc'
 	});
 }
+
+export const lista = (clave: string) => parametro(clave).split(',').filter(Boolean);
+
+const NO_SON_FILTROS = new Set(['sort', 'direction', 'vista', 'page', 'search']);
+
+export const filtrosActivos = () =>
+	[...page.url.searchParams.keys()].filter((clave) => !NO_SON_FILTROS.has(clave));
+
+export const limpiarFiltros = () =>
+	filtrar(Object.fromEntries(filtrosActivos().map((clave) => [clave, null])));

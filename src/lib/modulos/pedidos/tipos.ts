@@ -35,3 +35,21 @@ export const TIPO_LOG_PEDIDO = Object.freeze({
 export const ESTADO_ENVIO = Object.freeze({
 	ENTREGADO: 'entregado'
 } as const);
+
+export const ORDEN_PEDIDOS = ['pedido', 'cliente', 'estado', 'total', 'entrega'] as const;
+export type OrdenPedidos = (typeof ORDEN_PEDIDOS)[number];
+
+export const FILTRO_ENTREGA_PEDIDOS = [
+	{ valor: 'atrasados', etiqueta: 'Atrasados' },
+	{ valor: 'proximos', etiqueta: 'Próximos 7 días' },
+	{ valor: 'sin_fecha', etiqueta: 'Sin fecha prometida' },
+	{ valor: 'entregados', etiqueta: 'Entregados' }
+] as const;
+export type FiltroEntregaPedidos = (typeof FILTRO_ENTREGA_PEDIDOS)[number]['valor'];
+
+export const FILTRO_COBRO_PEDIDOS = [
+	{ valor: 'sin_cobrar', etiqueta: 'Sin cobrar' },
+	{ valor: 'con_saldo', etiqueta: 'Con saldo pendiente' },
+	{ valor: 'pagados', etiqueta: 'Pagados' }
+] as const;
+export type FiltroCobroPedidos = (typeof FILTRO_COBRO_PEDIDOS)[number]['valor'];
