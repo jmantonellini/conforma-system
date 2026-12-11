@@ -80,7 +80,7 @@
 						class="file-input"
 						onchange={(event) => (archivo = event.currentTarget.files?.[0])}
 					/>
-					<button class="btn btn-outline" onclick={analizarExcel} disabled={importando}>
+					<button class="btn btn-outline btn-sm" onclick={analizarExcel} disabled={importando}>
 						{importando ? 'Analizando...' : 'Analizar Excel'}
 					</button>
 				</div>
@@ -94,34 +94,33 @@
 				{#if filas.length}
 					<div class="overflow-x-auto">
 						<table class="table table-sm">
-							<thead
-								><tr
-									><th>Código</th><th>Descripción</th><th>Tipo</th><th>Unidad</th><th>Costo base</th
-									><th>Flete</th><th>Costo final</th><th>Categoría</th><th>Proveedor</th></tr
-								></thead
-							>
+							<thead>
+								<tr>
+									<th>Código</th><th>Descripción</th><th>Tipo</th><th>Unidad</th><th>
+										Costo base
+									</th><th>Flete</th><th>Costo final</th><th>Categoría</th><th>Proveedor</th>
+								</tr>
+							</thead>
 							<tbody>
 								{#each filas.slice(0, 10) as fila (fila.codigo)}
-									<tr
-										><td>{fila.codigo}</td><td>{fila.nombre}</td><td>{fila.tipo}</td><td
-											>{fila.unidad}</td
-										><td>{formatearMoneda(fila.costo_unitario)}</td><td
-											>{formatearDosDecimales(fila.flete_porcentaje)}%</td
-										><td
-											>{formatearMoneda(
-												fila.costo_unitario * (1 + fila.flete_porcentaje / 100)
-											)}</td
-										><td>{fila.categoria || '-'}</td><td>{fila.proveedor || '-'}</td></tr
-									>
+									<tr>
+										<td>{fila.codigo}</td><td>{fila.nombre}</td><td>{fila.tipo}</td><td>
+											{fila.unidad}
+										</td><td>{formatearMoneda(fila.costo_unitario)}</td><td>
+											{formatearDosDecimales(fila.flete_porcentaje)}%
+										</td><td>
+											{formatearMoneda(fila.costo_unitario * (1 + fila.flete_porcentaje / 100))}
+										</td><td>{fila.categoria || '-'}</td><td>{fila.proveedor || '-'}</td>
+									</tr>
 								{/each}
 							</tbody>
 						</table>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-sm">{filas.length} filas válidas. Se muestran las primeras 10.</span>
-						<button class="btn btn-primary" onclick={confirmarImportacion}
-							>Confirmar importación</button
-						>
+						<button class="btn btn-primary btn-sm" onclick={confirmarImportacion}>
+							Confirmar importación
+						</button>
 					</div>
 				{/if}
 			</div>

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, PageLayout, Seccion, CampoFecha } from '$lib/ui';
+	import { EncabezadoPagina, FormFieldWrapper, PageLayout, Seccion, CampoFecha } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import LineasConceptosEditor from '$lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
 	import {
@@ -172,20 +172,13 @@
 
 <PageLayout>
 	<form class="flex flex-col gap-4 sm:gap-6" onsubmit={guardar}>
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div>
-				<a
-					class="text-sm text-base-content/60 hover:underline"
-					href={resolve(`/pedidos/${pedido.id}`)}
-				>
-					← Pedido {pedido.numero_pedido}
-				</a>
-				<h1 class="text-xl font-semibold">Editar pedido {pedido.numero_pedido}</h1>
-				<p class="text-sm text-base-content/60">
-					{pedido.cliente?.razon_social ?? 'Sin cliente'} · {NOMBRE_MONEDA[moneda]} ({moneda})
-				</p>
-			</div>
-		</div>
+		<EncabezadoPagina
+			titulo="Editar pedido {pedido.numero_pedido}"
+			descripcion="{pedido.cliente?.razon_social ?? 'Sin cliente'} · {NOMBRE_MONEDA[
+				moneda
+			]} ({moneda})"
+			volver={{ href: `/pedidos/${pedido.id}`, etiqueta: `Pedido ${pedido.numero_pedido}` }}
+		/>
 
 		{#if fijas}
 			<div role="alert" class="alert alert-soft alert-info">
@@ -264,8 +257,8 @@
 		</Seccion>
 
 		<div class="flex justify-end gap-2">
-			<a class="btn btn-ghost" href={resolve(`/pedidos/${pedido.id}`)}>Cancelar</a>
-			<button class="btn btn-primary" type="submit" disabled={guardando || total === null}>
+			<a class="btn btn-ghost btn-sm" href={resolve(`/pedidos/${pedido.id}`)}>Cancelar</a>
+			<button class="btn btn-primary btn-sm" type="submit" disabled={guardando || total === null}>
 				{guardando ? 'Guardando...' : 'Guardar cambios'}
 			</button>
 		</div>

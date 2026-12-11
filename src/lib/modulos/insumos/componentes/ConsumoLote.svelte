@@ -201,8 +201,10 @@
 								class="btn btn-square btn-ghost btn-xs"
 								aria-label="Quitar insumo"
 								disabled={guardando}
-								onclick={() => quitar(fila)}>✕</button
+								onclick={() => quitar(fila)}
 							>
+								✕
+							</button>
 						</td>
 					</tr>
 				{/each}
@@ -220,7 +222,7 @@
 			+ Agregar insumo
 		</button>
 		<button
-			class="btn btn-primary"
+			class="btn btn-primary btn-sm"
 			type="submit"
 			disabled={guardando || !validas.length || !empleadoId || faltaMotivo}
 		>

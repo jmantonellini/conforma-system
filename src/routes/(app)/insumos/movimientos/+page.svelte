@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { mensajeError } from '$lib/utils/errores';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
 	import {
 		getInsumos,
@@ -9,7 +8,7 @@
 		registrarMovimientoInsumo
 	} from '$lib/modulos/insumos/insumos.remote';
 	import { getOrdenesFabricacion } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { FormFieldWrapper, PageLayout, SearchSelect } from '$lib/ui';
+	import { EncabezadoPagina, FormFieldWrapper, PageLayout, SearchSelect } from '$lib/ui';
 	import ConsumoLote from '$lib/modulos/insumos/componentes/ConsumoLote.svelte';
 	import InsumosMovimientosTabla from '$lib/modulos/insumos/componentes/InsumosMovimientosTabla.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
@@ -67,10 +66,10 @@
 </script>
 
 <PageLayout>
-	<div class="mb-5 flex items-center justify-between gap-3">
-		<h1 class="text-xl font-semibold">Movimientos de insumos</h1>
-		<a class="btn btn-ghost btn-sm" href={resolve('/insumos')}>Volver</a>
-	</div>
+	<EncabezadoPagina
+		titulo="Movimientos de insumos"
+		volver={{ href: '/insumos', etiqueta: 'Insumos' }}
+	/>
 
 	<section class="border-b border-base-300 pb-6">
 		{#if puedeEditarInsumos}
@@ -78,13 +77,17 @@
 				<button
 					role="tab"
 					class={['tab', vista === 'consumo' && 'tab-active']}
-					onclick={() => (vista = 'consumo')}>Consumo</button
+					onclick={() => (vista = 'consumo')}
 				>
+					Consumo
+				</button>
 				<button
 					role="tab"
 					class={['tab', vista === 'ingreso' && 'tab-active']}
-					onclick={() => (vista = 'ingreso')}>Ingreso al stock</button
+					onclick={() => (vista = 'ingreso')}
 				>
+					Ingreso al stock
+				</button>
 			</div>
 
 			{#if vista === 'consumo'}
@@ -139,7 +142,7 @@
 					</FormFieldWrapper>
 					<div class="flex justify-end md:col-span-2 xl:col-span-4">
 						<button
-							class="btn btn-primary"
+							class="btn btn-primary btn-sm"
 							type="submit"
 							disabled={guardando ||
 								!insumoId ||

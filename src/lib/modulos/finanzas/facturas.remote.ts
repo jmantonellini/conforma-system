@@ -1,6 +1,7 @@
+import { condicionPeriodo } from '$lib/server/listados';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '$lib/server/db';
 import {
@@ -160,8 +161,7 @@ export const guardarConfigFacturacion = command(ConfigSchema, async (data) => {
 const FacturasSchema = v.object({
 	busqueda: v.optional(v.string(), ''),
 	clase: v.optional(v.picklist(['todas', 'factura', 'credito', 'debito', 'sin_cae']), 'todas'),
-	desde: v.optional(fechaTexto),
-	hasta: v.optional(fechaTexto),
+	fecha: v.optional(v.string()),
 	contacto_id: v.optional(v.number()),
 	pagina: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1)
 });
@@ -177,10 +177,7 @@ export const getFacturas = query(FacturasSchema, async (filtros) => {
 	} as const;
 	const condicion = and(
 		filtros.contacto_id ? eq(facturas.contacto_id, filtros.contacto_id) : undefined,
-		filtros.desde ? gte(facturas.fecha, fechaDesdeInput(filtros.desde)) : undefined,
-		filtros.hasta
-			? lt(facturas.fecha, new Date(fechaDesdeInput(filtros.hasta).getTime() + 86_400_000))
-			: undefined,
+		condicionPeriodo(facturas.fecha, filtros.fecha),
 		filtros.clase === 'sin_cae'
 			? ne(facturas.estado, 'autorizada')
 			: filtros.clase !== 'todas'

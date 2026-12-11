@@ -4,11 +4,11 @@
 	import {
 		Can,
 		EstadoBadge,
+		FiltroOpciones,
 		Highlight,
 		Icono,
 		Listado,
 		Persona,
-		filtrar,
 		parametro
 	} from '$lib/ui';
 	import {
@@ -82,16 +82,16 @@
 			</a>
 		{/snippet}
 		{#snippet filtros()}
-			<select
-				class="select w-48 select-sm"
-				value={parametro('estado')}
-				onchange={(e) => filtrar({ estado: e.currentTarget.value })}
-			>
-				<option value="">Todos los estados</option>
-				{#each estados as estado (estado.id)}
-					<option value={String(estado.id)}>{estado.nombre}</option>
-				{/each}
-			</select>
+			<FiltroOpciones
+				etiqueta="Estado"
+				clave="estado"
+				multiple={false}
+				opciones={estados.map((estado) => ({
+					valor: String(estado.id),
+					etiqueta: estado.nombre,
+					color: estado.color
+				}))}
+			/>
 		{/snippet}
 		{#snippet header()}
 			<th>Orden</th>

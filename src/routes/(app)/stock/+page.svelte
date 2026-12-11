@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { mensajeError } from '$lib/utils/errores';
 	import { resolve } from '$app/paths';
-	import { Can, FormFieldWrapper, Modal, PageLayout } from '$lib/ui';
+	import { EncabezadoPagina, Can, FormFieldWrapper, Modal, PageLayout } from '$lib/ui';
 	import { Stock } from '$lib/ui/icons';
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
@@ -104,12 +104,8 @@
 </script>
 
 <PageLayout>
-	<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-		<div>
-			<h1 class="text-2xl font-bold">Stock</h1>
-			<p class="mt-1 text-sm text-base-content/60">Existencias por depósito y distribuidor</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoPagina titulo="Stock" descripcion="Existencias por depósito y distribuidor">
+		{#snippet acciones()}
 			<Can modulo="stock" accion="edit">
 				<button class="btn btn-outline btn-sm" onclick={() => abrirMovimiento('ingreso')}>
 					+ Registrar movimiento
@@ -120,8 +116,8 @@
 					<Stock /> Fabricar para stock
 				</a>
 			</Can>
-		</div>
-	</div>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div
 		class="stats mb-6 w-full stats-vertical border border-base-300 bg-base-100 shadow-sm sm:stats-horizontal"
@@ -171,8 +167,10 @@
 						<Can modulo="stock" accion="edit">
 							<button
 								class="btn btn-outline btn-xs"
-								onclick={() => abrirMovimiento('transferencia')}>Enviar a distribuidor</button
+								onclick={() => abrirMovimiento('transferencia')}
 							>
+								Enviar a distribuidor
+							</button>
 						</Can>
 					{/if}
 				</div>
@@ -205,8 +203,9 @@
 														title="Transferir a distribuidor"
 														aria-label={`Transferir ${balance.producto_nombre}`}
 														onclick={() => abrirMovimiento('transferencia', balance.producto_id)}
-														>Enviar</button
 													>
+														Enviar
+													</button>
 												{/if}
 												{#if grupo.tipo === UBICACIONES_STOCK.DISTRIBUIDOR}
 													<Can modulo="pedidos" accion="create">
@@ -215,8 +214,10 @@
 															title="Crear un Pedido para este distribuidor desde su stock"
 															href={resolve(
 																`/pedidos/crear?contacto=${grupo.contacto_distribuidor_id}&producto=${balance.producto_id}&stockUbicacion=${grupo.id}`
-															)}>Crear pedido</a
+															)}
 														>
+															Crear pedido
+														</a>
 													</Can>
 													<button
 														class="btn btn-ghost btn-xs"
@@ -227,19 +228,21 @@
 																'devolucion',
 																balance.producto_id,
 																grupo.contacto_distribuidor_id ?? undefined
-															)}>Devolver</button
+															)}
 													>
+														Devolver
+													</button>
 												{/if}
 											</Can>
 										</div>
 									</td>
 								</tr>
 							{:else}
-								<tr
-									><td colspan="6" class="py-8 text-center text-sm text-base-content/60"
-										>Sin stock en esta ubicación.</td
-									></tr
-								>
+								<tr>
+									<td colspan="6" class="py-8 text-center text-sm text-base-content/60">
+										Sin stock en esta ubicación.
+									</td>
+								</tr>
 							{/each}
 						</tbody>
 					</table>
@@ -281,11 +284,11 @@
 							<td class="text-right">{movimiento.cantidad}</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="6" class="py-6 text-center text-sm text-base-content/60"
-								>Sin movimientos registrados.</td
-							></tr
-						>
+						<tr>
+							<td colspan="6" class="py-6 text-center text-sm text-base-content/60">
+								Sin movimientos registrados.
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>

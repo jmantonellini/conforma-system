@@ -257,16 +257,16 @@
 		</section>
 
 		<div class="flex justify-end gap-2">
-			<a class="btn btn-ghost" href={resolve('/finanzas/compras')}>Cancelar</a>
+			<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/compras')}>Cancelar</a>
 			<button
 				type="button"
-				class="btn"
+				class="btn btn-sm"
 				disabled={guardando || !total}
 				onclick={() => guardar(true)}
 			>
 				Guardar y pagar
 			</button>
-			<button class="btn btn-primary" disabled={guardando || !total}>
+			<button class="btn btn-primary btn-sm" disabled={guardando || !total}>
 				{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}
 				Guardar
 			</button>

@@ -4,11 +4,11 @@
 		Can,
 		ColumnaOrden,
 		ExcelMenu,
+		FiltroOpciones,
 		Highlight,
 		Icono,
 		Listado,
 		TarjetaImagen,
-		filtrar,
 		parametro
 	} from '$lib/ui';
 	import {
@@ -56,24 +56,21 @@
 		</Can>
 	{/snippet}
 	{#snippet filtros()}
-		<select
-			class="select w-44 select-sm"
-			value={parametro('tipo')}
-			onchange={(e) => filtrar({ tipo: e.currentTarget.value })}
-		>
-			<option value="">Todos los tipos</option>
-			{#each TIPOS as [valor, etiqueta] (valor)}<option value={valor}>{etiqueta}</option>{/each}
-		</select>
-		<select
-			class="select w-48 select-sm"
-			value={parametro('categoria')}
-			onchange={(e) => filtrar({ categoria: e.currentTarget.value })}
-		>
-			<option value="">Todas las categorías</option>
-			{#each categorias as categoria (categoria.id)}
-				<option value={String(categoria.id)}>{categoria.nombre}</option>
-			{/each}
-		</select>
+		<FiltroOpciones
+			etiqueta="Tipo"
+			clave="tipo"
+			multiple={false}
+			opciones={TIPOS.map(([valor, etiqueta]) => ({ valor, etiqueta }))}
+		/>
+		<FiltroOpciones
+			etiqueta="Categoría"
+			clave="categoria"
+			multiple={false}
+			opciones={categorias.map((categoria) => ({
+				valor: String(categoria.id),
+				etiqueta: categoria.nombre
+			}))}
+		/>
 	{/snippet}
 	{#snippet herramientas()}
 		<ExcelMenu

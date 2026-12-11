@@ -41,6 +41,10 @@ After completing the code, ask the user if they want a playground link. Only cal
 - Migraciones: `0000_base` reemplaza el historial anterior (su `when` coincide con la última migración ya aplicada en producción, por eso producción la saltea). Las siguientes se generan con `pnpm db:generate`.
 - Sin comentarios en el código.
 
+## Guía de estilos
+
+Toda pantalla respeta `docs/guia-de-estilos.md` (espaciado, tipografía, encabezados, botones, listados con filtros). Leerla antes de escribir markup.
+
 ## daisyUI
 
 UI is built with **daisyUI 5** on **Tailwind CSS 4** (CSS-first config in `src/routes/layout.css`, no `tailwind.config.js`). Themes: `light` (default) and `dark` (prefers-dark).

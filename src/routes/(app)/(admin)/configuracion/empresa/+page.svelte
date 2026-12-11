@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { FormFieldWrapper, PageLayout } from '$lib/ui';
+	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '$lib/ui';
 	import {
 		actualizarConfiguracionEmpresa,
 		getConfiguracionEmpresa
@@ -24,8 +24,10 @@
 
 <PageLayout>
 	<div class="max-w-3xl">
-		<h1 class="text-2xl font-bold">Datos de la empresa</h1>
-		<p class="mt-1 text-sm text-base-content/60">Información utilizada en PDFs y documentos.</p>
+		<EncabezadoPagina
+			titulo="Datos de la empresa"
+			descripcion="Información utilizada en PDFs y documentos."
+		/>
 
 		<form
 			{...actualizarConfiguracionEmpresa.enhance(async (instance) => {
@@ -73,9 +75,12 @@
 					</FormFieldWrapper>
 				</div>
 				<div class="flex justify-end">
-					<button class="btn btn-primary" disabled={!!actualizarConfiguracionEmpresa.pending}
-						>Guardar datos</button
+					<button
+						class="btn btn-primary btn-sm"
+						disabled={!!actualizarConfiguracionEmpresa.pending}
 					>
+						Guardar datos
+					</button>
 				</div>
 			</div>
 		</form>

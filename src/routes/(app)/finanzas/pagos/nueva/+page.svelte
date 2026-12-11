@@ -496,9 +496,9 @@
 				</div>
 			</dl>
 			<div class="flex gap-2">
-				<a class="btn btn-ghost" href={resolve('/finanzas/pagos')}>Cancelar</a>
+				<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/pagos')}>Cancelar</a>
 				<button
-					class="btn btn-primary"
+					class="btn btn-primary btn-sm"
 					disabled={guardando || diferencia < -0.01 || (!pagado && !retenido)}
 				>
 					{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}

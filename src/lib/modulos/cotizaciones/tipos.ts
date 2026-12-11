@@ -66,3 +66,7 @@ export const insumosAsociados = (linea: LineaEdicion) =>
 				.filter((material) => material.insumo_id != null)
 				.map((material) => ({ insumo_id: Number(material.insumo_id), cantidad: material.cantidad }))
 		: [];
+
+export const ORDEN_COTIZACIONES = ['numero', 'cliente', 'fecha', 'total', 'estado'] as const;
+export type OrdenCotizaciones = (typeof ORDEN_COTIZACIONES)[number];
+export const SIN_ASIGNAR = 'ninguno';

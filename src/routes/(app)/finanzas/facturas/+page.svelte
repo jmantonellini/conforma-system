@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CampoFecha, Can, EstadoBadge, Icono, Listado, filtrar, parametro } from '$lib/ui';
+	import {
+		Can,
+		EstadoBadge,
+		FiltroOpciones,
+		FiltroPeriodo,
+		Icono,
+		Listado,
+		parametro
+	} from '$lib/ui';
 	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import { getConfigFacturacion, getFacturas } from '$lib/modulos/finanzas/facturas.remote';
 	import { ESTADO_FACTURA, claseFactura } from '$lib/modulos/finanzas/tipos';
@@ -9,8 +17,7 @@
 
 	const CLASES = ['todas', 'factura', 'credito', 'debito', 'sin_cae'] as const;
 	type Clase = (typeof CLASES)[number];
-	const ETIQUETA_CLASE: Record<Clase, string> = {
-		todas: 'Todos los comprobantes',
+	const ETIQUETA_CLASE: Record<Exclude<Clase, 'todas'>, string> = {
 		factura: 'Facturas',
 		credito: 'Notas de crédito',
 		debito: 'Notas de débito',
@@ -23,15 +30,12 @@
 			? (parametro('clase') as Clase)
 			: 'todas'
 	);
-	const desde = $derived(parametro('desde'));
-	const hasta = $derived(parametro('hasta'));
 	const [facturas, config] = $derived(
 		await Promise.all([
 			getFacturas({
 				busqueda: parametro('search'),
 				clase,
-				desde: desde || undefined,
-				hasta: hasta || undefined,
+				fecha: parametro('fecha') || undefined,
 				pagina
 			}),
 			getConfigFacturacion()
@@ -66,33 +70,13 @@
 		</Can>
 	{/snippet}
 	{#snippet filtros()}
-		<select
-			class="select w-48 select-sm"
-			aria-label="Tipo de comprobante"
-			value={clase}
-			onchange={(event) =>
-				filtrar({
-					clase: event.currentTarget.value === 'todas' ? null : event.currentTarget.value
-				})}
-		>
-			{#each CLASES as opcion (opcion)}
-				<option value={opcion}>{ETIQUETA_CLASE[opcion]}</option>
-			{/each}
-		</select>
-		<CampoFecha
-			chico
-			class="w-48"
-			etiqueta="Desde"
-			value={desde}
-			onchange={(valor) => filtrar({ desde: valor || null })}
+		<FiltroOpciones
+			etiqueta="Comprobante"
+			clave="clase"
+			multiple={false}
+			opciones={Object.entries(ETIQUETA_CLASE).map(([valor, etiqueta]) => ({ valor, etiqueta }))}
 		/>
-		<CampoFecha
-			chico
-			class="w-48"
-			etiqueta="Hasta"
-			value={hasta}
-			onchange={(valor) => filtrar({ hasta: valor || null })}
-		/>
+		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
 	{/snippet}
 	{#snippet herramientas()}
 		{#if config.simulada}

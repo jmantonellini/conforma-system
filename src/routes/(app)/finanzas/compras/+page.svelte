@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, Icono, Listado, filtrar, parametro } from '$lib/ui';
+	import { Can, FiltroOpciones, Icono, Listado, parametro } from '$lib/ui';
 	import { getComprobantes } from '$lib/modulos/finanzas/compras.remote';
 	import { ETIQUETA_CATEGORIA, esNotaCredito } from '$lib/modulos/finanzas/tipos';
 	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
@@ -42,31 +42,27 @@
 		</Can>
 	{/snippet}
 	{#snippet filtros()}
-		<div class="flex flex-wrap items-center gap-3">
-			<div role="tablist" class="tabs-box tabs tabs-sm">
-				{#each [['todos', 'Todos'], ['pendientes', 'A pagar'], ['vencidos', 'Vencidos']] as [valor, etiqueta] (valor)}
-					<button
-						role="tab"
-						class={['tab', estado === valor && 'tab-active']}
-						aria-selected={estado === valor}
-						onclick={() => filtrar({ estado: valor === 'todos' ? null : valor })}
-					>
-						{etiqueta}
-					</button>
-				{/each}
-			</div>
-			<p class="text-sm text-base-content/70">
-				A pagar <strong class="tabular-nums">
-					{formatearMoneda(datos.totales.pendiente, 'ARS')}
-				</strong>
-				{#if datos.totales.vencido}
-					· <span class="text-error">vencido {formatearMoneda(datos.totales.vencido, 'ARS')}</span>
-				{/if}
-				{#if datos.totales.proximos}
-					· próximos 7 días {formatearMoneda(datos.totales.proximos, 'ARS')}
-				{/if}
-			</p>
-		</div>
+		<FiltroOpciones
+			etiqueta="Situación"
+			clave="estado"
+			multiple={false}
+			opciones={[
+				{ valor: 'pendientes', etiqueta: 'A pagar' },
+				{ valor: 'vencidos', etiqueta: 'Vencidos' }
+			]}
+		/>
+	{/snippet}
+	{#snippet resumen()}
+		<span>
+			A pagar
+			<strong class="text-base-content">{formatearMoneda(datos.totales.pendiente, 'ARS')}</strong>
+		</span>
+		{#if datos.totales.vencido}
+			<span class="text-error">vencido {formatearMoneda(datos.totales.vencido, 'ARS')}</span>
+		{/if}
+		{#if datos.totales.proximos}
+			<span>próximos 7 días {formatearMoneda(datos.totales.proximos, 'ARS')}</span>
+		{/if}
 	{/snippet}
 	{#snippet header()}
 		<th>Fecha</th>

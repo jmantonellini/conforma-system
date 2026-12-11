@@ -659,8 +659,8 @@
 				</p>
 			{/if}
 			<div class="flex gap-2">
-				<a class="btn btn-ghost" href={resolve('/finanzas/cobranzas')}>Cancelar</a>
-				<button class="btn btn-primary" disabled={guardando || aCuenta < -0.01 || !total}>
+				<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/cobranzas')}>Cancelar</a>
+				<button class="btn btn-primary btn-sm" disabled={guardando || aCuenta < -0.01 || !total}>
 					{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}
 					Registrar recibo
 				</button>

@@ -17,13 +17,6 @@ export function condicionPeriodo(columna: AnyColumn | SQL, valor: string | undef
 	);
 }
 
-export const textoLista = (texto: string | null) => (texto ?? '').split(',').filter(Boolean);
-
-export const idsLista = (texto: string | null) =>
-	textoLista(texto)
-		.map(Number)
-		.filter((id) => Number.isInteger(id) && id > 0);
-
 export const direction = v.optional(v.picklist(['asc', 'desc']), 'asc');
 
 export function ordenSegun<K extends string>(

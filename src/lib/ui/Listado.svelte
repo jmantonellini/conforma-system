@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import EncabezadoPagina from './EncabezadoPagina.svelte';
 	import Icono from './Icono.svelte';
 	import PageLayout from './PageLayout.svelte';
 	import SelectorVista from './SelectorVista.svelte';
@@ -63,54 +64,52 @@
 </script>
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{titulo}</h1>
-			<p class="text-sm text-base-content/60">
-				{total}
-				{total === 1 ? 'registro' : 'registros'}
-			</p>
-		</div>
-		{#if acciones}<div class="flex flex-wrap gap-2">{@render acciones()}</div>{/if}
-	</header>
+	<EncabezadoPagina
+		{titulo}
+		descripcion={`${total} ${total === 1 ? 'registro' : 'registros'}`}
+		{acciones}
+		fijo
+	/>
 
 	<div class="card overflow-hidden">
 		{#if buscar !== false || filtros || herramientas || tarjeta}
-			<div class="flex flex-wrap items-center gap-2 border-b border-base-300 p-3">
-				{#if buscar !== false}
-					<label class="input w-full input-sm sm:w-72">
-						<Icono nombre="buscar" class="size-4 opacity-50" />
-						<input
-							type="search"
-							placeholder={buscar}
-							bind:value={texto}
-							onfocus={() => (escribiendo = true)}
-							onblur={() => (escribiendo = false)}
-							oninput={() => {
-								const valor = texto;
-								debounce(() => filtrar({ search: valor }, { reemplazar: true }), 300);
-							}}
-						/>
-					</label>
-				{/if}
-				{#if filtros}
-					<div
-						class="flex items-center gap-2 *:shrink-0 max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)] max-sm:overflow-x-auto max-sm:px-3 sm:contents"
-					>
-						{@render filtros()}
-						{#if hayFiltros}
-							<button
-								type="button"
-								class="btn shrink-0 btn-ghost font-normal btn-sm"
-								onclick={limpiarFiltros}
-							>
-								Limpiar filtros
-							</button>
-						{/if}
-					</div>
-				{/if}
+			<div class="flex items-start gap-2 border-b border-base-300 p-3">
+				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+					{#if buscar !== false}
+						<label class="input w-full input-sm sm:w-72">
+							<Icono nombre="buscar" class="size-4 opacity-50" />
+							<input
+								type="search"
+								placeholder={buscar}
+								bind:value={texto}
+								onfocus={() => (escribiendo = true)}
+								onblur={() => (escribiendo = false)}
+								oninput={() => {
+									const valor = texto;
+									debounce(() => filtrar({ search: valor }, { reemplazar: true }), 300);
+								}}
+							/>
+						</label>
+					{/if}
+					{#if filtros}
+						<div
+							class="flex items-center gap-2 *:shrink-0 max-sm:w-full max-sm:overflow-x-auto sm:contents"
+						>
+							{@render filtros()}
+							{#if hayFiltros}
+								<button
+									type="button"
+									class="btn shrink-0 btn-ghost font-normal btn-sm"
+									onclick={limpiarFiltros}
+								>
+									Limpiar filtros
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</div>
 				{#if herramientas || tarjeta}
-					<div class="ml-auto flex items-center gap-2">
+					<div class="flex shrink-0 items-center gap-2">
 						{@render herramientas?.()}
 						{#if tarjeta}
 							<SelectorVista

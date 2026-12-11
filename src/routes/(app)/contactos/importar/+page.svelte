@@ -90,7 +90,7 @@
 						class="file-input"
 						onchange={(event) => (archivo = event.currentTarget.files?.[0])}
 					/>
-					<button class="btn btn-outline" onclick={analizarExcel} disabled={importando}>
+					<button class="btn btn-outline btn-sm" onclick={analizarExcel} disabled={importando}>
 						{importando ? 'Analizando...' : 'Analizar Excel'}
 					</button>
 				</div>
@@ -104,31 +104,35 @@
 				{#if filas.length}
 					<div class="overflow-x-auto">
 						<table class="table table-sm">
-							<thead
-								><tr
-									><th>Razón social</th><th>Nombre</th><th>Apellido</th><th>CUIT</th><th>Rol</th><th
-										>Distribuidor</th
-									><th>Saldo</th></tr
-								></thead
-							>
+							<thead>
+								<tr>
+									<th>Razón social</th><th>Nombre</th><th>Apellido</th><th>CUIT</th><th>Rol</th><th>
+										Distribuidor
+									</th><th>Saldo</th>
+								</tr>
+							</thead>
 							<tbody>
 								{#each filas.slice(0, 10) as fila (fila.cuit || `${fila.razon_social}-${fila.nombre}-${fila.apellido}`)}
-									<tr
-										><td>{fila.razon_social}</td><td>{fila.nombre || '-'}</td><td
-											>{fila.apellido || '-'}</td
-										><td>{fila.cuit || '-'}</td><td>{fila.rol}</td><td
-											>{fila.es_distribuidor ? 'Sí' : 'No'}</td
-										><td>{formatearMoneda(fila.saldo_disponible)}</td></tr
-									>
+									<tr>
+										<td>{fila.razon_social}</td><td>{fila.nombre || '-'}</td><td>
+											{fila.apellido || '-'}
+										</td><td>{fila.cuit || '-'}</td><td>{fila.rol}</td><td>
+											{fila.es_distribuidor ? 'Sí' : 'No'}
+										</td><td>{formatearMoneda(fila.saldo_disponible)}</td>
+									</tr>
 								{/each}
 							</tbody>
 						</table>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-sm">{filas.length} filas válidas. Se muestran las primeras 10.</span>
-						<button class="btn btn-primary" onclick={confirmarImportacion} disabled={importando}
-							>{importando ? 'Importando...' : 'Confirmar importación'}</button
+						<button
+							class="btn btn-primary btn-sm"
+							onclick={confirmarImportacion}
+							disabled={importando}
 						>
+							{importando ? 'Importando...' : 'Confirmar importación'}
+						</button>
 					</div>
 				{/if}
 			</div>

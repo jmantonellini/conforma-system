@@ -1,17 +1,27 @@
 <script lang="ts">
-	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '$lib/modulos/ventas/trabajo';
+	import {
+		ETIQUETA_TIPO_TRABAJO,
+		TIPOS_TRABAJO,
+		TIPO_TRABAJO_COLOR
+	} from '$lib/modulos/ventas/trabajo';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
+		BotonExportar,
 		Can,
+		ColumnaOrden,
 		EstadoBadge,
+		FiltroOpciones,
+		FiltroPeriodo,
 		Highlight,
 		Icono,
 		Listado,
 		Persona,
-		filtrar,
 		parametro
 	} from '$lib/ui';
+	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
+	import { SIN_ASIGNAR } from '$lib/modulos/cotizaciones/tipos';
+	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
 	import { eliminarCotizacion } from '$lib/modulos/cotizaciones/cotizaciones.remote';
 	import {
 		getCotizaciones,
@@ -28,6 +38,7 @@
 	const listado = $derived(getCotizaciones(data.filtros));
 	const resultado = $derived(await listado);
 	const estados = $derived(await getEstadosCotizacion());
+	const empleados = $derived(await getEmpleadosOpciones());
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'cotizaciones');
 	const busqueda = $derived(parametro('search'));
 </script>
@@ -49,23 +60,70 @@
 		</Can>
 	{/snippet}
 	{#snippet filtros()}
-		<select
-			class="select w-48 select-sm"
-			value={parametro('estado')}
-			onchange={(e) => filtrar({ estado: e.currentTarget.value })}
-		>
-			<option value="">Todos los estados</option>
-			{#each estados as estado (estado.id)}
-				<option value={String(estado.id)}>{estado.nombre}</option>
+		<FiltroOpciones
+			etiqueta="Estado"
+			clave="estado"
+			opciones={estados.map((estado) => ({
+				valor: String(estado.id),
+				etiqueta: estado.nombre,
+				color: estado.color
+			}))}
+		/>
+		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
+		<FiltroOpciones
+			etiqueta="Asignada a"
+			clave="asignada"
+			opciones={[
+				{ valor: SIN_ASIGNAR, etiqueta: 'Sin asignar' },
+				...empleados.map((empleado) => ({
+					valor: String(empleado.id),
+					etiqueta: [empleado.nombre, empleado.apellido].filter(Boolean).join(' ')
+				}))
+			]}
+		/>
+		<FiltroOpciones
+			etiqueta="Canal"
+			clave="canal"
+			opciones={Object.entries(CANALES_COTIZACION).map(([valor, etiqueta]) => ({
+				valor,
+				etiqueta
+			}))}
+		/>
+		<FiltroOpciones
+			etiqueta="Tipo"
+			clave="tipo"
+			opciones={TIPOS_TRABAJO.map((tipo) => ({
+				valor: tipo,
+				etiqueta: ETIQUETA_TIPO_TRABAJO[tipo]
+			}))}
+		/>
+		<FiltroOpciones
+			etiqueta="Moneda"
+			clave="moneda"
+			opciones={MONEDAS.map((moneda) => ({ valor: moneda, etiqueta: NOMBRE_MONEDA[moneda] }))}
+		/>
+	{/snippet}
+	{#snippet herramientas()}
+		<BotonExportar ruta="/cotizaciones/exportar" />
+	{/snippet}
+	{#snippet resumen()}
+		{#if veImportes}
+			{#each resultado.totales.filter((fila) => fila.importe) as fila (fila.moneda)}
+				<span>
+					{fila.moneda}:
+					<strong class="text-base-content">{formatearMoneda(fila.importe, fila.moneda)}</strong>
+				</span>
 			{/each}
-		</select>
+		{/if}
 	{/snippet}
 	{#snippet header()}
-		<th>Número</th>
-		<th>Cliente</th>
-		<th>Fecha</th>
-		{#if veImportes}<th class="text-right">Total</th>{/if}
-		<th>Estado</th>
+		<ColumnaOrden clave="numero" porDefecto="">Número</ColumnaOrden>
+		<ColumnaOrden clave="cliente" porDefecto="">Cliente</ColumnaOrden>
+		<ColumnaOrden clave="fecha" porDefecto="">Fecha</ColumnaOrden>
+		{#if veImportes}
+			<ColumnaOrden clave="total" porDefecto="" class="text-right">Total</ColumnaOrden>
+		{/if}
+		<ColumnaOrden clave="estado" porDefecto="">Estado</ColumnaOrden>
 		<th>Asignada a</th>
 		<th></th>
 	{/snippet}

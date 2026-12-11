@@ -681,8 +681,11 @@
 		</section>
 
 		<div class="flex justify-end gap-2">
-			<a class="btn btn-ghost" href={resolve('/finanzas/facturas')}>Cancelar</a>
-			<button class="btn btn-primary" disabled={emitiendo || !totales.total || !config.punto_venta}>
+			<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/facturas')}>Cancelar</a>
+			<button
+				class="btn btn-primary btn-sm"
+				disabled={emitiendo || !totales.total || !config.punto_venta}
+			>
 				{#if emitiendo}<span class="loading loading-sm loading-spinner"></span>{/if}
 				{config.simulada ? 'Simular emisión' : 'Emitir y pedir CAE'}
 			</button>

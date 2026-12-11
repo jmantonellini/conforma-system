@@ -68,7 +68,7 @@ async function bloquearCotizacion(tx: Tx, id: number) {
 }
 
 function refrescarCotizacion(id?: number) {
-	getCotizaciones({ search: '', page: 1 }).refresh();
+	getCotizaciones({ page: 1 }).refresh();
 	if (id) getCotizacionById(id).refresh();
 }
 

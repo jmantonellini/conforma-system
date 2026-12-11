@@ -15,113 +15,43 @@ import {
 	contactos,
 	unidadInsumo
 } from '$lib/server/db/schema';
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { ocultar, puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
 import { historialAuditoria } from '$lib/server/auditoria';
-import {
-	historialEstados,
-	listarEstados,
-	prioridadPorEstado,
-	transicionesDesde
-} from '$lib/server/estados';
+import { historialEstados, listarEstados, transicionesDesde } from '$lib/server/estados';
 import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import type { MaterialSnapshot } from '$lib/modulos/cotizaciones/tipos';
-
-const crearCondicionBusquedaCotizacion = ({
-	search,
-	estadoId,
-	asignadaA
-}: {
-	search?: string;
-	estadoId?: number;
-	asignadaA?: number;
-}) => {
-	const condiciones = [];
-
-	if (search) {
-		const termino = `%${search}%`;
-		condiciones.push(
-			or(
-				ilike(cotizaciones.numero_cotizacion, termino),
-				ilike(contactos.razon_social, termino),
-				ilike(contactos.nombre, termino),
-				ilike(contactos.apellido, termino),
-				ilike(contactos.telefono, termino),
-				ilike(contactos.email, termino),
-				ilike(contactos.cuit, termino)
-			)
-		);
-	}
-
-	if (estadoId) condiciones.push(eq(cotizaciones.estado_id, estadoId));
-	if (asignadaA) condiciones.push(eq(cotizaciones.asignada_a, asignadaA));
-
-	return condiciones.length ? and(...condiciones) : undefined;
-};
+import { ORDEN_COTIZACIONES, type MaterialSnapshot } from '$lib/modulos/cotizaciones/tipos';
+import { listarCotizaciones } from '$lib/modulos/cotizaciones/listado.server';
+import { direction } from '$lib/server/listados';
+import { MONEDAS } from '$lib/utils/moneda';
+import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
 
 export const getCotizaciones = query(
-	v.optional(
-		v.object({
-			search: v.optional(v.string()),
-			estadoId: v.optional(v.number()),
-			asignadaA: v.optional(v.number()),
-			page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1),
-			limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 50)
-		}),
-		{}
-	),
-	async ({ search, estadoId, asignadaA, page = 1, limit = 50 }) => {
+	v.object({
+		search: v.optional(v.string()),
+		estados: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		asignadas: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		sinAsignar: v.optional(v.boolean()),
+		canales: v.optional(v.array(v.string())),
+		tipos: v.optional(v.array(v.picklist(TIPOS_TRABAJO))),
+		monedas: v.optional(v.array(v.picklist(MONEDAS))),
+		fecha: v.optional(v.string()),
+		sort: v.optional(v.picklist(ORDEN_COTIZACIONES)),
+		direction,
+		page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1)
+	}),
+	async (filtros) => {
 		const user = await requirePermission('cotizaciones', 'view');
-		const offset = (page - 1) * limit;
-		const where = crearCondicionBusquedaCotizacion({ search, estadoId, asignadaA });
-
-		const data = await db
-			.select({
-				id: cotizaciones.id,
-				numero_cotizacion: cotizaciones.numero_cotizacion,
-				cliente_nombre: contactos.razon_social,
-				canal: cotizaciones.canal,
-				tipo_trabajo: cotizaciones.tipo_trabajo,
-				created_at: cotizaciones.created_at,
-				precio_total: cotizaciones.precio_total,
-				moneda: cotizaciones.moneda,
-				estado_id: cotizaciones.estado_id,
-				estado_nombre: estados.nombre,
-				estado_color: estados.color,
-				estado_slug: estados.slug,
-				asignado_nombre: empleados.nombre,
-				asignado_apellido: empleados.apellido
-			})
-			.from(cotizaciones)
-			.leftJoin(contactos, eq(cotizaciones.contacto_id, contactos.id))
-			.leftJoin(estados, eq(cotizaciones.estado_id, estados.id))
-			.leftJoin(empleados, eq(cotizaciones.asignada_a, empleados.id))
-			.where(where)
-			.orderBy(
-				prioridadPorEstado(estados.slug, [
-					'ingresada',
-					'asignada',
-					'en_cotizacion',
-					'lista_para_enviar',
-					'enviada'
-				]),
-				desc(cotizaciones.id)
-			)
-			.limit(limit)
-			.offset(offset);
-
-		const [totalResult] = await db
-			.select({ count: count() })
-			.from(cotizaciones)
-			.leftJoin(contactos, eq(cotizaciones.contacto_id, contactos.id))
-			.where(where);
-
 		const veImportes = await puedeVerImportes(user, 'cotizaciones');
+		const resultado = await listarCotizaciones({
+			...filtros,
+			sort: !veImportes && filtros.sort === 'total' ? undefined : filtros.sort
+		});
+		if (veImportes) return resultado;
 		return {
-			data: veImportes ? data : data.map((cotizacion) => ocultar(cotizacion, ['precio_total'])),
-			total: totalResult?.count || 0,
-			totalPages: Math.ceil((totalResult?.count || 0) / limit),
-			currentPage: page
+			...resultado,
+			totales: resultado.totales.map((fila) => ({ ...fila, importe: 0 })),
+			data: resultado.data.map((cotizacion) => ocultar(cotizacion, ['precio_total']))
 		};
 	}
 );

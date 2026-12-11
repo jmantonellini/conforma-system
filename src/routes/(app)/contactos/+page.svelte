@@ -4,10 +4,10 @@
 		Can,
 		ColumnaOrden,
 		ExcelMenu,
+		FiltroOpciones,
 		Highlight,
 		Icono,
 		Listado,
-		filtrar,
 		parametro
 	} from '$lib/ui';
 	import { eliminarContacto, obtenerContactos } from '$lib/modulos/contactos/contactos.remote';
@@ -47,17 +47,16 @@
 		</a>
 	{/snippet}
 	{#snippet filtros()}
-		<select
-			class="select w-44 select-sm"
-			aria-label="Filtrar por rol"
-			value={rol}
-			onchange={(e) => filtrar({ rol: e.currentTarget.value })}
-		>
-			<option value="">Todos los roles</option>
-			<option value="cliente">Clientes</option>
-			<option value="distribuidor">Distribuidores</option>
-			<option value="proveedor">Proveedores</option>
-		</select>
+		<FiltroOpciones
+			etiqueta="Rol"
+			clave="rol"
+			multiple={false}
+			opciones={[
+				{ valor: 'cliente', etiqueta: 'Clientes' },
+				{ valor: 'distribuidor', etiqueta: 'Distribuidores' },
+				{ valor: 'proveedor', etiqueta: 'Proveedores' }
+			]}
+		/>
 	{/snippet}
 	{#snippet herramientas()}
 		<ExcelMenu
@@ -94,8 +93,9 @@
 		<td>
 			<div class="flex flex-wrap gap-1">
 				{#each ROLES as [campo, etiqueta, clase] (campo)}
-					{#if contacto[campo]}<span class={['badge badge-soft badge-sm', clase]}>{etiqueta}</span
-						>{/if}
+					{#if contacto[campo]}<span class={['badge badge-soft badge-sm', clase]}>
+							{etiqueta}
+						</span>{/if}
 				{/each}
 			</div>
 		</td>
