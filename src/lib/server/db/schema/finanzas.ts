@@ -241,6 +241,7 @@ export const comprobantes_compra = pgTable(
 		}),
 		saldo_inicial: boolean('saldo_inicial').notNull().default(false),
 		pagado_previo: importe('pagado_previo').notNull().default(0),
+		origen_externo: text('origen_externo'),
 		anulado: boolean('anulado').notNull().default(false),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado(),
@@ -256,6 +257,7 @@ export const comprobantes_compra = pgTable(
 		),
 		index('idx_comprobantes_compra_proveedor').on(t.proveedor_id, t.fecha),
 		index('idx_comprobantes_compra_orden').on(t.orden_compra_id),
+		uniqueIndex('idx_comprobantes_compra_origen').on(t.empresa_id, t.origen_externo),
 		check('comprobantes_compra_total_positivo', sql`${t.total} > 0`),
 		aislamiento()
 	]
@@ -276,6 +278,7 @@ export const ordenes_pago = pgTable(
 		base_ganancias: importe('base_ganancias').notNull().default(0),
 		regimen_ganancias: text('regimen_ganancias'),
 		observaciones: text('observaciones'),
+		origen_externo: text('origen_externo'),
 		anulado: boolean('anulado').notNull().default(false),
 		motivo_anulacion: text('motivo_anulacion'),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
@@ -284,6 +287,7 @@ export const ordenes_pago = pgTable(
 	},
 	(t) => [
 		uniqueIndex('idx_ordenes_pago_numero').on(t.empresa_id, t.numero),
+		uniqueIndex('idx_ordenes_pago_origen').on(t.empresa_id, t.origen_externo),
 		index('idx_ordenes_pago_proveedor').on(t.proveedor_id, t.fecha),
 		check('ordenes_pago_total_positivo', sql`${t.total} > 0`),
 		aislamiento()

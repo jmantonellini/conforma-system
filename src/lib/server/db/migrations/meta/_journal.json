@@ -225,6 +225,13 @@
       "when": 1797018575780,
       "tag": "0031_ordenes_compra",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797026826351,
+      "tag": "0032_origen_externo",
+      "breakpoints": true
     }
   ]
 }

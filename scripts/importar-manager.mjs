@@ -75,7 +75,9 @@ async function datosSistema(pool) {
 			`select id, razon_social, cuit, historico from contactos where cuit is not null order by historico, id`
 		),
 		pool.query(`select codigo from regimenes_retencion where activo`),
-		pool.query(`select count(*)::int as cantidad from comprobantes_compra where saldo_inicial`),
+		pool.query(
+			`select count(*) filter (where saldo_inicial)::int as cantidad, count(*) filter (where origen_externo like 'manager:%')::int as historial from comprobantes_compra`
+		),
 		pool.query(`
 			select p.contacto_id, p.moneda,
 				sum(p.precio_total - coalesce(p.anticipo, 0) - coalesce((
@@ -101,6 +103,7 @@ async function datosSistema(pool) {
 		porCuit,
 		regimenes: new Set(regimenes.rows.map((r) => r.codigo)),
 		yaImportado: existentes.rows[0].cantidad > 0,
+		conHistorial: existentes.rows[0].historial > 0,
 		saldosPedidos,
 		proveedorPorContacto: new Map(proveedores.rows.map((p) => [p.contacto_id, p])),
 		codigosProveedor: new Set(proveedores.rows.map((p) => p.codigo).filter(Boolean))
@@ -688,6 +691,12 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {
 	const sistema = await datosSistema(pool);
 	const plan = armarPlan(tabla, sistema, saldos);
+	if (sistema.conHistorial) {
+		plan.comprobantes = [];
+		console.log(
+			'[manager] El historial de compras ya está importado: no se cargan saldos iniciales'
+		);
+	}
 	const revision = opciones.revision ?? `revision-manager-${corte}.xlsx`;
 	escribirRevision(plan, revision);
 	console.log(`[manager] Proveedores: ${plan.proveedores.length}`);
