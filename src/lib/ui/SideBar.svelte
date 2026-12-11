@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, type Component, type Snippet } from 'svelte';
+	import { slide } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import { page } from '$app/state';
@@ -85,7 +86,7 @@
 				for="menu-lateral"
 				aria-label="Contraer menú"
 				class={[
-					'btn m-2 btn-square self-end btn-ghost btn-sm max-lg:hidden',
+					'btn m-2 btn-square self-end btn-ghost transition-transform btn-sm max-lg:hidden',
 					abierto && 'rotate-180'
 				]}
 			>
@@ -97,7 +98,8 @@
 						<a
 							href={resolve(tab.href as Pathname as '/')}
 							class={[
-								tabActivo(tab) && 'menu-active',
+								tabActivo(tab) &&
+									(tab.subtabs?.length && abierto ? 'seccion-activa' : 'menu-active'),
 								'is-drawer-close:tooltip is-drawer-close:tooltip-right'
 							]}
 							data-tip={tab.label}
@@ -107,7 +109,7 @@
 							<span class="is-drawer-close:hidden">{tab.label}</span>
 						</a>
 						{#if tab.subtabs && abierto && (tabActivo(tab) || expandida === tab.href)}
-							<ul>
+							<ul class="submenu" transition:slide={{ duration: 160 }}>
 								{#each tab.subtabs as subtab (subtab.href)}
 									<li>
 										<a

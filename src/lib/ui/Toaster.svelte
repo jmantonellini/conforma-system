@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { flip } from 'svelte/animate';
+	import { fly } from 'svelte/transition';
 	import { toast } from '$lib/ui/toast.svelte';
 
 	function alFrente(contenedor: HTMLElement) {
@@ -20,6 +22,9 @@
 	>
 		{#each toast.toasts as t (t.id)}
 			<div
+				animate:flip={{ duration: 180 }}
+				in:fly={{ x: 24, duration: 180 }}
+				out:fly|global={{ x: 24, duration: 150 }}
 				class="alert alert-{t.type} w-80 max-w-full cursor-pointer alert-soft shadow-lg"
 				onclick={() => toast.remove(t.id)}
 				role="button"
