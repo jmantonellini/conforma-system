@@ -117,8 +117,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Roles y permisos</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Roles y permisos</h1>
+			<p class="text-sm text-suave">
 				Cada usuario tiene un rol; el rol define qué puede ver y hacer en cada módulo.
 			</p>
 		</div>
@@ -132,7 +132,7 @@
 		</Can>
 	</header>
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-[16rem_1fr]">
+	<div class="grid items-start gap-pagina lg:grid-cols-[16rem_1fr]">
 		<nav class="card overflow-hidden" aria-label="Roles">
 			<ul class="menu w-full gap-0.5 p-2">
 				{#each roles as item (item.id)}
@@ -162,10 +162,10 @@
 							<h2 class="flex items-center gap-2 text-lg font-semibold">
 								{rol.nombre}
 								{#if $effect.pending()}
-									<span class="loading loading-xs loading-spinner text-base-content/50"></span>
+									<span class="loading loading-xs loading-spinner text-tenue"></span>
 								{/if}
 							</h2>
-							<p class="text-sm text-base-content/60">{rol.descripcion || 'Sin descripción'}</p>
+							<p class="text-sm text-suave">{rol.descripcion || 'Sin descripción'}</p>
 						</div>
 						{#if editable}
 							<MenuDesplegable
@@ -235,7 +235,7 @@
 														onchange={() => alternar(entrada.modulo, accion.valor)}
 													/>
 												{:else}
-													<span class="text-base-content/25" aria-hidden="true">—</span>
+													<span class="text-fantasma" aria-hidden="true">—</span>
 												{/if}
 											</td>
 										{/each}
@@ -264,7 +264,7 @@
 								sinGuardar && 'bg-warning/10'
 							]}
 						>
-							<span class="text-sm text-base-content/70">
+							<span class="text-sm text-suave">
 								{sinGuardar
 									? 'Tenés cambios sin guardar'
 									: 'Ver es necesario para cualquier otra acción del módulo.'}

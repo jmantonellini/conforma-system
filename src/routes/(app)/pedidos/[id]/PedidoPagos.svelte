@@ -139,7 +139,7 @@
 		</Can>
 	{/snippet}
 	{#if facturacion.historico && facturacion.estado !== ESTADO_PAGO.PAGADO}
-		<p class="text-sm text-base-content/70">
+		<p class="text-sm text-suave">
 			Pedido importado del histórico. La planilla no tenía el importe de todos los cobros: los que
 			faltan figuran en las observaciones.
 		</p>
@@ -147,10 +147,10 @@
 		<div class="flex items-start justify-between gap-2">
 			<EstadoBadge estado={ESTADOS[facturacion.estado]} />
 			{#if facturacion.saldo > 0}
-				<div class="text-right text-sm text-base-content/70">
+				<div class="text-right text-sm text-suave">
 					<p>Saldo {formatearMoneda(facturacion.saldo, monedaPedido)}</p>
 					{#if saldoEnPesos !== null}
-						<p class="text-xs text-base-content/60">
+						<p class="text-xs text-suave">
 							≈ {formatearMoneda(saldoEnPesos, 'ARS')} al dólar {formatearDosDecimales(
 								cambioSugerido
 							)}
@@ -167,13 +167,13 @@
 					<div>
 						<p class="font-medium tabular-nums">{formatearMoneda(pago.monto, pago.moneda)}</p>
 						{#if pago.moneda !== monedaPedido}
-							<p class="text-xs text-base-content/60 tabular-nums">
+							<p class="text-xs text-suave tabular-nums">
 								= {formatearMoneda(pago.monto_aplicado, monedaPedido)}
 								{#if pago.tipo_cambio}· TC {formatearDosDecimales(pago.tipo_cambio)}{/if}
 							</p>
 						{/if}
 					</div>
-					<div class="list-col-wrap text-sm text-base-content/70">
+					<div class="list-col-wrap text-sm text-suave">
 						<p class="capitalize">
 							{pago.metodo_pago === METODO_PAGO.CUOTAS
 								? `Tarjeta · ${pago.cantidad_cuotas} cuotas`
@@ -203,7 +203,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="text-sm text-base-content/60">Sin pagos registrados</p>
+		<p class="text-sm text-suave">Sin pagos registrados</p>
 	{/if}
 </Seccion>
 
@@ -318,7 +318,7 @@
 				/>
 				<span>
 					Bonificar la diferencia de <strong>{formatearMoneda(diferencia, monedaPedido)}</strong>
-					<span class="block text-xs text-base-content/60">
+					<span class="block text-xs text-suave">
 						Se descuenta del total y el pedido queda pagado, sin deuda.
 					</span>
 				</span>

@@ -142,7 +142,7 @@
 			<p class="font-medium"><Highlight text={cot.cliente_nombre || '-'} query={busqueda} /></p>
 			<p class="secundario">{CANALES_COTIZACION[cot.canal] ?? cot.canal}</p>
 		</td>
-		<td class="text-base-content/70">{formatearFecha(cot.created_at)}</td>
+		<td class="text-suave">{formatearFecha(cot.created_at)}</td>
 		{#if veImportes}
 			<td class="numero font-medium">
 				{cot.precio_total != null ? formatearMoneda(cot.precio_total, cot.moneda) : '-'}
@@ -160,7 +160,7 @@
 		<td class="w-0">
 			<Can modulo="cotizaciones" accion="delete">
 				<button
-					class="btn btn-square btn-ghost text-base-content/50 btn-sm hover:text-error"
+					class="btn btn-square btn-ghost text-tenue btn-sm hover:text-error"
 					title="Eliminar"
 					onclick={() =>
 						confirmarYEjecutar({

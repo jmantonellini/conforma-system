@@ -132,20 +132,20 @@
 						value={orden.cantidad_producida}
 						max={orden.cantidad_total}
 					></progress>
-					<span class="text-xs text-base-content/60 tabular-nums">
+					<span class="text-xs text-suave tabular-nums">
 						{orden.cantidad_producida}/{orden.cantidad_total}
 					</span>
 				</div>
 			</td>
 			<td><EstadoBadge class="badge-sm" estado={ETIQUETA_PRIORIDAD[orden.prioridad ?? 0]} /></td>
 			<td><Persona nombre={orden.empleado?.nombre} apellido={orden.empleado?.apellido} /></td>
-			<td class="text-base-content/70">{formatearFecha(orden.fecha_inicio ?? orden.created_at)}</td>
+			<td class="text-suave">{formatearFecha(orden.fecha_inicio ?? orden.created_at)}</td>
 			<td
 				class={!orden.fecha_fin_real &&
 				estaVencido(orden.fecha_fin_estimada) &&
 				!orden.estado?.es_final
 					? 'font-medium text-error'
-					: 'text-base-content/70'}
+					: 'text-suave'}
 			>
 				{formatearFecha(orden.fecha_fin_real ?? orden.fecha_fin_estimada)}
 			</td>

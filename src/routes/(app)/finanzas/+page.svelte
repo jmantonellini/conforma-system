@@ -35,8 +35,8 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Tesorería</h1>
-			<p class="text-sm text-base-content/60">Cajas, bancos y cheques de la empresa</p>
+			<h1 class="titulo-pagina">Tesorería</h1>
+			<p class="text-sm text-suave">Cajas, bancos y cheques de la empresa</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
 			<Can modulo="finanzas" accion="edit">
@@ -61,21 +61,21 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Disponible en pesos</span>
+			<span class="text-sm text-suave">Disponible en pesos</span>
 			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(totalPesos, 'ARS')}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Disponible en dólares</span>
+			<span class="text-sm text-suave">Disponible en dólares</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(totalDolares, 'USD')}
 			</span>
 		</article>
 		<a class="flex flex-col gap-1 seccion hover:border-primary" href={resolve('/finanzas/cheques')}>
-			<span class="text-sm text-base-content/60">Cheques en cartera</span>
+			<span class="text-sm text-suave">Cheques en cartera</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(cheques.total, 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				{cheques.cantidad}
 				{cheques.cantidad === 1 ? 'cheque' : 'cheques'}
 				{#if cheques.al_cobro}
@@ -84,9 +84,9 @@
 			</span>
 		</a>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Movimientos a conciliar</span>
+			<span class="text-sm text-suave">Movimientos a conciliar</span>
 			<span class="text-2xl font-semibold tabular-nums">{aConciliar}</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				{#if cheques.propios}
 					{cheques.propios} cheques propios a debitar ({formatearMoneda(
 						cheques.total_propios,
@@ -107,7 +107,7 @@
 	{#if !cuentas.length}
 		<section class="flex flex-col items-start gap-3 seccion">
 			<h2 class="text-lg font-semibold">Empezá cargando tus cuentas</h2>
-			<p class="max-w-prose text-sm text-base-content/70">
+			<p class="max-w-prose text-sm text-suave">
 				Creá una cuenta por cada banco y una caja para el efectivo, con el saldo real del día en que
 				empezás. Los recibos, depósitos de cheques y gastos se van sumando solos.
 			</p>
@@ -159,13 +159,13 @@
 							{formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
 						</p>
 						{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}
-							<p class="text-xs text-base-content/60">
+							<p class="text-xs text-suave">
 								Proyectado {formatearMoneda(cuenta.saldo, cuenta.moneda)}
 							</p>
 						{/if}
 					</div>
 					{#if cuenta.tipo === 'banco'}
-						<div class="flex items-center justify-between text-xs text-base-content/60">
+						<div class="flex items-center justify-between text-xs text-suave">
 							<span>Conciliado {formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}</span>
 							{#if cuenta.pendientes}
 								<span class="badge badge-soft badge-sm badge-warning">
@@ -193,7 +193,7 @@
 						<th class="text-right">Importe</th>
 					{/snippet}
 					{#snippet row(movimiento)}
-						<td class="whitespace-nowrap text-base-content/70">
+						<td class="whitespace-nowrap text-suave">
 							{formatearFecha(movimiento.fecha)}
 						</td>
 						<td>
@@ -217,7 +217,7 @@
 		</Seccion>
 
 		{#if inactivas.length}
-			<p class="text-sm text-base-content/60">
+			<p class="text-sm text-suave">
 				Cuentas inactivas:
 				{#each inactivas as cuenta, indice (cuenta.id)}
 					<a class="link" href={resolve(`/finanzas/cuentas/${cuenta.id}`)}>

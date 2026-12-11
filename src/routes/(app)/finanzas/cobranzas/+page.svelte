@@ -47,9 +47,9 @@
 				<p class="secundario font-mono">{recibo.comprobante_externo}</p>
 			{/if}
 		</td>
-		<td class="whitespace-nowrap text-base-content/70">{formatearFecha(recibo.fecha)}</td>
+		<td class="whitespace-nowrap text-suave">{formatearFecha(recibo.fecha)}</td>
 		<td class="max-w-64 truncate">{recibo.cliente}</td>
-		<td class="text-sm text-base-content/70">
+		<td class="text-sm text-suave">
 			{#if recibo.anulado}
 				<span class="badge badge-soft badge-sm badge-error">Anulado</span>
 			{:else}
@@ -59,7 +59,7 @@
 		<td class={['numero font-medium', recibo.anulado && 'line-through opacity-50']}>
 			{formatearMoneda(recibo.total, recibo.moneda)}
 		</td>
-		<td class="numero text-base-content/70">
+		<td class="numero text-suave">
 			{#if !recibo.anulado && recibo.total - recibo.imputado > 0.009}
 				{formatearMoneda(recibo.total - recibo.imputado, recibo.moneda)}
 			{/if}

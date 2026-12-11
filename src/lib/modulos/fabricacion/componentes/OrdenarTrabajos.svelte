@@ -135,7 +135,7 @@
 			<section class="flex flex-col gap-1.5">
 				<h4 class="flex items-center gap-2 text-sm font-semibold">
 					<EstadoBadge class="badge-sm" estado={etiqueta} />
-					<span class="text-base-content/50">{grupos[prioridad]?.length ?? 0}</span>
+					<span class="text-tenue">{grupos[prioridad]?.length ?? 0}</span>
 				</h4>
 				<ol
 					class={[
@@ -169,12 +169,12 @@
 							ondragover={(evento) => sobreFila(evento, prioridad, indice)}
 							ondrop={soltar}
 						>
-							<span class="w-6 text-right text-xs text-base-content/40 tabular-nums">
+							<span class="w-6 text-right text-xs text-tenue tabular-nums">
 								{indice + 1}
 							</span>
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-sm font-medium">
-									<span class="font-mono text-xs text-base-content/50">OF-{orden.id}</span>
+									<span class="font-mono text-xs text-tenue">OF-{orden.id}</span>
 									{orden.nombre_trabajo}
 								</p>
 								<p class="secundario truncate">
@@ -212,7 +212,7 @@
 							</div>
 						</li>
 					{:else}
-						<li class="py-2 text-center text-xs text-base-content/40">
+						<li class="py-2 text-center text-xs text-tenue">
 							Sin órdenes. Arrastrá una acá para darle esta prioridad.
 						</li>
 					{/each}

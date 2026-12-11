@@ -168,13 +168,11 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/pagos')}>
-			← Pagos
-		</a>
-		<h1 class="text-2xl font-semibold tracking-tight">Nueva orden de pago</h1>
+		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/pagos')}> ← Pagos </a>
+		<h1 class="titulo-pagina">Nueva orden de pago</h1>
 	</header>
 
-	<form class="flex flex-col gap-4 sm:gap-6" onsubmit={guardar}>
+	<form class="flex flex-col gap-pagina" onsubmit={guardar}>
 		<section class="card">
 			<div class="card-body">
 				<h2 class="card-title">Proveedor</h2>
@@ -207,14 +205,14 @@
 			<div class="card-body gap-4">
 				<div>
 					<h2 class="card-title">Comprobantes a pagar</h2>
-					<p class="text-sm text-base-content/60">
+					<p class="text-sm text-suave">
 						Las notas de crédito restan. Si no imputás nada, el pago queda como anticipo.
 					</p>
 				</div>
 				{#if !proveedorId}
-					<p class="text-sm text-base-content/60">Elegí el proveedor para ver lo que se le debe.</p>
+					<p class="text-sm text-suave">Elegí el proveedor para ver lo que se le debe.</p>
 				{:else if !pendientes.length}
-					<p class="text-sm text-base-content/60">
+					<p class="text-sm text-suave">
 						No hay comprobantes pendientes en {moneda === 'ARS' ? 'pesos' : 'dólares'}.
 						<a class="link" href={resolve(`/finanzas/compras/nuevo?proveedor=${proveedorId}`)}>
 							Cargar uno
@@ -261,7 +259,7 @@
 													</span>{/if}
 											</p>
 										</td>
-										<td class="text-sm text-base-content/70">
+										<td class="text-sm text-suave">
 											{comprobante.fecha_vencimiento
 												? formatearFecha(comprobante.fecha_vencimiento)
 												: ''}
@@ -296,17 +294,17 @@
 						<div class="text-sm">
 							<p class="font-medium">
 								Retención de Ganancias
-								{#if retencion.regimen}<span class="font-normal text-base-content/60">
+								{#if retencion.regimen}<span class="font-normal text-suave">
 										· régimen {retencion.regimen.codigo}
 										{retencion.regimen.descripcion}
 									</span>{/if}
 							</p>
-							<p class="text-base-content/70">
+							<p class="text-suave">
 								Base de este pago {formatearMoneda(retencion.base, 'ARS')} · pagos del mes
 								{formatearMoneda(retencion.acumulado, 'ARS')} · ya retenido
 								{formatearMoneda(retencion.retenido, 'ARS')}
 							</p>
-							{#if retencion.motivo}<p class="text-base-content/60">{retencion.motivo}</p>{/if}
+							{#if retencion.motivo}<p class="text-suave">{retencion.motivo}</p>{/if}
 						</div>
 						<div class="flex items-center gap-3">
 							<span class="text-lg font-semibold tabular-nums">
@@ -453,7 +451,7 @@
 					</ul>
 				{:else}
 					<p
-						class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-base-content/60"
+						class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-suave"
 					>
 						Agregá con qué se paga. Podés combinar transferencias, cheques de la cartera y cheques
 						propios.
@@ -475,21 +473,21 @@
 		>
 			<dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">Imputado</dt>
+					<dt class="text-suave">Imputado</dt>
 					<dd class="tabular-nums">{formatearMoneda(neto, moneda)}</dd>
 				</div>
 				{#if retenido}
 					<div class="flex gap-2">
-						<dt class="text-base-content/60">Retención</dt>
+						<dt class="text-suave">Retención</dt>
 						<dd class="tabular-nums">− {formatearMoneda(retenido, moneda)}</dd>
 					</div>
 				{/if}
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">A pagar</dt>
+					<dt class="text-suave">A pagar</dt>
 					<dd class="font-semibold tabular-nums">{formatearMoneda(aPagar, moneda)}</dd>
 				</div>
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">{diferencia < 0 ? 'Falta' : 'Anticipo'}</dt>
+					<dt class="text-suave">{diferencia < 0 ? 'Falta' : 'Anticipo'}</dt>
 					<dd class={['tabular-nums', diferencia < -0.01 && 'font-semibold text-error']}>
 						{formatearMoneda(Math.abs(diferencia), moneda)}
 					</dd>

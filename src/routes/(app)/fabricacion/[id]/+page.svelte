@@ -140,11 +140,11 @@
 {#snippet listaInsumos(titulo: string, items: MaterialSnapshot[])}
 	{#if items.length}
 		<div>
-			<h3 class="mb-1 text-sm font-medium text-base-content/60">{titulo}</h3>
+			<h3 class="mb-1 text-sm font-medium text-suave">{titulo}</h3>
 			<ul class="list rounded-box border border-base-300">
 				{#each items as insumo, indice (indice)}
 					<li class="list-row py-2">
-						<span class="font-mono text-xs text-base-content/60">
+						<span class="font-mono text-xs text-suave">
 							{insumo.codigo ?? '—'}
 						</span>
 						<span>{insumo.nombre}</span>
@@ -285,14 +285,14 @@
 			{#snippet row(unidad: (typeof orden.unidades)[number])}
 				<td class="font-semibold tabular-nums">{unidad.numero ?? '—'}</td>
 				<td>
-					<span class="font-mono text-sm text-base-content/60">{unidad.numero_serie}</span>
+					<span class="font-mono text-sm text-suave">{unidad.numero_serie}</span>
 					{#if unidad.descripcion}
 						<p class="secundario">{unidad.descripcion}</p>
 					{/if}
 				</td>
 				{#if varios}<td class="text-sm">{unidad.trabajo ?? '—'}</td>{/if}
 				<td><EstadoBadge class="badge-sm" estado={unidad.estado} /></td>
-				<td class="text-sm text-base-content/70">{unidad.comentario_estado ?? ''}</td>
+				<td class="text-sm text-suave">{unidad.comentario_estado ?? ''}</td>
 				<td>
 					<div class="flex flex-wrap justify-end gap-1">
 						{#if unidad.estado.es_final}
@@ -344,8 +344,8 @@
 		</Table>
 	</Seccion>
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
-		<div class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2">
+	<div class="grid items-start gap-pagina lg:grid-cols-3">
+		<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2">
 			<Seccion
 				titulo="Información para fabricar"
 				descripcion={varios
@@ -361,7 +361,7 @@
 				{/snippet}
 				{#if orden.observaciones}
 					<div>
-						<h3 class="mb-1 text-sm font-medium text-base-content/60">Especificaciones técnicas</h3>
+						<h3 class="mb-1 text-sm font-medium text-suave">Especificaciones técnicas</h3>
 						<p class="rounded-box border border-base-300 p-3 text-sm whitespace-pre-line">
 							{orden.observaciones}
 						</p>
@@ -373,7 +373,7 @@
 							<div class="flex items-center justify-between gap-2">
 								<h3 class="font-medium">
 									{indice + 1}. {nombreTrabajo(trabajo)}
-									<span class="font-normal text-base-content/60">
+									<span class="font-normal text-suave">
 										· {trabajo.cantidad}
 										{trabajo.cantidad === 1 ? 'unidad' : 'unidades'}
 									</span>
@@ -435,7 +435,7 @@
 			{/if}
 		</div>
 
-		<div class="flex min-w-0 flex-col gap-4 sm:gap-6">
+		<div class="flex min-w-0 flex-col gap-pagina">
 			{#if orden.pedido_id}
 				<RecepcionPieza
 					cotizacionId={orden.navegacion.cotizacion_id}
@@ -499,7 +499,7 @@
 	ancho="lg"
 >
 	{#if pendientes.length}
-		<p class="mb-3 text-sm text-base-content/70">
+		<p class="mb-3 text-sm text-suave">
 			Cargamos lo pendiente de la receta. Ajustá cantidades, quitá lo que no se retira o agregá
 			otros insumos.
 		</p>

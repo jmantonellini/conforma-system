@@ -39,7 +39,7 @@
 									{unidad.numero ?? '—'}
 								</a>
 							</td>
-							<td class="text-base-content/70">{formatearFecha(unidad.fecha)}</td>
+							<td class="text-suave">{formatearFecha(unidad.fecha)}</td>
 							<td>{unidad.cliente ?? '—'}</td>
 							<td>
 								{#if unidad.orden_id}
@@ -63,13 +63,11 @@
 			</table>
 		</div>
 		{#if fabricados.total > fabricados.unidades.length}
-			<p class="mt-2 text-sm text-base-content/60">
+			<p class="mt-2 text-sm text-suave">
 				Se muestran las últimas {fabricados.unidades.length}.
 			</p>
 		{/if}
 	{:else}
-		<p class="text-sm text-base-content/60">
-			Todavía no se fabricó ninguna unidad de este producto.
-		</p>
+		<p class="text-sm text-suave">Todavía no se fabricó ninguna unidad de este producto.</p>
 	{/if}
 </Seccion>

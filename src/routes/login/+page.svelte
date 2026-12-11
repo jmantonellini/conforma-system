@@ -15,7 +15,7 @@
 <div class="flex min-h-screen flex-col items-center justify-center gap-4">
 	<img src={Logo} alt="Conforma Logo" class="h-10 w-auto" />
 	{#if data.empresaHost}
-		<p class="text-sm text-base-content/70">{data.empresaHost}</p>
+		<p class="text-sm text-suave">{data.empresaHost}</p>
 	{/if}
 
 	<form

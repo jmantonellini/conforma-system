@@ -140,7 +140,7 @@
 			ondragleave={() => (arrastrando = false)}
 			ondrop={() => (arrastrando = false)}
 		>
-			<Icono nombre="clip" class="size-5 text-base-content/50" />
+			<Icono nombre="clip" class="size-5 text-tenue" />
 			<span>
 				{#if subiendo}
 					Subiendo{progreso ? ` ${progreso}` : ''}...
@@ -218,7 +218,7 @@
 							href={resolve(`/adjuntos/${adjunto.id}`)}
 							target="_blank"
 							rel="noreferrer"
-							class="grid aspect-4/3 place-items-center bg-base-200 text-xs font-semibold text-base-content/60 uppercase hover:text-primary"
+							class="grid aspect-4/3 place-items-center bg-base-200 text-xs font-semibold text-suave uppercase hover:text-primary"
 						>
 							{adjunto.nombre_original.split('.').pop()}
 						</a>
@@ -282,7 +282,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="text-sm text-base-content/60">{vacio}</p>
+		<p class="text-sm text-suave">{vacio}</p>
 	{/if}
 {/snippet}
 

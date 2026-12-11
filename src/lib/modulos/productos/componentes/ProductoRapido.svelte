@@ -164,7 +164,7 @@
 				maxlength="2000"
 				bind:value={notas}></textarea>
 		</FormFieldWrapper>
-		<p class="text-sm text-base-content/60">
+		<p class="text-sm text-suave">
 			Fotos, planos y margen se cargan desde
 			<a class="link" href={resolve('/productos')} target="_blank">Productos</a>.
 		</p>

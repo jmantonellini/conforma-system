@@ -34,7 +34,7 @@
 			{:else if !data?.length}
 				<tr>
 					<td colspan={99}>
-						<div class="flex flex-col items-center gap-2 py-10 text-base-content/50">
+						<div class="flex flex-col items-center gap-2 py-10 text-tenue">
 							<Icono nombre="bandeja" class="size-8" />
 							{emptyMessage}
 						</div>

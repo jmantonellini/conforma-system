@@ -72,10 +72,10 @@
 		{#if usuario.rol?.nombre}
 			<span class="badge badge-soft badge-sm badge-primary">{usuario.rol.nombre}</span>
 		{:else}
-			<span class="text-base-content/40">Sin rol</span>
+			<span class="text-tenue">Sin rol</span>
 		{/if}
 	</td>
-	<td class="hidden text-base-content/70 md:table-cell">
+	<td class="hidden text-suave md:table-cell">
 		{usuario.ultimo_acceso ? fechaRelativa(usuario.ultimo_acceso) : 'Nunca'}
 	</td>
 	<td>
@@ -92,8 +92,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Usuarios</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Usuarios</h1>
+			<p class="text-sm text-suave">
 				Accesos al sistema. Vinculá cada usuario con su empleado para asignarle tareas y trabajos.
 			</p>
 		</div>

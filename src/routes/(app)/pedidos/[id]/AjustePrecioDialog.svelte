@@ -47,7 +47,7 @@
 		id="ajuste-form"
 	>
 		<input type="hidden" name="pedido_id" value={pedidoId} />
-		<p class="text-sm text-base-content/70">
+		<p class="text-sm text-suave">
 			Cambia lo que se le cobra al cliente sin tocar la cotización ni las líneas del pedido.
 		</p>
 		<div class="join w-full">
@@ -87,14 +87,14 @@
 		</FormFieldWrapper>
 		<dl class="grid grid-cols-2 gap-2 rounded-box bg-base-200 p-3 text-sm">
 			<div>
-				<dt class="text-base-content/60">Total</dt>
+				<dt class="text-suave">Total</dt>
 				<dd class="tabular-nums">
 					{formatearMoneda(total, moneda)}
 					{#if monto}→ <strong>{formatearMoneda(nuevoTotal, moneda)}</strong>{/if}
 				</dd>
 			</div>
 			<div>
-				<dt class="text-base-content/60">Saldo</dt>
+				<dt class="text-suave">Saldo</dt>
 				<dd class="tabular-nums">
 					{formatearMoneda(saldo, moneda)}
 					{#if monto}→ <strong>{formatearMoneda(nuevoSaldo, moneda)}</strong>{/if}

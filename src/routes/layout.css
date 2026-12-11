@@ -22,6 +22,34 @@
 
 @theme {
 	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+	--text-titulo: 1.5rem;
+	--text-titulo--line-height: 2rem;
+	--text-titulo--letter-spacing: -0.025em;
+	--text-titulo--font-weight: 600;
+
+	--spacing-pagina: 1rem;
+	--spacing-seccion: 1rem;
+	--spacing-bloque: 1rem;
+	--spacing-barra: 0.75rem;
+	--spacing-grupo: 0.5rem;
+	--spacing-junto: 0.25rem;
+	--spacing-celda: 0.625rem;
+	--spacing-modal: 1.25rem;
+}
+
+@theme inline {
+	--color-fuerte: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+	--color-suave: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+	--color-tenue: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+	--color-fantasma: color-mix(in oklab, var(--color-base-content) 28%, transparent);
+}
+
+@media (width >= 40rem) {
+	:root {
+		--spacing-pagina: 1.5rem;
+		--spacing-seccion: 1.25rem;
+	}
 }
 
 html {
@@ -29,7 +57,7 @@ html {
 }
 
 @utility seccion {
-	@apply rounded-box border border-base-300 bg-base-100 p-4 sm:p-5;
+	@apply rounded-box border border-base-300 bg-base-100 p-seccion;
 }
 
 @layer components {
@@ -53,13 +81,13 @@ html {
 		@apply tabular-nums;
 	}
 	.table :where(thead, tfoot) th {
-		@apply bg-base-200/60 text-xs font-medium tracking-wide whitespace-nowrap text-base-content/60 uppercase;
+		@apply bg-base-200/60 text-xs font-medium tracking-wide whitespace-nowrap text-suave uppercase;
 	}
 	.table :where(tbody tr) {
 		@apply transition-colors hover:bg-base-200/50;
 	}
 	.table :where(tbody td) {
-		@apply py-2.5 align-middle;
+		@apply py-celda align-middle;
 	}
 
 	.table tr:has(.enlace-fila) {
@@ -73,14 +101,14 @@ html {
 	}
 
 	.secundario {
-		@apply text-xs text-base-content/60;
+		@apply text-xs text-suave;
 	}
 
 	.datos {
-		@apply grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-4;
+		@apply grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-bloque;
 	}
 	.datos dt {
-		@apply text-xs font-medium tracking-wide text-base-content/60 uppercase;
+		@apply text-xs font-medium tracking-wide text-suave uppercase;
 	}
 	.datos dd {
 		@apply mt-1 break-words;
@@ -91,20 +119,24 @@ html {
 	}
 
 	.encabezado-fijo {
-		@apply z-30 -mx-4 -mt-4 bg-base-200/95 px-4 pt-4 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 md:sticky md:top-16 md:border-b md:border-base-300 md:pt-4 md:backdrop-blur;
+		@apply z-30 -mx-pagina -mt-pagina bg-base-200/95 px-pagina pt-pagina pb-barra md:sticky md:top-16 md:border-b md:border-base-300 md:pt-4 md:backdrop-blur;
 	}
 	.campo {
 		@apply flex min-w-0 flex-col gap-1.5;
 	}
 	.campo > label {
-		@apply text-sm font-medium text-base-content/80;
+		@apply text-sm font-medium text-fuerte;
 	}
 
 	.modal-cuerpo {
-		@apply flex flex-col gap-4 overflow-y-auto px-5 pt-3 pb-5;
+		@apply flex flex-col gap-bloque overflow-y-auto px-modal pt-barra pb-modal;
 	}
 	.modal-cuerpo > form {
-		@apply flex flex-col gap-4;
+		@apply flex flex-col gap-bloque;
+	}
+
+	.titulo-pagina {
+		@apply text-titulo;
 	}
 }
 

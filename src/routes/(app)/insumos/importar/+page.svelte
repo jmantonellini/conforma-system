@@ -69,7 +69,7 @@
 	<Can modulo="insumos" accion="create">
 		<div class="card">
 			<div class="card-body gap-4">
-				<p class="text-sm text-base-content/70">
+				<p class="text-sm text-suave">
 					Columnas requeridas: código, descripción, tipo, unidad y costo unitario. Categoría,
 					proveedor y flete (%) son opcionales. Usá códigos o nombres; no necesitás conocer IDs.
 				</p>

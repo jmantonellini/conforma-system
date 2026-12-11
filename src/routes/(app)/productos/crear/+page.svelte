@@ -423,7 +423,7 @@
 							onchange={seleccionarPlanos}
 						/>
 						{#if planosSeleccionados.length}
-							<p class="mt-1 text-sm text-base-content/60">
+							<p class="mt-1 text-sm text-suave">
 								{planosSeleccionados.map((archivo) => archivo.name).join(', ')}
 							</p>
 						{/if}
@@ -438,7 +438,7 @@
 							onchange={seleccionarReferencias}
 						/>
 						{#if referenciasSeleccionadas.length}
-							<p class="mt-1 text-sm text-base-content/60">
+							<p class="mt-1 text-sm text-suave">
 								{referenciasSeleccionadas.map((archivo) => archivo.name).join(', ')}
 							</p>
 						{/if}

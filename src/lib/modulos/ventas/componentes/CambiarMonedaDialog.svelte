@@ -110,7 +110,7 @@
 					<input class="radio mt-0.5 radio-sm" type="radio" value="convertir" bind:group={modo} />
 					<span>
 						<span class="font-medium">Convertir importes</span>
-						<span class="block text-sm text-base-content/60">
+						<span class="block text-sm text-suave">
 							El valor se mantiene; los números cambian al tipo de cambio indicado.
 						</span>
 					</span>
@@ -119,7 +119,7 @@
 					<input class="radio mt-0.5 radio-sm" type="radio" value="corregir" bind:group={modo} />
 					<span>
 						<span class="font-medium">Solo corregir la moneda</span>
-						<span class="block text-sm text-base-content/60">
+						<span class="block text-sm text-suave">
 							Los números quedan iguales. Para cuando se cargó en la moneda equivocada.
 						</span>
 					</span>
@@ -145,7 +145,7 @@
 		{#if total !== null && totalResultante !== null && !mismaMoneda}
 			<div class="flex items-center justify-between rounded-box bg-base-200 px-4 py-3 text-sm">
 				<span class="tabular-nums">{formatearMoneda(total, moneda)}</span>
-				<span class="text-base-content/50">→</span>
+				<span class="text-tenue">→</span>
 				<span class="font-semibold tabular-nums">{formatearMoneda(totalResultante, destino)}</span>
 			</div>
 		{/if}

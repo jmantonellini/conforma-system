@@ -174,7 +174,7 @@
 								onChange={(valor: string) => (fila.insumo_id = valor)}
 							/>
 						</td>
-						<td class="text-right whitespace-nowrap text-base-content/70 tabular-nums">
+						<td class="text-right whitespace-nowrap text-suave tabular-nums">
 							{#if !insumo}
 								-
 							{:else if insumo.controla_stock === false}
@@ -192,7 +192,7 @@
 									disabled={guardando}
 									bind:value={fila.cantidad}
 								/>
-								{#if insumo}<span class="text-xs text-base-content/60">{insumo.unidad}</span>{/if}
+								{#if insumo}<span class="text-xs text-suave">{insumo.unidad}</span>{/if}
 							</div>
 						</td>
 						<td>

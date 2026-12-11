@@ -43,7 +43,7 @@
 				}}
 			/>
 		</td>
-		<td class="text-base-content/70">{formatearFecha(envio.fecha_envio)}</td>
+		<td class="text-suave">{formatearFecha(envio.fecha_envio)}</td>
 		<td class="w-0">
 			{#if envio.estado !== 'entregado'}
 				<button

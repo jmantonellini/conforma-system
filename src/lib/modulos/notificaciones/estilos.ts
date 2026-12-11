@@ -12,7 +12,7 @@ const ESTILOS: Record<string, EstiloNotificacion> = {
 
 const GENERICO: EstiloNotificacion = {
 	icono: 'campana',
-	clase: 'bg-base-200 text-base-content/70',
+	clase: 'bg-base-200 text-suave',
 	etiqueta: ''
 };
 

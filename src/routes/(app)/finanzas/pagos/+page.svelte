@@ -47,16 +47,16 @@
 				{orden.codigo}
 			</a>
 		</td>
-		<td class="whitespace-nowrap text-base-content/70">{formatearFecha(orden.fecha)}</td>
+		<td class="whitespace-nowrap text-suave">{formatearFecha(orden.fecha)}</td>
 		<td class="max-w-64 truncate">{orden.proveedor}</td>
-		<td class="text-sm text-base-content/70">
+		<td class="text-sm text-suave">
 			{#if orden.anulado}
 				<span class="badge badge-soft badge-sm badge-error">Anulada</span>
 			{:else}
 				{medios(orden)}
 			{/if}
 		</td>
-		<td class="numero text-base-content/70">
+		<td class="numero text-suave">
 			{orden.retenido ? formatearMoneda(orden.retenido, orden.moneda) : ''}
 		</td>
 		<td class={['numero font-medium', orden.anulado && 'line-through opacity-50']}>

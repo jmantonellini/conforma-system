@@ -40,11 +40,11 @@
 				<li class="list-row items-center">
 					<div class="list-col-grow min-w-0">
 						<p class="truncate font-medium">{envio.transportista}</p>
-						<p class="text-xs text-base-content/60">
+						<p class="text-xs text-suave">
 							Guía {envio.numero_guia || '-'} · {envio.cantidad_bultos} bultos
 						</p>
 						{#if envio.observaciones}
-							<p class="text-xs text-base-content/60">{envio.observaciones}</p>
+							<p class="text-xs text-suave">{envio.observaciones}</p>
 						{/if}
 					</div>
 					<div class="list-col-wrap flex items-center gap-2">
@@ -59,8 +59,10 @@
 									onclick={async () => {
 										await marcarEntregado(String(envio.id));
 										toast.success('Envío marcado como entregado');
-									}}>Entregado</button
+									}}
 								>
+									Entregado
+								</button>
 							</Can>
 						{/if}
 					</div>
@@ -68,7 +70,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="text-sm text-base-content/60">Sin envíos registrados</p>
+		<p class="text-sm text-suave">Sin envíos registrados</p>
 	{/if}
 </Seccion>
 

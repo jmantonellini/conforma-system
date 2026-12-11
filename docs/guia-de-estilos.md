@@ -1,6 +1,6 @@
 # Guía de estilos
 
-Reglas visuales del sistema. Toda pantalla nueva o modificada las respeta. Se apoyan en daisyUI 5 y Tailwind 4; los tokens (colores, radios, fuente) viven en `src/routes/layout.css` y los componentes compartidos en `src/lib/ui/`.
+Reglas visuales del sistema. Toda pantalla nueva o modificada las respeta. Se apoyan en daisyUI 5 y Tailwind 4; los tokens (espaciados, colores de texto, colores, radios, fuente) viven en `src/routes/layout.css` y los componentes compartidos en `src/lib/ui/`.
 
 ## Principios
 
@@ -9,37 +9,54 @@ Reglas visuales del sistema. Toda pantalla nueva o modificada las respeta. Se ap
 3. Si algo se repite en dos pantallas, va a `src/lib/ui` o a una clase de `layout.css`, no se copia.
 4. Nada de tamaños arbitrarios (`text-[11px]`, `p-[13px]`). Si falta un valor, se agrega a la escala. Únicas excepciones: iniciales dentro de avatares, textos de gráficos SVG y hojas para imprimir.
 
+## Tokens
+
+Las decisiones de diseño se definen una sola vez como tokens en `src/routes/layout.css` y todo el sistema las referencia. Para cambiar, por ejemplo, el margen de todas las páginas, se cambia el token y nada más. Nunca se escribe a mano un valor que ya tiene token.
+
+**Espaciado** (bloque `@theme`; Tailwind genera `p-*`, `px-*`, `gap-*`, `m-*`, etc. para cada uno):
+
+| Token     | Clases de ejemplo        | Medida                  | Uso                                                      |
+| --------- | ------------------------ | ----------------------- | -------------------------------------------------------- |
+| `pagina`  | `p-pagina`, `gap-pagina` | 16 px, 24 px desde `sm` | Margen de la página y separación entre sus secciones     |
+| `seccion` | `p-seccion`              | 16 px, 20 px desde `sm` | Relleno de secciones y tarjetas                          |
+| `bloque`  | `gap-bloque`             | 16 px                   | Campos de un formulario, contenido dentro de una sección |
+| `barra`   | `p-barra`                | 12 px                   | Barras de herramientas y pies                            |
+| `grupo`   | `gap-grupo`              | 8 px                    | Botones y filtros juntos en una barra                    |
+| `junto`   | `gap-junto`              | 4 px                    | Ícono con su texto, línea principal con su secundaria    |
+| `celda`   | `py-celda`               | 10 px                   | Celdas de tabla normales (`table-sm` usa el suyo, 8 px)  |
+| `modal`   | `px-modal`, `pb-modal`   | 20 px                   | Relleno lateral de los modales                           |
+
+Los tokens que cambian con el ancho de pantalla (`pagina`, `seccion`) se redefinen en el `@media` de `layout.css`, así una sola clase sirve para celular y escritorio.
+
+**Texto:** `text-suave` (secundario, 60 %), `text-fuerte` (etiquetas, 80 %), `text-tenue` (ayudas y vacíos, 45 %), `text-fantasma` (íconos apagados, 28 %). Derivan de `base-content`, así que funcionan en los dos temas. No se usa `text-base-content/NN`.
+
+**Título:** `titulo-pagina` (24 px, semibold, interletra ajustada).
+
+**Colores y radios:** los del tema de daisyUI (`--color-primary`, `--color-base-*`, `--radius-field`, `--radius-box`) en el bloque `@plugin 'daisyui/theme'`.
+
+Para espacios chicos sin token (por ejemplo `gap-1.5` o `mt-1`) se usa la escala de Tailwind, siempre en múltiplos de 4 px. Si un mismo valor se repite con un mismo propósito en varias pantallas, se convierte en token.
+
 ## Espaciado
 
-Escala única (múltiplos de 4 px). Cada valor tiene un uso:
-
-| Clase   | Medida | Uso                                                           |
-| ------- | ------ | ------------------------------------------------------------- |
-| `gap-1` | 4 px   | Ícono con su texto, línea principal con su línea secundaria   |
-| `gap-2` | 8 px   | Botones y filtros en una barra, elementos dentro de una celda |
-| `gap-3` | 12 px  | Encabezado de página, tarjetas de indicadores en grilla       |
-| `gap-4` | 16 px  | Campos de un formulario, contenido dentro de una sección      |
-| `gap-6` | 24 px  | Entre secciones de una página (en escritorio)                 |
-
-- **Página:** siempre `PageLayout` (ancho máximo `max-w-7xl`, margen `p-4 sm:p-6`, separación `gap-4 sm:gap-6`). No se agregan `mb-*` ni `mt-*` entre bloques de primer nivel: la separación la da el `gap`.
-- **Sección / tarjeta:** `Seccion` o la clase `seccion` (`p-4 sm:p-5`, borde `base-300`, radio de caja).
-- **Barra de herramientas de un listado:** `p-3`, `gap-2`.
-- **Celdas de tabla:** las define `.table` en `layout.css` (`py-2.5`); no se cambian por pantalla.
-- **Modales:** `Modal` con `.modal-cuerpo` (`px-5 pt-3 pb-5`, `gap-4`).
+- **Página:** siempre `PageLayout` (`max-w-7xl`, `p-pagina`, `gap-pagina`). No se agregan `mb-*` ni `mt-*` entre bloques de primer nivel: la separación la da el `gap`. Las grillas y columnas de primer nivel dentro de la página también usan `gap-pagina`.
+- **Sección / tarjeta:** `Seccion` o la clase `seccion` (`p-seccion`, borde `base-300`, radio de caja).
+- **Barra de herramientas de un listado:** `p-barra`, `gap-grupo`.
+- **Celdas de tabla:** las define `.table` en `layout.css`; no se cambian por pantalla.
+- **Modales:** `Modal` con `.modal-cuerpo` (`px-modal`, `gap-bloque`).
 
 ## Tipografía
 
 Fuente Inter. Escala cerrada:
 
-| Elemento                         | Clases                                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Título de página (`h1`)          | `text-2xl font-semibold tracking-tight` (lo pone `EncabezadoPagina`)                               |
-| Título de sección (`h2`)         | `font-semibold` (lo pone `Seccion`)                                                                |
-| Texto normal                     | `text-sm` en tablas y formularios, base en el resto                                                |
-| Texto secundario                 | `.secundario` (`text-xs text-base-content/60`) o `text-sm text-base-content/60` para descripciones |
-| Etiqueta de dato                 | `.datos dt` (`text-xs` en mayúsculas)                                                              |
-| Importes y cantidades            | `.numero` (alineado a la derecha, cifras tabulares)                                                |
-| Códigos y números de comprobante | `font-mono`                                                                                        |
+| Elemento                         | Clases                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| Título de página (`h1`)          | `titulo-pagina` (lo pone `EncabezadoPagina`)                                   |
+| Título de sección (`h2`)         | `font-semibold` (lo pone `Seccion`)                                            |
+| Texto normal                     | `text-sm` en tablas y formularios, base en el resto                            |
+| Texto secundario                 | `.secundario` (`text-xs text-suave`) o `text-sm text-suave` para descripciones |
+| Etiqueta de dato                 | `.datos dt` (`text-xs` en mayúsculas)                                          |
+| Importes y cantidades            | `.numero` (alineado a la derecha, cifras tabulares)                            |
+| Códigos y números de comprobante | `font-mono`                                                                    |
 
 No se usa `font-bold` en títulos ni `text-xl`/`text-3xl` para encabezados de página.
 

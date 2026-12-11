@@ -53,7 +53,7 @@
 				toast.error('No se pudo actualizar el contacto');
 			}
 		})}
-		class="flex flex-col gap-4 sm:gap-6"
+		class="flex flex-col gap-pagina"
 	>
 		<EncabezadoDetalle
 			titulo={contacto.razon_social}
@@ -281,7 +281,7 @@
 				</table>
 			</div>
 		{:else}
-			<p class="text-sm text-base-content/70">Todavía no hay pedidos para este contacto.</p>
+			<p class="text-sm text-suave">Todavía no hay pedidos para este contacto.</p>
 		{/if}
 	</Seccion>
 </PageLayout>

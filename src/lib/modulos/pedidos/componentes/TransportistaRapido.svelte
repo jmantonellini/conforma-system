@@ -50,7 +50,7 @@
 				bind:value={nombre}
 			/>
 		</FormFieldWrapper>
-		<p class="text-sm text-base-content/60">
+		<p class="text-sm text-suave">
 			Para renombrar o desactivar transportistas, entrá a Envíos → Transportistas.
 		</p>
 	</form>

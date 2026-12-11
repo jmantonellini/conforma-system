@@ -77,8 +77,8 @@
 
 <PageLayout>
 	<header>
-		<p class="text-sm text-base-content/60 first-letter:uppercase">{hoy}</p>
-		<h1 class="text-2xl font-semibold tracking-tight">
+		<p class="text-sm text-suave first-letter:uppercase">{hoy}</p>
+		<h1 class="titulo-pagina">
 			{saludo}, {usuario?.empleado?.nombre ?? usuario?.username}
 		</h1>
 	</header>
@@ -90,17 +90,17 @@
 					href={resolve(indicador.href as Pathname as '/')}
 					class="flex flex-col gap-1 seccion transition-colors hover:border-primary"
 				>
-					<span class="text-sm text-base-content/60">{indicador.etiqueta}</span>
-					<span class={['text-3xl font-semibold tabular-nums', indicador.alerta && 'text-error']}
-						>{indicador.valor}</span
-					>
+					<span class="text-sm text-suave">{indicador.etiqueta}</span>
+					<span class={['text-3xl font-semibold tabular-nums', indicador.alerta && 'text-error']}>
+						{indicador.valor}
+					</span>
 					{#if indicador.detalle}<span class="secundario">{indicador.detalle}</span>{/if}
 				</a>
 			{/each}
 		</section>
 	{/if}
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
+	<div class="grid items-start gap-pagina lg:grid-cols-3">
 		{#if verFabricacion}
 			<Seccion
 				titulo="Producción en curso"
@@ -123,9 +123,9 @@
 										class="flex items-center gap-2 font-medium hover:text-primary"
 										href={resolve(`/fabricacion/${orden.id}`)}
 									>
-										<span class="font-mono text-xs whitespace-nowrap text-base-content/50"
-											>OF-{orden.id}</span
-										>
+										<span class="font-mono text-xs whitespace-nowrap text-tenue">
+											OF-{orden.id}
+										</span>
 										<span class="truncate">{orden.nombre_trabajo}</span>
 										{#if orden.prioridad}
 											<EstadoBadge class="badge-xs" estado={prioridad} />
@@ -149,7 +149,7 @@
 											value={orden.cantidad_producida}
 											max={orden.cantidad_total}
 										></progress>
-										<span class="text-xs text-base-content/70 tabular-nums">
+										<span class="text-xs text-suave tabular-nums">
 											{orden.cantidad_producida}/{orden.cantidad_total}
 										</span>
 									</div>
@@ -158,7 +158,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="text-sm text-base-content/60">No hay órdenes en producción.</p>
+					<p class="text-sm text-suave">No hay órdenes en producción.</p>
 				{/if}
 			</Seccion>
 		{/if}
@@ -199,7 +199,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="flex items-center gap-2 text-sm text-base-content/60">
+				<p class="flex items-center gap-2 text-sm text-suave">
 					<Icono nombre="check" class="size-4 text-success" /> No tenés tareas pendientes.
 				</p>
 			{/if}

@@ -26,10 +26,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Notificaciones</h1>
-			<p class="text-sm text-base-content/60">
-				Las leídas se borran a los 30 días y el resto a los 90.
-			</p>
+			<h1 class="titulo-pagina">Notificaciones</h1>
+			<p class="text-sm text-suave">Las leídas se borran a los 30 días y el resto a los 90.</p>
 		</div>
 		<button class="btn btn-sm" onclick={() => marcarNotificacionesLeidas()}>
 			<Icono nombre="check" /> Marcar todas como leídas
@@ -43,16 +41,20 @@
 					role="tab"
 					class={['tab', !soloSinLeer && 'tab-active']}
 					aria-selected={!soloSinLeer}
-					onclick={() => filtrar({ filtro: null })}>Todas</button
+					onclick={() => filtrar({ filtro: null })}
 				>
+					Todas
+				</button>
 				<button
 					role="tab"
 					class={['tab', soloSinLeer && 'tab-active']}
 					aria-selected={soloSinLeer}
-					onclick={() => filtrar({ filtro: 'sin-leer' })}>Sin leer</button
+					onclick={() => filtrar({ filtro: 'sin-leer' })}
 				>
+					Sin leer
+				</button>
 			</div>
-			<span class="text-sm text-base-content/60">{historial.total} en total</span>
+			<span class="text-sm text-suave">{historial.total} en total</span>
 		</div>
 
 		<ul class="divide-y divide-base-300">
@@ -70,19 +72,15 @@
 							<Icono nombre={estilo.icono} />
 						</span>
 						<span class="min-w-0 flex-1">
-							<span
-								class={[
-									'block text-sm',
-									notificacion.leida ? 'text-base-content/80' : 'font-semibold'
-								]}>{notificacion.titulo}</span
-							>
+							<span class={['block text-sm', notificacion.leida ? 'text-fuerte' : 'font-semibold']}>
+								{notificacion.titulo}
+							</span>
 							{#if notificacion.mensaje}
-								<span class="mt-0.5 block text-sm text-base-content/60">{notificacion.mensaje}</span
-								>
+								<span class="mt-0.5 block text-sm text-suave">{notificacion.mensaje}</span>
 							{/if}
 						</span>
 						<span
-							class="shrink-0 text-right text-xs text-base-content/50"
+							class="shrink-0 text-right text-xs text-tenue"
 							title={formatearFechaHora(notificacion.created_at)}
 						>
 							{estilo.etiqueta}
@@ -95,7 +93,7 @@
 					</button>
 				</li>
 			{:else}
-				<li class="flex flex-col items-center gap-2 py-12 text-sm text-base-content/50">
+				<li class="flex flex-col items-center gap-2 py-12 text-sm text-tenue">
 					<Icono nombre={soloSinLeer ? 'check' : 'campana'} class="size-8" />
 					{soloSinLeer ? 'No tenés notificaciones sin leer' : 'Todavía no hay notificaciones'}
 				</li>
@@ -104,7 +102,7 @@
 
 		{#if historial.paginas > 1}
 			<footer
-				class="flex items-center justify-between border-t border-base-300 px-4 py-2.5 text-sm text-base-content/60"
+				class="flex items-center justify-between border-t border-base-300 px-4 py-2.5 text-sm text-suave"
 			>
 				<span>Página {pagina} de {historial.paginas}</span>
 				<div class="join">
@@ -112,14 +110,18 @@
 						class="btn join-item btn-square btn-sm"
 						aria-label="Página anterior"
 						disabled={pagina <= 1}
-						onclick={() => filtrar({ page: pagina - 1 })}><Icono nombre="izquierda" /></button
+						onclick={() => filtrar({ page: pagina - 1 })}
 					>
+						<Icono nombre="izquierda" />
+					</button>
 					<button
 						class="btn join-item btn-square btn-sm"
 						aria-label="Página siguiente"
 						disabled={pagina >= historial.paginas}
-						onclick={() => filtrar({ page: pagina + 1 })}><Icono nombre="derecha" /></button
+						onclick={() => filtrar({ page: pagina + 1 })}
 					>
+						<Icono nombre="derecha" />
+					</button>
 				</div>
 			</footer>
 		{/if}

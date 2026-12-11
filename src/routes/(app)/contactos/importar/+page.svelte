@@ -79,7 +79,7 @@
 	<Can modulo="contactos" accion="create">
 		<div class="card">
 			<div class="card-body gap-4">
-				<p class="text-sm text-base-content/70">
+				<p class="text-sm text-suave">
 					Columna requerida: razón social. También podés incluir nombre, apellido, CUIT, email,
 					teléfono, rol, distribuidor, compensación, comisión, saldo y datos de proveedor.
 				</p>

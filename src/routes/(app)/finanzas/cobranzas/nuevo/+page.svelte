@@ -263,13 +263,13 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/cobranzas')}>
+		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/cobranzas')}>
 			← Cobranzas
 		</a>
-		<h1 class="text-2xl font-semibold tracking-tight">Nuevo recibo</h1>
+		<h1 class="titulo-pagina">Nuevo recibo</h1>
 	</header>
 
-	<form class="flex flex-col gap-4 sm:gap-6" onsubmit={guardar}>
+	<form class="flex flex-col gap-pagina" onsubmit={guardar}>
 		<section class="card">
 			<div class="card-body">
 				<h2 class="card-title">Cliente</h2>
@@ -362,7 +362,7 @@
 
 				{#if !medios.length}
 					<p
-						class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-base-content/60"
+						class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-suave"
 					>
 						Agregá cómo pagó el cliente. Un mismo recibo puede tener varios medios: por ejemplo una
 						transferencia, dos e-cheqs y la retención de Ganancias.
@@ -539,7 +539,7 @@
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<div>
 						<h2 class="card-title">Imputación</h2>
-						<p class="text-sm text-base-content/60">
+						<p class="text-sm text-suave">
 							A qué pedidos se aplica. Lo que no se imputa queda a cuenta del cliente.
 						</p>
 					</div>
@@ -550,11 +550,9 @@
 					{/if}
 				</div>
 				{#if !contactoId}
-					<p class="text-sm text-base-content/60">
-						Elegí el cliente para ver sus pedidos con saldo.
-					</p>
+					<p class="text-sm text-suave">Elegí el cliente para ver sus pedidos con saldo.</p>
 				{:else if !pedidos.length}
-					<p class="text-sm text-base-content/60">
+					<p class="text-sm text-suave">
 						El cliente no tiene pedidos con saldo. El recibo queda entero a cuenta.
 					</p>
 				{:else}
@@ -639,15 +637,15 @@
 		>
 			<dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">Total</dt>
+					<dt class="text-suave">Total</dt>
 					<dd class="font-semibold tabular-nums">{formatearMoneda(total, moneda)}</dd>
 				</div>
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">Imputado</dt>
+					<dt class="text-suave">Imputado</dt>
 					<dd class="tabular-nums">{formatearMoneda(imputado, moneda)}</dd>
 				</div>
 				<div class="flex gap-2">
-					<dt class="text-base-content/60">A cuenta</dt>
+					<dt class="text-suave">A cuenta</dt>
 					<dd class={['tabular-nums', aCuenta < 0 && 'font-semibold text-error']}>
 						{formatearMoneda(aCuenta, moneda)}
 					</dd>

@@ -66,7 +66,7 @@
 	</a>
 	{#if empresa}
 		<span class="hidden h-6 border-l border-base-300 sm:block"></span>
-		<span class="hidden truncate text-sm font-medium text-base-content/70 sm:block">
+		<span class="hidden truncate text-sm font-medium text-suave sm:block">
 			{empresa.razon_social}
 		</span>
 	{/if}
@@ -129,7 +129,7 @@
 			{/snippet}
 			<li class="pointer-events-none px-3 py-2">
 				<span class="block p-0 text-sm font-semibold text-base-content">{nombre}</span>
-				<span class="block p-0 text-xs text-base-content/60">
+				<span class="block p-0 text-xs text-suave">
 					@{usuario.username}{usuario.rol?.nombre ? ` · ${usuario.rol.nombre}` : ''}
 				</span>
 			</li>

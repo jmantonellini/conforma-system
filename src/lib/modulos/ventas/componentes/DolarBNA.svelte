@@ -13,12 +13,10 @@
 
 {#if dolar}
 	<span
-		class="tooltip tooltip-bottom hidden items-baseline gap-1.5 rounded-field px-2 text-xs text-base-content/60 tabular-nums md:inline-flex"
+		class="tooltip tooltip-bottom hidden items-baseline gap-1.5 rounded-field px-2 text-xs text-suave tabular-nums md:inline-flex"
 		data-tip={`Banco Nación, billete vendedor · ${dolar.fecha} ${dolar.hora}`}
 	>
 		<span class="font-medium tracking-wide uppercase">Dólar BNA</span>
-		<span class="text-sm font-semibold text-base-content/80"
-			>$ {formatearDosDecimales(dolar.venta)}</span
-		>
+		<span class="text-sm font-semibold text-fuerte">$ {formatearDosDecimales(dolar.venta)}</span>
 	</span>
 {/if}

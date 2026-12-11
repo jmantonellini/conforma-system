@@ -26,7 +26,7 @@
 		</a>
 	{/snippet}
 	{#snippet filtros()}
-		<p class="text-sm text-base-content/70">
+		<p class="text-sm text-suave">
 			Deuda total <strong class="tabular-nums">{formatearMoneda(totalArs, 'ARS')}</strong>
 			{#if vencido}· <span class="text-error">vencido {formatearMoneda(vencido, 'ARS')}</span>{/if}
 		</p>
@@ -52,7 +52,7 @@
 				'whitespace-nowrap',
 				fila.proximo_vencimiento && diasHasta(fila.proximo_vencimiento) < 0
 					? 'text-error'
-					: 'text-base-content/70'
+					: 'text-suave'
 			]}
 		>
 			{fila.proximo_vencimiento ? formatearFecha(fila.proximo_vencimiento) : ''}

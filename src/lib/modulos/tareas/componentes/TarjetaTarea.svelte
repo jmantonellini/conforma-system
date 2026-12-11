@@ -27,13 +27,12 @@
 			<span class="flex items-center gap-2">
 				<span class={['status', `status-${prioridad.color}`]} title="Prioridad {prioridad.etiqueta}"
 				></span>
-				<span class={['text-sm font-medium', completada && 'text-base-content/50 line-through']}>
+				<span class={['text-sm font-medium', completada && 'text-tenue line-through']}>
 					{tarea.titulo}
 				</span>
 			</span>
 			{#if tarea.descripcion}
-				<span class="mt-1 line-clamp-2 block text-xs text-base-content/60">{tarea.descripcion}</span
-				>
+				<span class="mt-1 line-clamp-2 block text-xs text-suave">{tarea.descripcion}</span>
 			{/if}
 		</button>
 		{@render menu?.(tarea)}

@@ -45,7 +45,7 @@
 		if (dias === 0) return { texto: 'hoy', clase: 'text-error font-semibold' };
 		if (dias === 1) return { texto: 'mañana', clase: 'text-warning font-semibold' };
 		if (dias <= 7) return { texto: `en ${dias} días`, clase: 'text-warning' };
-		return { texto: `en ${dias} días`, clase: 'text-base-content/50' };
+		return { texto: `en ${dias} días`, clase: 'text-tenue' };
 	}
 
 	const tinte = (prioridad: number) =>
@@ -62,17 +62,17 @@
 		<span class="font-semibold tabular-nums">{fecha(valor)}</span>
 		<span class={['text-[0.9em]', aviso.clase]}>· {aviso.texto}</span>
 	{:else}
-		<span class="text-base-content/40">Sin fecha</span>
+		<span class="text-tenue">Sin fecha</span>
 	{/if}
 {/snippet}
 
 {#snippet producto(fila: Fila)}
 	<span class="font-medium">{fila.que}</span>
-	{#if fila.detalle}<span class="text-base-content/50"> · {fila.detalle}</span>{/if}
+	{#if fila.detalle}<span class="text-tenue"> · {fila.detalle}</span>{/if}
 {/snippet}
 
 {#snippet pedido(fila: Fila)}
-	<span class="font-mono text-base-content/60">{fila.pedido ?? ''}</span>
+	<span class="font-mono text-suave">{fila.pedido ?? ''}</span>
 	{fila.cliente ?? ''}
 	{#if fila.tipo_trabajo && fila.tipo_trabajo !== 'fabricacion'}
 		<span class="badge badge-soft badge-xs badge-info">
@@ -88,9 +88,7 @@
 		<div class="flex items-center justify-between gap-4">
 			<h1 class="text-base font-semibold tracking-tight">
 				Trabajos pendientes
-				<span
-					class="ml-1 inline-block text-sm font-normal text-base-content/60 first-letter:uppercase"
-				>
+				<span class="ml-1 inline-block text-sm font-normal text-suave first-letter:uppercase">
 					{hoy}
 				</span>
 			</h1>
@@ -117,8 +115,8 @@
 			</div>
 		</div>
 		{#if estados.length}
-			<div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-base-content/70">
-				<span class="text-base-content/50">Estado:</span>
+			<div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-suave">
+				<span class="text-tenue">Estado:</span>
 				{#each estados as estado (estado.nombre)}
 					<span class="inline-flex items-center gap-1">
 						<span class={['status status-md', claseStatus(estado.color)]}></span>
@@ -147,7 +145,7 @@
 		<tbody>
 			{#each ordenes as fila, indice (fila.clave)}
 				<tr class={tinte(fila.prioridad)}>
-					<td class="text-right text-base-content/40 tabular-nums">{indice + 1}</td>
+					<td class="text-right text-tenue tabular-nums">{indice + 1}</td>
 					<td>
 						{#if fila.prioridad}
 							<span
@@ -162,7 +160,7 @@
 					</td>
 					<td class="whitespace-nowrap">{@render entrega(fila.entrega)}</td>
 					<td><div class="max-w-[13rem] truncate">{@render pedido(fila)}</div></td>
-					<td class="font-mono whitespace-nowrap text-base-content/60">OF-{fila.orden}</td>
+					<td class="font-mono whitespace-nowrap text-suave">OF-{fila.orden}</td>
 					<td><div class="max-w-[21rem] truncate">{@render producto(fila)}</div></td>
 					<td class="text-center whitespace-nowrap tabular-nums">
 						{#if fila.terminadas}{fila.terminadas}/{/if}{fila.cantidad}
@@ -177,10 +175,8 @@
 					<td class="observaciones">
 						<div class="max-w-[14rem] truncate">
 							{#if fila.pausa}<span class="text-error">Pausado: {fila.pausa}</span>{/if}
-							{#if fila.pausa && fila.observaciones}<span class="text-base-content/40">
-									·
-								</span>{/if}
-							{#if fila.observaciones}<span class="text-base-content/60">
+							{#if fila.pausa && fila.observaciones}<span class="text-tenue"> · </span>{/if}
+							{#if fila.observaciones}<span class="text-suave">
 									{fila.observaciones}
 								</span>{/if}
 						</div>
@@ -191,7 +187,7 @@
 	</table>
 
 	{#if todas.length > ordenes.length}
-		<p class="text-base-content/60">
+		<p class="text-suave">
 			Y {todas.length - ordenes.length} OF más sin terminar que no entran en la hoja.
 		</p>
 	{/if}
@@ -200,7 +196,7 @@
 		<section class="flex break-inside-avoid flex-col gap-1">
 			<h2 class="font-semibold">
 				Pedidos sin OF todavía
-				<span class="font-normal text-base-content/50">· {sinOrden.length}</span>
+				<span class="font-normal text-tenue">· {sinOrden.length}</span>
 			</h2>
 			<table class="table table-xs">
 				<thead>

@@ -21,21 +21,18 @@
 <header class={['flex flex-wrap items-end justify-between gap-3', fijo && 'encabezado-fijo']}>
 	<div class="min-w-0">
 		{#if volver}
-			<a
-				class="link text-sm text-base-content/60 link-hover"
-				href={resolve(volver.href as Pathname as '/')}
-			>
+			<a class="link text-sm text-suave link-hover" href={resolve(volver.href as Pathname as '/')}>
 				← {volver.etiqueta}
 			</a>
 		{/if}
-		<h1 class="text-2xl font-semibold tracking-tight">{titulo}</h1>
+		<h1 class="titulo-pagina">{titulo}</h1>
 		{#if typeof descripcion === 'string'}
-			<p class="text-sm text-base-content/60">{descripcion}</p>
+			<p class="text-sm text-suave">{descripcion}</p>
 		{:else if descripcion}
-			<p class="text-sm text-base-content/60">{@render descripcion()}</p>
+			<p class="text-sm text-suave">{@render descripcion()}</p>
 		{/if}
 	</div>
 	{#if acciones}
-		<div class="flex flex-wrap items-center gap-2">{@render acciones()}</div>
+		<div class="flex flex-wrap items-center gap-grupo">{@render acciones()}</div>
 	{/if}
 </header>

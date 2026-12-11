@@ -80,14 +80,11 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a
-				class="link text-sm text-base-content/60 link-hover"
-				href={resolve('/finanzas/proveedores')}
-			>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/proveedores')}>
 				← Saldos de proveedores
 			</a>
-			<h1 class="text-2xl font-semibold tracking-tight">{proveedor.razon_social}</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">{proveedor.razon_social}</h1>
+			<p class="text-sm text-suave">
 				{#if proveedor.cuit}CUIT <span class="font-mono">{proveedor.cuit}</span> ·{/if}
 				{ETIQUETA_CONDICION_IVA[proveedor.condicion_iva]}
 				{#if proveedor.telefono}· {proveedor.telefono}{/if}
@@ -114,27 +111,27 @@
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}
 			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">
+				<span class="text-sm text-suave">
 					Le debemos en {saldo.moneda === 'ARS' ? 'pesos' : 'dólares'}
 				</span>
 				<span class="text-2xl font-semibold tabular-nums">
 					{formatearMoneda(saldo.deuda - saldo.anticipo, saldo.moneda)}
 				</span>
 				{#if saldo.anticipo}
-					<span class="text-xs text-base-content/60">
+					<span class="text-xs text-suave">
 						Anticipos sin aplicar {formatearMoneda(saldo.anticipo, saldo.moneda)}
 					</span>
 				{/if}
 			</article>
 		{:else}
 			<article class="col-span-2 flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">Saldo</span>
+				<span class="text-sm text-suave">Saldo</span>
 				<span class="text-2xl font-semibold">Al día</span>
 			</article>
 		{/each}
 		<article class="col-span-2 flex flex-col gap-1 seccion">
 			<div class="flex items-start justify-between gap-2">
-				<span class="text-sm text-base-content/60">Datos para pagarle</span>
+				<span class="text-sm text-suave">Datos para pagarle</span>
 				<Can modulo="finanzas" accion="edit">
 					<button class="btn btn-ghost btn-xs" onclick={editar}>Editar</button>
 				</Can>
@@ -174,11 +171,11 @@
 							{comprobante.codigo}
 						</a>
 					</td>
-					<td class="text-base-content/70">{formatearFecha(comprobante.fecha)}</td>
+					<td class="text-suave">{formatearFecha(comprobante.fecha)}</td>
 					<td
 						class={comprobante.fecha_vencimiento && diasHasta(comprobante.fecha_vencimiento) < 0
 							? 'text-error'
-							: 'text-base-content/70'}
+							: 'text-suave'}
 					>
 						{comprobante.fecha_vencimiento ? formatearFecha(comprobante.fecha_vencimiento) : ''}
 					</td>
@@ -194,7 +191,7 @@
 		</div>
 	</Seccion>
 
-	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-2">
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
 		<Seccion titulo="Últimos comprobantes">
 			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
 				<Table data={cuenta.comprobantes} emptyMessage="Sin comprobantes">
@@ -215,7 +212,7 @@
 									Anulado
 								</span>{/if}
 						</td>
-						<td class="text-base-content/70">{formatearFecha(comprobante.fecha)}</td>
+						<td class="text-suave">{formatearFecha(comprobante.fecha)}</td>
 						<td class="numero">{formatearMoneda(comprobante.total, comprobante.moneda)}</td>
 					{/snippet}
 				</Table>
@@ -238,7 +235,7 @@
 									Anulada
 								</span>{/if}
 						</td>
-						<td class="text-base-content/70">{formatearFecha(pago.fecha)}</td>
+						<td class="text-suave">{formatearFecha(pago.fecha)}</td>
 						<td class={['numero', pago.anulado && 'line-through opacity-50']}>
 							{formatearMoneda(pago.total, pago.moneda)}
 						</td>

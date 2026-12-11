@@ -116,7 +116,7 @@
 				{typeof insumo.tipo === 'object' ? insumo.tipo?.nombre : insumo.tipo}
 			</span>
 		</td>
-		<td class="text-base-content/70">
+		<td class="text-suave">
 			<Highlight text={insumo.categoria?.nombre ?? 'Sin categoría'} query={busqueda} />
 		</td>
 		<td class="numero text-left">
@@ -135,7 +135,7 @@
 		<td class="w-0">
 			<Can modulo="insumos" accion="delete">
 				<button
-					class="btn btn-square btn-ghost text-base-content/50 btn-sm hover:text-error"
+					class="btn btn-square btn-ghost text-tenue btn-sm hover:text-error"
 					title="Eliminar"
 					onclick={() =>
 						confirmarYEjecutar({

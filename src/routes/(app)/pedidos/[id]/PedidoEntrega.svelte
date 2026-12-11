@@ -93,7 +93,7 @@
 			<p class="secundario mt-2">Tomados de los datos del contacto.</p>
 		{/if}
 	{:else if !entrega.faltan.length || finalizado}
-		<p class="text-sm text-base-content/60">Sin datos de entrega</p>
+		<p class="text-sm text-suave">Sin datos de entrega</p>
 	{/if}
 </Seccion>
 

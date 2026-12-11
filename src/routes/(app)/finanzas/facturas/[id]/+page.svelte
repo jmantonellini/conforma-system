@@ -65,15 +65,15 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/facturas')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/facturas')}>
 				← Facturas
 			</a>
-			<h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+			<h1 class="titulo-pagina flex flex-wrap items-center gap-2">
 				<span class="font-mono">{factura.codigo}</span>
 				<EstadoBadge estado={ESTADO_FACTURA[factura.estado]} />
 				{#if factura.simulada}<span class="badge badge-warning">Simulada</span>{/if}
 			</h1>
-			<p class="text-sm text-base-content/60">
+			<p class="text-sm text-suave">
 				{ETIQUETA_FACTURA[factura.tipo]} a
 				<a class="link-hover" href={resolve(`/finanzas/clientes/${factura.contacto_id}`)}>
 					{factura.receptor_razon_social}
@@ -156,28 +156,28 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Total</span>
+			<span class="text-sm text-suave">Total</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(factura.total, 'ARS')}
 			</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Fecha</span>
+			<span class="text-sm text-suave">Fecha</span>
 			<span class="text-lg font-semibold">{formatearFecha(factura.fecha)}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">CAE</span>
+			<span class="text-sm text-suave">CAE</span>
 			<span class="font-mono text-lg font-semibold">{factura.cae ?? '—'}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Vencimiento del CAE</span>
+			<span class="text-sm text-suave">Vencimiento del CAE</span>
 			<span class="text-lg font-semibold">
 				{factura.cae_vencimiento ? formatearFecha(factura.cae_vencimiento) : '—'}
 			</span>
 		</article>
 	</section>
 
-	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-[2fr_1fr]">
+	<div class="grid items-start gap-pagina xl:grid-cols-[2fr_1fr]">
 		<Seccion titulo="Detalle">
 			<div class="-mx-4 overflow-x-auto sm:-mx-5">
 				<table class="table table-sm">
@@ -196,7 +196,7 @@
 								<td>{linea.descripcion}</td>
 								<td class="numero">{linea.cantidad}</td>
 								<td class="numero">{formatearDosDecimales(linea.precio_unitario)}</td>
-								<td class="text-sm text-base-content/70">{ETIQUETA_ALICUOTA[linea.alicuota]}</td>
+								<td class="text-sm text-suave">{ETIQUETA_ALICUOTA[linea.alicuota]}</td>
 								<td class="numero">{formatearMoneda(linea.importe, 'ARS')}</td>
 							</tr>
 						{/each}
@@ -232,11 +232,11 @@
 				</table>
 			</div>
 			{#if factura.observaciones}
-				<p class="mt-3 text-sm text-base-content/70">{factura.observaciones}</p>
+				<p class="mt-3 text-sm text-suave">{factura.observaciones}</p>
 			{/if}
 		</Seccion>
 
-		<div class="flex flex-col gap-4 sm:gap-6">
+		<div class="flex flex-col gap-pagina">
 			<Seccion titulo="Receptor">
 				<dl class="datos">
 					<div class="col-span-2">
@@ -295,7 +295,7 @@
 								>
 									{factura.asociada.codigo}
 								</a>
-								<span class="text-sm text-base-content/60">Factura original</span>
+								<span class="text-sm text-suave">Factura original</span>
 								<span class="numero">{formatearMoneda(factura.asociada.total, 'ARS')}</span>
 							</li>
 						{/if}
@@ -304,7 +304,7 @@
 								<a class="font-mono link-hover" href={resolve(`/finanzas/facturas/${nota.id}`)}>
 									{nota.codigo}
 								</a>
-								<span class="text-sm text-base-content/60">{formatearFecha(nota.fecha)}</span>
+								<span class="text-sm text-suave">{formatearFecha(nota.fecha)}</span>
 								<span class={['numero', nota.estado !== 'autorizada' && 'opacity-50']}>
 									{formatearMoneda(nota.total, 'ARS')}
 								</span>

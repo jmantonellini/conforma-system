@@ -31,6 +31,6 @@
 	{#if error}
 		<p class="text-xs text-error">{error}</p>
 	{:else if ayuda}
-		<p class="text-xs text-base-content/60">{ayuda}</p>
+		<p class="text-xs text-suave">{ayuda}</p>
 	{/if}
 </div>

@@ -155,9 +155,7 @@
 				</form>
 			{/if}
 		{:else}
-			<p class="text-sm text-base-content/60">
-				No tenés permiso para registrar movimientos de insumos.
-			</p>
+			<p class="text-sm text-suave">No tenés permiso para registrar movimientos de insumos.</p>
 		{/if}
 	</section>
 

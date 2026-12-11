@@ -112,7 +112,7 @@
 	{@const estado = acceso(empresa)}
 	<td>
 		<div class="font-medium">{empresa.razon_social}</div>
-		<div class="text-xs text-base-content/60">
+		<div class="text-xs text-suave">
 			{empresa.cuit ? `CUIT ${empresa.cuit}` : 'Sin CUIT'} · #{empresa.id}
 		</div>
 		{#if empresa.subdominio && dominio}
@@ -125,7 +125,7 @@
 				{empresa.subdominio}.{dominio}
 			</a>
 		{:else if empresa.subdominio}
-			<div class="font-mono text-xs text-base-content/60">{empresa.subdominio}</div>
+			<div class="font-mono text-xs text-suave">{empresa.subdominio}</div>
 		{:else}
 			<div class="text-xs text-warning">Sin subdominio</div>
 		{/if}
@@ -138,7 +138,7 @@
 				{#each empresa.modulos as modulo (modulo)}
 					<span class="badge badge-ghost badge-sm">{etiqueta(modulo)}</span>
 				{:else}
-					<span class="text-base-content/40">Solo la base</span>
+					<span class="text-tenue">Solo la base</span>
 				{/each}
 			</div>
 		{/if}
@@ -148,7 +148,7 @@
 			{ETIQUETA_ACCESO[estado.tipo].texto}
 		</span>
 		{#if empresa.facturacion === 'suscripcion' && empresa.suscripcion}
-			<div class="mt-1 text-xs text-base-content/60">
+			<div class="mt-1 text-xs text-suave">
 				{formatearMoneda(empresa.suscripcion.precio_mensual, 'ARS')}/mes
 				{#if estado.tipo !== 'libre' && estado.hasta}
 					· hasta {formatearFecha(estado.hasta)}
@@ -159,7 +159,7 @@
 		{/if}
 	</td>
 	<td class="text-right tabular-nums">{empresa.usuarios}</td>
-	<td class="hidden text-base-content/70 md:table-cell">
+	<td class="hidden text-suave md:table-cell">
 		{empresa.ultimo_acceso ? fechaRelativa(empresa.ultimo_acceso) : 'Nunca'}
 	</td>
 	<td>
@@ -170,10 +170,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Empresas</h1>
-			<p class="text-sm text-base-content/60">
-				Empresas que usan el sistema. Solo vos ves esta pantalla.
-			</p>
+			<h1 class="titulo-pagina">Empresas</h1>
+			<p class="text-sm text-suave">Empresas que usan el sistema. Solo vos ves esta pantalla.</p>
 		</div>
 		<button class="btn btn-primary btn-sm" onclick={abrirNueva}>
 			<Icono nombre="mas_simple" /> Nueva empresa
@@ -252,7 +250,7 @@
 			</FormFieldWrapper>
 		</div>
 
-		<div class="divider my-2 text-xs text-base-content/60">Administrador</div>
+		<div class="divider my-2 text-xs text-suave">Administrador</div>
 		<div class="grid gap-x-3 sm:grid-cols-2">
 			<FormFieldWrapper id="nombre" label="Nombre" required>
 				<input id="nombre" class="input" {...crearEmpresaPlataforma.fields.nombre.as('text')} />

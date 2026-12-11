@@ -92,11 +92,9 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas')}>
-				← Tesorería
-			</a>
-			<h1 class="text-2xl font-semibold tracking-tight">{cuenta.nombre}</h1>
-			<p class="text-sm text-base-content/60">
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas')}> ← Tesorería </a>
+			<h1 class="titulo-pagina">{cuenta.nombre}</h1>
+			<p class="text-sm text-suave">
 				{ETIQUETA_TIPO_CUENTA[cuenta.tipo]} en {cuenta.moneda === 'ARS' ? 'pesos' : 'dólares'}
 				{#if cuenta.banco}· {cuenta.banco}{/if}
 				{#if cuenta.numero}· N° {cuenta.numero}{/if}
@@ -121,32 +119,30 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Saldo hoy según el sistema</span>
+			<span class="text-sm text-suave">Saldo hoy según el sistema</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
 			</span>
 			{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}
-				<span class="text-xs text-base-content/60">
+				<span class="text-xs text-suave">
 					Proyectado con cheques diferidos {formatearMoneda(cuenta.saldo, cuenta.moneda)}
 				</span>
 			{/if}
 		</article>
 		{#if esBanco}
 			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">Saldo conciliado</span>
+				<span class="text-sm text-suave">Saldo conciliado</span>
 				<span class="text-2xl font-semibold tabular-nums">
 					{formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}
 				</span>
-				<span class="text-xs text-base-content/60">
-					Tiene que coincidir con el extracto del banco
-				</span>
+				<span class="text-xs text-suave"> Tiene que coincidir con el extracto del banco </span>
 			</article>
 			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">Pendiente de acreditar o debitar</span>
+				<span class="text-sm text-suave">Pendiente de acreditar o debitar</span>
 				<span class="text-2xl font-semibold tabular-nums">
 					{formatearMoneda(cuenta.saldo - cuenta.saldo_conciliado, cuenta.moneda)}
 				</span>
-				<span class="text-xs text-base-content/60">{cuenta.pendientes} movimientos</span>
+				<span class="text-xs text-suave">{cuenta.pendientes} movimientos</span>
 			</article>
 		{/if}
 	</section>
@@ -174,7 +170,7 @@
 			{#if esBanco && seleccion.length}
 				<Can modulo="finanzas" accion="edit">
 					<div class="ml-auto flex flex-wrap items-center gap-2">
-						<span class="text-sm text-base-content/70">
+						<span class="text-sm text-suave">
 							{seleccion.length} seleccionados · {formatearMoneda(totalSeleccion, cuenta.moneda)}
 						</span>
 						<CampoFecha
@@ -230,7 +226,7 @@
 						{/if}
 					</td>
 				{/if}
-				<td class="whitespace-nowrap text-base-content/70">{formatearFecha(movimiento.fecha)}</td>
+				<td class="whitespace-nowrap text-suave">{formatearFecha(movimiento.fecha)}</td>
 				<td>
 					<p class="max-w-md truncate">{movimiento.descripcion}</p>
 					<p class="secundario">

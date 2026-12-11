@@ -116,7 +116,7 @@
 				onSearch={buscar}
 				onChange={elegirProducto}
 			/>
-			<p class="mt-1 text-sm text-base-content/60">
+			<p class="mt-1 text-sm text-suave">
 				{#if orden.motivo_producto_fijo}
 					{orden.motivo_producto_fijo}: el producto ya no se puede cambiar.
 				{:else if cambiaProducto}

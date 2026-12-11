@@ -85,7 +85,7 @@
 				<span class="badge badge-soft badge-xs badge-warning">Receta pendiente</span>
 			{/if}
 		</td>
-		<td class="text-base-content/70">
+		<td class="text-suave">
 			{categorias.get(producto.categoria_id ?? 0) ?? '-'}
 			{#if producto.tipo_pieza}
 				<p class="secundario">{ETIQUETA_TIPO_PIEZA[producto.tipo_pieza]}</p>
@@ -104,13 +104,13 @@
 			/>
 		</td>
 		{#if veImportes}
-			<td class="numero text-base-content/70">{formatearMoneda(producto.costo_materiales)}</td>
+			<td class="numero text-suave">{formatearMoneda(producto.costo_materiales)}</td>
 			<td class="numero font-medium">{formatearMoneda(producto.precio_venta)}</td>
 		{/if}
 		<td class="w-0">
 			<Can modulo="productos" accion="delete">
 				<button
-					class="btn btn-square btn-ghost text-base-content/50 btn-sm hover:text-error"
+					class="btn btn-square btn-ghost text-tenue btn-sm hover:text-error"
 					title="Eliminar"
 					onclick={() =>
 						confirmarYEjecutar({

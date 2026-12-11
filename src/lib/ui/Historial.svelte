@@ -44,7 +44,7 @@
 						{#if evento.unidad}<span class="font-mono font-medium">{evento.unidad}</span>{/if}
 						{#if evento.estado_nuevo}
 							<EstadoBadge class="badge-sm" estado={evento.estado_anterior ?? null} />
-							{#if evento.estado_anterior?.nombre}<span class="text-base-content/40">→</span>{/if}
+							{#if evento.estado_anterior?.nombre}<span class="text-tenue">→</span>{/if}
 							<EstadoBadge class="badge-sm" estado={evento.estado_nuevo} />
 						{:else if evento.titulo}
 							<span class="font-medium">{evento.titulo}</span>
@@ -53,7 +53,7 @@
 					{#if evento.detalle ?? evento.comentario}
 						<p class="text-sm whitespace-pre-wrap">{evento.detalle ?? evento.comentario}</p>
 					{/if}
-					<p class="text-xs text-base-content/60">
+					<p class="text-xs text-suave">
 						{formatearFechaHora(evento.fecha)}
 						{#if evento.autor ?? evento.empleado}· {evento.autor ?? evento.empleado}{/if}
 					</p>
@@ -63,5 +63,5 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="text-sm text-base-content/60">{vacio}</p>
+	<p class="text-sm text-suave">{vacio}</p>
 {/if}

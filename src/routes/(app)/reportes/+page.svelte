@@ -53,8 +53,8 @@
 	<header class="encabezado-fijo flex flex-col gap-3">
 		<div class="flex flex-wrap items-end justify-between gap-3">
 			<div>
-				<h1 class="text-2xl font-semibold tracking-tight">Reportes</h1>
-				<p class="text-sm text-base-content/60">
+				<h1 class="titulo-pagina">Reportes</h1>
+				<p class="text-sm text-suave">
 					{describirRango(reporte.rango)} · comparado con {describirRango(reporte.previo)}
 				</p>
 			</div>
@@ -118,7 +118,7 @@
 
 	{#if deHoy.length}
 		<section class="flex flex-col gap-2">
-			<h2 class="text-sm font-medium text-base-content/60">Situación hoy</h2>
+			<h2 class="text-sm font-medium text-suave">Situación hoy</h2>
 			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 				{#each deHoy as indicador (indicador.etiqueta)}
 					<Indicador {indicador} />
@@ -174,7 +174,7 @@
 		{/if}
 	</Seccion>
 
-	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-2">
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
 		{#each reporte.tablas as datos (datos.titulo)}
 			{@render tabla(datos)}
 		{/each}

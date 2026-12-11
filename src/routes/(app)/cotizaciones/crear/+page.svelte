@@ -155,9 +155,9 @@
 					toast.error('No se pudo crear la cotización');
 				}
 			})}
-			class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3"
+			class="grid items-start gap-pagina lg:grid-cols-3"
 		>
-			<aside class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-start-3 lg:row-start-1">
+			<aside class="flex min-w-0 flex-col gap-pagina lg:col-start-3 lg:row-start-1">
 				<Seccion titulo="Cliente">
 					<SearchSelect
 						id="contacto_id"
@@ -173,7 +173,7 @@
 						<dl class="grid gap-1 rounded-box bg-base-200/60 p-3 text-sm">
 							{#each [['Teléfono', cliente.telefono], ['Email', cliente.email], ['CUIT', cliente.cuit && formatearCuit(cliente.cuit)]] as [etiqueta, valor] (etiqueta)}
 								<div class="flex justify-between gap-3">
-									<dt class="text-base-content/60">{etiqueta}</dt>
+									<dt class="text-suave">{etiqueta}</dt>
 									<dd class="truncate">{valor || '-'}</dd>
 								</div>
 							{/each}
@@ -210,10 +210,10 @@
 				{/if}
 			</aside>
 
-			<div class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2 lg:row-start-1">
+			<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2 lg:row-start-1">
 				<Seccion titulo="Consulta">
 					<div class="campo">
-						<span class="text-sm font-medium text-base-content/80">¿Por dónde llegó?</span>
+						<span class="text-sm font-medium text-fuerte">¿Por dónde llegó?</span>
 						<div class="flex flex-wrap gap-2">
 							{#each Object.entries(CANALES_COTIZACION) as [valor, nombre] (valor)}
 								<input
@@ -226,7 +226,7 @@
 					</div>
 
 					<div class="campo">
-						<span class="text-sm font-medium text-base-content/80">Tipo de trabajo</span>
+						<span class="text-sm font-medium text-fuerte">Tipo de trabajo</span>
 						<div class="flex flex-wrap gap-2">
 							{#each TIPOS_TRABAJO as tipo (tipo)}
 								<input
@@ -237,7 +237,7 @@
 							{/each}
 						</div>
 						{#if recibePiezaDelCliente(form.fields.tipo_trabajo.value())}
-							<p class="text-xs text-base-content/60">
+							<p class="text-xs text-suave">
 								Cuando llegue la pieza, registrala con fotos desde la cotización.
 							</p>
 						{/if}
@@ -272,10 +272,10 @@
 					<label
 						class="relative flex cursor-pointer flex-col items-center gap-1 rounded-box border border-dashed border-base-300 px-4 py-6 text-center text-sm transition-colors hover:border-primary hover:bg-base-200/50"
 					>
-						<Icono nombre="clip" class="size-6 text-base-content/50" />
-						<span
-							><span class="font-medium text-primary">Elegí archivos</span> o arrastralos acá</span
-						>
+						<Icono nombre="clip" class="size-6 text-tenue" />
+						<span>
+							<span class="font-medium text-primary">Elegí archivos</span> o arrastralos acá
+						</span>
 						<span class="secundario">Imágenes, audio, video o PDF</span>
 						<input
 							type="file"
@@ -297,7 +297,7 @@
 										<img src={adjunto.vista} alt="" class="size-10 rounded object-cover" />
 									{:else}
 										<div
-											class="grid size-10 place-items-center rounded bg-base-200 text-[0.625rem] font-semibold text-base-content/60 uppercase"
+											class="grid size-10 place-items-center rounded bg-base-200 text-[0.625rem] font-semibold text-suave uppercase"
 										>
 											{adjunto.archivo.name.split('.').pop()}
 										</div>

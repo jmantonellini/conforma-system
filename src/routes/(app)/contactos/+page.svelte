@@ -87,7 +87,7 @@
 				</p>
 			{/if}
 		</td>
-		<td class="font-mono text-sm text-base-content/70">
+		<td class="font-mono text-sm text-suave">
 			<Highlight text={contacto.cuit || '-'} query={busqueda} />
 		</td>
 		<td>
@@ -106,7 +106,7 @@
 		<td class="w-0">
 			<Can modulo="contactos" accion="delete">
 				<button
-					class="btn btn-square btn-ghost text-base-content/50 btn-sm hover:text-error"
+					class="btn btn-square btn-ghost text-tenue btn-sm hover:text-error"
 					title="Eliminar"
 					onclick={() =>
 						confirmarYEjecutar({

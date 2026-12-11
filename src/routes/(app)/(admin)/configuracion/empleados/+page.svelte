@@ -68,7 +68,7 @@
 			<Persona nombre={empleado.nombre} apellido={empleado.apellido} />
 		</button>
 	</td>
-	<td class="hidden text-base-content/70 md:table-cell">
+	<td class="hidden text-suave md:table-cell">
 		{[empleado.telefono, empleado.email].filter(Boolean).join(' · ') || '-'}
 	</td>
 	<td>
@@ -99,8 +99,10 @@
 							mensaje: `¿Eliminar a ${empleado.nombre} ${empleado.apellido}?`,
 							ejecutar: () => eliminarEmpleado(String(empleado.id)),
 							exito: 'Empleado eliminado'
-						})}>Eliminar</button
+						})}
 				>
+					Eliminar
+				</button>
 			</li>
 		</MenuDesplegable>
 	</td>
@@ -109,8 +111,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Empleados</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Empleados</h1>
+			<p class="text-sm text-suave">
 				El equipo de la empresa. Vinculá un usuario para que pueda ingresar al sistema.
 			</p>
 		</div>

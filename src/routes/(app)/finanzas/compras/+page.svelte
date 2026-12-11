@@ -74,7 +74,7 @@
 	{/snippet}
 	{#snippet row(fila: Fila)}
 		{@const aviso = vencimiento(fila)}
-		<td class="whitespace-nowrap text-base-content/70">{formatearFecha(fila.fecha)}</td>
+		<td class="whitespace-nowrap text-suave">{formatearFecha(fila.fecha)}</td>
 		<td>
 			<a
 				class="enlace-fila font-mono whitespace-nowrap"
@@ -88,7 +88,7 @@
 			<p class="max-w-60 truncate">{fila.proveedor}</p>
 			{#if fila.descripcion}<p class="secundario max-w-60 truncate">{fila.descripcion}</p>{/if}
 		</td>
-		<td class="text-sm text-base-content/70">{ETIQUETA_CATEGORIA[fila.categoria]}</td>
+		<td class="text-sm text-suave">{ETIQUETA_CATEGORIA[fila.categoria]}</td>
 		<td class={['numero', fila.anulado && 'line-through opacity-50']}>
 			{esNotaCredito(fila.tipo) ? '−' : ''}{formatearMoneda(fila.total, fila.moneda)}
 		</td>

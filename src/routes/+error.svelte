@@ -15,7 +15,7 @@
 			<h1 class="text-3xl font-semibold">
 				{page.status === 404 ? 'No encontramos esa página' : 'Algo salió mal'}
 			</h1>
-			<p class="text-base-content/70">
+			<p class="text-suave">
 				{page.status === 404
 					? (page.error?.message ?? 'El recurso que buscás no existe o ya no está disponible.')
 					: 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.'}

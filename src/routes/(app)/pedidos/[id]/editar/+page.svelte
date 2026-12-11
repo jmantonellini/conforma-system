@@ -171,7 +171,7 @@
 </script>
 
 <PageLayout>
-	<form class="flex flex-col gap-4 sm:gap-6" onsubmit={guardar}>
+	<form class="flex flex-col gap-pagina" onsubmit={guardar}>
 		<EncabezadoPagina
 			titulo="Editar pedido {pedido.numero_pedido}"
 			descripcion="{pedido.cliente?.razon_social ?? 'Sin cliente'} · {NOMBRE_MONEDA[

@@ -21,18 +21,18 @@
 </script>
 
 <article class="flex flex-col gap-1 seccion" title={indicador.ayuda}>
-	<span class="flex items-center gap-1 text-sm text-base-content/60">
+	<span class="flex items-center gap-1 text-sm text-suave">
 		{indicador.etiqueta}
-		{#if indicador.ayuda}<span class="cursor-help text-xs text-base-content/40">ⓘ</span>{/if}
+		{#if indicador.ayuda}<span class="cursor-help text-xs text-tenue">ⓘ</span>{/if}
 	</span>
 	<span class="text-2xl font-semibold tabular-nums">
 		{formatear(indicador.valor, indicador.formato)}
 	</span>
 	{#if indicador.detalle}
-		<span class="text-xs text-base-content/60">{indicador.detalle}</span>
+		<span class="text-xs text-suave">{indicador.detalle}</span>
 	{/if}
 	{#if indicador.previo !== null}
-		<span class="flex items-center gap-1 text-xs text-base-content/60">
+		<span class="flex items-center gap-1 text-xs text-suave">
 			{#if cambio !== null}
 				<span
 					class={[

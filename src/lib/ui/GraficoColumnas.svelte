@@ -71,8 +71,10 @@
 				y={y(marca)}
 				text-anchor="end"
 				dominant-baseline="middle"
-				class="fill-base-content/60 text-[11px] tabular-nums">{formatearEje(marca)}</text
+				class="fill-suave text-[11px] tabular-nums"
 			>
+				{formatearEje(marca)}
+			</text>
 		{/each}
 
 		{#each puntos as punto, indice (punto.clave)}
@@ -86,12 +88,9 @@
 				/>
 			{/if}
 			{#if indice % cadaCuanto === 0}
-				<text
-					x={centro(indice)}
-					y={base + 18}
-					text-anchor="middle"
-					class="fill-base-content/60 text-[11px]">{punto.etiqueta}</text
-				>
+				<text x={centro(indice)} y={base + 18} text-anchor="middle" class="fill-suave text-[11px]">
+					{punto.etiqueta}
+				</text>
 			{/if}
 		{/each}
 	</svg>
@@ -123,7 +122,7 @@
 			role="tooltip"
 		>
 			<strong class="block text-sm tabular-nums">{formatear(punto.valor)}</strong>
-			<span class="text-base-content/60">{punto.etiqueta}</span>
+			<span class="text-suave">{punto.etiqueta}</span>
 		</div>
 	{/if}
 </figure>

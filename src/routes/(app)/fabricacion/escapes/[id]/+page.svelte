@@ -17,7 +17,7 @@
 		estado={unidad.estado ? { id: 0, ...unidad.estado } : null}
 	/>
 
-	<div class="flex min-w-0 flex-col gap-4 sm:gap-6">
+	<div class="flex min-w-0 flex-col gap-pagina">
 		<Seccion>
 			<dl class="datos">
 				<div>

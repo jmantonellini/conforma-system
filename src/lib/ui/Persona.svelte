@@ -20,10 +20,12 @@
 	<span class="inline-flex items-center gap-2 whitespace-nowrap">
 		<span
 			class="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.625rem] font-semibold text-primary"
-			aria-hidden="true">{iniciales}</span
+			aria-hidden="true"
 		>
+			{iniciales}
+		</span>
 		{completo}
 	</span>
 {:else}
-	<span class="text-base-content/40">{vacio}</span>
+	<span class="text-tenue">{vacio}</span>
 {/if}

@@ -187,7 +187,7 @@
 						value={unidades.terminadas}
 						max={unidades.total}
 					></progress>
-					<span class="text-xs text-base-content/70 tabular-nums">
+					<span class="text-xs text-suave tabular-nums">
 						{unidades.terminadas}/{unidades.total}
 					</span>
 				</div>

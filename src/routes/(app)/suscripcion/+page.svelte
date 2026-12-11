@@ -57,10 +57,8 @@
 
 <PageLayout>
 	<header class="encabezado-fijo">
-		<h1 class="text-2xl font-semibold tracking-tight">Suscripción</h1>
-		<p class="text-sm text-base-content/60">
-			El abono mensual del sistema, con débito por Mercado Pago.
-		</p>
+		<h1 class="titulo-pagina">Suscripción</h1>
+		<p class="text-sm text-suave">El abono mensual del sistema, con débito por Mercado Pago.</p>
 	</header>
 
 	{#if acceso.tipo === 'libre'}
@@ -119,11 +117,11 @@
 				</div>
 
 				{#if !datos.puedeGestionar}
-					<p class="text-sm text-base-content/70">
+					<p class="text-sm text-suave">
 						Solo un administrador de tu empresa puede gestionar la suscripción.
 					</p>
 				{:else if !datos.mercadoPagoListo}
-					<p class="text-sm text-base-content/70">
+					<p class="text-sm text-suave">
 						Los pagos con Mercado Pago todavía no están habilitados. Escribinos y lo resolvemos.
 					</p>
 				{:else if debitoActivo}
@@ -152,7 +150,7 @@
 							{#if enviando}<span class="loading loading-sm loading-spinner"></span>{/if}
 							Suscribirme con Mercado Pago
 						</button>
-						<p class="mt-2 text-xs text-base-content/60">
+						<p class="mt-2 text-xs text-suave">
 							Te llevamos a Mercado Pago para cargar la tarjeta. El cobro es mensual y lo podés
 							cancelar cuando quieras.
 						</p>

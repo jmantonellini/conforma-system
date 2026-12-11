@@ -245,7 +245,7 @@
 			class="fixed m-0 overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-lg"
 		>
 			{#if isSearching}
-				<div role="status" class="px-3 py-2 text-sm text-base-content/60">Buscando...</div>
+				<div role="status" class="px-3 py-2 text-sm text-suave">Buscando...</div>
 			{:else if searchFailed}
 				<div role="status" class="px-3 py-2 text-sm text-error">
 					No se pudo completar la búsqueda
@@ -272,7 +272,7 @@
 					{/each}
 				</div>
 			{:else}
-				<p class="px-3 py-2 text-sm text-base-content/60">No hay resultados</p>
+				<p class="px-3 py-2 text-sm text-suave">No hay resultados</p>
 			{/if}
 
 			{#if onCreate}

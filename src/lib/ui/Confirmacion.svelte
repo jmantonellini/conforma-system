@@ -14,5 +14,5 @@
 		onclick: () => confirmacion.responder(true)
 	}}
 >
-	<p class="text-sm text-base-content/80">{confirmacion.pedido?.mensaje}</p>
+	<p class="text-sm text-fuerte">{confirmacion.pedido?.mensaje}</p>
 </Modal>

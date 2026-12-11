@@ -157,7 +157,7 @@
 				>
 					<div>
 						<h2 class="font-semibold">{grupo.nombre}</h2>
-						<p class="text-xs text-base-content/60">
+						<p class="text-xs text-suave">
 							{grupo.tipo === UBICACIONES_STOCK.DEPOSITO
 								? 'Depósito central'
 								: 'Stock asignado al distribuidor'}
@@ -239,7 +239,7 @@
 								</tr>
 							{:else}
 								<tr>
-									<td colspan="6" class="py-8 text-center text-sm text-base-content/60">
+									<td colspan="6" class="py-8 text-center text-sm text-suave">
 										Sin stock en esta ubicación.
 									</td>
 								</tr>
@@ -250,7 +250,7 @@
 			</section>
 		{:else}
 			<div
-				class="rounded-box border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60"
+				class="rounded-box border border-base-300 bg-base-100 p-8 text-center text-sm text-suave"
 			>
 				No hay stock para mostrar.
 			</div>
@@ -285,7 +285,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="6" class="py-6 text-center text-sm text-base-content/60">
+							<td colspan="6" class="py-6 text-center text-sm text-suave">
 								Sin movimientos registrados.
 							</td>
 						</tr>

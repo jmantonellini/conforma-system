@@ -112,7 +112,7 @@
 <header class="encabezado-fijo flex flex-col gap-3">
 	<div class="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
 		<a
-			class="inline-flex w-fit items-center gap-1 text-sm text-base-content/60 hover:text-base-content"
+			class="inline-flex w-fit items-center gap-1 text-sm text-suave hover:text-base-content"
 			href={resolve(volver.href as '/')}
 			onclick={regresar}
 		>
@@ -182,25 +182,25 @@
 	<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
 		<div class="flex min-w-0 flex-col gap-0.5">
 			<div class="flex flex-wrap items-center gap-3">
-				<h1 class="text-2xl font-semibold tracking-tight">{titulo}</h1>
+				<h1 class="titulo-pagina">{titulo}</h1>
 				<EstadoBadge {estado} class={etapas.length ? 'lg:hidden' : ''} />
 			</div>
-			{#if subtitulo}<p class="truncate text-sm text-base-content/70">{subtitulo}</p>{/if}
+			{#if subtitulo}<p class="truncate text-sm text-suave">{subtitulo}</p>{/if}
 		</div>
 
 		{#if etapas.length}
 			<ol class="hidden items-center gap-1 text-xs lg:flex" aria-label="Etapas">
 				{#each etapas as etapa, indice (etapa.id)}
 					<li class="flex items-center gap-1">
-						{#if indice > 0}<Icono nombre="derecha" class="size-3 text-base-content/30" />{/if}
+						{#if indice > 0}<Icono nombre="derecha" class="size-3 text-fantasma" />{/if}
 						<span
 							class={[
 								'rounded-full px-2.5 py-1 whitespace-nowrap',
 								etapa.id === estado?.id
 									? 'bg-primary font-medium text-primary-content'
 									: etapa.orden < ordenActual
-										? 'text-base-content/70'
-										: 'text-base-content/40'
+										? 'text-suave'
+										: 'text-tenue'
 							]}
 							aria-current={etapa.id === estado?.id ? 'step' : undefined}
 						>

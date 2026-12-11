@@ -221,7 +221,7 @@
 				<dd>
 					{cliente?.razon_social ?? 'Contacto no disponible'}
 					{#if cliente?.nombre || cliente?.apellido}
-						<span class="block text-sm text-base-content/60">
+						<span class="block text-sm text-suave">
 							{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}
 						</span>
 					{/if}
@@ -232,7 +232,7 @@
 				<dd>
 					{cliente?.telefono || '-'}
 					{#if cliente?.email}
-						<span class="block text-sm break-all text-base-content/60">{cliente.email}</span>
+						<span class="block text-sm break-all text-suave">{cliente.email}</span>
 					{/if}
 				</dd>
 			</div>
@@ -246,7 +246,7 @@
 					<dd>
 						{NOMBRE_MONEDA[cotizacion.moneda]} ({cotizacion.moneda})
 						{#if cotizacion.tipo_cambio}
-							<span class="block text-sm text-base-content/60">
+							<span class="block text-sm text-suave">
 								US$ 1 = $ {formatearDosDecimales(cotizacion.tipo_cambio)}
 							</span>
 						{/if}
@@ -369,8 +369,8 @@
 		</Can>
 	{/if}
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
-		<div class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2">
+	<div class="grid items-start gap-pagina lg:grid-cols-3">
+		<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2">
 			<RecepcionPieza
 				cotizacionId={cotizacion.id}
 				pedidoId={cotizacion.pedido_id}

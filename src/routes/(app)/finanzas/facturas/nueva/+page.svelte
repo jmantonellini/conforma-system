@@ -310,26 +310,26 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/facturas')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/facturas')}>
 				← Facturas
 			</a>
-			<h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+			<h1 class="titulo-pagina flex flex-wrap items-center gap-2">
 				{ETIQUETA_FACTURA[tipo]}
 				{#if config.punto_venta}
-					<span class="font-mono text-base font-normal text-base-content/60">
+					<span class="font-mono text-base font-normal text-suave">
 						PV {String(config.punto_venta).padStart(4, '0')}
 					</span>
 				{/if}
 			</h1>
 			{#if borrador?.asociada}
-				<p class="text-sm text-base-content/60">
+				<p class="text-sm text-suave">
 					Corrige la {borrador.asociada.codigo} por {formatearMoneda(
 						borrador.asociada.total,
 						'ARS'
 					)}
 				</p>
 			{:else if borrador?.pedido}
-				<p class="text-sm text-base-content/60">
+				<p class="text-sm text-suave">
 					Pedido
 					<a class="font-mono link-hover" href={resolve(`/pedidos/${borrador.pedido.id}`)}>
 						{borrador.pedido.numero}
@@ -350,7 +350,7 @@
 		</div>
 	{/if}
 
-	<form class="flex flex-col gap-4 sm:gap-6" onsubmit={emitir}>
+	<form class="flex flex-col gap-pagina" onsubmit={emitir}>
 		<section class="card">
 			<div class="card-body">
 				<h2 class="card-title">Cliente</h2>
@@ -509,7 +509,7 @@
 						<button type="button" class="btn btn-sm" onclick={recalcularCambio}>
 							Recalcular precios
 						</button>
-						<span class="text-base-content/60">
+						<span class="text-suave">
 							El pedido está en dólares y la factura se emite en pesos.
 							{#if !inicio.cotizacion}No se pudo traer el dólar BNA: ingresalo y tocá Recalcular.{/if}
 						</span>
@@ -649,8 +649,8 @@
 								{/if}
 								{#if letra === 'B'}
 									<tr>
-										<td class="text-base-content/60">IVA contenido (Ley 27.743)</td>
-										<td class="numero text-base-content/60">
+										<td class="text-suave">IVA contenido (Ley 27.743)</td>
+										<td class="numero text-suave">
 											{formatearMoneda(totales.iva, 'ARS')}
 										</td>
 									</tr>
@@ -664,7 +664,7 @@
 							</tfoot>
 						</table>
 						{#if borrador?.pedido}
-							<p class="px-3 text-sm text-base-content/60">
+							<p class="px-3 text-sm text-suave">
 								Pedido {formatearMoneda(borrador.pedido.total, borrador.pedido.moneda)}
 								{#if borrador.pedido.moneda === 'USD' && valor(cotizacion)}
 									(≈ {formatearMoneda(

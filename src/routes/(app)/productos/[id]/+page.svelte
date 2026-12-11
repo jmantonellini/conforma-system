@@ -243,7 +243,7 @@
 					class="size-full object-cover"
 				/>
 			{:else}
-				<div class="grid size-full place-items-center p-4 text-center text-sm text-base-content/50">
+				<div class="grid size-full place-items-center p-4 text-center text-sm text-tenue">
 					Sin imagen de portada
 				</div>
 			{/if}
@@ -319,7 +319,7 @@
 				}
 			})}
 			id="producto-form"
-			class="flex flex-col gap-4 sm:gap-6"
+			class="flex flex-col gap-pagina"
 		>
 			<fieldset disabled={!editando} class="contents">
 				<input type="hidden" name="id" value={page.params.id} />
@@ -499,7 +499,7 @@
 				<Seccion titulo="Receta" descripcion="Insumos y subproductos que lleva cada unidad.">
 					{#snippet acciones()}
 						{#if veImportes}
-							<span class="text-sm text-base-content/70">
+							<span class="text-sm text-suave">
 								Costo: <strong class="tabular-nums">{formatearMoneda(costoReceta)}</strong>
 							</span>
 						{/if}
@@ -601,7 +601,7 @@
 		<FabricadosProducto productoId={data.producto.id} />
 	</Can>
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
+	<div class="grid items-start gap-pagina lg:grid-cols-2">
 		<ArchivosAdjuntos
 			tipo="producto"
 			entidadId={data.producto.id}

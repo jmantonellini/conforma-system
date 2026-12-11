@@ -47,14 +47,12 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3 print:hidden">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/pagos')}>
-				← Pagos
-			</a>
-			<h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/pagos')}> ← Pagos </a>
+			<h1 class="titulo-pagina flex items-center gap-2">
 				Orden de pago <span class="font-mono">{orden.codigo}</span>
 				{#if orden.anulado}<span class="badge badge-error">Anulada</span>{/if}
 			</h1>
-			<p class="text-sm text-base-content/60">
+			<p class="text-sm text-suave">
 				<a class="link-hover" href={resolve(`/finanzas/proveedores/${orden.proveedor_id}`)}>
 					{orden.proveedor}
 				</a>
@@ -85,7 +83,7 @@
 		<div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
 			<div>
 				<p class="text-lg font-semibold">{orden.empresa?.razon_social ?? ''}</p>
-				<p class="text-sm text-base-content/60">Orden de pago</p>
+				<p class="text-sm text-suave">Orden de pago</p>
 			</div>
 			<div class="text-right text-sm">
 				<p class="font-mono text-lg font-semibold">{orden.codigo}</p>
@@ -134,7 +132,7 @@
 											{imputacion.codigo}
 										</a>
 									</td>
-									<td class="text-base-content/70">{formatearFecha(imputacion.fecha)}</td>
+									<td class="text-suave">{formatearFecha(imputacion.fecha)}</td>
 									<td class="numero">{formatearMoneda(imputacion.total, orden.moneda)}</td>
 									<td class="numero">
 										{imputacion.credito ? '−' : ''}{formatearMoneda(
@@ -148,7 +146,7 @@
 					</table>
 				</div>
 			{:else}
-				<p class="text-sm text-base-content/60">Pago a cuenta, sin comprobantes imputados.</p>
+				<p class="text-sm text-suave">Pago a cuenta, sin comprobantes imputados.</p>
 			{/if}
 		</section>
 
@@ -204,7 +202,7 @@
 		</section>
 
 		{#if orden.observaciones}
-			<p class="text-sm whitespace-pre-line text-base-content/70">{orden.observaciones}</p>
+			<p class="text-sm whitespace-pre-line text-suave">{orden.observaciones}</p>
 		{/if}
 
 		<div class="hidden pt-16 print:flex print:justify-end">
@@ -217,7 +215,7 @@
 			<div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
 				<div>
 					<p class="text-lg font-semibold">Certificado de retención</p>
-					<p class="text-sm text-base-content/60">Impuesto a las Ganancias · RG 830</p>
+					<p class="text-sm text-suave">Impuesto a las Ganancias · RG 830</p>
 				</div>
 				<div class="text-right text-sm">
 					<p class="font-mono text-lg font-semibold">{retencion.codigo_certificado}</p>

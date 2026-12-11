@@ -37,7 +37,7 @@
 			/>
 			<span>{etiqueta(modulo)}</span>
 			{#if pendientes.length}
-				<span class="text-xs text-base-content/50">
+				<span class="text-xs text-tenue">
 					necesita {pendientes.map(etiqueta).join(' y ')}
 				</span>
 			{/if}

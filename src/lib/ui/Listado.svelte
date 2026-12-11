@@ -73,8 +73,8 @@
 
 	<div class="card overflow-hidden">
 		{#if buscar !== false || filtros || herramientas || tarjeta}
-			<div class="flex items-start gap-2 border-b border-base-300 p-3">
-				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+			<div class="flex items-start gap-grupo border-b border-base-300 p-barra">
+				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-grupo">
 					{#if buscar !== false}
 						<label class="input w-full input-sm sm:w-72">
 							<Icono nombre="buscar" class="size-4 opacity-50" />
@@ -93,7 +93,7 @@
 					{/if}
 					{#if filtros}
 						<div
-							class="flex items-center gap-2 *:shrink-0 max-sm:w-full max-sm:overflow-x-auto sm:contents"
+							class="flex items-center gap-grupo *:shrink-0 max-sm:w-full max-sm:overflow-x-auto sm:contents"
 						>
 							{@render filtros()}
 							{#if hayFiltros}
@@ -109,7 +109,7 @@
 					{/if}
 				</div>
 				{#if herramientas || tarjeta}
-					<div class="flex shrink-0 items-center gap-2">
+					<div class="flex shrink-0 items-center gap-grupo">
 						{@render herramientas?.()}
 						{#if tarjeta}
 							<SelectorVista
@@ -132,7 +132,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<div class="flex flex-col items-center gap-2 py-10 text-base-content/50">
+				<div class="flex flex-col items-center gap-2 py-10 text-tenue">
 					<Icono nombre="bandeja" class="size-8" />
 					{vacio}
 				</div>
@@ -143,7 +143,7 @@
 
 		{#if total > 0}
 			<footer
-				class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2.5 text-sm text-base-content/60"
+				class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2.5 text-sm text-suave"
 			>
 				<span>Mostrando {desde}–{hasta} de {total}</span>
 				{#if resumen}

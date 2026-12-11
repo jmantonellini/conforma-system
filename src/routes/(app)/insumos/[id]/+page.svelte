@@ -106,7 +106,7 @@
 			{#if insumo.imagen_key}
 				<img src={urlImagen} alt="Imagen de {insumo.nombre}" class="size-full object-cover" />
 			{:else}
-				<div class="grid size-full place-items-center bg-base-200 text-xs text-base-content/50">
+				<div class="grid size-full place-items-center bg-base-200 text-xs text-tenue">
 					Sin imagen
 				</div>
 			{/if}
@@ -148,7 +148,7 @@
 						{cantidad(insumo.stock)} <span class="text-sm font-normal">{insumo.unidad}</span>
 					</dd>
 				{:else}
-					<dd class="text-base-content/60">No lleva stock · se registran horas</dd>
+					<dd class="text-suave">No lleva stock · se registran horas</dd>
 				{/if}
 			</div>
 			{#if veImportes}
@@ -171,7 +171,7 @@
 		</dl>
 	</section>
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
+	<div class="grid items-start gap-pagina lg:grid-cols-3">
 		<Can modulo="insumos" accion="edit">
 			<form
 				{...form.enhance(async (instancia) => {
@@ -186,7 +186,7 @@
 					}
 				})}
 				id="insumo-form"
-				class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2"
+				class="flex min-w-0 flex-col gap-pagina lg:col-span-2"
 			>
 				<fieldset disabled={!editando} class="contents">
 					<input type="hidden" name="id" value={insumo.id} />
@@ -283,7 +283,7 @@
 									/>
 								</FormFieldWrapper>
 								<div class="campo">
-									<span class="text-sm font-medium text-base-content/80">Costo final</span>
+									<span class="text-sm font-medium text-fuerte">Costo final</span>
 									<p class="flex h-10 items-center text-lg font-semibold tabular-nums">
 										{formatearMoneda(costoFinal)}
 									</p>
@@ -303,7 +303,7 @@
 			</form>
 		</Can>
 
-		<aside class="flex min-w-0 flex-col gap-4 sm:gap-6">
+		<aside class="flex min-w-0 flex-col gap-pagina">
 			<Seccion titulo="Usado en" descripcion="Productos cuya receta lleva este insumo.">
 				{#if insumo.usos.length}
 					<ul class="-my-1 divide-y divide-base-300">
@@ -313,7 +313,7 @@
 									<p class="truncate font-medium">{uso.nombre}</p>
 									<p class="secundario font-mono">{uso.codigo}</p>
 								</a>
-								<span class="shrink-0 text-base-content/70 tabular-nums">
+								<span class="shrink-0 text-suave tabular-nums">
 									{cantidad(uso.cantidad)}
 									{insumo.unidad}
 								</span>
@@ -321,7 +321,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="text-sm text-base-content/60">No se usa en ninguna receta.</p>
+					<p class="text-sm text-suave">No se usa en ninguna receta.</p>
 				{/if}
 			</Seccion>
 
@@ -348,7 +348,7 @@
 								<span
 									class={[
 										'shrink-0 font-medium tabular-nums',
-										entra ? 'text-success' : 'text-base-content/70'
+										entra ? 'text-success' : 'text-suave'
 									]}
 								>
 									{entra ? '+' : '−'}{cantidad(movimiento.cantidad)}
@@ -357,7 +357,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="text-sm text-base-content/60">Sin movimientos registrados.</p>
+					<p class="text-sm text-suave">Sin movimientos registrados.</p>
 				{/if}
 			</Seccion>
 		</aside>

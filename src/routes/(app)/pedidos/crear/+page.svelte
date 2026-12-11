@@ -373,7 +373,7 @@
 					onSearch={buscarDistribuidores}
 				/>
 				{#if distribuidorSeleccionado}
-					<p class="self-end text-sm text-base-content/70">
+					<p class="self-end text-sm text-suave">
 						Saldo disponible: {formatearMoneda(distribuidorSeleccionado.saldo_disponible)}
 					</p>
 				{/if}
@@ -392,7 +392,7 @@
 								porcentajeComisionDistribuidor
 							)}
 						/>
-						<p class="mt-1 text-xs text-base-content/70">
+						<p class="mt-1 text-xs text-suave">
 							Se descontarán {formatearMoneda(montoComisionDistribuidor, moneda)} al entregar. Saldo posterior:
 							{formatearMoneda(saldoLuegoDeEntrega)}
 						</p>
@@ -513,7 +513,7 @@
 		<div class="divider"></div>
 		<div class="flex justify-end">
 			<div class="text-right">
-				<p class="text-sm text-base-content/70">Total</p>
+				<p class="text-sm text-suave">Total</p>
 				<p class="text-3xl font-bold">{formatearMoneda(total, moneda)}</p>
 			</div>
 		</div>

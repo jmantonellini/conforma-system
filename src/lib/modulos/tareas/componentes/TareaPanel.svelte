@@ -73,7 +73,7 @@
 			</FormFieldWrapper>
 
 			<div class="campo">
-				<span class="text-sm font-medium text-base-content/80">Prioridad</span>
+				<span class="text-sm font-medium text-fuerte">Prioridad</span>
 				<div class="flex gap-2">
 					{#each PRIORIDADES_TAREA as prioridad (prioridad.valor)}
 						<input
@@ -124,7 +124,7 @@
 			</FormFieldWrapper>
 
 			{#if tarea?.completada_at}
-				<p class="text-xs text-base-content/60">
+				<p class="text-xs text-suave">
 					Completada el {formatearFecha(tarea.completada_at)}
 				</p>
 			{/if}

@@ -105,7 +105,7 @@
 				<span class="badge badge-soft badge-xs badge-warning">Simulada</span>
 			{/if}
 		</td>
-		<td class="whitespace-nowrap text-base-content/70">{formatearFecha(factura.fecha)}</td>
+		<td class="whitespace-nowrap text-suave">{formatearFecha(factura.fecha)}</td>
 		<td>
 			<p class="max-w-64 truncate">{factura.cliente}</p>
 			<p class="secundario font-mono whitespace-nowrap">{factura.documento}</p>
@@ -120,13 +120,13 @@
 				</a>
 			{/if}
 		</td>
-		<td class="numero hidden text-base-content/70 xl:table-cell">
+		<td class="numero hidden text-suave xl:table-cell">
 			{formatearMoneda(
 				claseFactura(factura.tipo) === 'credito' ? -factura.neto : factura.neto,
 				'ARS'
 			)}
 		</td>
-		<td class="numero hidden text-base-content/70 xl:table-cell">
+		<td class="numero hidden text-suave xl:table-cell">
 			{formatearMoneda(
 				claseFactura(factura.tipo) === 'credito' ? -factura.iva : factura.iva,
 				'ARS'

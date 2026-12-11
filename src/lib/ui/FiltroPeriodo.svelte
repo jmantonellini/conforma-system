@@ -37,7 +37,7 @@
 		onclick={abrir}
 	>
 		{#if texto}
-			<span class="text-base-content/60">{etiqueta}:</span>
+			<span class="text-suave">{etiqueta}:</span>
 			{texto}
 		{:else}
 			<Icono nombre="calendario" class="size-3.5" />
@@ -81,11 +81,11 @@
 			elegir(valorRango(desde, hasta), evento.currentTarget.closest('[popover]'));
 		}}
 	>
-		<div class="text-xs text-base-content/60">
+		<div class="text-xs text-suave">
 			Desde
 			<CampoFecha bind:value={desde} chico aria-label="Desde" />
 		</div>
-		<div class="text-xs text-base-content/60">
+		<div class="text-xs text-suave">
 			Hasta
 			<CampoFecha bind:value={hasta} min={desde || undefined} chico aria-label="Hasta" />
 		</div>

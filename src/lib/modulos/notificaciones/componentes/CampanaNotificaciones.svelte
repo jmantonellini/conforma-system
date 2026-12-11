@@ -41,8 +41,9 @@
 	<span class="indicator">
 		<Icono nombre="campana" class="size-5" />
 		{#if noLeidas}
-			<span class="indicator-item badge badge-xs badge-error">{noLeidas > 9 ? '9+' : noLeidas}</span
-			>
+			<span class="indicator-item badge badge-xs badge-error">
+				{noLeidas > 9 ? '9+' : noLeidas}
+			</span>
 		{/if}
 	</span>
 </button>
@@ -60,14 +61,18 @@
 				role="tab"
 				class={['tab', !soloSinLeer && 'tab-active']}
 				aria-selected={!soloSinLeer}
-				onclick={() => (soloSinLeer = false)}>Recientes</button
+				onclick={() => (soloSinLeer = false)}
 			>
+				Recientes
+			</button>
 			<button
 				role="tab"
 				class={['tab', soloSinLeer && 'tab-active']}
 				aria-selected={soloSinLeer}
-				onclick={() => (soloSinLeer = true)}>Sin leer{noLeidas ? ` (${noLeidas})` : ''}</button
+				onclick={() => (soloSinLeer = true)}
 			>
+				Sin leer{noLeidas ? ` (${noLeidas})` : ''}
+			</button>
 		</div>
 		{#if noLeidas}
 			<button class="link text-xs link-primary" onclick={() => marcarNotificacionesLeidas()}>
@@ -90,18 +95,15 @@
 						<Icono nombre={estilo.icono} />
 					</span>
 					<span class="min-w-0 flex-1">
-						<span
-							class={[
-								'block text-sm',
-								notificacion.leida ? 'text-base-content/70' : 'font-semibold'
-							]}>{notificacion.titulo}</span
-						>
+						<span class={['block text-sm', notificacion.leida ? 'text-suave' : 'font-semibold']}>
+							{notificacion.titulo}
+						</span>
 						{#if notificacion.mensaje}
-							<span class="mt-0.5 line-clamp-2 block text-xs text-base-content/60">
+							<span class="mt-0.5 line-clamp-2 block text-xs text-suave">
 								{notificacion.mensaje}
 							</span>
 						{/if}
-						<span class="mt-1 block text-xs text-base-content/50">
+						<span class="mt-1 block text-xs text-tenue">
 							{[estilo.etiqueta, haceCuanto(notificacion.created_at)].filter(Boolean).join(' · ')}
 						</span>
 					</span>
@@ -112,7 +114,7 @@
 				</button>
 			</li>
 		{:else}
-			<li class="flex flex-col items-center gap-2 px-4 py-10 text-sm text-base-content/50">
+			<li class="flex flex-col items-center gap-2 px-4 py-10 text-sm text-tenue">
 				<Icono nombre={soloSinLeer ? 'check' : 'campana'} class="size-8" />
 				{soloSinLeer ? 'Estás al día' : 'Sin novedades en los últimos 7 días'}
 			</li>
@@ -122,7 +124,9 @@
 		<a
 			class="link text-xs link-primary"
 			href={resolve('/notificaciones')}
-			onclick={() => panel?.hidePopover()}>Ver historial completo</a
+			onclick={() => panel?.hidePopover()}
 		>
+			Ver historial completo
+		</a>
 	</footer>
 </div>

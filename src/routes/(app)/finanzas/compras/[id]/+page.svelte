@@ -44,14 +44,14 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/compras')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/compras')}>
 				← Compras
 			</a>
-			<h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+			<h1 class="titulo-pagina flex items-center gap-2">
 				<span class="font-mono">{comprobante.codigo}</span>
 				{#if comprobante.anulado}<span class="badge badge-error">Anulado</span>{/if}
 			</h1>
-			<p class="text-sm text-base-content/60">
+			<p class="text-sm text-suave">
 				{ETIQUETA_COMPROBANTE[comprobante.tipo]} de
 				<a class="link-hover" href={resolve(`/finanzas/proveedores/${comprobante.proveedor_id}`)}>
 					{comprobante.proveedor}
@@ -82,30 +82,30 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Total</span>
+			<span class="text-sm text-suave">Total</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(comprobante.total, comprobante.moneda)}
 			</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Saldo</span>
+			<span class="text-sm text-suave">Saldo</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(comprobante.anulado ? 0 : comprobante.saldo, comprobante.moneda)}
 			</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Fecha</span>
+			<span class="text-sm text-suave">Fecha</span>
 			<span class="text-lg font-semibold">{formatearFecha(comprobante.fecha)}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Vencimiento</span>
+			<span class="text-sm text-suave">Vencimiento</span>
 			<span class="text-lg font-semibold">
 				{comprobante.fecha_vencimiento ? formatearFecha(comprobante.fecha_vencimiento) : '—'}
 			</span>
 		</article>
 	</section>
 
-	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-2">
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
 		<Seccion titulo="Detalle">
 			<dl class="datos mb-4">
 				<div>
@@ -152,7 +152,7 @@
 		<Seccion titulo={esNotaCredito(comprobante.tipo) ? 'Aplicada en' : 'Pagos'}>
 			{#if comprobante.saldo_inicial}
 				<p class="mb-2 flex justify-between text-sm">
-					<span class="text-base-content/70">
+					<span class="text-suave">
 						Saldo inicial de Manager{comprobante.pagado_previo > 0 ? ', ya pagado allá' : ''}
 					</span>
 					{#if comprobante.pagado_previo > 0}
@@ -169,7 +169,7 @@
 							<a class="font-mono link-hover" href={resolve(`/finanzas/pagos/${pago.id}`)}>
 								{pago.codigo}
 							</a>
-							<span class="text-sm text-base-content/70">{formatearFecha(pago.fecha)}</span>
+							<span class="text-sm text-suave">{formatearFecha(pago.fecha)}</span>
 							<span class={['numero', pago.anulado && 'line-through opacity-50']}>
 								{formatearMoneda(pago.importe, comprobante.moneda)}
 							</span>
@@ -177,7 +177,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="text-sm text-base-content/60">Sin pagos todavía.</p>
+				<p class="text-sm text-suave">Sin pagos todavía.</p>
 			{/if}
 		</Seccion>
 	</div>

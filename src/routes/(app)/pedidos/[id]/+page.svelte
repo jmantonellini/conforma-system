@@ -214,7 +214,7 @@
 					<dd>
 						{NOMBRE_MONEDA[pedido.moneda]} ({pedido.moneda})
 						{#if pedido.tipo_cambio}
-							<span class="block text-sm text-base-content/60">
+							<span class="block text-sm text-suave">
 								US$ 1 = $ {formatearDosDecimales(pedido.tipo_cambio)}
 							</span>
 						{/if}
@@ -274,7 +274,7 @@
 				</div>
 				<div>
 					<dt>Entrega prometida</dt>
-					<dd class={[!pedido.fecha_entrega_prometida && 'text-base-content/60']}>
+					<dd class={[!pedido.fecha_entrega_prometida && 'text-suave']}>
 						{pedido.fecha_entrega_prometida
 							? formatearFecha(pedido.fecha_entrega_prometida)
 							: 'Sin fecha'}
@@ -282,7 +282,7 @@
 				</div>
 				<div>
 					<dt>Factura</dt>
-					<dd class={[!pedido.factura && 'text-base-content/60']}>
+					<dd class={[!pedido.factura && 'text-suave']}>
 						{pedido.factura ?? 'Sin factura'}
 					</dd>
 				</div>
@@ -318,9 +318,9 @@
 				<td>
 					<p>{linea.producto_nombre || linea.descripcion_personalizada || '-'}</p>
 					{#if linea.producto_nombre && linea.descripcion_personalizada}
-						<p class="text-sm text-base-content/70">{linea.descripcion_personalizada}</p>
+						<p class="text-sm text-suave">{linea.descripcion_personalizada}</p>
 					{/if}
-					<p class="font-mono text-xs text-base-content/60">
+					<p class="font-mono text-xs text-suave">
 						{linea.es_flete_recepcion
 							? 'Cargo'
 							: linea.es_personalizado
@@ -398,7 +398,7 @@
 				{#snippet row(insumo: (typeof insumosAdicionales)[number])}
 					<td>
 						<p>{insumo.nombre}</p>
-						<p class="font-mono text-xs text-base-content/60">{insumo.codigo}</p>
+						<p class="font-mono text-xs text-suave">{insumo.codigo}</p>
 					</td>
 					<td class="numero">{insumo.cantidad} {insumo.unidad}</td>
 					{#if veImportes}
@@ -411,8 +411,8 @@
 		</Seccion>
 	{/if}
 
-	<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
-		<div class="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-2">
+	<div class="grid items-start gap-pagina lg:grid-cols-3">
+		<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2">
 			<RecepcionPieza
 				cotizacionId={pedido.navegacion.cotizacion_id}
 				pedidoId={pedido.id}
@@ -438,7 +438,7 @@
 			{/if}
 		</div>
 
-		<div class="flex min-w-0 flex-col gap-4 sm:gap-6">
+		<div class="flex min-w-0 flex-col gap-pagina">
 			{#if veImportes}<PedidoPagos
 					pedidoId={pedido.id}
 					clienteId={pedido.cliente?.id ?? null}

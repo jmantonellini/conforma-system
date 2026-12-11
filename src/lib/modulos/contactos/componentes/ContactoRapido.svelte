@@ -110,7 +110,7 @@
 		<FormFieldWrapper id="rapido-email" label="Email">
 			<input id="rapido-email" class="input" type="email" bind:value={datos.email} />
 		</FormFieldWrapper>
-		<p class="text-sm text-base-content/60">
+		<p class="text-sm text-suave">
 			¿Necesitás dirección o datos fiscales completos? Podés completarlos después desde
 			<a class="link" href={resolve('/contactos')} target="_blank">Contactos</a>.
 		</p>

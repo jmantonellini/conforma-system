@@ -146,7 +146,7 @@
 
 					{#if !origenStock && delMismoPedido.length}
 						<fieldset class="campo lg:col-span-3">
-							<legend class="mb-1.5 text-sm font-medium text-base-content/80">
+							<legend class="mb-1.5 text-sm font-medium text-fuerte">
 								Incluir otras líneas de {lineaSeleccionada?.pedido_numero}
 							</legend>
 							<ul class="divide-y divide-base-300 rounded-field border border-base-300">
@@ -158,12 +158,12 @@
 												{...form.fields.lineas_adicionales.as('checkbox', String(lp.id))}
 											/>
 											<span class="flex-1">{nombreLinea(lp)}</span>
-											<span class="numero text-base-content/60">{lp.cantidad} u.</span>
+											<span class="numero text-suave">{lp.cantidad} u.</span>
 										</label>
 									</li>
 								{/each}
 							</ul>
-							<p class="text-xs text-base-content/60">
+							<p class="text-xs text-suave">
 								Se imprime una sola OF con todos los productos marcados. Cada unidad queda ligada a
 								su línea, con sus medidas y su receta.
 							</p>
@@ -219,7 +219,7 @@
 						<input class="checkbox mt-0.5" {...form.fields.numerar.as('checkbox')} />
 						<span>
 							<span class="font-medium">Lleva número grabado</span>
-							<span class="block text-sm whitespace-normal text-base-content/60">
+							<span class="block text-sm whitespace-normal text-suave">
 								Cada unidad recibe el siguiente número de la numeración de la empresa.
 							</span>
 						</span>

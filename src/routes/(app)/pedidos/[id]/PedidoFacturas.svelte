@@ -26,7 +26,7 @@
 					<a class="font-mono link-hover" href={resolve(`/finanzas/facturas/${factura.id}`)}>
 						{factura.codigo}
 					</a>
-					<span class="text-sm text-base-content/60">
+					<span class="text-sm text-suave">
 						{formatearFecha(factura.fecha)}
 						{#if factura.estado !== 'autorizada'}
 							<EstadoBadge class="badge-xs" estado={ESTADO_FACTURA[factura.estado]} />
@@ -44,6 +44,6 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="text-sm text-base-content/60">Todavía no se facturó.</p>
+		<p class="text-sm text-suave">Todavía no se facturó.</p>
 	{/if}
 </Seccion>

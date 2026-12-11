@@ -515,7 +515,7 @@
 			class="flex flex-wrap items-end justify-between gap-4 rounded-box border border-base-300 bg-base-200/40 p-3"
 		>
 			<div class="flex items-end gap-2">
-				<label class="flex flex-col gap-1 text-xs text-base-content/70">
+				<label class="flex flex-col gap-1 text-xs text-suave">
 					Margen por defecto
 					<span class="input w-28 input-sm">
 						<input
@@ -526,7 +526,7 @@
 							disabled={bloqueada}
 							bind:value={margenDefecto}
 						/>
-						<span class="text-xs text-base-content/60">%</span>
+						<span class="text-xs text-suave">%</span>
 					</span>
 				</label>
 				<button
@@ -540,17 +540,17 @@
 			</div>
 			<dl class="flex flex-wrap gap-6 text-sm">
 				<div>
-					<dt class="text-xs text-base-content/60">Costo total</dt>
+					<dt class="text-xs text-suave">Costo total</dt>
 					<dd class="font-semibold tabular-nums">{formatearMoneda(costoTotal, moneda)}</dd>
 				</div>
 				<div>
-					<dt class="text-xs text-base-content/60">Ganancia (sin IVA)</dt>
+					<dt class="text-xs text-suave">Ganancia (sin IVA)</dt>
 					<dd class={['font-semibold tabular-nums', ganancia < 0 && 'text-error']}>
 						{formatearMoneda(ganancia, moneda)}
 					</dd>
 				</div>
 				<div>
-					<dt class="text-xs text-base-content/60">Margen promedio</dt>
+					<dt class="text-xs text-suave">Margen promedio</dt>
 					<dd
 						class={[
 							'font-semibold tabular-nums',

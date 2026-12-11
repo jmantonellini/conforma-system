@@ -65,10 +65,10 @@
 			]}
 			transition:animacion
 		>
-			<header class="flex items-start justify-between gap-4 px-5 pt-4 pb-1">
+			<header class="flex items-start justify-between gap-bloque px-modal pt-4 pb-1">
 				<div>
 					<h3 class="text-base font-semibold">{titulo}</h3>
-					{#if descripcion}<p class="mt-0.5 text-sm text-base-content/60">{descripcion}</p>{/if}
+					{#if descripcion}<p class="mt-0.5 text-sm text-suave">{descripcion}</p>{/if}
 				</div>
 				<button
 					type="button"
@@ -82,7 +82,9 @@
 
 			<div class={['modal-cuerpo', lateral && 'flex-1']}>{@render children()}</div>
 
-			<footer class="flex justify-end gap-2 border-t border-base-300 bg-base-200/50 px-5 py-3">
+			<footer
+				class="flex justify-end gap-grupo border-t border-base-300 bg-base-200/50 px-modal py-barra"
+			>
 				{#if acciones}
 					{@render acciones()}
 				{:else if accion}

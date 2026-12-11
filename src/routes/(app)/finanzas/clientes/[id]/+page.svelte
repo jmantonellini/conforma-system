@@ -38,11 +38,11 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/clientes')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/clientes')}>
 				← Cuentas corrientes
 			</a>
-			<h1 class="text-2xl font-semibold tracking-tight">{cuenta.cliente.razon_social}</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">{cuenta.cliente.razon_social}</h1>
+			<p class="text-sm text-suave">
 				{#if cuenta.cliente.cuit}CUIT <span class="font-mono">{cuenta.cliente.cuit}</span>{/if}
 				{#if cuenta.cliente.telefono}· {cuenta.cliente.telefono}{/if}
 				{#if cuenta.cliente.email}· {cuenta.cliente.email}{/if}
@@ -61,7 +61,7 @@
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}
 			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">
+				<span class="text-sm text-suave">
 					Saldo en {saldo.moneda === 'USD' ? 'dólares' : 'pesos'}
 				</span>
 				<span
@@ -72,14 +72,14 @@
 				>
 					{formatearMoneda(saldo.deuda - saldo.aFavor, saldo.moneda)}
 				</span>
-				<span class="text-xs text-base-content/60">
+				<span class="text-xs text-suave">
 					Debe {formatearMoneda(saldo.deuda, saldo.moneda)}
 					{#if saldo.aFavor}· a favor {formatearMoneda(saldo.aFavor, saldo.moneda)}{/if}
 				</span>
 			</article>
 		{:else}
 			<article class="col-span-2 flex flex-col gap-1 seccion">
-				<span class="text-sm text-base-content/60">Saldo</span>
+				<span class="text-sm text-suave">Saldo</span>
 				<span class="text-2xl font-semibold">Al día</span>
 			</article>
 		{/each}
@@ -102,10 +102,10 @@
 							{pedido.numero}
 						</a>
 					</td>
-					<td class="text-base-content/70">{formatearFecha(pedido.fecha)}</td>
+					<td class="text-suave">{formatearFecha(pedido.fecha)}</td>
 					<td><EstadoBadge class="badge-sm" estado={pedido.estado} /></td>
 					<td class="numero">{formatearMoneda(pedido.total, pedido.moneda)}</td>
-					<td class="numero text-base-content/70">
+					<td class="numero text-suave">
 						{formatearMoneda(pedido.pagado, pedido.moneda)}
 					</td>
 					<td class="numero font-medium">{formatearMoneda(pedido.saldo, pedido.moneda)}</td>
@@ -114,7 +114,7 @@
 		</div>
 	</Seccion>
 
-	<div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-2">
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
 		<Seccion titulo="Recibos">
 			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
 				<Table data={cuenta.recibos} emptyMessage="Sin recibos">
@@ -133,7 +133,7 @@
 									Anulado
 								</span>{/if}
 						</td>
-						<td class="text-base-content/70">{formatearFecha(recibo.fecha)}</td>
+						<td class="text-suave">{formatearFecha(recibo.fecha)}</td>
 						<td class={['numero', recibo.anulado && 'line-through opacity-50']}>
 							{formatearMoneda(recibo.total, recibo.moneda)}
 						</td>
@@ -161,7 +161,7 @@
 									E-cheq
 								</span>{/if}
 						</td>
-						<td class="text-base-content/70">{formatearFecha(cheque.fecha_pago)}</td>
+						<td class="text-suave">{formatearFecha(cheque.fecha_pago)}</td>
 						<td class="numero">{formatearMoneda(cheque.importe, cheque.moneda)}</td>
 						<td>
 							<EstadoBadge class="badge-sm" estado={ESTADO_CHEQUE[cheque.estado]} />
@@ -201,7 +201,7 @@
 							</span>
 						{/if}
 					</td>
-					<td class="text-base-content/70">{formatearFecha(factura.fecha)}</td>
+					<td class="text-suave">{formatearFecha(factura.fecha)}</td>
 					<td class="font-mono text-sm">{factura.pedido ?? ''}</td>
 					<td class={['numero', factura.estado !== 'autorizada' && 'opacity-50']}>
 						{formatearMoneda(

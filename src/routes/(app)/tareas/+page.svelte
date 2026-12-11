@@ -126,8 +126,8 @@
 <PageLayout>
 	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Tareas</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Tareas</h1>
+			<p class="text-sm text-suave">
 				{visibles.length}
 				{archivadas ? 'archivadas' : visibles.length === 1 ? 'tarea' : 'tareas'}
 				{#if vencidas}· <span class="text-error">{vencidas} vencidas</span>{/if}

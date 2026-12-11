@@ -73,8 +73,8 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Cheques de terceros</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Cheques de terceros</h1>
+			<p class="text-sm text-suave">
 				Los cheques y e-cheqs que entran con los recibos de los clientes
 			</p>
 		</div>
@@ -83,29 +83,29 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">En cartera</span>
+			<span class="text-sm text-suave">En cartera</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(resumen.total, 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60">{resumen.cantidad} cheques</span>
+			<span class="text-xs text-suave">{resumen.cantidad} cheques</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Ya al cobro</span>
+			<span class="text-sm text-suave">Ya al cobro</span>
 			<span class={['text-2xl font-semibold tabular-nums', resumen.al_cobro && 'text-warning']}>
 				{resumen.al_cobro}
 			</span>
-			<span class="text-xs text-base-content/60">Con fecha de pago cumplida</span>
+			<span class="text-xs text-suave">Con fecha de pago cumplida</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Próximos 7 días</span>
+			<span class="text-sm text-suave">Próximos 7 días</span>
 			<span class="text-2xl font-semibold tabular-nums">{resumen.proximos}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Depositados sin acreditar</span>
+			<span class="text-sm text-suave">Depositados sin acreditar</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(resumen.total_depositado, 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				{resumen.depositados} · se acreditan al conciliar el banco
 			</span>
 		</article>
@@ -135,7 +135,7 @@
 					onchange={(event) => filtrar({ q: event.currentTarget.value })}
 				/>
 			</label>
-			<span class="ml-auto text-sm text-base-content/70">
+			<span class="ml-auto text-sm text-suave">
 				{cheques.length} cheques · {formatearMoneda(total, 'ARS')}
 			</span>
 		</div>

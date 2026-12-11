@@ -101,14 +101,14 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3 print:hidden">
 		<div>
-			<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/cobranzas')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/cobranzas')}>
 				← Cobranzas
 			</a>
-			<h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+			<h1 class="titulo-pagina flex items-center gap-2">
 				Recibo <span class="font-mono">{recibo.codigo}</span>
 				{#if recibo.anulado}<span class="badge badge-error">Anulado</span>{/if}
 			</h1>
-			<p class="text-sm text-base-content/60">
+			<p class="text-sm text-suave">
 				<a class="link-hover" href={resolve(`/finanzas/clientes/${recibo.contacto_id}`)}>
 					{recibo.cliente}
 				</a>
@@ -149,7 +149,7 @@
 		<div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
 			<div>
 				<p class="text-lg font-semibold">{page.data.empresa?.razon_social ?? ''}</p>
-				<p class="text-sm text-base-content/60">Recibo de cobranza</p>
+				<p class="text-sm text-suave">Recibo de cobranza</p>
 			</div>
 			<dl class="text-right text-sm">
 				<dt class="sr-only">Número</dt>
@@ -157,7 +157,7 @@
 				<dt class="sr-only">Fecha</dt>
 				<dd>{formatearFecha(recibo.fecha)}</dd>
 				{#if recibo.comprobante_externo}
-					<dd class="text-base-content/60">Comprobante {recibo.comprobante_externo}</dd>
+					<dd class="text-suave">Comprobante {recibo.comprobante_externo}</dd>
 				{/if}
 			</dl>
 		</div>
@@ -258,7 +258,7 @@
 										</a>
 									</td>
 									<td class="numero">{formatearMoneda(imputacion.monto, recibo.moneda)}</td>
-									<td class="numero text-base-content/70">
+									<td class="numero text-suave">
 										{formatearMoneda(imputacion.monto_aplicado, imputacion.moneda_pedido)}
 									</td>
 								</tr>
@@ -267,7 +267,7 @@
 					</table>
 				</div>
 			{:else}
-				<p class="text-sm text-base-content/60">No se imputó a ningún pedido.</p>
+				<p class="text-sm text-suave">No se imputó a ningún pedido.</p>
 			{/if}
 			{#if recibo.disponible > 0}
 				<p class="text-sm">
@@ -278,7 +278,7 @@
 		</section>
 
 		{#if recibo.observaciones}
-			<p class="text-sm whitespace-pre-line text-base-content/70">{recibo.observaciones}</p>
+			<p class="text-sm whitespace-pre-line text-suave">{recibo.observaciones}</p>
 		{/if}
 
 		<div class="hidden pt-16 print:flex print:justify-end">
@@ -349,7 +349,7 @@
 			</tbody>
 		</table>
 	</div>
-	<p class="text-sm text-base-content/70">
+	<p class="text-sm text-suave">
 		Imputado {formatearMoneda(totalImputar, recibo.moneda)} de {formatearMoneda(
 			recibo.disponible,
 			recibo.moneda

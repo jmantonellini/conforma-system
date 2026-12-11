@@ -88,7 +88,7 @@
 	/>
 	<button
 		type="button"
-		class="btn -me-1.5 btn-square btn-ghost text-base-content/60 btn-xs"
+		class="btn -me-1.5 btn-square btn-ghost text-suave btn-xs"
 		popovertarget={popover}
 		aria-label="Abrir calendario"
 		tabindex="-1"

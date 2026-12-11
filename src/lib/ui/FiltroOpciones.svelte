@@ -49,7 +49,7 @@
 		style:anchor-name="--{id}"
 	>
 		{#if nombres.length}
-			<span class="text-base-content/60">{etiqueta}:</span>
+			<span class="text-suave">{etiqueta}:</span>
 			<span class="max-w-40 truncate">{resumen}</span>
 		{:else}
 			<Icono nombre="mas_simple" class="size-3.5" />

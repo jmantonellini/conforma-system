@@ -102,15 +102,17 @@
 								<button
 									type="button"
 									class="btn join-item btn-ghost btn-sm"
-									onclick={() => (editando = null)}>Cancelar</button
+									onclick={() => (editando = null)}
 								>
+									Cancelar
+								</button>
 							</form>
 						{:else}
 							<div class="list-col-grow min-w-0">
 								<p
 									class={[
 										'truncate font-medium',
-										!transportista.activo && 'text-base-content/50 line-through'
+										!transportista.activo && 'text-tenue line-through'
 									]}
 								>
 									{transportista.nombre}
@@ -149,10 +151,10 @@
 				{/each}
 			</ul>
 		{:else}
-			<p class="text-sm text-base-content/60">Todavía no hay transportistas cargados.</p>
+			<p class="text-sm text-suave">Todavía no hay transportistas cargados.</p>
 		{/if}
 
-		<p class="text-sm text-base-content/60">
+		<p class="text-sm text-suave">
 			"{RETIRA_EN_FABRICA}" siempre está disponible como opción. Desactivar un transportista no
 			cambia los envíos ni los contactos que ya lo usan.
 		</p>

@@ -119,14 +119,14 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/compras')}>
+		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/compras')}>
 			← Compras
 		</a>
-		<h1 class="text-2xl font-semibold tracking-tight">Cargar comprobante de compra</h1>
+		<h1 class="titulo-pagina">Cargar comprobante de compra</h1>
 	</header>
 
 	<form
-		class="flex flex-col gap-4 sm:gap-6"
+		class="flex flex-col gap-pagina"
 		onsubmit={(event) => {
 			event.preventDefault();
 			guardar(false);

@@ -42,14 +42,14 @@
 			</a>
 			{#if unidad.adjuntos > 0}
 				<span
-					class="ml-1 inline-flex items-center gap-0.5 text-xs font-normal text-base-content/60"
+					class="ml-1 inline-flex items-center gap-0.5 text-xs font-normal text-suave"
 					title="{unidad.adjuntos} fotos o planos"
 				>
 					<Icono nombre="camara" class="size-3.5" />{unidad.adjuntos}
 				</span>
 			{/if}
 		</td>
-		<td class="text-base-content/70">{formatearFecha(unidad.fecha)}</td>
+		<td class="text-suave">{formatearFecha(unidad.fecha)}</td>
 		<td class="max-w-md">
 			<p class="font-medium"><Highlight text={unidad.descripcion} query={busqueda} /></p>
 			{#if unidad.producto && unidad.producto_id}
@@ -76,7 +76,7 @@
 				</a>
 				<p class="secundario">Sin OF</p>
 			{:else}
-				<span class="text-base-content/50">Sin OF</span>
+				<span class="text-tenue">Sin OF</span>
 			{/if}
 		</td>
 		<td><EstadoBadge class="badge-sm" estado={unidad.estado} /></td>

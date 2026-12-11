@@ -22,7 +22,7 @@
 	vacio="Ningún cliente tiene saldo pendiente ni a favor"
 >
 	{#snippet filtros()}
-		<p class="text-sm text-base-content/70">
+		<p class="text-sm text-suave">
 			Saldo total a cobrar:
 			<strong class="tabular-nums">{formatearMoneda(totalUsd, 'USD')}</strong>
 			{#if Math.abs(totalArs) >= 0.01}
@@ -50,7 +50,7 @@
 			{/if}
 		</td>
 		<td class="numero">{fila.pedidos || ''}</td>
-		<td class="whitespace-nowrap text-base-content/70">
+		<td class="whitespace-nowrap text-suave">
 			{fila.mas_antiguo ? haceCuanto(fila.mas_antiguo) : ''}
 		</td>
 		<td class={['numero font-medium', fila.neto.USD < 0 && 'text-success']}>
@@ -59,7 +59,7 @@
 		<td class={['numero font-medium', fila.neto.ARS < 0 && 'text-success']}>
 			{saldo(fila.neto.ARS, 'ARS')}
 		</td>
-		<td class="numero text-base-content/70">
+		<td class="numero text-suave">
 			{fila.cheques ? formatearMoneda(fila.cheques, 'ARS') : ''}
 		</td>
 	{/snippet}

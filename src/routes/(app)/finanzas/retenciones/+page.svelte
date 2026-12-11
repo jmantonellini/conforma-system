@@ -53,11 +53,11 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-base-content/60 link-hover" href={resolve('/finanzas/proveedores')}>
+		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/proveedores')}>
 			← Saldos de proveedores
 		</a>
-		<h1 class="text-2xl font-semibold tracking-tight">Regímenes de retención de Ganancias</h1>
-		<p class="max-w-3xl text-sm text-base-content/60">
+		<h1 class="titulo-pagina">Regímenes de retención de Ganancias</h1>
+		<p class="max-w-3xl text-sm text-suave">
 			Los valores de la RG 830 que se usan para calcular la retención en cada orden de pago. ARCA
 			los actualiza cada tanto: confirmalos con el estudio contable antes de empezar a retener.
 		</p>

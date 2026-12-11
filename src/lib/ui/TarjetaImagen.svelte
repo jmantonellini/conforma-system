@@ -32,7 +32,7 @@
 				class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
 			/>
 		{:else}
-			<div class="grid size-full place-items-center text-base-content/30">
+			<div class="grid size-full place-items-center text-fantasma">
 				<Icono nombre="imagen" class="size-10" />
 			</div>
 		{/if}

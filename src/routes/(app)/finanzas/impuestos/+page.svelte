@@ -56,8 +56,8 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Impuestos</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Impuestos</h1>
+			<p class="text-sm text-suave">
 				Libros de IVA, retenciones y percepciones del mes para el estudio contable
 			</p>
 		</div>
@@ -100,25 +100,25 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Débito fiscal</span>
+			<span class="text-sm text-suave">Débito fiscal</span>
 			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(p.debito, 'ARS')}</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				Ventas netas {formatearMoneda(p.ventas_neto, 'ARS')}
 			</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Crédito fiscal</span>
+			<span class="text-sm text-suave">Crédito fiscal</span>
 			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(p.credito, 'ARS')}</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				Compras netas {formatearMoneda(p.compras_neto, 'ARS')}
 			</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Percepciones y retenciones de IVA</span>
+			<span class="text-sm text-suave">Percepciones y retenciones de IVA</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(p.percepciones + p.retenciones, 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60">
+			<span class="text-xs text-suave">
 				Percepciones {formatearMoneda(p.percepciones, 'ARS')} · retenciones {formatearMoneda(
 					p.retenciones,
 					'ARS'
@@ -126,13 +126,13 @@
 			</span>
 		</article>
 		<article class={['flex flex-col gap-1 seccion', p.saldo < 0 && 'border-success/40']}>
-			<span class="text-sm text-base-content/60">
+			<span class="text-sm text-suave">
 				{p.saldo >= 0 ? 'IVA a pagar' : 'Saldo a favor'}
 			</span>
 			<span class={['text-2xl font-semibold tabular-nums', p.saldo < 0 && 'text-success']}>
 				{formatearMoneda(Math.abs(p.saldo), 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60"> Estimado, sin saldos de meses anteriores </span>
+			<span class="text-xs text-suave"> Estimado, sin saldos de meses anteriores </span>
 		</article>
 	</section>
 

@@ -23,8 +23,8 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">Cheques propios</h1>
-			<p class="text-sm text-base-content/60">
+			<h1 class="titulo-pagina">Cheques propios</h1>
+			<p class="text-sm text-suave">
 				Los cheques y e-cheqs que la empresa entregó a proveedores. Se marcan debitados al conciliar
 				el banco.
 			</p>
@@ -34,15 +34,15 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Emitidos sin debitar</span>
+			<span class="text-sm text-suave">Emitidos sin debitar</span>
 			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(total, 'ARS')}</span>
 		</article>
 		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-base-content/60">Se debitan en 7 días</span>
+			<span class="text-sm text-suave">Se debitan en 7 días</span>
 			<span class={['text-2xl font-semibold tabular-nums', proximos7 && 'text-warning']}>
 				{formatearMoneda(proximos7, 'ARS')}
 			</span>
-			<span class="text-xs text-base-content/60">Tiene que haber fondos en el banco</span>
+			<span class="text-xs text-suave">Tiene que haber fondos en el banco</span>
 		</article>
 	</section>
 

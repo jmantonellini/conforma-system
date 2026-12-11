@@ -147,7 +147,7 @@
 				</FormFieldWrapper>
 			</div>
 			{#if cheque && costo > 0}
-				<p class="text-sm text-base-content/70">
+				<p class="text-sm text-suave">
 					Intereses y gastos: <strong>{formatearMoneda(costo, cheque.moneda)}</strong>. Se registran
 					como gasto en la misma cuenta.
 				</p>
@@ -163,7 +163,7 @@
 					bind:value={motivo}
 				/>
 			</FormFieldWrapper>
-			<p class="text-sm text-base-content/70">
+			<p class="text-sm text-suave">
 				El importe vuelve a figurar como deuda en la cuenta corriente del cliente.
 			</p>
 		{/if}

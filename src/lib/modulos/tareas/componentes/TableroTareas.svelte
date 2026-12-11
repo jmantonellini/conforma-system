@@ -97,7 +97,7 @@
 				</div>
 			{:else}
 				<p
-					class="grid flex-1 place-items-center rounded-box border border-dashed border-base-300 text-xs text-base-content/40"
+					class="grid flex-1 place-items-center rounded-box border border-dashed border-base-300 text-xs text-tenue"
 				>
 					Arrastrá tareas acá
 				</p>
