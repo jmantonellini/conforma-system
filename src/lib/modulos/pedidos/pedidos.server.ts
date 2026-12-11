@@ -328,11 +328,21 @@ export async function getPedidosListado({
 						'total', count(*)::int,
 						'terminadas', (count(*) filter (where ${estados.es_final}))::int
 					)
-					from ${unidades_fabricacion}
-					join ${ordenes_fabricacion} on ${ordenes_fabricacion.id} = ${unidades_fabricacion.orden_fabricacion_id}
-					join ${lineas_pedido} on ${lineas_pedido.id} = coalesce(${unidades_fabricacion.linea_pedido_id}, ${ordenes_fabricacion.linea_pedido_id})
-					join ${estados} on ${estados.id} = ${unidades_fabricacion.estado_id}
-					where ${lineas_pedido.pedido_id} = ${pedidos.id}
+					from (
+						select ${unidades_fabricacion.estado_id} as estado_id
+						from ${unidades_fabricacion}
+						join ${lineas_pedido} on ${lineas_pedido.id} = ${unidades_fabricacion.linea_pedido_id}
+						where ${lineas_pedido.pedido_id} = ${pedidos.id}
+							and ${unidades_fabricacion.orden_fabricacion_id} is not null
+						union all
+						select ${unidades_fabricacion.estado_id}
+						from ${unidades_fabricacion}
+						join ${ordenes_fabricacion} on ${ordenes_fabricacion.id} = ${unidades_fabricacion.orden_fabricacion_id}
+						join ${lineas_pedido} on ${lineas_pedido.id} = ${ordenes_fabricacion.linea_pedido_id}
+						where ${lineas_pedido.pedido_id} = ${pedidos.id}
+							and ${unidades_fabricacion.linea_pedido_id} is null
+					) as unidades_del_pedido
+					join ${estados} on ${estados.id} = unidades_del_pedido.estado_id
 				)`,
 				tipo_trabajo: pedidos.tipo_trabajo,
 				entrega_propia: columnasEntrega(pedidos),
