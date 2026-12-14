@@ -2,8 +2,14 @@
 	let {
 		nombre,
 		apellido,
-		vacio = '-'
-	}: { nombre?: string | null; apellido?: string | null; vacio?: string } = $props();
+		vacio = '-',
+		enUnaLinea = true
+	}: {
+		nombre?: string | null;
+		apellido?: string | null;
+		vacio?: string;
+		enUnaLinea?: boolean;
+	} = $props();
 
 	const completo = $derived([nombre, apellido].filter(Boolean).join(' '));
 	const iniciales = $derived(
@@ -17,7 +23,7 @@
 </script>
 
 {#if completo}
-	<span class="inline-flex items-center gap-2 whitespace-nowrap">
+	<span class={['inline-flex items-center gap-2', enUnaLinea && 'whitespace-nowrap']}>
 		<span
 			class="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.625rem] font-semibold text-primary"
 			aria-hidden="true"

@@ -61,7 +61,7 @@
 	}: Props = $props();
 </script>
 
-<div class="overflow-x-auto rounded-box border border-base-300 xl:overflow-visible">
+<div class="overflow-x-auto rounded-box border border-base-300">
 	<table class="table min-w-280 table-sm">
 		<thead>
 			<tr>

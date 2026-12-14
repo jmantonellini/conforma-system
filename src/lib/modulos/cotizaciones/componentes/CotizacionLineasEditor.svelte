@@ -214,6 +214,7 @@
 	{importeDescuento}
 	{incluirIva}
 	{importeIva}
+	netoFinal={netoTotalFinal}
 	onChange={() => (precioTotalIngresado = null)}
 >
 	{#snippet pie()}

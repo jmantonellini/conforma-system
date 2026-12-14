@@ -323,6 +323,7 @@
 							nombre={cotizacion.asignado?.nombre}
 							apellido={cotizacion.asignado?.apellido}
 							vacio="Sin asignar"
+							enUnaLinea={false}
 						/>
 					</dd>
 				</div>

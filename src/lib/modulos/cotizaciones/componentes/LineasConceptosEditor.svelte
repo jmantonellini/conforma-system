@@ -4,6 +4,8 @@
 	import CotizacionLineasTabla from '$lib/modulos/cotizaciones/componentes/CotizacionLineasTabla.svelte';
 	import CotizacionNuevoInsumoDialog from '$lib/modulos/cotizaciones/componentes/CotizacionNuevoInsumoDialog.svelte';
 	import PlantillaInsumosAplicar from '$lib/modulos/cotizaciones/componentes/PlantillaInsumosAplicar.svelte';
+	import ResumenMargen from '$lib/modulos/cotizaciones/componentes/ResumenMargen.svelte';
+	import { resumirMargen } from '$lib/modulos/cotizaciones/margen';
 	import ProductoRapido from '$lib/modulos/productos/componentes/ProductoRapido.svelte';
 	import { Seccion } from '$lib/ui';
 	import {
@@ -27,8 +29,6 @@
 		ajustarPrecioPorCambioDeCosto,
 		calcularCostoComposicion,
 		calcularPrecioVenta,
-		formatearDosDecimales,
-		formatearMoneda,
 		normalizarPrecioPendiente,
 		parsearNumeroDecimal,
 		redondearPrecio
@@ -53,6 +53,7 @@
 		importeDescuento: number;
 		incluirIva: boolean;
 		importeIva: number;
+		netoFinal?: number;
 		onChange?: (lineas: LineaEdicion[]) => void;
 		pie?: Snippet;
 	};
@@ -76,24 +77,19 @@
 		importeDescuento,
 		incluirIva,
 		importeIva,
+		netoFinal,
 		onChange,
 		pie
 	}: Props = $props();
 
 	let siguienteId = $state(Date.now());
-	let margenDefecto = $state('');
-	const margenPorDefecto = $derived.by(() => {
-		const valor = parsearNumeroDecimal(margenDefecto);
-		return valor !== null && valor >= 0 && valor <= MARGEN_MAX_PORCENTAJE ? valor : null;
+	const ventaNeta = $derived(netoFinal ?? redondearPrecio(totalBase - importeDescuento));
+	const margenActual = $derived.by(() => {
+		const { margen } = resumirMargen(lineas, ventaNeta);
+		return margen !== null && margen > 0 && margen <= MARGEN_MAX_PORCENTAJE
+			? redondearPrecio(margen)
+			: null;
 	});
-	const costoTotal = $derived(
-		calcularCostoComposicion(
-			lineas.map((linea) => ({ cantidad: linea.cantidad, costo_unitario: linea.costo_materiales }))
-		)
-	);
-	const ventaNeta = $derived(redondearPrecio(totalBase - importeDescuento));
-	const ganancia = $derived(redondearPrecio(ventaNeta - costoTotal));
-	const margenPromedio = $derived(ventaNeta > 0 ? (ganancia / ventaNeta) * 100 : null);
 	let solicitudProducto = 0;
 	let nuevoInsumoAbierto = $state(false);
 	let dialogoInsumo = $state<CotizacionNuevoInsumoDialog>();
@@ -344,7 +340,7 @@
 	}
 
 	function precioParaCosto(linea: LineaEdicion, costoNuevo: number) {
-		const margen = margenDe(linea) ?? (linea.precio_unitario <= 0 ? margenPorDefecto : null);
+		const margen = margenDe(linea) ?? (linea.precio_unitario <= 0 ? margenActual : null);
 		if (margen === null || costoNuevo <= 0) {
 			return ajustarPrecioPorCambioDeCosto(
 				linea.precio_lista_unitario,
@@ -380,16 +376,16 @@
 		actualizarLinea(lineaId, { precio_lista_unitario: precio, precio_unitario: precio });
 	}
 
-	function aplicarMargenATodas() {
-		const margen = margenPorDefecto;
-		if (margen === null) return;
-		guardarLineas(
-			lineas.map((linea) => {
-				if (!linea.visible_cliente || linea.costo_materiales <= 0 || linea.bloqueo) return linea;
-				const precio = precioConMargen(linea, linea.costo_materiales, margen);
-				return { ...linea, precio_lista_unitario: precio, precio_unitario: precio };
-			})
-		);
+	function agregarTrabajoConPrecio(venta: number) {
+		const precio = redondearPrecio(venta);
+		guardarLineas([
+			{
+				...lineaVacia('concepto', siguienteId++),
+				precio_lista_unitario: precio,
+				precio_unitario: precio
+			},
+			...lineas
+		]);
 	}
 
 	function actualizarPrecioLinea(lineaId: number, valor: string) {
@@ -573,57 +569,15 @@
 			onActualizarCostoInterno={actualizarCostoLinea}
 			onActualizarMargen={actualizarMargenLinea}
 		/>
-		<div
-			class="flex flex-wrap items-end justify-between gap-4 rounded-box border border-base-300 bg-base-200/40 p-3"
-		>
-			<div class="flex items-end gap-2">
-				<label class="flex flex-col gap-1 text-xs text-suave">
-					Margen por defecto
-					<span class="input w-28 input-sm">
-						<input
-							class="text-right"
-							type="text"
-							inputmode="decimal"
-							placeholder="35"
-							disabled={bloqueada}
-							bind:value={margenDefecto}
-						/>
-						<span class="text-xs text-suave">%</span>
-					</span>
-				</label>
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={bloqueada || margenPorDefecto === null}
-					onclick={aplicarMargenATodas}
-				>
-					Aplicar a todas las líneas
-				</button>
-			</div>
-			<dl class="flex flex-wrap gap-6 text-sm">
-				<div>
-					<dt class="text-xs text-suave">Costo total</dt>
-					<dd class="font-semibold tabular-nums">{formatearMoneda(costoTotal, moneda)}</dd>
-				</div>
-				<div>
-					<dt class="text-xs text-suave">Ganancia (sin IVA)</dt>
-					<dd class={['font-semibold tabular-nums', ganancia < 0 && 'text-error']}>
-						{formatearMoneda(ganancia, moneda)}
-					</dd>
-				</div>
-				<div>
-					<dt class="text-xs text-suave">Margen promedio</dt>
-					<dd
-						class={[
-							'font-semibold tabular-nums',
-							margenPromedio !== null && margenPromedio < 0 && 'text-error'
-						]}
-					>
-						{margenPromedio === null ? '—' : `${formatearDosDecimales(margenPromedio)}%`}
-					</dd>
-				</div>
-			</dl>
-		</div>
+		<ResumenMargen
+			{lineas}
+			neto={ventaNeta}
+			descuento={descuentoGlobal}
+			{moneda}
+			{bloqueada}
+			onCambiar={guardarLineas}
+			onAgregarTrabajo={agregarTrabajoConPrecio}
+		/>
 		{#if contexto === 'pedido'}
 			{@const lineasConStock = lineas.filter(
 				(linea) =>

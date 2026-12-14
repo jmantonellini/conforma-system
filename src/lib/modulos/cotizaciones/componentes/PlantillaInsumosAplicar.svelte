@@ -23,7 +23,7 @@
 	let editor = $state<PlantillaInsumosEditor>();
 	let lineaId = $state<number | null>(null);
 	let plantillaId = $state('');
-	let destinoElegido = $state<Destino>('lineas');
+	let destinoElegido = $state<Destino>('trabajo');
 
 	const consulta = $derived(open ? getPlantillasInsumos() : null);
 	const plantillas = $derived(consulta?.current ?? []);
@@ -44,7 +44,7 @@
 	export function abrir(linea: number | null = null) {
 		lineaId = linea;
 		plantillaId = '';
-		destinoElegido = 'lineas';
+		destinoElegido = 'trabajo';
 		open = true;
 	}
 
@@ -149,21 +149,21 @@
 							type="radio"
 							class="radio radio-sm"
 							name="destino-plantilla"
-							checked={destino === 'lineas'}
-							disabled={conDecimales}
-							onchange={() => (destinoElegido = 'lineas')}
+							checked={destino === 'trabajo'}
+							onchange={() => (destinoElegido = 'trabajo')}
 						/>
-						Una línea interna por insumo
+						Un solo trabajo con estos materiales adentro (recomendado)
 					</label>
 					<label class="flex items-center gap-grupo">
 						<input
 							type="radio"
 							class="radio radio-sm"
 							name="destino-plantilla"
-							checked={destino === 'trabajo'}
-							onchange={() => (destinoElegido = 'trabajo')}
+							checked={destino === 'lineas'}
+							disabled={conDecimales}
+							onchange={() => (destinoElegido = 'lineas')}
 						/>
-						Un solo trabajo con estos materiales adentro
+						Una línea interna por insumo
 					</label>
 					{#if conDecimales}
 						<p class="secundario">

@@ -100,23 +100,8 @@
 				onblur={onFinalizarEdicionTotal}
 			/>
 		</label>
-		{#if !cubreCostos || !totalValido}
-			<div
-				class="tooltip tooltip-bottom"
-				data-tip={!totalValido
-					? 'Ingresá un total válido con hasta dos decimales.'
-					: 'El neto de la cotización no cubre los costos.'}
-			>
-				<button
-					type="button"
-					class="btn btn-circle btn-outline btn-error btn-xs"
-					aria-label={!totalValido
-						? 'Ingresá un total válido con hasta dos decimales'
-						: 'El neto de la cotización no cubre los costos'}
-				>
-					!
-				</button>
-			</div>
+		{#if !totalValido}
+			<span class="text-sm text-error">Ingresá un total válido</span>
 		{/if}
 		<button
 			class="btn btn-primary btn-sm"
