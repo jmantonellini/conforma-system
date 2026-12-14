@@ -3,13 +3,19 @@ import type { Agrupacion, Rango } from './periodos';
 
 export const SECCIONES_REPORTE = [
 	{ valor: 'ventas', etiqueta: 'Ventas', modulo: 'pedidos' },
+	{ valor: 'rentabilidad', etiqueta: 'Rentabilidad', modulo: 'pedidos', importes: true },
 	{ valor: 'cotizaciones', etiqueta: 'Cotizaciones', modulo: 'cotizaciones' },
 	{ valor: 'produccion', etiqueta: 'Producción', modulo: 'fabricacion' },
 	{ valor: 'insumos', etiqueta: 'Consumo de insumos', modulo: 'insumos' }
 ] as const;
 
-export const seccionesHabilitadas = (modulos: readonly string[] | null | undefined) =>
-	SECCIONES_REPORTE.filter((seccion) => moduloHabilitado(modulos, seccion.modulo));
+export const seccionesHabilitadas = (
+	modulos: readonly string[] | null | undefined,
+	importes: boolean
+) =>
+	SECCIONES_REPORTE.filter(
+		(seccion) => moduloHabilitado(modulos, seccion.modulo) && (importes || !('importes' in seccion))
+	);
 
 export type SeccionReporte = (typeof SECCIONES_REPORTE)[number]['valor'];
 export type Formato = 'moneda' | 'numero' | 'porcentaje' | 'dias' | 'texto';

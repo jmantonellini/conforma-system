@@ -45,6 +45,7 @@ export async function generarPdfRecibo(id: number) {
 				tipo_cambio: recibos.tipo_cambio,
 				total: recibos.total,
 				anulado: recibos.anulado,
+				ajuste: recibos.ajuste,
 				comprobante_externo: recibos.comprobante_externo,
 				observaciones: recibos.observaciones,
 				cliente: contactos
@@ -98,6 +99,8 @@ export async function generarPdfRecibo(id: number) {
 		obtenerEmpresa()
 	]);
 	if (!recibo) error(404, 'Recibo no encontrado');
+	if (recibo.ajuste)
+		error(400, 'Un ajuste de saldo no es un cobro y no tiene recibo para el cliente');
 	const logo = await logoEmpresa(empresa?.logo_url, logoUrl).catch(() => null);
 	const moneda = recibo.moneda === 'USD' ? 'USD' : 'ARS';
 	const cliente = recibo.cliente;

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { SearchSelect } from '$lib/ui';
+	import type { Option } from '$lib/ui/SearchSelect.svelte';
+	import { formatearMoneda } from '$lib/utils/precios';
 	import { getProveedoresFinanzas } from '../compras.remote';
 	import ProveedorRapido from './ProveedorRapido.svelte';
 
@@ -11,21 +13,24 @@
 	const inicial = Number(valor) || undefined;
 	const iniciales = $derived(await getProveedoresFinanzas({ incluir: inicial }));
 
-	let buscadas = $state<{ value: string; label: string }[] | null>(null);
+	let buscadas = $state<Option[] | null>(null);
 	let alta = $state<ProveedorRapido>();
 	let solicitud = 0;
 
 	const etiqueta = (p: { razon_social: string; cuit: string | null }) =>
 		p.cuit ? `${p.razon_social} · ${p.cuit}` : p.razon_social;
-	const opciones = $derived(
-		buscadas ?? iniciales.map((p) => ({ value: String(p.id), label: etiqueta(p) }))
-	);
+	const opcion = (p: (typeof iniciales)[number]) => ({
+		value: String(p.id),
+		label: etiqueta(p),
+		detalle: p.saldo > 0.009 ? `Le debemos ${formatearMoneda(p.saldo, 'ARS')}` : undefined
+	});
+	const opciones = $derived(buscadas ?? iniciales.map(opcion));
 
 	async function buscar(termino: string) {
 		const propia = ++solicitud;
 		const resultado = await getProveedoresFinanzas({ busqueda: termino });
 		if (propia !== solicitud) return;
-		buscadas = resultado.map((p) => ({ value: String(p.id), label: etiqueta(p) }));
+		buscadas = resultado.map(opcion);
 	}
 
 	function cambiar(nuevo: string) {

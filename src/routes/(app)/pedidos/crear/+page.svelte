@@ -148,7 +148,7 @@
 						descripcion: productoInicialDetalle.nombre,
 						costo_materiales: redondearPrecio(productoInicialDetalle.costo_materiales ?? 0),
 						precio_lista_unitario: redondearPrecio(productoInicialDetalle.precio_venta ?? 0),
-						precio_minimo_unitario: redondearPrecio(productoInicialDetalle.precio_venta ?? 0),
+						precio_minimo_unitario: redondearPrecio(productoInicialDetalle.costo_materiales ?? 0),
 						precio_unitario: redondearPrecio(productoInicialDetalle.precio_venta ?? 0)
 					}
 				]

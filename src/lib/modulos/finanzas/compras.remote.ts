@@ -3,7 +3,7 @@ import { command, query } from '$app/server';
 import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
 import { ORDEN_COMPRAS, type OrdenCompras } from './tipos';
 import type { AnyColumn, SQL } from 'drizzle-orm';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '$lib/server/db';
 import {
@@ -16,9 +16,10 @@ import {
 	regimenes_retencion
 } from '$lib/server/db/schema';
 import { requirePermission } from '$lib/server/auth/permissions';
+import { historialAuditoria, registrarAuditoria } from '$lib/server/auditoria';
 import { MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput } from '$lib/utils/fechas';
-import { redondearPrecio } from '$lib/utils/precios';
+import { fechaDesdeInput, formatearFecha } from '$lib/utils/fechas';
+import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 import { esCuitValido } from '$lib/utils/cuit';
 import {
 	esCredito,
@@ -29,6 +30,7 @@ import {
 import {
 	CATEGORIAS_COMPRA,
 	CONDICIONES_IVA,
+	ETIQUETA_CATEGORIA,
 	TIPOS_COMPROBANTE_COMPRA,
 	formatearComprobante,
 	formatearOrdenPago
@@ -42,6 +44,8 @@ const monto = v.optional(
 	0
 );
 
+const LIMITE_SELECTOR = 1000;
+
 const datosProveedor = {
 	id: proveedores.id,
 	contacto_id: proveedores.contacto_id,
@@ -50,6 +54,8 @@ const datosProveedor = {
 	condicion_iva: proveedores.condicion_iva,
 	regimen_ganancias: proveedores.regimen_ganancias,
 	excluido_ganancias: proveedores.excluido_ganancias,
+	plazo_pago_dias: proveedores.plazo_pago_dias,
+	categoria_gasto: proveedores.categoria_gasto,
 	cbu: proveedores.cbu,
 	alias: proveedores.alias,
 	email: contactos.email,
@@ -61,23 +67,62 @@ export const getProveedoresFinanzas = query(
 	async ({ busqueda, incluir }) => {
 		await requirePermission('finanzas', 'view');
 		const termino = busqueda ? `%${busqueda}%` : null;
+		const deuda = db.$with('deuda').as(
+			db
+				.select({
+					proveedor_id: comprobantes_compra.proveedor_id,
+					saldo:
+						sql<number>`sum(case when ${esCredito} then -${saldoComprobante} else ${saldoComprobante} end)`.as(
+							'saldo'
+						)
+				})
+				.from(comprobantes_compra)
+				.where(
+					and(
+						eq(comprobantes_compra.anulado, false),
+						eq(comprobantes_compra.moneda, 'ARS'),
+						sql`${saldoComprobante} > 0.009`
+					)
+				)
+				.groupBy(comprobantes_compra.proveedor_id)
+		);
 		return db
-			.select(datosProveedor)
+			.with(deuda)
+			.select({
+				...datosProveedor,
+				saldo: sql<number>`coalesce(${deuda.saldo}, 0)`.mapWith(Number)
+			})
 			.from(proveedores)
 			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
+			.leftJoin(deuda, eq(deuda.proveedor_id, proveedores.id))
 			.where(
 				termino
 					? sql`(${contactos.razon_social} ilike ${termino} or ${contactos.cuit} ilike ${termino})`
-					: undefined
+					: incluir
+						? sql`(${proveedores.activo} or ${proveedores.id} = ${incluir})`
+						: eq(proveedores.activo, true)
 			)
 			.orderBy(
 				sql`${proveedores.id} = ${incluir ?? 0} desc`,
 				desc(proveedores.activo),
+				sql`coalesce(${deuda.saldo}, 0) > 0.009 desc`,
 				asc(contactos.razon_social)
 			)
-			.limit(50);
+			.limit(LIMITE_SELECTOR);
 	}
 );
+
+export const getCondicionesProveedor = query(v.number(), async (id) => {
+	await requirePermission('finanzas', 'view');
+	const [condiciones] = await db
+		.select({
+			plazo_pago_dias: proveedores.plazo_pago_dias,
+			categoria_gasto: proveedores.categoria_gasto
+		})
+		.from(proveedores)
+		.where(eq(proveedores.id, id));
+	return condiciones ?? null;
+});
 
 export const getRegimenes = query(async () => {
 	await requirePermission('finanzas', 'view');
@@ -169,21 +214,49 @@ const FiscalSchema = v.object({
 	condicion_iva: v.picklist(CONDICIONES_IVA),
 	regimen_ganancias: texto(10),
 	excluido_ganancias: v.boolean(),
+	plazo_pago_dias: v.optional(
+		v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(365)))
+	),
+	categoria_gasto: v.optional(v.nullable(v.picklist(CATEGORIAS_COMPRA))),
 	cbu: texto(30),
 	alias: texto(40)
 });
 
 export const guardarDatosFiscales = command(FiscalSchema, async ({ id, ...datos }) => {
 	await requirePermission('finanzas', 'edit');
-	await db
-		.update(proveedores)
-		.set({
-			...datos,
-			regimen_ganancias: datos.regimen_ganancias || null,
-			cbu: datos.cbu || null,
-			alias: datos.alias || null
-		})
-		.where(eq(proveedores.id, id));
+	await db.transaction(async (tx) => {
+		await tx
+			.update(proveedores)
+			.set({
+				...datos,
+				regimen_ganancias: datos.regimen_ganancias || null,
+				cbu: datos.cbu || null,
+				alias: datos.alias || null
+			})
+			.where(eq(proveedores.id, id));
+		if (datos.plazo_pago_dias) {
+			await tx
+				.update(comprobantes_compra)
+				.set({
+					fecha_vencimiento: sql`${comprobantes_compra.fecha} + make_interval(days => ${datos.plazo_pago_dias})`
+				})
+				.where(
+					and(
+						pendienteDeProveedor(id),
+						sql`(${comprobantes_compra.fecha_vencimiento} is null or ${comprobantes_compra.fecha_vencimiento} = ${comprobantes_compra.fecha})`
+					)
+				);
+		}
+		if (datos.categoria_gasto) {
+			await tx
+				.update(comprobantes_compra)
+				.set({ categoria: datos.categoria_gasto })
+				.where(
+					and(eq(comprobantes_compra.proveedor_id, id), eq(comprobantes_compra.categoria, 'otros'))
+				);
+		}
+	});
+	await getCondicionesProveedor(id).refresh();
 	await getCuentaProveedor(id).refresh();
 });
 
@@ -211,9 +284,10 @@ const ComprobanteSchema = v.object({
 	orden_compra_id: v.optional(v.number())
 });
 
-export const crearComprobante = command(ComprobanteSchema, async (data) => {
-	const user = await requirePermission('finanzas', 'create');
-	const total = redondearPrecio(
+type DatosComprobante = v.InferOutput<typeof ComprobanteSchema>;
+
+const totalDe = (data: DatosComprobante) =>
+	redondearPrecio(
 		data.neto_gravado +
 			data.iva_21 +
 			data.iva_105 +
@@ -224,7 +298,8 @@ export const crearComprobante = command(ComprobanteSchema, async (data) => {
 			data.percepcion_iibb +
 			data.otros_impuestos
 	);
-	if (total <= 0) error(400, 'El comprobante no tiene importes');
+
+async function validarComprobante(data: DatosComprobante, id?: number) {
 	const repetido =
 		data.numero !== undefined
 			? await db
@@ -235,20 +310,28 @@ export const crearComprobante = command(ComprobanteSchema, async (data) => {
 							eq(comprobantes_compra.proveedor_id, data.proveedor_id),
 							eq(comprobantes_compra.tipo, data.tipo),
 							eq(comprobantes_compra.punto_venta, data.punto_venta ?? 0),
-							eq(comprobantes_compra.numero, data.numero)
+							eq(comprobantes_compra.numero, data.numero),
+							eq(comprobantes_compra.anulado, false),
+							id ? ne(comprobantes_compra.id, id) : undefined
 						)
 					)
 			: [];
 	if (repetido.length) error(400, 'Ese comprobante ya está cargado para el proveedor');
-	if (data.orden_compra_id) {
-		const [orden] = await db
-			.select({ proveedor_id: ordenes_compra.proveedor_id })
-			.from(ordenes_compra)
-			.where(eq(ordenes_compra.id, data.orden_compra_id));
-		if (orden?.proveedor_id !== data.proveedor_id) {
-			error(400, 'La orden de compra es de otro proveedor');
-		}
+	if (!data.orden_compra_id) return;
+	const [orden] = await db
+		.select({ proveedor_id: ordenes_compra.proveedor_id })
+		.from(ordenes_compra)
+		.where(eq(ordenes_compra.id, data.orden_compra_id));
+	if (orden?.proveedor_id !== data.proveedor_id) {
+		error(400, 'La orden de compra es de otro proveedor');
 	}
+}
+
+export const crearComprobante = command(ComprobanteSchema, async (data) => {
+	const user = await requirePermission('finanzas', 'create');
+	const total = totalDe(data);
+	if (total <= 0) error(400, 'El comprobante no tiene importes');
+	await validarComprobante(data);
 	const [comprobante] = await db
 		.insert(comprobantes_compra)
 		.values({
@@ -270,6 +353,94 @@ export const crearComprobante = command(ComprobanteSchema, async (data) => {
 		getCuentaProveedor(data.proveedor_id).refresh()
 	]);
 	return { id: comprobante.id };
+});
+
+const EdicionSchema = v.object({ id: v.number(), ...ComprobanteSchema.entries });
+
+export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) => {
+	const user = await requirePermission('finanzas', 'edit');
+	const proveedorId = await db.transaction(async (tx) => {
+		const [actual] = await tx
+			.select()
+			.from(comprobantes_compra)
+			.where(eq(comprobantes_compra.id, id))
+			.for('update');
+		if (!actual) error(404, 'Comprobante no encontrado');
+		if (actual.anulado) error(400, 'El comprobante está anulado');
+		const [{ imputado }] = await tx
+			.select({ imputado: imputadoComprobante })
+			.from(comprobantes_compra)
+			.where(eq(comprobantes_compra.id, id));
+		const conPagos = imputado > 0.009 || actual.pagado_previo > 0.009;
+		const definitivo = {
+			...data,
+			proveedor_id: actual.proveedor_id,
+			tipo: conPagos ? actual.tipo : data.tipo
+		};
+		await validarComprobante(definitivo, id);
+		const total = totalDe(data);
+		if (!conPagos && total <= 0) error(400, 'El comprobante no tiene importes');
+		const cambios = {
+			punto_venta: data.punto_venta ?? 0,
+			numero: data.numero ?? null,
+			fecha: fechaDesdeInput(data.fecha),
+			fecha_vencimiento: data.fecha_vencimiento ? fechaDesdeInput(data.fecha_vencimiento) : null,
+			categoria: data.categoria,
+			descripcion: data.descripcion || null,
+			orden_compra_id: data.orden_compra_id ?? null,
+			...(conPagos
+				? {}
+				: {
+						tipo: data.tipo,
+						moneda: data.moneda,
+						tipo_cambio: data.moneda === 'USD' ? (data.tipo_cambio ?? null) : null,
+						neto_gravado: data.neto_gravado,
+						iva_21: data.iva_21,
+						iva_105: data.iva_105,
+						iva_27: data.iva_27,
+						no_gravado: data.no_gravado,
+						exento: data.exento,
+						percepcion_iva: data.percepcion_iva,
+						percepcion_iibb: data.percepcion_iibb,
+						otros_impuestos: data.otros_impuestos,
+						regimen_ganancias: data.regimen_ganancias || null,
+						total
+					})
+		};
+		const [nuevo] = await tx
+			.update(comprobantes_compra)
+			.set(cambios)
+			.where(eq(comprobantes_compra.id, id))
+			.returning();
+		const codigo = (c: typeof actual) => formatearComprobante(c.tipo, c.punto_venta, c.numero);
+		const detalle = [
+			codigo(actual) !== codigo(nuevo) && `${codigo(actual)} → ${codigo(nuevo)}`,
+			actual.fecha.getTime() !== nuevo.fecha.getTime() &&
+				`Fecha: ${formatearFecha(actual.fecha)} → ${formatearFecha(nuevo.fecha)}`,
+			actual.fecha_vencimiento?.getTime() !== nuevo.fecha_vencimiento?.getTime() &&
+				`Vencimiento: ${formatearFecha(actual.fecha_vencimiento) || 'sin fecha'} → ${formatearFecha(nuevo.fecha_vencimiento) || 'sin fecha'}`,
+			actual.total !== nuevo.total &&
+				`Total: ${formatearMoneda(actual.total, actual.moneda)} → ${formatearMoneda(nuevo.total, nuevo.moneda)}`,
+			actual.categoria !== nuevo.categoria &&
+				`Categoría: ${ETIQUETA_CATEGORIA[actual.categoria]} → ${ETIQUETA_CATEGORIA[nuevo.categoria]}`,
+			actual.descripcion !== nuevo.descripcion && 'Detalle modificado'
+		].filter(Boolean);
+		if (detalle.length) {
+			await registrarAuditoria(tx, {
+				entidad: 'comprobante_compra',
+				entidadId: id,
+				usuarioId: user.id,
+				accion: 'edicion',
+				detalle: detalle.join(' · ')
+			});
+		}
+		return actual.proveedor_id;
+	});
+	await Promise.all([
+		getComprobante(id).refresh(),
+		getComprobantesPendientes(proveedorId).refresh(),
+		getCuentaProveedor(proveedorId).refresh()
+	]);
 });
 
 export const anularComprobante = command(v.number(), async (id) => {
@@ -441,6 +612,7 @@ export const getComprobante = query(v.number(), async (id) => {
 			pagado_previo: comprobantes_compra.pagado_previo,
 			created_at: comprobantes_compra.created_at,
 			proveedor_id: comprobantes_compra.proveedor_id,
+			orden_compra_id: comprobantes_compra.orden_compra_id,
 			proveedor: contactos.razon_social,
 			cuit: contactos.cuit
 		})
@@ -463,6 +635,7 @@ export const getComprobante = query(v.number(), async (id) => {
 		.orderBy(ordenes_pago.fecha);
 	return {
 		...conCodigo(comprobante),
+		historial: await historialAuditoria('comprobante_compra', [id]),
 		pagos: pagosComprobante.map((p) => ({ ...p, codigo: formatearOrdenPago(p.numero) }))
 	};
 });

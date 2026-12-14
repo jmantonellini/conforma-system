@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { CampoFecha, GraficoColumnas, Icono, PageLayout, Seccion, Table, filtrar } from '$lib/ui';
+	import { can } from '$lib/utils/permissions';
 	import Indicador from '$lib/modulos/reportes/componentes/Indicador.svelte';
 	import { consultaDesdeUrl } from '$lib/modulos/reportes/consulta';
 	import { formatear, formatearEje } from '$lib/modulos/reportes/formato';
@@ -9,7 +10,12 @@
 	import { getReporte } from '$lib/modulos/reportes/reportes.remote';
 	import { seccionesHabilitadas, type Tabla } from '$lib/modulos/reportes/tipos';
 
-	const secciones = $derived(seccionesHabilitadas(page.data.user?.modulos));
+	const secciones = $derived(
+		seccionesHabilitadas(
+			page.data.user?.modulos,
+			can(page.data.user, page.data.permisos, 'reportes', 'importes')
+		)
+	);
 	const consulta = $derived(consultaDesdeUrl(page.url.searchParams));
 	const reporte = $derived(await getReporte(consulta));
 	const AGRUPACION = { day: 'por día', week: 'por semana', month: 'por mes' } as const;

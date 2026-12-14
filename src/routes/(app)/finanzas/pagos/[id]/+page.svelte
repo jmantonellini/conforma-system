@@ -1,8 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, EstadoBadge, FormFieldWrapper, Icono, Modal, PageLayout } from '$lib/ui';
+	import {
+		Can,
+		EstadoBadge,
+		FormFieldWrapper,
+		Historial,
+		Icono,
+		Modal,
+		PageLayout,
+		Seccion
+	} from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
+	import ChequePropioDialog from '$lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
 	import { anularOrdenPago, getOrdenPago } from '$lib/modulos/finanzas/pagos.remote';
 	import {
 		ESTADO_CHEQUE,
@@ -20,6 +30,7 @@
 		[orden.calle, orden.numero_calle, orden.ciudad, orden.provincia].filter(Boolean).join(' ')
 	);
 
+	let dialogoCheque = $state<ChequePropioDialog>();
 	let anulando = $state(false);
 	let motivo = $state('');
 	let guardando = $state(false);
@@ -173,6 +184,23 @@
 										</p>
 										<span class="print:hidden">
 											<EstadoBadge class="badge-xs" estado={ESTADO_CHEQUE[medio.cheque.estado]} />
+											{#if medio.tipo === 'cheque_propio' && medio.cheque.estado === 'emitido'}
+												{@const cheque = medio.cheque}
+												<Can modulo="finanzas" accion="edit">
+													<button
+														class="btn btn-ghost btn-xs"
+														onclick={() => dialogoCheque?.abrir(cheque, 'corregir')}
+													>
+														Corregir
+													</button>
+													<button
+														class="btn btn-ghost btn-xs"
+														onclick={() => dialogoCheque?.abrir(cheque, 'reponer')}
+													>
+														Reponer
+													</button>
+												</Can>
+											{/if}
 										</span>
 									{:else if medio.tipo === 'retencion'}
 										Certificado {medio.codigo_certificado} · régimen {medio.regimen}
@@ -287,7 +315,17 @@
 			</div>
 		</article>
 	{/if}
+
+	{#if orden.historial.length}
+		<div class="print:hidden">
+			<Seccion titulo="Cambios">
+				<Historial eventos={orden.historial} />
+			</Seccion>
+		</div>
+	{/if}
 </PageLayout>
+
+<ChequePropioDialog bind:this={dialogoCheque} />
 
 <Modal
 	bind:open={anulando}

@@ -223,7 +223,7 @@
 			descripcion: producto.nombre,
 			costo_materiales: enMoneda(precioProducto.costo_materiales),
 			precio_lista_unitario: enMoneda(precioProducto.precio_venta),
-			precio_minimo_unitario: enMoneda(precioProducto.precio_venta),
+			precio_minimo_unitario: enMoneda(precioProducto.costo_materiales),
 			precio_unitario: enMoneda(precioProducto.precio_venta),
 			insumos_snapshot: snapshot,
 			receta_pendiente: sinReceta

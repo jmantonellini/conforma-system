@@ -19,9 +19,10 @@ import {
 	usuarios
 } from '$lib/server/db/schema';
 import { requirePermission } from '$lib/server/auth/permissions';
+import { historialAuditoria, registrarAuditoria } from '$lib/server/auditoria';
 import { obtenerEmpresa } from '$lib/server/empresa';
 import { MONEDAS, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput } from '$lib/utils/fechas';
+import { fechaDesdeInput, formatearFecha } from '$lib/utils/fechas';
 import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 import { ZONA_HORARIA } from '$lib/modulos/reportes/periodos';
 import { imputadoComprobante } from './compras.server';
@@ -69,6 +70,35 @@ const MedioSchema = v.variant('tipo', [
 		electronico: v.optional(v.boolean(), false)
 	})
 ]);
+
+async function chequePropioLibre(
+	tx: Tx,
+	cheque: { cuenta_id: number; numero: string; electronico: boolean },
+	excluir?: number
+) {
+	const [repetido] = await tx
+		.select({ proveedor: contactos.razon_social, orden: ordenes_pago.numero })
+		.from(cheques)
+		.leftJoin(ordenes_pago, eq(ordenes_pago.id, cheques.orden_pago_id))
+		.leftJoin(proveedores, eq(proveedores.id, cheques.proveedor_id))
+		.leftJoin(contactos, eq(contactos.id, proveedores.contacto_id))
+		.where(
+			and(
+				eq(cheques.tipo, 'propio'),
+				eq(cheques.cuenta_id, cheque.cuenta_id),
+				eq(cheques.electronico, cheque.electronico),
+				sql`ltrim(${cheques.numero}, '0') = ltrim(${cheque.numero}, '0')`,
+				ne(cheques.estado, 'anulado'),
+				excluir ? ne(cheques.id, excluir) : undefined
+			)
+		)
+		.limit(1);
+	if (!repetido) return;
+	const donde = [repetido.orden && formatearOrdenPago(repetido.orden), repetido.proveedor]
+		.filter(Boolean)
+		.join(' · ');
+	error(400, `El cheque N° ${cheque.numero} ya está usado${donde ? ` (${donde})` : ''}`);
+}
 
 const ImputacionSchema = v.object({ comprobante_id: v.number(), importe });
 
@@ -339,6 +369,7 @@ export const crearOrdenPago = command(OrdenSchema, async (data) => {
 				});
 				cuentas.add(cuenta.id);
 				const fechaPago = fechaDesdeInput(medio.fecha_pago);
+				await chequePropioLibre(tx, { ...medio, cuenta_id: cuenta.id });
 				const [cheque] = await tx
 					.insert(cheques)
 					.values({
@@ -464,7 +495,13 @@ export const anularOrdenPago = command(AnularSchema, async (data) => {
 		await tx
 			.update(cheques)
 			.set({ estado: 'anulado', fecha_estado: new Date() })
-			.where(and(eq(cheques.orden_pago_id, orden.id), eq(cheques.tipo, 'propio')));
+			.where(
+				and(
+					eq(cheques.orden_pago_id, orden.id),
+					eq(cheques.tipo, 'propio'),
+					ne(cheques.estado, 'caducado')
+				)
+			);
 		await tx
 			.update(ordenes_pago)
 			.set({ anulado: true, motivo_anulacion: data.motivo })
@@ -487,6 +524,152 @@ const OrdenesSchema = v.object({
 	direction,
 	exportar: v.optional(v.boolean()),
 	pagina: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
+});
+
+async function chequePropioEmitido(tx: Tx, id: number) {
+	const [cheque] = await tx.select().from(cheques).where(eq(cheques.id, id)).for('update');
+	if (!cheque || cheque.tipo !== 'propio') error(404, 'Cheque no encontrado');
+	if (cheque.estado !== 'emitido' || !cheque.cuenta_id) {
+		error(400, 'Solo se modifican cheques emitidos que todavía no se debitaron');
+	}
+	const movimientos = await tx
+		.select()
+		.from(movimientos_fondos)
+		.where(eq(movimientos_fondos.cheque_id, cheque.id));
+	if (movimientos.some((m) => m.conciliado)) {
+		error(400, 'El cheque ya está conciliado en el banco: desconciliálo primero');
+	}
+	return { ...cheque, cuenta_id: cheque.cuenta_id, movimientos };
+}
+
+const DatosChequeSchema = v.object({
+	cheque_id: v.number(),
+	numero: v.pipe(v.string(), v.trim(), v.nonEmpty('Indicá el número del cheque'), v.maxLength(30)),
+	fecha_pago: fechaTexto,
+	electronico: v.boolean()
+});
+
+async function refrescarCheque(cheque: {
+	orden_pago_id: number | null;
+	proveedor_id: number | null;
+	cuenta_id: number;
+}) {
+	await Promise.all([
+		refrescarPagos(cheque.proveedor_id, [cheque.cuenta_id]),
+		getChequesPropios('pendientes').refresh(),
+		getChequesPropios('todos').refresh(),
+		cheque.orden_pago_id ? getOrdenPago(cheque.orden_pago_id).refresh() : undefined
+	]);
+}
+
+const textoCheque = (cheque: { numero: string; fecha_pago: Date }) =>
+	`N° ${cheque.numero} al ${formatearFecha(cheque.fecha_pago)}`;
+
+export const corregirChequePropio = command(DatosChequeSchema, async (data) => {
+	const user = await requirePermission('finanzas', 'edit');
+	const cheque = await db.transaction(async (tx) => {
+		const actual = await chequePropioEmitido(tx, data.cheque_id);
+		await chequePropioLibre(tx, { ...data, cuenta_id: actual.cuenta_id }, actual.id);
+		const fechaPago = fechaDesdeInput(data.fecha_pago);
+		const [nuevo] = await tx
+			.update(cheques)
+			.set({ numero: data.numero, electronico: data.electronico, fecha_pago: fechaPago })
+			.where(eq(cheques.id, actual.id))
+			.returning();
+		const antes = describirCheque(actual);
+		const despues = describirCheque(nuevo);
+		await tx
+			.update(orden_pago_medios)
+			.set({ detalle: despues })
+			.where(eq(orden_pago_medios.cheque_id, actual.id));
+		for (const movimiento of actual.movimientos) {
+			await tx
+				.update(movimientos_fondos)
+				.set({
+					fecha: fechaPago,
+					descripcion: movimiento.descripcion?.replace(antes, despues) ?? despues
+				})
+				.where(eq(movimientos_fondos.id, movimiento.id));
+		}
+		if (actual.orden_pago_id) {
+			await registrarAuditoria(tx, {
+				entidad: 'orden_pago',
+				entidadId: actual.orden_pago_id,
+				usuarioId: user.id,
+				accion: 'cheque',
+				detalle: `${textoCheque(actual)} → ${textoCheque(nuevo)}`
+			});
+		}
+		return actual;
+	});
+	await refrescarCheque(cheque);
+});
+
+export const reponerCheque = command(DatosChequeSchema, async (data) => {
+	const user = await requirePermission('finanzas', 'edit');
+	const cheque = await db.transaction(async (tx) => {
+		const actual = await chequePropioEmitido(tx, data.cheque_id);
+		await chequePropioLibre(tx, { ...data, cuenta_id: actual.cuenta_id });
+		const cuenta = await cuentaActiva(tx, actual.cuenta_id, {
+			moneda: actual.moneda,
+			tipo: 'banco'
+		});
+		const ahora = new Date();
+		const fechaPago = fechaDesdeInput(data.fecha_pago);
+		await tx
+			.update(cheques)
+			.set({ estado: 'caducado', fecha_estado: ahora })
+			.where(eq(cheques.id, actual.id));
+		const [nuevo] = await tx
+			.insert(cheques)
+			.values({
+				tipo: 'propio',
+				electronico: data.electronico,
+				banco: actual.banco,
+				numero: data.numero,
+				librador: actual.librador,
+				fecha_emision: ahora,
+				fecha_pago: fechaPago,
+				importe: actual.importe,
+				moneda: actual.moneda,
+				estado: 'emitido',
+				fecha_estado: ahora,
+				orden_pago_id: actual.orden_pago_id,
+				proveedor_id: actual.proveedor_id,
+				cuenta_id: cuenta.id,
+				reemplaza_a_id: actual.id
+			})
+			.returning();
+		const antes = describirCheque(actual);
+		const despues = describirCheque(nuevo);
+		await tx
+			.update(orden_pago_medios)
+			.set({ cheque_id: nuevo.id, detalle: despues })
+			.where(eq(orden_pago_medios.cheque_id, actual.id));
+		const anterior = actual.movimientos[0];
+		await tx.delete(movimientos_fondos).where(eq(movimientos_fondos.cheque_id, actual.id));
+		await registrarMovimientoTx(tx, {
+			cuenta,
+			fecha: fechaPago,
+			importe: -nuevo.importe,
+			tipo: 'pago',
+			descripcion: anterior?.descripcion?.replace(antes, despues) ?? despues,
+			usuarioId: user.id,
+			chequeId: nuevo.id,
+			ordenPagoId: actual.orden_pago_id ?? undefined
+		});
+		if (actual.orden_pago_id) {
+			await registrarAuditoria(tx, {
+				entidad: 'orden_pago',
+				entidadId: actual.orden_pago_id,
+				usuarioId: user.id,
+				accion: 'cheque',
+				detalle: `${textoCheque(actual)} caducado, repuesto por ${textoCheque(nuevo)}`
+			});
+		}
+		return actual;
+	});
+	await refrescarCheque(cheque);
 });
 
 export const getOrdenesPago = query(OrdenesSchema, async (filtros) => {
@@ -645,6 +828,7 @@ export const getOrdenPago = query(v.number(), async (id) => {
 	const empresa = await obtenerEmpresa();
 	return {
 		...orden,
+		historial: await historialAuditoria('orden_pago', [id]),
 		empresa: empresa
 			? { razon_social: empresa.razon_social, cuit: empresa.cuit, direccion: empresa.direccion }
 			: null,
@@ -721,14 +905,18 @@ export const getChequesPropios = query(
 	}
 );
 
-async function refrescarPagos(proveedorId: number, cuentaIds: number[]) {
+async function refrescarPagos(proveedorId: number | null, cuentaIds: number[]) {
 	await Promise.all([
 		getCuentas().refresh(),
 		getUltimosMovimientos().refresh(),
 		getResumenCheques().refresh(),
 		getChequesPropios('pendientes').refresh(),
-		getComprobantesPendientes(proveedorId).refresh(),
-		getCuentaProveedor(proveedorId).refresh(),
+		...(proveedorId
+			? [
+					getComprobantesPendientes(proveedorId).refresh(),
+					getCuentaProveedor(proveedorId).refresh()
+				]
+			: []),
 		...[...new Set(cuentaIds)].map((cuenta_id) => getMovimientos({ cuenta_id }).refresh())
 	]);
 }

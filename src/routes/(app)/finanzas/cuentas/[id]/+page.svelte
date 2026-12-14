@@ -18,7 +18,7 @@
 		MOVIMIENTOS_MANUALES
 	} from '$lib/modulos/finanzas/tipos';
 	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
+	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
 	const cuentaId = $derived(Number(page.params.id));
@@ -31,7 +31,7 @@
 	let filtro = $state<'todos' | 'pendientes' | 'conciliados'>('todos');
 	let busqueda = $state('');
 	let seleccion = $state<number[]>([]);
-	let fechaConciliacion = $state(fechaInput());
+	let fechaConciliacion = $state('');
 	let conciliando = $state(false);
 	let dialogoCuenta = $state<CuentaDialog>();
 	let dialogoMovimiento = $state<MovimientoDialog>();
@@ -173,6 +173,7 @@
 						<span class="text-sm text-suave">
 							{seleccion.length} seleccionados · {formatearMoneda(totalSeleccion, cuenta.moneda)}
 						</span>
+						<span class="text-sm text-suave">Fecha en el extracto, si es otra:</span>
 						<CampoFecha
 							class="w-40"
 							chico
@@ -182,7 +183,7 @@
 						<button
 							class="btn btn-primary btn-sm"
 							disabled={conciliando}
-							onclick={() => conciliar(seleccion, true, fechaConciliacion)}
+							onclick={() => conciliar(seleccion, true, fechaConciliacion || undefined)}
 						>
 							Conciliar
 						</button>

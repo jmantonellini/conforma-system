@@ -2,7 +2,8 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, type Tx } from '$lib/server/db';
 import { empleados, logs_sistema, usuarios } from '$lib/server/db/schema';
 
-export type EntidadAuditada = 'cotizacion' | 'pedido' | 'orden_fabricacion';
+export type EntidadAuditada =
+	'cotizacion' | 'pedido' | 'orden_fabricacion' | 'comprobante_compra' | 'orden_pago';
 export type AccionAuditada =
 	| 'edicion'
 	| 'moneda'
@@ -14,7 +15,8 @@ export type AccionAuditada =
 	| 'recepcion'
 	| 'producto'
 	| 'numeracion'
-	| 'factura';
+	| 'factura'
+	| 'cheque';
 
 export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	edicion: 'Datos editados',
@@ -27,7 +29,8 @@ export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	recepcion: 'Pieza del cliente recibida',
 	producto: 'Producto cambiado',
 	numeracion: 'Unidades numeradas',
-	factura: 'Factura emitida'
+	factura: 'Factura emitida',
+	cheque: 'Cheque modificado'
 };
 
 export async function registrarAuditoria(

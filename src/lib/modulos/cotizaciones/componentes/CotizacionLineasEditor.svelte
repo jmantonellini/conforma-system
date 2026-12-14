@@ -106,7 +106,7 @@
 			const catalogo = (valor: number | null | undefined) =>
 				valor === null || valor === undefined ? undefined : enMoneda(valor);
 			const precioMinimo =
-				catalogo(producto?.precio_venta) ?? catalogo(insumo?.costo_unitario) ?? 0;
+				catalogo(producto?.costo_materiales) ?? catalogo(insumo?.costo_unitario) ?? 0;
 			const costoMateriales =
 				catalogo(producto?.costo_materiales) ??
 				catalogo(insumo?.costo_unitario) ??

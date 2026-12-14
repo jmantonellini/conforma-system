@@ -21,6 +21,7 @@ if (!opciones.export) {
 	process.exit(1);
 }
 
+const DIAS_COINCIDENCIA = 5;
 const HOY = new Date().toISOString().slice(0, 10);
 
 const numero = (valor) => (valor ? Number(valor) : 0);
@@ -101,21 +102,29 @@ function montosComprobante(c, total) {
 }
 
 async function datosSistema(pool) {
-	const [proveedores, comprobantes, ordenes, regimenes, numeros] = await Promise.all([
+	const [proveedores, comprobantes, ordenes, regimenes, numeros, imputaciones] = await Promise.all([
 		pool.query(
 			`select p.id, p.codigo, c.cuit, c.razon_social from proveedores p join contactos c on c.id = p.contacto_id`
 		),
 		pool.query(
-			`select id, origen_externo, proveedor_id, tipo, punto_venta, numero from comprobantes_compra`
+			`select id, origen_externo, proveedor_id, tipo, punto_venta, numero, total, pagado_previo, anulado
+			 from comprobantes_compra`
 		),
-		pool.query(`select id, origen_externo, numero from ordenes_pago`),
+		pool.query(
+			`select id, origen_externo, numero, proveedor_id, total, anulado, fecha::date::text fecha from ordenes_pago`
+		),
 		pool.query(`select codigo from regimenes_retencion`),
-		pool.query(`select certificado from orden_pago_medios where certificado is not null`)
+		pool.query(`select certificado from orden_pago_medios where certificado is not null`),
+		pool.query(`
+			select i.orden_pago_id, i.comprobante_id, i.importe from orden_pago_imputaciones i
+			join ordenes_pago o on o.id = i.orden_pago_id
+			where not o.anulado and o.origen_externo is null`)
 	]);
 	return {
 		proveedores: proveedores.rows,
 		comprobantes: comprobantes.rows,
 		ordenes: ordenes.rows,
+		imputaciones: imputaciones.rows,
 		regimenes: new Set(regimenes.rows.map((r) => r.codigo)),
 		certificados: new Set(numeros.rows.map((r) => Number(r.certificado)))
 	};
@@ -153,9 +162,14 @@ function armarPlan(tabla, sistema) {
 	const ordenExistente = new Map(
 		sistema.ordenes.filter((o) => o.origen_externo).map((o) => [o.origen_externo, o.id])
 	);
-	const clavesUsadas = new Set(
-		sistema.comprobantes.map((c) => `${c.proveedor_id}|${c.tipo}|${c.punto_venta}|${c.numero}`)
+	const claveDe = (c) => `${c.proveedor_id}|${c.tipo}|${c.punto_venta || 0}|${c.numero}`;
+	const vigentes = sistema.comprobantes.filter((c) => !c.anulado && c.numero !== null);
+	const clavesUsadas = new Set(vigentes.map(claveDe));
+	const cargadosAMano = new Map(
+		vigentes.filter((c) => !c.origen_externo).map((c) => [claveDe(c), c])
 	);
+	const ordenesAMano = sistema.ordenes.filter((o) => !o.origen_externo && !o.anulado);
+	const adoptados = [];
 	const numerosOrden = new Set(sistema.ordenes.map((o) => Number(o.numero)));
 
 	const fichas = new Map(tabla('comp_cpbtes_acreedores').map((c) => [c.nro_transaccion, c]));
@@ -184,21 +198,34 @@ function armarPlan(tabla, sistema) {
 		const tipo = tipoCompra(m.transaccion, m.tipocomprobante, credito);
 		const punto_venta = Number.parseInt(m.ptoventa, 10) || null;
 		let nro = Number.parseInt(m.nro, 10) || null;
-		const clave = `${proveedor_id}|${tipo}|${punto_venta}|${nro}`;
-		if (!existentesOrigen.has(origen) && nro !== null && clavesUsadas.has(clave)) nro = null;
+		const clave = claveDe({ proveedor_id, tipo, punto_venta, numero: nro });
+		const aMano = existentesOrigen.has(origen) ? null : (cargadosAMano.get(clave) ?? null);
+		if (aMano) {
+			cargadosAMano.delete(clave);
+			adoptados.push({ tabla: 'comprobantes_compra', id: aMano.id, origen });
+			avisos.push(
+				`${m.transaccion} ${limpiar(m.ptoventa)}-${limpiar(m.nro)}: ya estaba cargado a mano, se usa ese${
+					Math.abs(Number(aMano.total) - total) >= 0.02
+						? ` (Manager ${total}, sistema ${aMano.total}: revisar)`
+						: ''
+				}`
+			);
+			total = redondear(Number(aMano.total));
+		} else if (!existentesOrigen.has(origen) && nro !== null && clavesUsadas.has(clave)) nro = null;
 		clavesUsadas.add(clave);
+		const vencimiento = vencimientos.get(m.nro_transaccion) ?? null;
 		const comprobante = {
 			origen,
-			existente: comprobanteExistente.get(origen) ?? null,
+			existente: comprobanteExistente.get(origen) ?? aMano?.id ?? null,
 			proveedor_id,
 			tipo,
 			credito,
 			punto_venta,
 			numero: nro,
 			fecha: m.fecha.slice(0, 10),
-			vencimiento: contado ? null : (vencimientos.get(m.nro_transaccion) ?? null),
+			vencimiento: contado || vencimiento === m.fecha.slice(0, 10) ? null : vencimiento,
 			total,
-			pagado_previo: contado ? total : 0,
+			pagado_previo: aMano ? Number(aMano.pagado_previo) : contado ? total : 0,
 			imputado: 0,
 			montos: montosComprobante(ficha, total),
 			descripcion: `Manager: ${m.transaccion} ${m.tipocomprobante} ${limpiar(m.ptoventa)}-${limpiar(m.nro)}${contado ? ' · contado' : ''}${limpiar(ficha?.detalle) ? ` · ${limpiar(ficha.detalle)}` : ''}`
@@ -294,7 +321,23 @@ function armarPlan(tabla, sistema) {
 		}
 		const origen = `manager:op:${m.nro_transaccion}`;
 		let nroOrden = Number(o?.nro_cpbte_op) || Number(m.nro) || null;
-		if (!ordenExistente.has(origen)) {
+		const fechaOrden = m.fecha.slice(0, 10);
+		const manual = ordenExistente.has(origen)
+			? -1
+			: ordenesAMano.findIndex(
+					(x) =>
+						x.proveedor_id === proveedor_id &&
+						Math.abs(Number(x.total) - total) < 0.02 &&
+						Math.abs(new Date(x.fecha) - new Date(fechaOrden)) <= DIAS_COINCIDENCIA * 86_400_000
+				);
+		const ordenAMano = manual >= 0 ? ordenesAMano.splice(manual, 1)[0] : null;
+		if (ordenAMano) {
+			adoptados.push({ tabla: 'ordenes_pago', id: ordenAMano.id, origen });
+			avisos.push(
+				`OP ${m.nro_transaccion}: ya estaba cargada a mano (OP ${ordenAMano.numero}), se usa esa`
+			);
+			nroOrden = Number(ordenAMano.numero);
+		} else if (!ordenExistente.has(origen)) {
 			if (!nroOrden || numerosOrden.has(nroOrden)) {
 				const nuevo = 900000 + Number(m.nro_transaccion);
 				avisos.push(`OP ${m.nro_transaccion}: el número ${nroOrden} se repite, se usa ${nuevo}`);
@@ -379,7 +422,7 @@ function armarPlan(tabla, sistema) {
 
 		const orden = {
 			origen,
-			existente: ordenExistente.get(origen) ?? null,
+			existente: ordenExistente.get(origen) ?? ordenAMano?.id ?? null,
 			numero: nroOrden,
 			proveedor_id,
 			fecha: m.fecha.slice(0, 10),
@@ -393,6 +436,15 @@ function armarPlan(tabla, sistema) {
 		};
 		ordenes.push(orden);
 		ordenPorNumero.set(m.nro_transaccion, orden);
+	}
+
+	const ordenesSueltas = new Set(ordenesAMano.map((o) => o.id));
+	const porId = new Map(comprobantes.filter((c) => c.existente).map((c) => [c.existente, c]));
+	for (const i of sistema.imputaciones) {
+		const comprobante = porId.get(i.comprobante_id);
+		if (comprobante && ordenesSueltas.has(i.orden_pago_id)) {
+			comprobante.imputado = redondear(comprobante.imputado + Number(i.importe));
+		}
 	}
 
 	const imputar = (orden, comprobante, importe) => {
@@ -507,6 +559,7 @@ function armarPlan(tabla, sistema) {
 	return {
 		comprobantes,
 		ordenes,
+		adoptados,
 		avisos,
 		estadisticas,
 		diferencias,
@@ -522,6 +575,7 @@ function resumen(plan) {
 	return {
 		'Comprobantes de compra': plan.comprobantes.length,
 		'Comprobantes nuevos': nuevosC.length,
+		'Cargados a mano que coinciden': plan.adoptados.length,
 		'De contado (ya pagados)': nuevosC.filter((c) => c.pagado_previo).length,
 		'Notas de crédito': nuevosC.filter((c) => c.credito).length,
 		'Órdenes de pago': plan.ordenes.length,
@@ -583,6 +637,12 @@ async function aplicar(pool, plan) {
 			);
 			return rows[0].id;
 		};
+		for (const { tabla, id, origen } of plan.adoptados) {
+			await cliente.query(
+				`update ${tabla} set origen_externo = $1 where id = $2 and origen_externo is null`,
+				[origen, id]
+			);
+		}
 		for (const c of plan.comprobantes) {
 			if (c.existente) {
 				c.id = c.existente;

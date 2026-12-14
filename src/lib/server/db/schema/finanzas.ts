@@ -77,6 +77,7 @@ export const recibos = pgTable(
 		total: importe('total').notNull(),
 		comprobante_externo: text('comprobante_externo'),
 		observaciones: text('observaciones'),
+		ajuste: boolean('ajuste').notNull().default(false),
 		anulado: boolean('anulado').notNull().default(false),
 		motivo_anulacion: text('motivo_anulacion'),
 		origen_externo: text('origen_externo'),
@@ -122,6 +123,7 @@ export const cheques = pgTable(
 		cuenta_id: integer('cuenta_id').references(() => cuentas_fondos.id, {
 			onDelete: 'restrict'
 		}),
+		reemplaza_a_id: integer('reemplaza_a_id'),
 		observaciones: text('observaciones'),
 		created_at: creado(),
 		updated_at: actualizado()
@@ -250,13 +252,9 @@ export const comprobantes_compra = pgTable(
 		updated_at: actualizado()
 	},
 	(t) => [
-		uniqueIndex('idx_comprobantes_compra_numero').on(
-			t.empresa_id,
-			t.proveedor_id,
-			t.tipo,
-			t.punto_venta,
-			t.numero
-		),
+		uniqueIndex('idx_comprobantes_compra_numero')
+			.on(t.empresa_id, t.proveedor_id, t.tipo, t.punto_venta, t.numero)
+			.where(sql`not ${t.anulado}`),
 		index('idx_comprobantes_compra_proveedor').on(t.proveedor_id, t.fecha),
 		index('idx_comprobantes_compra_orden').on(t.orden_compra_id),
 		uniqueIndex('idx_comprobantes_compra_origen').on(t.empresa_id, t.origen_externo),

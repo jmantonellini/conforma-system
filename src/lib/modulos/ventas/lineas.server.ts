@@ -157,9 +157,6 @@ export async function resolverLineaComercial(
 		precio_lista_unitario = redondearPrecio(
 			linea.precio_lista_unitario ?? linea.precio_unitario ?? precioBase
 		);
-		if (precio_lista_unitario < precioBase) {
-			error(400, 'El precio de lista no puede ser menor al precio base del producto');
-		}
 		margen_producto = precio.margen_porcentaje;
 		const asociados = linea.insumos_asociados ?? [];
 		if (!producto.recetaDirecta.length && asociados.length) {
@@ -172,6 +169,9 @@ export async function resolverLineaComercial(
 			});
 		} else {
 			insumos_snapshot = snapshotReceta(producto, enMoneda);
+		}
+		if (precio_lista_unitario < costo_materiales) {
+			error(400, `${descripcion}: el precio no puede ser menor al costo de los materiales`);
 		}
 	} else if (tipo === 'insumo') {
 		if (linea.nuevo_insumo) {

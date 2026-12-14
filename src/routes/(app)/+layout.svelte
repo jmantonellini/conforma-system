@@ -117,7 +117,10 @@
 		...area(
 			'Reportes',
 			Document,
-			seccionesHabilitadas(page.data.user?.modulos).map((seccion) => ({
+			seccionesHabilitadas(
+				page.data.user?.modulos,
+				can(data.user, data.permisos, Modulos.REPORTES, 'importes')
+			).map((seccion) => ({
 				href:
 					seccion.valor === 'ventas'
 						? Paths.REPORTES

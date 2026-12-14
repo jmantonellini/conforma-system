@@ -82,6 +82,12 @@ export function fechaInput(fecha: string | Date = new Date()): string {
 	return new Date(fecha).toLocaleDateString('en-CA', { timeZone: ZONA_AR });
 }
 
+export function sumarDias(fecha: string, dias: number): string {
+	const resultado = new Date(`${fecha}T00:00:00Z`);
+	resultado.setUTCDate(resultado.getUTCDate() + dias);
+	return resultado.toISOString().slice(0, 10);
+}
+
 export const fechaDesdeInput = (valor: string) => new Date(`${valor}T12:00:00-03:00`);
 
 export function textoFecha(valor: string): string {

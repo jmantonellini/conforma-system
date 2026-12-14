@@ -246,6 +246,13 @@
       "when": 1797256239155,
       "tag": "0034_plantillas_insumos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797262439318,
+      "tag": "0035_mejoras_finanzas",
+      "breakpoints": true
     }
   ]
 }

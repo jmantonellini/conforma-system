@@ -45,6 +45,7 @@ export const ESTADOS_CHEQUE = [
 	'rechazado',
 	'emitido',
 	'debitado',
+	'caducado',
 	'anulado'
 ] as const;
 export type EstadoCheque = (typeof ESTADOS_CHEQUE)[number];
@@ -58,10 +59,18 @@ export const ESTADO_CHEQUE: Record<EstadoCheque, { nombre: string; color: string
 	rechazado: { nombre: 'Rechazado', color: 'error' },
 	emitido: { nombre: 'Emitido', color: 'warning' },
 	debitado: { nombre: 'Debitado', color: 'success' },
+	caducado: { nombre: 'Caducado', color: 'error' },
 	anulado: { nombre: 'Anulado', color: 'neutral' }
 };
 
-export const TIPOS_MEDIO = ['efectivo', 'transferencia', 'cheque', 'tarjeta', 'retencion'] as const;
+export const TIPOS_MEDIO = [
+	'efectivo',
+	'transferencia',
+	'cheque',
+	'tarjeta',
+	'retencion',
+	'ajuste'
+] as const;
 export type TipoMedio = (typeof TIPOS_MEDIO)[number];
 
 export const ETIQUETA_MEDIO: Record<TipoMedio, string> = {
@@ -69,7 +78,8 @@ export const ETIQUETA_MEDIO: Record<TipoMedio, string> = {
 	transferencia: 'Transferencia',
 	cheque: 'Cheque',
 	tarjeta: 'Tarjeta',
-	retencion: 'Retención'
+	retencion: 'Retención',
+	ajuste: 'Ajuste de saldo'
 };
 
 export const IMPUESTOS_RETENCION = ['ganancias', 'iva', 'iibb', 'suss'] as const;

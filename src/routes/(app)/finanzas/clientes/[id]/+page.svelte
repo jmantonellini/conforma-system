@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table } from '$lib/ui';
+	import BajaSaldoDialog from '$lib/modulos/finanzas/componentes/BajaSaldoDialog.svelte';
 	import { getCuentaCorriente } from '$lib/modulos/finanzas/cobranzas.remote';
 	import { getFacturasCliente } from '$lib/modulos/finanzas/facturas.remote';
 	import { ESTADO_CHEQUE, ESTADO_FACTURA, claseFactura } from '$lib/modulos/finanzas/tipos';
@@ -13,6 +14,8 @@
 	const [cuenta, facturas] = $derived(
 		await Promise.all([getCuentaCorriente(id), getFacturasCliente(id)])
 	);
+
+	let dialogoBaja = $state<BajaSaldoDialog>();
 
 	const suma = (filas: { moneda: Moneda; valor: number }[], moneda: Moneda) =>
 		redondearPrecio(filas.filter((f) => f.moneda === moneda).reduce((s, f) => s + f.valor, 0));
@@ -56,6 +59,13 @@
 		</div>
 		<div class="flex gap-2">
 			<a class="btn btn-ghost btn-sm" href={resolve(`/contactos/${id}`)}>Ver contacto</a>
+			{#if cuenta.pendientes.length || cuenta.facturas.length}
+				<Can modulo="finanzas" accion="delete">
+					<button class="btn btn-ghost btn-sm" onclick={() => dialogoBaja?.abrir()}>
+						Dar de baja saldo
+					</button>
+				</Can>
+			{/if}
 			<Can modulo="finanzas" accion="create">
 				<a class="btn btn-primary btn-sm" href={resolve(`/finanzas/cobranzas/nuevo?cliente=${id}`)}>
 					<Icono nombre="mas_simple" /> Nuevo recibo
@@ -169,6 +179,7 @@
 							<a class="enlace-fila font-mono" href={resolve(`/finanzas/cobranzas/${recibo.id}`)}>
 								{recibo.codigo}
 							</a>
+							{#if recibo.ajuste}<span class="badge badge-soft badge-xs">Ajuste</span>{/if}
 							{#if recibo.anulado}<span class="badge badge-soft badge-xs badge-error">
 									Anulado
 								</span>{/if}
@@ -254,3 +265,10 @@
 		</div>
 	</Seccion>
 </PageLayout>
+
+<BajaSaldoDialog
+	bind:this={dialogoBaja}
+	contactoId={id}
+	pedidos={cuenta.pendientes}
+	facturas={cuenta.facturas}
+/>

@@ -5,6 +5,7 @@ import { contactos, estados, facturas, pagos, pedidos } from '$lib/server/db/sch
 import { redondearPrecio } from '$lib/utils/precios';
 import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
 import { ref } from './sql.server';
+import { formatearFactura } from './tipos';
 
 export const pagadoDelPedido = sql<number>`coalesce(${ref(pedidos.anticipo)}, 0) + coalesce((
 	select sum(${pagos.monto_aplicado}) from ${pagos} where ${pagos.pedido_id} = ${ref(pedidos.id)}
@@ -64,6 +65,94 @@ export function facturasConSaldo(contactoId: number) {
 		.from(facturas)
 		.where(and(eq(facturas.contacto_id, contactoId), facturaCobrable, sql`${saldoFactura} > 0.009`))
 		.orderBy(asc(facturas.fecha), asc(facturas.id));
+}
+
+export const ENTREGAS = ['entregado', 'sin_entregar'] as const;
+export const ANTIGUEDADES = ['30', '60', '90', '180', '365'] as const;
+
+const DIA = 86_400_000;
+
+export type FiltrosPendientes = {
+	entrega?: (typeof ENTREGAS)[number];
+	antiguedad?: (typeof ANTIGUEDADES)[number];
+};
+
+export async function pendientesDeClientes({ entrega, antiguedad }: FiltrosPendientes = {}) {
+	const [filasPedidos, filasFacturas] = await Promise.all([
+		db
+			.select({
+				id: pedidos.id,
+				contacto_id: pedidos.contacto_id,
+				codigo: pedidos.numero_pedido,
+				fecha: pedidos.fecha_pedido,
+				moneda: pedidos.moneda,
+				total: pedidos.precio_total,
+				saldo: saldoDelPedido,
+				estado: estados.nombre,
+				slug: estados.slug,
+				fecha_prometida: pedidos.fecha_entrega_prometida,
+				fecha_entrega: pedidos.fecha_entrega_real
+			})
+			.from(pedidos)
+			.innerJoin(estados, eq(estados.id, pedidos.estado_id))
+			.where(and(pedidoCobrable, sql`${saldoDelPedido} > 0.009`)),
+		db
+			.select({
+				id: facturas.id,
+				contacto_id: facturas.contacto_id,
+				tipo: facturas.tipo,
+				punto_venta: facturas.punto_venta,
+				numero: facturas.numero,
+				fecha: facturas.fecha,
+				vencimiento: facturas.fecha_vencimiento_pago,
+				total: facturas.total,
+				saldo: saldoFactura,
+				credito: esCreditoVenta
+			})
+			.from(facturas)
+			.where(and(facturaCobrable, sql`${saldoFactura} > 0.009`))
+	]);
+	const desde = antiguedad ? Date.now() - Number(antiguedad) * DIA : null;
+	const filtrado = !!entrega || !!antiguedad;
+	return [
+		...filasPedidos.map((p) => ({
+			clase: 'pedido' as const,
+			id: p.id,
+			contacto_id: p.contacto_id,
+			codigo: p.codigo,
+			fecha: p.fecha,
+			moneda: p.moneda,
+			total: p.total ?? 0,
+			saldo: p.saldo,
+			credito: false,
+			entregado: p.slug === PEDIDO_SLUG.ENTREGADO,
+			estado: p.estado,
+			vencimiento: null as Date | null,
+			fecha_prometida: p.fecha_prometida,
+			fecha_entrega: p.fecha_entrega
+		})),
+		...filasFacturas.map((f) => ({
+			clase: 'factura' as const,
+			id: f.id,
+			contacto_id: f.contacto_id,
+			codigo: formatearFactura(f.tipo, f.punto_venta, f.numero),
+			fecha: f.fecha,
+			moneda: 'ARS' as const,
+			total: f.total,
+			saldo: f.saldo,
+			credito: f.credito,
+			entregado: true,
+			estado: f.credito ? 'Nota de crédito' : 'Facturado',
+			vencimiento: f.vencimiento,
+			fecha_prometida: null as Date | null,
+			fecha_entrega: null as Date | null
+		}))
+	].filter(
+		(p) =>
+			(!filtrado || !p.credito) &&
+			(!entrega || p.entregado === (entrega === 'entregado')) &&
+			(desde === null || p.fecha.getTime() <= desde)
+	);
 }
 
 export type FacturaBloqueada = {

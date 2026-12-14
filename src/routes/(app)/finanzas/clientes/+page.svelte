@@ -1,15 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Listado, parametro } from '$lib/ui';
+	import { page } from '$app/state';
+	import { BotonExportar, FiltroOpciones, Listado } from '$lib/ui';
+	import { leerFiltrosClientes } from '$lib/modulos/finanzas/filtros';
 	import { getCuentasCorrientes } from '$lib/modulos/finanzas/cobranzas.remote';
 	import { haceCuanto } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const cuentas = $derived(await getCuentasCorrientes({ busqueda: parametro('search') }));
+	const filtrosUrl = $derived(leerFiltrosClientes(page.url.searchParams));
+	const filtrado = $derived(!!filtrosUrl.entrega || !!filtrosUrl.antiguedad);
+	const cuentas = $derived(await getCuentasCorrientes(filtrosUrl));
 	type Fila = (typeof cuentas)[number];
 
 	const totalUsd = $derived(cuentas.reduce((s, c) => s + c.neto.USD, 0));
 	const totalArs = $derived(cuentas.reduce((s, c) => s + c.neto.ARS, 0));
+
+	const sinEntregarUsd = $derived(cuentas.reduce((s, c) => s + c.sin_entregar.USD, 0));
+	const sinEntregarArs = $derived(cuentas.reduce((s, c) => s + c.sin_entregar.ARS, 0));
 
 	const saldo = (valor: number, moneda: 'USD' | 'ARS') =>
 		Math.abs(valor) < 0.01 ? '' : formatearMoneda(valor, moneda);
@@ -22,13 +29,47 @@
 	vacio="Ningún cliente tiene saldo pendiente ni a favor"
 >
 	{#snippet filtros()}
-		<p class="text-sm text-suave">
-			Saldo total a cobrar:
-			<strong class="tabular-nums">{formatearMoneda(totalUsd, 'USD')}</strong>
-			{#if Math.abs(totalArs) >= 0.01}
-				+ <strong class="tabular-nums">{formatearMoneda(totalArs, 'ARS')}</strong>
-			{/if}
-		</p>
+		<FiltroOpciones
+			etiqueta="Entrega"
+			clave="entrega"
+			multiple={false}
+			opciones={[
+				{ valor: 'entregado', etiqueta: 'Entregado o facturado' },
+				{ valor: 'sin_entregar', etiqueta: 'Sin entregar' }
+			]}
+		/>
+		<FiltroOpciones
+			etiqueta="Antigüedad"
+			clave="antiguedad"
+			multiple={false}
+			opciones={['30', '60', '90', '180', '365'].map((dias) => ({
+				valor: dias,
+				etiqueta: dias === '365' ? 'Más de un año' : `Más de ${dias} días`
+			}))}
+		/>
+	{/snippet}
+	{#snippet herramientas()}
+		<BotonExportar ruta="/finanzas/clientes/exportar" />
+	{/snippet}
+	{#snippet resumen()}
+		<span>
+			{filtrado ? 'Deuda filtrada, sin descontar saldos a favor' : 'Saldo a cobrar'}:
+			<strong class="text-base-content tabular-nums">{formatearMoneda(totalUsd, 'USD')}</strong>
+			+ <strong class="text-base-content tabular-nums">{formatearMoneda(totalArs, 'ARS')}</strong>
+		</span>
+		{#if !filtrosUrl.entrega && (sinEntregarUsd || sinEntregarArs)}
+			<span>
+				Sin entregar:
+				<strong class="text-base-content tabular-nums">
+					{formatearMoneda(sinEntregarUsd, 'USD')}
+				</strong>
+				{#if sinEntregarArs}
+					+ <strong class="text-base-content tabular-nums">
+						{formatearMoneda(sinEntregarArs, 'ARS')}
+					</strong>
+				{/if}
+			</span>
+		{/if}
 	{/snippet}
 	{#snippet header()}
 		<th>Cliente</th>
@@ -55,9 +96,19 @@
 		</td>
 		<td class={['numero font-medium', fila.neto.USD < 0 && 'text-success']}>
 			{saldo(fila.neto.USD, 'USD')}
+			{#if fila.sin_entregar.USD >= 0.01 && !filtrosUrl.entrega}
+				<p class="secundario font-normal">
+					{formatearMoneda(fila.sin_entregar.USD, 'USD')} sin entregar
+				</p>
+			{/if}
 		</td>
 		<td class={['numero font-medium', fila.neto.ARS < 0 && 'text-success']}>
 			{saldo(fila.neto.ARS, 'ARS')}
+			{#if fila.sin_entregar.ARS >= 0.01 && !filtrosUrl.entrega}
+				<p class="secundario font-normal">
+					{formatearMoneda(fila.sin_entregar.ARS, 'ARS')} sin entregar
+				</p>
+			{/if}
 		</td>
 		<td class="numero text-suave">
 			{fila.cheques ? formatearMoneda(fila.cheques, 'ARS') : ''}

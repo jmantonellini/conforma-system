@@ -26,7 +26,9 @@ import {
 	ordenes_fabricacion,
 	pagos,
 	pedidos,
+	pedido_insumos,
 	productos,
+	recibos,
 	unidadInsumo,
 	unidades_fabricacion
 } from '$lib/server/db/schema';
@@ -120,6 +122,10 @@ function sumarSeries(...listas: { grupo: string; valor: unknown }[][]) {
 const plural = (cantidad: number, singular: string, varios: string) =>
 	`${cantidad} ${cantidad === 1 ? singular : varios}`;
 
+const esCobro = sql`not exists (
+	select 1 from ${recibos} where ${recibos.id} = ${pagos.recibo_id} and ${recibos.ajuste}
+)`;
+
 async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto | 'seccion'>> {
 	const { importes, rango, agrupacion } = contexto;
 	const totales = async (periodo: Rango) => {
@@ -143,7 +149,7 @@ async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto 
 				.select({ monto: sumaUsd(usdPedido(pagos.monto_aplicado)) })
 				.from(pagos)
 				.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
-				.where(enRango(pagos.fecha_pago, periodo))
+				.where(and(enRango(pagos.fecha_pago, periodo), esCobro))
 		]);
 		return {
 			tomados: tomados.pedidos,
@@ -192,7 +198,7 @@ async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto 
 				})
 				.from(pagos)
 				.innerJoin(pedidos, eq(pedidos.id, pagos.pedido_id))
-				.where(enRango(pagos.fecha_pago, rango))
+				.where(and(enRango(pagos.fecha_pago, rango), esCobro))
 				.groupBy(sql`1`)
 		]);
 
@@ -461,6 +467,167 @@ async function ventas(contexto: Contexto): Promise<Omit<Reporte, keyof Contexto 
 						}
 					]
 				: [])
+		]
+	};
+}
+
+const usdPedidoAlias = (columna: string) =>
+	sql.raw(`coalesce(${columna}, 0) / (case when p.moneda = 'ARS' then p.tipo_cambio else 1 end)`);
+
+type FilaRentabilidad = {
+	pedido: string;
+	cliente: string;
+	grupo: string;
+	venta: number;
+	venta_con_costo: number;
+	costo: number;
+	lineas: number;
+	sin_costo: number;
+};
+
+async function renglonesPorPedido(rango: Rango, agrupacion: Agrupacion) {
+	const { rows } = await db.execute<Record<keyof FilaRentabilidad | 'total', string>>(sql`
+		with renglones as (
+			select l.pedido_id, l.cantidad::numeric cantidad, l.precio_unitario precio, l.costo_materiales costo
+			from ${lineas_pedido} l
+			union all
+			select i.pedido_id, i.cantidad, i.precio_unitario, i.costo_unitario from ${pedido_insumos} i
+		)
+		select p.numero_pedido pedido, c.razon_social cliente,
+			to_char(date_trunc(${agrupacion}, p.fecha_pedido at time zone ${ZONA_HORARIA}), 'YYYY-MM-DD') grupo,
+			sum(r.cantidad * ${usdPedidoAlias('r.precio')}) venta,
+			coalesce(sum(r.cantidad * ${usdPedidoAlias('r.precio')}) filter (where r.costo > 0), 0) venta_con_costo,
+			sum(r.cantidad * ${usdPedidoAlias('r.costo')}) costo,
+			${usdPedidoAlias('p.precio_total')} total,
+			count(*) filter (where r.precio > 0) lineas,
+			count(*) filter (where r.precio > 0 and coalesce(r.costo, 0) = 0) sin_costo
+		from ${pedidos} p
+		join ${estados} e on e.id = p.estado_id
+		join ${contactos} c on c.id = p.contacto_id
+		join renglones r on r.pedido_id = p.id
+		where not p.historico and e.slug <> 'cancelado'
+			and (p.fecha_pedido at time zone ${ZONA_HORARIA})::date between ${rango.desde}::date and ${rango.hasta}::date
+		group by p.id, c.razon_social
+		order by p.fecha_pedido desc, p.id desc`);
+	return rows.map((fila): FilaRentabilidad => {
+		const renglones = numero(fila.venta);
+		const venta = Math.min(renglones, numero(fila.total));
+		const costo = numero(fila.costo);
+		const conCosto = renglones > 0 ? (numero(fila.venta_con_costo) * venta) / renglones : 0;
+		const costoAparte = !conCosto && costo > 0;
+		return {
+			pedido: fila.pedido,
+			cliente: fila.cliente,
+			grupo: fila.grupo,
+			venta,
+			venta_con_costo: costoAparte ? venta : conCosto,
+			costo,
+			lineas: numero(fila.lineas),
+			sin_costo: costoAparte ? 0 : numero(fila.sin_costo)
+		};
+	});
+}
+
+function resumirRentabilidad(filas: FilaRentabilidad[]) {
+	const suma = (clave: 'venta' | 'venta_con_costo' | 'costo' | 'lineas' | 'sin_costo') =>
+		filas.reduce((total, fila) => total + fila[clave], 0);
+	const costo = suma('costo');
+	const conCosto = suma('venta_con_costo');
+	return {
+		pedidos: filas.length,
+		venta: suma('venta'),
+		costo,
+		ganancia: conCosto > 0 ? conCosto - costo : null,
+		margen: conCosto > 0 ? (conCosto - costo) / conCosto : null,
+		lineas: suma('lineas'),
+		sin_costo: suma('sin_costo')
+	};
+}
+
+async function rentabilidad(
+	contexto: Contexto
+): Promise<Omit<Reporte, keyof Contexto | 'seccion'>> {
+	const { actual: filas, previo: filasPrevias } = await comparar(contexto, (rango) =>
+		renglonesPorPedido(rango, contexto.agrupacion)
+	);
+	const actual = resumirRentabilidad(filas);
+	const previo = resumirRentabilidad(filasPrevias);
+	const agrupar = (clave: 'cliente' | 'grupo') => [
+		...Map.groupBy(filas, (fila) => fila[clave]).entries()
+	];
+	const columnas = [
+		{ clave: 'venta', etiqueta: 'Venta', formato: 'moneda' as const },
+		{ clave: 'costo', etiqueta: 'Costo', formato: 'moneda' as const },
+		{ clave: 'ganancia', etiqueta: 'Ganancia', formato: 'moneda' as const },
+		{ clave: 'margen', etiqueta: 'Margen', formato: 'porcentaje' as const },
+		{ clave: 'sin_costo', etiqueta: 'Renglones sin costo', formato: 'numero' as const }
+	];
+	const meses = agrupar('grupo').map(([grupo, lista]) => ({
+		grupo,
+		valor: resumirRentabilidad(lista).ganancia
+	}));
+	return {
+		indicadores: [
+			{
+				etiqueta: 'Venta neta',
+				valor: actual.venta,
+				previo: previo.venta,
+				formato: 'moneda',
+				mejorSiSube: true,
+				detalle: plural(actual.pedidos, 'pedido', 'pedidos'),
+				ayuda:
+					'Suma de los renglones de los pedidos tomados en el período, sin IVA. Si el total del pedido es menor, por un descuento, cuenta el total.'
+			},
+			{
+				etiqueta: 'Ganancia',
+				valor: actual.ganancia,
+				previo: previo.ganancia,
+				formato: 'moneda',
+				mejorSiSube: true,
+				ayuda:
+					'Venta menos costo, contando solo los renglones que tienen el costo cargado. No descuenta gastos generales.'
+			},
+			{
+				etiqueta: 'Margen',
+				valor: actual.margen,
+				previo: previo.margen,
+				formato: 'porcentaje',
+				mejorSiSube: true,
+				ayuda: 'Ganancia sobre el precio de venta de los renglones con costo.'
+			},
+			{
+				etiqueta: 'Renglones sin costo',
+				valor: actual.sin_costo,
+				previo: previo.sin_costo,
+				formato: 'numero',
+				mejorSiSube: false,
+				detalle: `de ${plural(actual.lineas, 'renglón', 'renglones')}`,
+				ayuda:
+					'Quedan afuera de la ganancia. Cuantos menos haya, más confiable es el margen de este reporte.'
+			}
+		],
+		series: [serie('Ganancia', 'moneda', contexto, meses)],
+		tablas: [
+			{
+				titulo: 'Por cliente',
+				columnas: [{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' }, ...columnas],
+				filas: agrupar('cliente')
+					.map(([cliente, lista]) => ({ cliente, ...resumirRentabilidad(lista) }))
+					.sort((a, b) => b.venta - a.venta)
+			},
+			{
+				titulo: 'Por pedido',
+				columnas: [
+					{ clave: 'pedido', etiqueta: 'Pedido', formato: 'texto' },
+					{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' },
+					...columnas
+				],
+				filas: filas.map((fila) => ({
+					pedido: fila.pedido,
+					cliente: fila.cliente,
+					...resumirRentabilidad([fila])
+				}))
+			}
 		]
 	};
 }
@@ -890,6 +1057,7 @@ async function insumosReporte(
 
 const GENERADORES = {
 	ventas,
+	rentabilidad,
 	cotizaciones: cotizacionesReporte,
 	produccion,
 	insumos: insumosReporte
@@ -919,9 +1087,10 @@ export async function generarReporte(
 
 export async function reporteDe({ seccion, periodo, desde, hasta }: ConsultaReporte) {
 	const usuario = await requirePermission('reportes', 'view');
-	if (!seccionesHabilitadas(usuario.modulos).some((s) => s.valor === seccion)) {
+	const importes = await puedeVerImportes(usuario, 'reportes');
+	if (!seccionesHabilitadas(usuario.modulos, importes).some((s) => s.valor === seccion)) {
 		error(404, 'Sección no habilitada');
 	}
 	const rango = rangoDe(periodo, hoyLocal(), { desde, hasta });
-	return generarReporte(seccion, rango, await puedeVerImportes(usuario, 'reportes'), periodo);
+	return generarReporte(seccion, rango, importes, periodo);
 }

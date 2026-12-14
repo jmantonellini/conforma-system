@@ -9,9 +9,12 @@
 		guardarDatosFiscales
 	} from '$lib/modulos/finanzas/compras.remote';
 	import {
+		CATEGORIAS_COMPRA,
 		CONDICIONES_IVA,
+		ETIQUETA_CATEGORIA,
 		ETIQUETA_CONDICION_IVA,
 		esNotaCredito,
+		type CategoriaCompra,
 		type CondicionIva
 	} from '$lib/modulos/finanzas/tipos';
 	import { mensajeError } from '$lib/utils/errores';
@@ -45,6 +48,8 @@
 	let excluido = $state(false);
 	let cbu = $state('');
 	let alias = $state('');
+	let plazo = $state('');
+	let categoria = $state<CategoriaCompra | ''>('');
 
 	function editar() {
 		condicion = proveedor.condicion_iva;
@@ -52,6 +57,8 @@
 		excluido = proveedor.excluido_ganancias;
 		cbu = proveedor.cbu ?? '';
 		alias = proveedor.alias ?? '';
+		plazo = proveedor.plazo_pago_dias === null ? '' : String(proveedor.plazo_pago_dias);
+		categoria = proveedor.categoria_gasto ?? '';
 		editando = true;
 	}
 
@@ -65,7 +72,9 @@
 				regimen_ganancias: regimenCodigo,
 				excluido_ganancias: excluido,
 				cbu,
-				alias
+				alias,
+				plazo_pago_dias: plazo.trim() ? Number(plazo) : null,
+				categoria_gasto: categoria || null
 			});
 			toast.success('Datos actualizados');
 			editando = false;
@@ -144,6 +153,19 @@
 					<strong>{regimen.codigo} · {regimen.descripcion}</strong>
 				{:else}
 					<strong>sin retención</strong>
+				{/if}
+			</p>
+			<p class="text-sm">
+				Plazo de pago:
+				<strong>
+					{proveedor.plazo_pago_dias === null
+						? 'sin definir'
+						: proveedor.plazo_pago_dias
+							? `${proveedor.plazo_pago_dias} días`
+							: 'contado'}
+				</strong>
+				{#if proveedor.categoria_gasto}
+					· Categoría: <strong>{ETIQUETA_CATEGORIA[proveedor.categoria_gasto]}</strong>
 				{/if}
 			</p>
 			{#if proveedor.cbu || proveedor.alias}
@@ -248,7 +270,7 @@
 
 <Modal
 	bind:open={editando}
-	titulo="Datos fiscales y bancarios"
+	titulo="Datos para pagarle"
 	accion={{ etiqueta: 'Guardar', onclick: guardar, pendiente: guardando }}
 >
 	<FormFieldWrapper label="Condición frente al IVA" id="fiscal-condicion">
@@ -258,6 +280,35 @@
 			{/each}
 		</select>
 	</FormFieldWrapper>
+	<div class="grid gap-4 sm:grid-cols-2">
+		<FormFieldWrapper
+			label="Plazo de pago (días)"
+			id="fiscal-plazo"
+			ayuda="Calcula el vencimiento de las facturas nuevas y de las pendientes sin uno propio"
+		>
+			<input
+				id="fiscal-plazo"
+				class="input"
+				inputmode="numeric"
+				pattern="[0-9]*"
+				maxlength="3"
+				placeholder="30"
+				bind:value={plazo}
+			/>
+		</FormFieldWrapper>
+		<FormFieldWrapper
+			label="Categoría habitual"
+			id="fiscal-categoria"
+			ayuda="Se aplica también a lo ya cargado como «Otros»"
+		>
+			<select id="fiscal-categoria" class="select" bind:value={categoria}>
+				<option value="">Sin definir</option>
+				{#each CATEGORIAS_COMPRA as opcion (opcion)}
+					<option value={opcion}>{ETIQUETA_CATEGORIA[opcion]}</option>
+				{/each}
+			</select>
+		</FormFieldWrapper>
+	</div>
 	<FormFieldWrapper label="Régimen de Ganancias" id="fiscal-regimen">
 		<select id="fiscal-regimen" class="select" bind:value={regimenCodigo}>
 			<option value="">Sin retención</option>

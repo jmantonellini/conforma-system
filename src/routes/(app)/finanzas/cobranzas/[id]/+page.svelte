@@ -137,7 +137,8 @@
 				← Cobranzas
 			</a>
 			<h1 class="titulo-pagina flex items-center gap-2">
-				Recibo <span class="font-mono">{recibo.codigo}</span>
+				{recibo.ajuste ? 'Ajuste de saldo' : 'Recibo'}
+				<span class="font-mono">{recibo.codigo}</span>
 				{#if recibo.anulado}<span class="badge badge-error">Anulado</span>{/if}
 			</h1>
 			<p class="text-sm text-suave">
@@ -160,14 +161,16 @@
 					</Can>
 				{/if}
 			{/if}
-			<a
-				class="btn btn-primary btn-sm"
-				href={resolve(`/finanzas/cobranzas/${recibo.id}/pdf`)}
-				target="_blank"
-				rel="noopener"
-			>
-				<Icono nombre="imprimir" /> Ver PDF
-			</a>
+			{#if !recibo.ajuste}
+				<a
+					class="btn btn-primary btn-sm"
+					href={resolve(`/finanzas/cobranzas/${recibo.id}/pdf`)}
+					target="_blank"
+					rel="noopener"
+				>
+					<Icono nombre="imprimir" /> Ver PDF
+				</a>
+			{/if}
 		</div>
 	</header>
 
@@ -177,11 +180,18 @@
 		</div>
 	{/if}
 
+	{#if recibo.ajuste && !recibo.anulado}
+		<div role="status" class="alert alert-soft alert-info print:hidden">
+			Baja de saldo sin cobro: no entró dinero a ninguna cuenta. Si fue un error, anulala y la deuda
+			vuelve.
+		</div>
+	{/if}
+
 	<article class="flex flex-col gap-6 seccion print:border-0 print:p-0">
 		<div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
 			<div>
 				<p class="text-lg font-semibold">{page.data.empresa?.razon_social ?? ''}</p>
-				<p class="text-sm text-suave">Recibo de cobranza</p>
+				<p class="text-sm text-suave">{recibo.ajuste ? 'Ajuste de saldo' : 'Recibo de cobranza'}</p>
 			</div>
 			<dl class="text-right text-sm">
 				<dt class="sr-only">Número</dt>
@@ -196,7 +206,7 @@
 
 		<dl class="datos">
 			<div class="col-span-2">
-				<dt>Recibimos de</dt>
+				<dt>{recibo.ajuste ? 'Cliente' : 'Recibimos de'}</dt>
 				<dd class="font-medium">{recibo.cliente}</dd>
 			</div>
 			{#if recibo.cuit}
@@ -206,7 +216,7 @@
 				</div>
 			{/if}
 			<div>
-				<dt>La suma de</dt>
+				<dt>{recibo.ajuste ? 'Importe' : 'La suma de'}</dt>
 				<dd class="font-semibold tabular-nums">{formatearMoneda(recibo.total, recibo.moneda)}</dd>
 			</div>
 			{#if recibo.tipo_cambio}
@@ -218,7 +228,7 @@
 		</dl>
 
 		<section class="flex flex-col gap-2">
-			<h2 class="font-semibold">Medios de cobro</h2>
+			<h2 class="font-semibold">{recibo.ajuste ? 'Motivo' : 'Medios de cobro'}</h2>
 			<div class="overflow-x-auto rounded-box border border-base-300">
 				<table class="table table-sm">
 					<thead>
@@ -248,8 +258,7 @@
 										{medio.impuesto ? ETIQUETA_IMPUESTO[medio.impuesto] : ''}
 										{#if medio.certificado}· certificado {medio.certificado}{/if}
 									{:else}
-										{medio.cuenta ?? ''}
-										{#if medio.detalle}· {medio.detalle}{/if}
+										{[medio.cuenta, medio.detalle].filter(Boolean).join(' · ')}
 									{/if}
 								</td>
 								<td class="numero">{formatearMoneda(medio.importe, recibo.moneda)}</td>
@@ -338,7 +347,7 @@
 			{/if}
 		</section>
 
-		{#if recibo.observaciones}
+		{#if recibo.observaciones && !recibo.ajuste}
 			<p class="text-sm whitespace-pre-line text-suave">{recibo.observaciones}</p>
 		{/if}
 

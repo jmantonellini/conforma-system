@@ -15,14 +15,17 @@ import { MONEDAS } from '$lib/utils/moneda';
 import { fechaDesdeInput } from '$lib/utils/fechas';
 import { redondearPrecio } from '$lib/utils/precios';
 import {
+	SALDO_INICIAL,
 	chequeBloqueado,
 	cuentaActiva,
 	describirCheque,
+	fechaSaldoInicial,
 	pendientesConciliar,
 	registrarMovimientoTx,
 	saldoConciliado,
 	saldoCuenta,
-	saldoHoy
+	saldoHoy,
+	saldoInicial
 } from './tesoreria.server';
 import { ESTADOS_CHEQUE, MOVIMIENTOS_MANUALES, TIPOS_CUENTA, formatearRecibo } from './tipos';
 
@@ -46,7 +49,9 @@ export const getCuentas = query(async () => {
 			saldo: saldoCuenta,
 			saldo_hoy: saldoHoy,
 			saldo_conciliado: saldoConciliado,
-			pendientes: pendientesConciliar
+			pendientes: pendientesConciliar,
+			saldo_inicial: saldoInicial,
+			fecha_saldo: fechaSaldoInicial
 		})
 		.from(cuentas_fondos)
 		.leftJoin(movimientos_fondos, eq(movimientos_fondos.cuenta_id, cuentas_fondos.id))
@@ -107,22 +112,32 @@ export const guardarCuenta = command(CuentaSchema, async (data) => {
 				error(400, 'No se puede cambiar el tipo ni la moneda de una cuenta con movimientos');
 			}
 			await tx.update(cuentas_fondos).set(valores).where(eq(cuentas_fondos.id, data.id));
-			return;
+			await tx
+				.delete(movimientos_fondos)
+				.where(
+					and(
+						eq(movimientos_fondos.cuenta_id, data.id),
+						eq(movimientos_fondos.tipo, 'ajuste'),
+						eq(movimientos_fondos.descripcion, SALDO_INICIAL)
+					)
+				);
 		}
-		const [cuenta] = await tx.insert(cuentas_fondos).values(valores).returning();
+		const cuenta = data.id
+			? { id: data.id, tipo: data.tipo }
+			: (await tx.insert(cuentas_fondos).values(valores).returning())[0];
 		if (data.saldo_inicial) {
 			await registrarMovimientoTx(tx, {
 				cuenta,
 				fecha: data.fecha_saldo ? fechaDesdeInput(data.fecha_saldo) : new Date(),
 				importe: redondearPrecio(data.saldo_inicial),
 				tipo: 'ajuste',
-				descripcion: 'Saldo inicial',
+				descripcion: SALDO_INICIAL,
 				usuarioId: user.id,
 				conciliado: true
 			});
 		}
 	});
-	await refrescarTesoreria();
+	await refrescarTesoreria(...(data.id ? [data.id] : []));
 });
 
 export const getMovimientos = query(v.object({ cuenta_id: v.number() }), async ({ cuenta_id }) => {
@@ -141,7 +156,9 @@ export const getMovimientos = query(v.object({ cuenta_id: v.number() }), async (
 			saldo: saldoCuenta,
 			saldo_hoy: saldoHoy,
 			saldo_conciliado: saldoConciliado,
-			pendientes: pendientesConciliar
+			pendientes: pendientesConciliar,
+			saldo_inicial: saldoInicial,
+			fecha_saldo: fechaSaldoInicial
 		})
 		.from(cuentas_fondos)
 		.leftJoin(movimientos_fondos, eq(movimientos_fondos.cuenta_id, cuentas_fondos.id))

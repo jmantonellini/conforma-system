@@ -22,6 +22,7 @@ if (!opciones.export) {
 	process.exit(1);
 }
 
+const DIAS_COINCIDENCIA = 5;
 const HOY = new Date().toISOString().slice(0, 10);
 const NUMERO_RECIBO_EXTERNO = 800000;
 const CAMBIO_MINIMO = 1300;
@@ -160,7 +161,9 @@ async function datosSistema(pool) {
 			`select id, razon_social, cuit, condicion_iva, calle, ciudad, provincia from contactos order by historico, id`
 		),
 		pool.query(`select id, origen_externo, tipo, punto_venta, numero from facturas`),
-		pool.query(`select id, origen_externo, numero from recibos`),
+		pool.query(
+			`select id, origen_externo, numero, contacto_id, total, fecha::date::text fecha, moneda, anulado, coalesce((to_jsonb(recibos) ->> 'ajuste')::boolean, false) ajuste from recibos`
+		),
 		pool.query(`
 			select p.id, p.contacto_id, p.numero_pedido, p.fecha_pedido, p.moneda, p.precio_total
 			from pedidos p join estados e on e.id = p.estado_id
@@ -210,6 +213,10 @@ function armarPlan(tabla, sistema) {
 	const clavesFactura = new Set(
 		sistema.facturas.map((f) => `${f.tipo}|${f.punto_venta}|${f.numero}`)
 	);
+	const recibosAMano = sistema.recibos.filter(
+		(r) => !r.origen_externo && !r.anulado && !r.ajuste && r.moneda === 'ARS'
+	);
+	const adoptados = [];
 	const numerosRecibo = new Set(sistema.recibos.map((r) => Number(r.numero)));
 	let siguienteExterno =
 		Math.max(
@@ -284,7 +291,23 @@ function armarPlan(tabla, sistema) {
 				continue;
 			}
 			let nro = entero(m.nro);
-			if (!origenesRecibo.has(origen)) {
+			const manual = origenesRecibo.has(origen)
+				? -1
+				: recibosAMano.findIndex(
+						(x) =>
+							x.contacto_id === contacto_id &&
+							Math.abs(Number(x.total) - importe) < 0.02 &&
+							Math.abs(new Date(x.fecha) - new Date(m.fecha.slice(0, 10))) <=
+								DIAS_COINCIDENCIA * 86_400_000
+					);
+			const aMano = manual >= 0 ? recibosAMano.splice(manual, 1)[0] : null;
+			if (aMano) {
+				adoptados.push({ id: aMano.id, origen });
+				avisos.push(
+					`Recibo ${claveRecibo}: ya estaba cargado a mano (R-${aMano.numero}), se usa ese; revisar a qué facturas está imputado`
+				);
+				nro = Number(aMano.numero);
+			} else if (!origenesRecibo.has(origen)) {
 				if (!nro || numerosRecibo.has(nro) || nro >= NUMERO_RECIBO_EXTERNO) {
 					nro = siguienteExterno++;
 				}
@@ -292,7 +315,7 @@ function armarPlan(tabla, sistema) {
 			}
 			const recibo = {
 				origen,
-				existente: origenesRecibo.get(origen) ?? null,
+				existente: origenesRecibo.get(origen) ?? aMano?.id ?? null,
 				clave: claveRecibo,
 				numero: nro,
 				contacto_id,
@@ -620,6 +643,7 @@ function armarPlan(tabla, sistema) {
 	return {
 		comprobantes,
 		recibos: recibosPlan,
+		adoptados,
 		avisos,
 		estadisticas,
 		diferencias,
@@ -641,6 +665,7 @@ function resumen(plan) {
 		'Vinculados a pedidos': nuevos.filter((c) => c.pedido_id).length,
 		Recibos: plan.recibos.length,
 		'Recibos nuevos': recibosNuevos.length,
+		'Cargados a mano que coinciden': plan.adoptados.length,
 		'Imputaciones a facturas': recibosNuevos.reduce((s, r) => s + r.imputaciones.length, 0),
 		'Pagos de pedidos vinculados': plan.estadisticas.pagosVinculados,
 		'Pagos de pedidos nuevos': plan.estadisticas.pagosNuevos,
@@ -688,6 +713,12 @@ async function aplicar(pool, plan) {
 			);
 			return rows[0].id;
 		};
+		for (const { id, origen } of plan.adoptados) {
+			await cliente.query(
+				'update recibos set origen_externo = $1 where id = $2 and origen_externo is null',
+				[origen, id]
+			);
+		}
 		for (const c of plan.comprobantes) {
 			if (c.existente) {
 				c.id = c.existente;

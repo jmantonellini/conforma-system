@@ -41,9 +41,10 @@
 		redondearPrecio
 	} from '$lib/utils/precios';
 
+	type MedioCobro = Exclude<TipoMedio, 'ajuste'>;
 	type Medio = {
 		clave: number;
-		tipo: TipoMedio;
+		tipo: MedioCobro;
 		importe: string;
 		cuenta_id: string;
 		detalle: string;
@@ -82,7 +83,8 @@
 		opcionesBuscadas ??
 			clientesIniciales.map((cliente) => ({
 				value: String(cliente.id),
-				label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social
+				label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social,
+				detalle: cliente.con_saldo ? 'Con saldo pendiente' : undefined
 			}))
 	);
 	const pedidos = $derived(contactoId ? await getPedidosConSaldo(Number(contactoId)) : []);
@@ -148,11 +150,12 @@
 		if (propia !== solicitud) return;
 		opcionesBuscadas = resultado.map((cliente) => ({
 			value: String(cliente.id),
-			label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social
+			label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social,
+			detalle: cliente.con_saldo ? 'Con saldo pendiente' : undefined
 		}));
 	}
 
-	function agregar(tipo: TipoMedio, electronico = false) {
+	function agregar(tipo: MedioCobro, electronico = false) {
 		const cuentaPorDefecto =
 			tipo === 'efectivo'
 				? cuentasMoneda.find((c) => c.tipo === 'caja')

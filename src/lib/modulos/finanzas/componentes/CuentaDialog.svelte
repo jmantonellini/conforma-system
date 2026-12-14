@@ -4,6 +4,7 @@
 	import { mensajeError } from '$lib/utils/errores';
 	import { fechaInput } from '$lib/utils/fechas';
 	import { NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
+	import { formatearDosDecimales, parsearNumeroDecimal } from '$lib/utils/precios';
 	import { guardarCuenta } from '../tesoreria.remote';
 	import type { TipoCuenta } from '../tipos';
 
@@ -17,6 +18,8 @@
 		cbu: string | null;
 		alias: string | null;
 		activa: boolean;
+		saldo_inicial: number | null;
+		fecha_saldo: Date | string | null;
 	};
 
 	let abierto = $state(false);
@@ -43,14 +46,19 @@
 		cbu = cuenta?.cbu ?? '';
 		alias = cuenta?.alias ?? '';
 		activa = cuenta?.activa ?? true;
-		saldoInicial = '';
-		fechaSaldo = fechaInput();
+		saldoInicial = cuenta?.saldo_inicial ? formatearDosDecimales(cuenta.saldo_inicial) : '';
+		fechaSaldo = fechaInput(cuenta?.fecha_saldo ?? undefined);
 		abierto = true;
 	}
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
+		const saldo = saldoInicial.trim() ? parsearNumeroDecimal(saldoInicial) : 0;
+		if (saldo === null) {
+			toast.error('El saldo inicial no es un importe válido');
+			return;
+		}
 		guardando = true;
 		try {
 			await guardarCuenta({
@@ -63,7 +71,7 @@
 				cbu,
 				alias,
 				activa,
-				saldo_inicial: Number(saldoInicial.replace(',', '.')) || 0,
+				saldo_inicial: saldo,
 				fecha_saldo: fechaSaldo
 			});
 			toast.success(id ? 'Cuenta actualizada' : 'Cuenta creada');
@@ -129,30 +137,29 @@
 				</FormFieldWrapper>
 			</div>
 		{/if}
+		<div class="grid gap-4 sm:grid-cols-2">
+			<FormFieldWrapper
+				label="Saldo inicial"
+				id="cuenta-saldo"
+				ayuda="El saldo del extracto antes del primer movimiento cargado"
+			>
+				<input
+					id="cuenta-saldo"
+					class="input"
+					inputmode="decimal"
+					placeholder="0"
+					bind:value={saldoInicial}
+				/>
+			</FormFieldWrapper>
+			<FormFieldWrapper label="A la fecha" id="cuenta-fecha-saldo">
+				<CampoFecha id="cuenta-fecha-saldo" bind:value={fechaSaldo} />
+			</FormFieldWrapper>
+		</div>
 		{#if id}
 			<label class="label gap-2 text-sm">
 				<input type="checkbox" class="toggle toggle-sm" bind:checked={activa} />
 				Cuenta activa
 			</label>
-		{:else}
-			<div class="grid gap-4 sm:grid-cols-2">
-				<FormFieldWrapper
-					label="Saldo inicial"
-					id="cuenta-saldo"
-					ayuda="El saldo real a la fecha en que empezás a usarla"
-				>
-					<input
-						id="cuenta-saldo"
-						class="input"
-						inputmode="decimal"
-						placeholder="0"
-						bind:value={saldoInicial}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper label="A la fecha" id="cuenta-fecha-saldo">
-					<CampoFecha id="cuenta-fecha-saldo" bind:value={fechaSaldo} />
-				</FormFieldWrapper>
-			</div>
 		{/if}
 	</form>
 </Modal>

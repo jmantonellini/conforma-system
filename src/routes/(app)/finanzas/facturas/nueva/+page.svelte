@@ -176,7 +176,8 @@
 		opcionesBuscadas ??
 			clientesIniciales.map((c) => ({
 				value: String(c.id),
-				label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social
+				label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social,
+				detalle: c.con_saldo ? 'Con saldo pendiente' : undefined
 			}))
 	);
 
@@ -186,7 +187,8 @@
 		if (propia !== solicitud) return;
 		opcionesBuscadas = resultado.map((c) => ({
 			value: String(c.id),
-			label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social
+			label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social,
+			detalle: c.con_saldo ? 'Con saldo pendiente' : undefined
 		}));
 	}
 

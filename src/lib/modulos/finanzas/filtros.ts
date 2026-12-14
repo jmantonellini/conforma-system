@@ -23,6 +23,12 @@ export const leerFiltrosCompras = (params: URLSearchParams) => ({
 	...ordenUrl(params, ORDEN_COMPRAS)
 });
 
+export const leerFiltrosClientes = (params: URLSearchParams) => ({
+	busqueda: params.get('search') ?? '',
+	entrega: opcionUrl(params, 'entrega', ['entregado', 'sin_entregar'] as const),
+	antiguedad: opcionUrl(params, 'antiguedad', ['30', '60', '90', '180', '365'] as const)
+});
+
 export const leerFiltrosRecibos = (params: URLSearchParams) => ({
 	...comunes(params),
 	medios: opcionesUrl(params, 'medio', TIPOS_MEDIO),

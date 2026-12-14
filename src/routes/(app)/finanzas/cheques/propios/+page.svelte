@@ -1,6 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { EstadoBadge, PageLayout, Table, filtrar, parametro } from '$lib/ui';
+	import {
+		Can,
+		EstadoBadge,
+		Icono,
+		MenuDesplegable,
+		PageLayout,
+		Table,
+		filtrar,
+		parametro
+	} from '$lib/ui';
+	import ChequePropioDialog from '$lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
 	import PestanasCheques from '$lib/modulos/finanzas/componentes/PestanasCheques.svelte';
 	import { getChequesPropios } from '$lib/modulos/finanzas/pagos.remote';
 	import { ESTADO_CHEQUE, formatearOrdenPago } from '$lib/modulos/finanzas/tipos';
@@ -9,6 +19,8 @@
 
 	const vista = $derived(parametro('vista') === 'todos' ? 'todos' : 'pendientes');
 	const cheques = $derived(await getChequesPropios(vista));
+
+	let dialogo = $state<ChequePropioDialog>();
 
 	const total = $derived(
 		cheques.filter((c) => c.estado === 'emitido').reduce((s, c) => s + c.importe, 0)
@@ -66,6 +78,7 @@
 				<th>Proveedor</th>
 				<th class="text-right">Importe</th>
 				<th>Estado</th>
+				<th class="w-0"></th>
 			{/snippet}
 			{#snippet row(cheque)}
 				<td class="whitespace-nowrap">
@@ -100,7 +113,32 @@
 						</a>
 					{/if}
 				</td>
+				<td>
+					{#if cheque.estado === 'emitido' && cheque.cuenta_id}
+						<Can modulo="finanzas" accion="edit">
+							<MenuDesplegable
+								alFinal
+								class="btn btn-square btn-ghost btn-xs"
+								titulo="Acciones del cheque"
+							>
+								{#snippet etiqueta()}<Icono nombre="mas" />{/snippet}
+								<li>
+									<button onclick={() => dialogo?.abrir(cheque, 'corregir')}>
+										Corregir número o fecha
+									</button>
+								</li>
+								<li>
+									<button onclick={() => dialogo?.abrir(cheque, 'reponer')}>
+										Caducó: reponer cheque
+									</button>
+								</li>
+							</MenuDesplegable>
+						</Can>
+					{/if}
+				</td>
 			{/snippet}
 		</Table>
 	</section>
 </PageLayout>
+
+<ChequePropioDialog bind:this={dialogo} />

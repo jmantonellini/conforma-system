@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, PageLayout, Seccion } from '$lib/ui';
+	import { Can, Historial, PageLayout, Seccion } from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import { anularComprobante, getComprobante } from '$lib/modulos/finanzas/compras.remote';
 	import {
@@ -60,6 +60,13 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
+			{#if !comprobante.anulado}
+				<Can modulo="finanzas" accion="edit">
+					<a class="btn btn-sm" href={resolve(`/finanzas/compras/${comprobante.id}/editar`)}>
+						Editar
+					</a>
+				</Can>
+			{/if}
 			{#if !comprobante.anulado && !comprobante.pagos.some((p) => !p.anulado)}
 				<Can modulo="finanzas" accion="delete">
 					<button class="btn btn-ghost text-error btn-sm" onclick={anular}>Anular</button>
@@ -181,4 +188,10 @@
 			{/if}
 		</Seccion>
 	</div>
+
+	{#if comprobante.historial.length}
+		<Seccion titulo="Cambios">
+			<Historial eventos={comprobante.historial} />
+		</Seccion>
+	{/if}
 </PageLayout>

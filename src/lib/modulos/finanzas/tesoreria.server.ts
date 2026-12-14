@@ -16,6 +16,15 @@ export const saldoConciliado =
 	sql<number>`coalesce(sum(${movimientos_fondos.importe}) filter (where ${movimientos_fondos.conciliado}), 0)`.mapWith(
 		Number
 	);
+export const SALDO_INICIAL = 'Saldo inicial';
+const esSaldoInicial = sql`${movimientos_fondos.tipo} = 'ajuste' and ${movimientos_fondos.descripcion} = ${SALDO_INICIAL}`;
+export const saldoInicial = sql<
+	number | null
+>`(sum(${movimientos_fondos.importe}) filter (where ${esSaldoInicial}))::float8`;
+export const fechaSaldoInicial =
+	sql<Date | null>`max(${movimientos_fondos.fecha}) filter (where ${esSaldoInicial})`.mapWith(
+		movimientos_fondos.fecha
+	);
 export const pendientesConciliar =
 	sql<number>`count(${movimientos_fondos.id}) filter (where not ${movimientos_fondos.conciliado})`.mapWith(
 		Number
