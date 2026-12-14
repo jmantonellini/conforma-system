@@ -70,7 +70,7 @@
 		"@pdfme/common": "^6.2.8",
 		"@pdfme/generator": "^6.2.8",
 		"@pdfme/schemas": "^6.2.8",
-		"@sentry/sveltekit": "^11.26.0",
+		"@sentry/sveltekit": "^11.27.0",
 		"bcryptjs": "^3.0.3",
 		"cally": "^0.10.1",
 		"dotenv": "^18.0.10",
