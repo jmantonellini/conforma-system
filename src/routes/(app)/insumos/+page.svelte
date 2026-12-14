@@ -9,7 +9,8 @@
 		Icono,
 		Listado,
 		TarjetaImagen,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import {
 		eliminarInsumo,
@@ -24,7 +25,8 @@
 	let { data }: PageProps = $props();
 	const veImportes = $derived(tieneImportes(data.user, data.permisos, 'insumos'));
 	const busqueda = $derived(parametro('search'));
-	const listado = $derived(getInsumos(data.filtros));
+	const filtros = deRuta('/(app)/insumos', () => data.filtros);
+	const listado = $derived(getInsumos(filtros()));
 	const resultado = $derived(await listado);
 	const categorias = $derived(await getCategoriasInsumo());
 	const TIPOS = [

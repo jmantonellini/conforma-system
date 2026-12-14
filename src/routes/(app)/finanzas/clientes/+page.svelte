@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { BotonExportar, FiltroOpciones, Listado } from '$lib/ui';
+	import { BotonExportar, FiltroOpciones, Listado, deRuta } from '$lib/ui';
 	import { leerFiltrosClientes } from '$lib/modulos/finanzas/filtros';
 	import { getCuentasCorrientes } from '$lib/modulos/finanzas/cobranzas.remote';
 	import { haceCuanto } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const filtrosUrl = $derived(leerFiltrosClientes(page.url.searchParams));
+	const filtrosRuta = deRuta('/(app)/finanzas/clientes', () =>
+		leerFiltrosClientes(page.url.searchParams)
+	);
+	const filtrosUrl = $derived(filtrosRuta());
 	const filtrado = $derived(!!filtrosUrl.entrega || !!filtrosUrl.antiguedad);
 	const cuentas = $derived(await getCuentasCorrientes(filtrosUrl));
 	type Fila = (typeof cuentas)[number];

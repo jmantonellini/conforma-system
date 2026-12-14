@@ -8,7 +8,8 @@
 		Highlight,
 		Icono,
 		Listado,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import { eliminarContacto, obtenerContactos } from '$lib/modulos/contactos/contactos.remote';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
@@ -17,7 +18,8 @@
 
 	let { data }: PageProps = $props();
 	const busqueda = $derived(parametro('search'));
-	const listado = $derived(obtenerContactos(data.filtros));
+	const filtros = deRuta('/(app)/contactos', () => data.filtros);
+	const listado = $derived(obtenerContactos(filtros()));
 	const resultado = $derived(await listado);
 	const rol = $derived(parametro('rol'));
 

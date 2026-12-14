@@ -1,7 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { CampoFecha, GraficoColumnas, Icono, PageLayout, Seccion, Table, filtrar } from '$lib/ui';
+	import {
+		CampoFecha,
+		GraficoColumnas,
+		Icono,
+		PageLayout,
+		Seccion,
+		Table,
+		filtrar,
+		deRuta
+	} from '$lib/ui';
 	import { can } from '$lib/utils/permissions';
 	import Indicador from '$lib/modulos/reportes/componentes/Indicador.svelte';
 	import { consultaDesdeUrl } from '$lib/modulos/reportes/consulta';
@@ -16,7 +25,8 @@
 			can(page.data.user, page.data.permisos, 'reportes', 'importes')
 		)
 	);
-	const consulta = $derived(consultaDesdeUrl(page.url.searchParams));
+	const consultaRuta = deRuta('/(app)/reportes', () => consultaDesdeUrl(page.url.searchParams));
+	const consulta = $derived(consultaRuta());
 	const reporte = $derived(await getReporte(consulta));
 	const AGRUPACION = { day: 'por día', week: 'por semana', month: 'por mes' } as const;
 	let verTabla = $state(false);

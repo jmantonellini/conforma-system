@@ -17,7 +17,8 @@
 		Icono,
 		Listado,
 		Persona,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
 	import { SIN_ASIGNAR } from '$lib/modulos/cotizaciones/tipos';
@@ -35,7 +36,8 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const listado = $derived(getCotizaciones(data.filtros));
+	const filtros = deRuta('/(app)/cotizaciones', () => data.filtros);
+	const listado = $derived(getCotizaciones(filtros()));
 	const resultado = $derived(await listado);
 	const estados = $derived(await getEstadosCotizacion());
 	const empleados = $derived(await getEmpleadosOpciones());

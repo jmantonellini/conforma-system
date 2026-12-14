@@ -8,7 +8,8 @@
 		FiltroOpciones,
 		FiltroPeriodo,
 		Icono,
-		Listado
+		Listado,
+		deRuta
 	} from '$lib/ui';
 	import { leerFiltrosOrdenesPago } from '$lib/modulos/finanzas/filtros';
 	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
@@ -21,7 +22,10 @@
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const ordenes = $derived(await getOrdenesPago(leerFiltrosOrdenesPago(page.url.searchParams)));
+	const consulta = deRuta('/(app)/finanzas/pagos', () =>
+		leerFiltrosOrdenesPago(page.url.searchParams)
+	);
+	const ordenes = $derived(await getOrdenesPago(consulta()));
 	type Orden = (typeof ordenes.data)[number];
 
 	const medios = (orden: Orden) =>

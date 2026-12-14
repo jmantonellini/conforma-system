@@ -10,7 +10,8 @@
 		Icono,
 		Listado,
 		TarjetaImagen,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import {
 		eliminarProducto,
@@ -26,7 +27,8 @@
 	let { data }: PageProps = $props();
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	const busqueda = $derived(parametro('search'));
-	const listado = $derived(getProductos(data.filtros));
+	const filtros = deRuta('/(app)/productos', () => data.filtros);
+	const listado = $derived(getProductos(filtros()));
 	const resultado = $derived(await listado);
 	const listaCategorias = $derived(await getCategorias());
 	const categorias = $derived(new Map(listaCategorias.map((c) => [c.id, c.nombre])));

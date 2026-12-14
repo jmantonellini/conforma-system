@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, Icono, MenuDesplegable, PageLayout, Table, CampoFecha } from '$lib/ui';
+	import { Can, Icono, MenuDesplegable, PageLayout, Table, CampoFecha, deRuta } from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import CuentaDialog from '$lib/modulos/finanzas/componentes/CuentaDialog.svelte';
@@ -21,7 +21,8 @@
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const cuentaId = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/cuentas/[id]', () => Number(page.params.id));
+	const cuentaId = $derived(idRuta());
 	const [datos, cuentas] = $derived(
 		await Promise.all([getMovimientos({ cuenta_id: cuentaId }), getCuentas()])
 	);

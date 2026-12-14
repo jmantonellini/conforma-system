@@ -12,7 +12,8 @@
 		Icono,
 		Listado,
 		Persona,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import { getOrdenesCompra } from '$lib/modulos/compras/compras.remote';
 	import { leerFiltrosCompras } from '$lib/modulos/compras/filtros';
@@ -32,7 +33,8 @@
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'compras');
 	const busqueda = $derived(parametro('search'));
 	const empleados = $derived(await getEmpleadosOpciones());
-	const ordenes = $derived(await getOrdenesCompra(leerFiltrosCompras(page.url.searchParams)));
+	const consulta = deRuta('/(app)/compras', () => leerFiltrosCompras(page.url.searchParams));
+	const ordenes = $derived(await getOrdenesCompra(consulta()));
 	type Orden = (typeof ordenes.data)[number];
 
 	const atrasada = (orden: Orden) =>

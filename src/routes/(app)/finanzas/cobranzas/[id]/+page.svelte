@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, EstadoBadge, FormFieldWrapper, Icono, Modal, PageLayout } from '$lib/ui';
+	import { Can, EstadoBadge, FormFieldWrapper, Icono, Modal, PageLayout, deRuta } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
 		anularRecibo,
@@ -21,7 +21,8 @@
 		redondearPrecio
 	} from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/cobranzas/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const recibo = $derived(await getRecibo(id));
 	const pedidosCliente = $derived(
 		recibo.disponible > 0 ? await getPedidosConSaldo(recibo.contacto_id) : []

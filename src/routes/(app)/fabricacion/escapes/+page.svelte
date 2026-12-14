@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { EstadoBadge, Highlight, Icono, Listado, parametro } from '$lib/ui';
+	import { EstadoBadge, Highlight, Icono, Listado, parametro, deRuta } from '$lib/ui';
 	import { getUnidadesFabricadas } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
 	import { formatearFecha } from '$lib/utils/fechas';
 
 	const busqueda = $derived(parametro('search'));
-	const resultado = $derived(
-		await getUnidadesFabricadas({
-			search: busqueda || undefined,
-			page: Number(parametro('page')) || 1
-		})
-	);
+	const consulta = deRuta('/(app)/fabricacion/escapes', () => ({
+		search: parametro('search') || undefined,
+		page: Number(parametro('page')) || 1
+	}));
+	const resultado = $derived(await getUnidadesFabricadas(consulta()));
 </script>
 
 <Listado

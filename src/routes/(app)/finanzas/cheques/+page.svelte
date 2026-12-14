@@ -8,7 +8,8 @@
 		PageLayout,
 		Table,
 		filtrar,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import ChequeDialog from '$lib/modulos/finanzas/componentes/ChequeDialog.svelte';
@@ -32,11 +33,12 @@
 		{ valor: 'rechazado', etiqueta: 'Rechazados' }
 	] as const;
 
-	const estado = $derived(
-		(VISTAS.find((vista) => vista.valor === parametro('estado'))?.valor ?? 'activos') as
-			EstadoCheque | 'activos'
-	);
-	const busqueda = $derived(parametro('q'));
+	const filtros = deRuta('/(app)/finanzas/cheques', () => ({
+		estado: (VISTAS.find((vista) => vista.valor === parametro('estado'))?.valor ?? 'activos') as
+			EstadoCheque | 'activos',
+		busqueda: parametro('q')
+	}));
+	const { estado, busqueda } = $derived(filtros());
 	const consulta = $derived(getCheques({ estado, busqueda }));
 	const [cheques, resumen, cuentas] = $derived(
 		await Promise.all([consulta, getResumenCheques(), getCuentas()])

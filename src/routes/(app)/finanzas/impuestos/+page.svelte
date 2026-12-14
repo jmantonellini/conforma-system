@@ -1,6 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Icono, MenuDesplegable, PageLayout, Seccion, Table, filtrar, parametro } from '$lib/ui';
+	import {
+		Icono,
+		MenuDesplegable,
+		PageLayout,
+		Seccion,
+		Table,
+		filtrar,
+		parametro,
+		deRuta
+	} from '$lib/ui';
 	import { getImpuestos } from '$lib/modulos/finanzas/impuestos.remote';
 	import {
 		ETIQUETA_COMPROBANTE,
@@ -29,7 +38,10 @@
 		{ archivo: 'compras-alicuotas', etiqueta: 'Compras · alícuotas' }
 	] as const;
 
-	const periodo = $derived(parametro('periodo', fechaInput().slice(0, 7)));
+	const periodoRuta = deRuta('/(app)/finanzas/impuestos', () =>
+		parametro('periodo', fechaInput().slice(0, 7))
+	);
+	const periodo = $derived(periodoRuta());
 	const vista = $derived(parametro('vista', 'ventas'));
 	const datos = $derived(await getImpuestos(periodo));
 	const p = $derived(datos.posicion);

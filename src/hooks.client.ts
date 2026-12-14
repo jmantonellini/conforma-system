@@ -3,6 +3,7 @@ import { env } from '$env/dynamic/public';
 import { updated } from '$app/state';
 
 const CLAVE_RECARGA = 'recarga-por-version';
+const SERVIDOR_REINICIANDO = new Set([502, 503, 504]);
 
 function recargar() {
 	try {
@@ -31,9 +32,14 @@ if (env.PUBLIC_SENTRY_DSN) {
 			'Importing a module script failed',
 			'error loading dynamically imported module',
 			'Load failed',
+			'Failed to fetch',
 			'NetworkError when attempting to fetch resource',
 			'Sesión vencida'
 		],
+		beforeSend: (evento, { originalException }) => {
+			const estado = (originalException as { status?: number } | null | undefined)?.status;
+			return estado && SERVIDOR_REINICIANDO.has(estado) ? null : evento;
+		},
 		denyUrls: [/^chrome-extension:\/\//, /^moz-extension:\/\//, /^safari-web-extension:\/\//]
 	});
 }

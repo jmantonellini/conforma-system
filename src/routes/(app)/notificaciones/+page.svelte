@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
-	import { Icono, PageLayout, filtrar, parametro } from '$lib/ui';
+	import { Icono, PageLayout, filtrar, parametro, deRuta } from '$lib/ui';
 	import { formatearFechaHora, haceCuanto } from '$lib/utils/fechas';
 	import { estiloNotificacion } from '$lib/modulos/notificaciones/estilos';
 	import {
@@ -11,8 +11,11 @@
 		marcarNotificacionesLeidas
 	} from '$lib/modulos/notificaciones/notificaciones.remote';
 
-	const pagina = $derived(Math.max(1, Number(parametro('page', '1')) || 1));
-	const soloSinLeer = $derived(parametro('filtro') === 'sin-leer');
+	const consulta = deRuta('/(app)/notificaciones', () => ({
+		pagina: Math.max(1, Number(parametro('page', '1')) || 1),
+		soloSinLeer: parametro('filtro') === 'sin-leer'
+	}));
+	const { pagina, soloSinLeer } = $derived(consulta());
 	const historial = $derived(await getHistorialNotificaciones({ pagina, soloSinLeer }));
 
 	type Notificacion = (typeof historial.items)[number];

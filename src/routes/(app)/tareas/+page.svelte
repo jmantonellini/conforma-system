@@ -9,7 +9,8 @@
 		Persona,
 		Table,
 		filtrar,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import SelectorVista from '$lib/ui/SelectorVista.svelte';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
@@ -35,7 +36,8 @@
 		prioridadTarea
 	} from '$lib/modulos/tareas/tipos';
 
-	const archivadas = $derived(parametro('archivadas') === '1');
+	const archivadasRuta = deRuta('/(app)/tareas', () => parametro('archivadas') === '1');
+	const archivadas = $derived(archivadasRuta());
 	const vista = $derived(archivadas ? 'lista' : parametro('vista', 'tablero'));
 	const busqueda = $derived(parametro('search').toLowerCase());
 	const responsable = $derived(parametro('responsable'));

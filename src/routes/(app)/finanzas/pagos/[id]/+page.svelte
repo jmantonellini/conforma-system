@@ -9,7 +9,8 @@
 		Icono,
 		Modal,
 		PageLayout,
-		Seccion
+		Seccion,
+		deRuta
 	} from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import ChequePropioDialog from '$lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
@@ -23,7 +24,8 @@
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/pagos/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const orden = $derived(await getOrdenPago(id));
 	const retencion = $derived(orden.medios.find((m) => m.tipo === 'retencion'));
 	const domicilio = $derived(

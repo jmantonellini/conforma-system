@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Listado, parametro } from '$lib/ui';
+	import { Listado, parametro, deRuta } from '$lib/ui';
 	import { getCuentasProveedores } from '$lib/modulos/finanzas/compras.remote';
 	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const cuentas = $derived(await getCuentasProveedores(parametro('search')));
+	const search = deRuta('/(app)/finanzas/proveedores', () => parametro('search'));
+	const cuentas = $derived(await getCuentasProveedores(search()));
 	type Fila = (typeof cuentas)[number];
 
 	const totalArs = $derived(cuentas.reduce((s, c) => s + c.saldo.ARS, 0));

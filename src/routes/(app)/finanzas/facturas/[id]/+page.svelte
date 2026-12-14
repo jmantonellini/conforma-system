@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, EstadoBadge, Icono, PageLayout, Seccion } from '$lib/ui';
+	import { Can, EstadoBadge, Icono, PageLayout, Seccion, deRuta } from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
@@ -24,7 +24,8 @@
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/facturas/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const factura = $derived(await getFactura(id));
 	let reintentando = $state(false);
 

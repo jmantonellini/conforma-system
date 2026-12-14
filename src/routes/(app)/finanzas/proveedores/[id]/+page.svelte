@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, FormFieldWrapper, Icono, Modal, PageLayout, Seccion, Table } from '$lib/ui';
+	import { Can, FormFieldWrapper, Icono, Modal, PageLayout, Seccion, Table, deRuta } from '$lib/ui';
 	import { toast } from '$lib/ui/toast.svelte';
 	import {
 		getCuentaProveedor,
@@ -22,7 +22,8 @@
 	import type { Moneda } from '$lib/utils/moneda';
 	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/proveedores/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const [cuenta, regimenes] = $derived(await Promise.all([getCuentaProveedor(id), getRegimenes()]));
 	const proveedor = $derived(cuenta.proveedor);
 

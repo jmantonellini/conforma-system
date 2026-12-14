@@ -12,7 +12,8 @@
 		PageLayout,
 		Seccion,
 		Table,
-		CampoFecha
+		CampoFecha,
+		deRuta
 	} from '$lib/ui';
 	import type { Transicion } from '$lib/ui/EncabezadoDetalle.svelte';
 	import {
@@ -50,7 +51,8 @@
 	import { NOMBRE_MONEDA } from '$lib/utils/moneda';
 	import { formatearDosDecimales } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/pedidos/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const { pedido, lineas, insumosAdicionales, adjuntos } = $derived(await getPedidoById(id));
 	const ordenHistorica = $derived(
 		pedido.historico ? lineas.find((linea) => linea.produccion)?.produccion : undefined

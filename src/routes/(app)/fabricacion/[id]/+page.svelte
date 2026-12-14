@@ -25,7 +25,8 @@
 		Modal,
 		PageLayout,
 		Seccion,
-		Table
+		Table,
+		deRuta
 	} from '$lib/ui';
 	import ArchivosAdjuntos from '$lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import RecepcionPieza from '$lib/modulos/recepciones/componentes/RecepcionPieza.svelte';
@@ -56,8 +57,8 @@
 	import InsumosMovimientosTabla from '$lib/modulos/insumos/componentes/InsumosMovimientosTabla.svelte';
 	import EditarOrden from '$lib/modulos/fabricacion/componentes/EditarOrden.svelte';
 
-	let { params } = $props();
-	const id = $derived(Number(params.id));
+	const idRuta = deRuta('/(app)/fabricacion/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const orden = $derived(await getOrdenFabricacion(id));
 	const historial = $derived(await getHistorialUnidades(id));
 	const estados = $derived(await getEstadosFabricacion());

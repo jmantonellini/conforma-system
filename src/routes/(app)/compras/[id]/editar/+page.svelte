@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { EncabezadoPagina, PageLayout } from '$lib/ui';
+	import { EncabezadoPagina, PageLayout, deRuta } from '$lib/ui';
 	import FormOrdenCompra from '$lib/modulos/compras/componentes/FormOrdenCompra.svelte';
 	import { getOrdenCompra } from '$lib/modulos/compras/compras.remote';
 	import { ESTADOS_EDITABLES } from '$lib/modulos/compras/tipos';
 
-	const orden = $derived(await getOrdenCompra(Number(page.params.id)));
+	const id = deRuta('/(app)/compras/[id]/editar', () => Number(page.params.id));
+	const orden = $derived(await getOrdenCompra(id()));
 </script>
 
 <PageLayout>

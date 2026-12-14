@@ -9,7 +9,8 @@
 		FiltroPeriodo,
 		Icono,
 		Listado,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import { getConfigFacturacion, getFacturas } from '$lib/modulos/finanzas/facturas.remote';
@@ -32,19 +33,15 @@
 		sin_cae: 'Sin CAE'
 	};
 
-	const pagina = $derived(Number(parametro('page', '1')) || 1);
-	const clase = $derived(opcionUrl(page.url.searchParams, 'clase', CLASES_FACTURA) ?? 'todas');
+	const consulta = deRuta('/(app)/finanzas/facturas', () => ({
+		busqueda: parametro('search'),
+		clase: opcionUrl(page.url.searchParams, 'clase', CLASES_FACTURA) ?? ('todas' as const),
+		fecha: parametro('fecha') || undefined,
+		...ordenUrl(page.url.searchParams, ORDEN_FACTURAS),
+		pagina: Number(parametro('page', '1')) || 1
+	}));
 	const [facturas, config] = $derived(
-		await Promise.all([
-			getFacturas({
-				busqueda: parametro('search'),
-				clase,
-				fecha: parametro('fecha') || undefined,
-				...ordenUrl(page.url.searchParams, ORDEN_FACTURAS),
-				pagina
-			}),
-			getConfigFacturacion()
-		])
+		await Promise.all([getFacturas(consulta()), getConfigFacturacion()])
 	);
 	type Factura = (typeof facturas.data)[number];
 

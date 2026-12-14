@@ -14,6 +14,10 @@ updates:
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      - dependency-name: '@sveltejs/kit'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@sveltejs/adapter-node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
@@ -38,3 +42,6 @@ updates:
     groups:
       monitoreo:
         patterns: ['*']
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']

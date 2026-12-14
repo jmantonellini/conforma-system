@@ -9,7 +9,8 @@
 		Icono,
 		MenuDesplegable,
 		PageLayout,
-		Seccion
+		Seccion,
+		deRuta
 	} from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import {
@@ -23,7 +24,8 @@
 	import { NOMBRE_MONEDA } from '$lib/utils/moneda';
 	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 
-	const orden = $derived(await getOrdenCompra(Number(page.params.id)));
+	const id = deRuta('/(app)/compras/[id]', () => Number(page.params.id));
+	const orden = $derived(await getOrdenCompra(id()));
 	let recepcion = $state<RecepcionDialog>();
 
 	const editable = $derived(ESTADOS_EDITABLES.includes(orden.estado));

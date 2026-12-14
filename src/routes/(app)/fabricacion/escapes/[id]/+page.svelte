@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { EncabezadoDetalle, PageLayout, Seccion } from '$lib/ui';
+	import { EncabezadoDetalle, PageLayout, Seccion, deRuta } from '$lib/ui';
 	import ArchivosAdjuntos from '$lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import { getUnidadFabricada } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
 	import { formatearFecha } from '$lib/utils/fechas';
 
-	const unidad = $derived(await getUnidadFabricada(Number(page.params.id)));
+	const id = deRuta('/(app)/fabricacion/escapes/[id]', () => Number(page.params.id));
+	const unidad = $derived(await getUnidadFabricada(id()));
 </script>
 
 <PageLayout>

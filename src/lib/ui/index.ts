@@ -21,6 +21,7 @@ export { default as Confirmacion } from './Confirmacion.svelte';
 export { default as Listado } from './Listado.svelte';
 export { default as ColumnaOrden } from './ColumnaOrden.svelte';
 export { default as Persona } from './Persona.svelte';
+export { deRuta } from './de-ruta.svelte';
 export { filtrar, filtrosActivos, limpiarFiltros, lista, ordenar, parametro } from './url-filtros';
 export { default as FiltroOpciones } from './FiltroOpciones.svelte';
 export { default as FiltroPeriodo } from './FiltroPeriodo.svelte';

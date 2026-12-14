@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table } from '$lib/ui';
+	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table, deRuta } from '$lib/ui';
 	import BajaSaldoDialog from '$lib/modulos/finanzas/componentes/BajaSaldoDialog.svelte';
 	import { getCuentaCorriente } from '$lib/modulos/finanzas/cobranzas.remote';
 	import { getFacturasCliente } from '$lib/modulos/finanzas/facturas.remote';
@@ -10,7 +10,8 @@
 	import type { Moneda } from '$lib/utils/moneda';
 	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/clientes/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const [cuenta, facturas] = $derived(
 		await Promise.all([getCuentaCorriente(id), getFacturasCliente(id)])
 	);

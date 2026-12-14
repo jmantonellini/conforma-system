@@ -13,7 +13,8 @@
 		Icono,
 		Listado,
 		Persona,
-		parametro
+		parametro,
+		deRuta
 	} from '$lib/ui';
 	import {
 		getEstadosFabricacion,
@@ -36,9 +37,10 @@
 
 	const [estados, empleados] = await Promise.all([getEstadosFabricacion(), getEmpleadosOpciones()]);
 	const busqueda = $derived(parametro('search'));
-	const ordenes = $derived(
-		await getOrdenesFabricacion(leerFiltrosFabricacion(page.url.searchParams))
+	const consulta = deRuta('/(app)/fabricacion', () =>
+		leerFiltrosFabricacion(page.url.searchParams)
 	);
+	const ordenes = $derived(await getOrdenesFabricacion(consulta()));
 
 	let hoja = $state<Awaited<ReturnType<typeof getTrabajosPendientes>> | null>(null);
 	let preparando = $state(false);

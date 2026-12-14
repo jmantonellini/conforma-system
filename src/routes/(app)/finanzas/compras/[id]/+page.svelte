@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Can, Historial, PageLayout, Seccion } from '$lib/ui';
+	import { Can, Historial, PageLayout, Seccion, deRuta } from '$lib/ui';
 	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
 	import { anularComprobante, getComprobante } from '$lib/modulos/finanzas/compras.remote';
 	import {
@@ -12,7 +12,8 @@
 	import { formatearFecha } from '$lib/utils/fechas';
 	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
 
-	const id = $derived(Number(page.params.id));
+	const idRuta = deRuta('/(app)/finanzas/compras/[id]', () => Number(page.params.id));
+	const id = $derived(idRuta());
 	const comprobante = $derived(await getComprobante(id));
 
 	const lineas = $derived(

@@ -8,7 +8,8 @@
 		FiltroOpciones,
 		FiltroPeriodo,
 		Icono,
-		Listado
+		Listado,
+		deRuta
 	} from '$lib/ui';
 	import { leerFiltrosCompras } from '$lib/modulos/finanzas/filtros';
 	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
@@ -21,7 +22,10 @@
 	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
 	import { formatearMoneda } from '$lib/utils/precios';
 
-	const datos = $derived(await getComprobantes(leerFiltrosCompras(page.url.searchParams)));
+	const consulta = deRuta('/(app)/finanzas/compras', () =>
+		leerFiltrosCompras(page.url.searchParams)
+	);
+	const datos = $derived(await getComprobantes(consulta()));
 	type Fila = (typeof datos.data)[number];
 
 	function vencimiento(fila: Fila) {
