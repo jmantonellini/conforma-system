@@ -11,6 +11,7 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import {
+	cantidad,
 	actualizado,
 	aislamiento,
 	creado,
@@ -112,4 +113,41 @@ export const notas_cotizacion = pgTable(
 		created_at: creado()
 	},
 	(t) => [index('idx_notas_cotizacion').on(t.cotizacion_id), aislamiento()]
+);
+
+export const plantillas_insumos = pgTable(
+	'plantillas_insumos',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		nombre: text('nombre').notNull(),
+		descripcion: text('descripcion'),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_plantillas_insumos_empresa_nombre').on(t.empresa_id, t.nombre),
+		aislamiento()
+	]
+);
+
+export const plantilla_insumos_items = pgTable(
+	'plantilla_insumos_items',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		plantilla_id: integer('plantilla_id')
+			.references(() => plantillas_insumos.id, { onDelete: 'cascade' })
+			.notNull(),
+		insumo_id: integer('insumo_id')
+			.references(() => insumos.id, { onDelete: 'restrict' })
+			.notNull(),
+		cantidad: cantidad('cantidad').notNull().default(1),
+		orden: integer('orden').notNull().default(0)
+	},
+	(t) => [
+		uniqueIndex('idx_plantilla_insumos_items_insumo').on(t.plantilla_id, t.insumo_id),
+		check('plantilla_insumos_items_cantidad_valida', sql`${t.cantidad} > 0`),
+		aislamiento()
+	]
 );

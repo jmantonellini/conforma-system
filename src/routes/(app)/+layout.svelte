@@ -77,7 +77,12 @@
 			{ href: Paths.FABRICACION, label: 'Órdenes de fabricación', modulo: Modulos.FABRICACION },
 			{ href: Paths.FABRICACION_ESCAPES, label: 'Escapes fabricados', modulo: Modulos.FABRICACION },
 			{ href: Paths.PRODUCTOS, label: 'Productos', modulo: Modulos.PRODUCTOS },
-			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS }
+			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS },
+			{
+				href: Paths.INSUMOS_PLANTILLAS,
+				label: 'Plantillas de insumos',
+				modulo: Modulos.COTIZACIONES
+			}
 		]),
 		...area('Compras', Carrito, [
 			{ href: Paths.COMPRAS, label: 'Órdenes de compra', modulo: Modulos.COMPRAS }

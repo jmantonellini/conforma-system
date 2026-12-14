@@ -239,6 +239,13 @@
       "when": 1797030933246,
       "tag": "0033_facturas_cobrables",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797256239155,
+      "tag": "0034_plantillas_insumos",
+      "breakpoints": true
     }
   ]
 }

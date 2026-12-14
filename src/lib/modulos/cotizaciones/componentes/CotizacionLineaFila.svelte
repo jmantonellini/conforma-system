@@ -34,6 +34,7 @@
 		onActualizarMargen: (lineaId: number, margen: string) => void;
 		onAgregarInsumoAsociado: (lineaId: number, insumoId: number, cantidad: number) => void;
 		onQuitarInsumoAsociado: (lineaId: number, indice: number) => void;
+		onCargarPlantilla?: (lineaId: number) => void;
 		onCrearProducto?: (lineaId: number, texto: string) => void;
 		onCrearInsumo?: (lineaId: number, texto: string) => void;
 	};
@@ -57,6 +58,7 @@
 		onActualizarMargen,
 		onAgregarInsumoAsociado,
 		onQuitarInsumoAsociado,
+		onCargarPlantilla,
 		onCrearProducto,
 		onCrearInsumo
 	}: Props = $props();
@@ -334,6 +336,16 @@
 						>
 							Agregar
 						</button>
+						{#if onCargarPlantilla}
+							<button
+								type="button"
+								class="btn btn-ghost btn-sm"
+								disabled={estructuraFija}
+								onclick={() => onCargarPlantilla(linea.idx)}
+							>
+								Usar plantilla
+							</button>
+						{/if}
 					</div>
 					{#if linea.insumos_snapshot.length}
 						<ul class="divide-y divide-base-300 text-sm">

@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 	const catalogos = puedeEditarCotizacion
 		? await Promise.all([
 				getProductosVenta({ documento: 'cotizaciones', limit: 100 }),
-				getInsumosVenta({ documento: 'cotizaciones', limit: 100 }),
+				getInsumosVenta({ documento: 'cotizaciones' }),
 				getTiposInsumo(),
 				getCategoriasInsumo(),
 				getUnidadesInsumo()

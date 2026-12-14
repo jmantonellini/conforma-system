@@ -20,7 +20,7 @@ export const getDatosCreacionPedido = query(
 			await Promise.all([
 				obtenerContactosCliente({ limit: LIMITE_CATALOGO_PEDIDO }),
 				getProductosCatalogo({ limit: LIMITE_CATALOGO_PEDIDO }),
-				getInsumosVenta({ documento: 'pedidos', limit: LIMITE_CATALOGO_PEDIDO }),
+				getInsumosVenta({ documento: 'pedidos' }),
 				getTiposInsumo(),
 				getCategoriasInsumo(),
 				getUnidadesInsumo(),

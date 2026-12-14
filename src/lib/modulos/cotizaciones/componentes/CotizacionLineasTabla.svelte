@@ -18,6 +18,7 @@
 		importeIva: number;
 		onAgregarInsumoAsociado: (lineaId: number, insumoId: number, cantidad: number) => void;
 		onQuitarInsumoAsociado: (lineaId: number, indice: number) => void;
+		onCargarPlantilla?: (lineaId: number) => void;
 		onEliminar: (lineaId: number) => void;
 		onSeleccionarProducto: (lineaId: number, productoId: string) => void;
 		onSeleccionarInsumo: (lineaId: number, insumoId: string) => void;
@@ -45,6 +46,7 @@
 		importeIva,
 		onAgregarInsumoAsociado,
 		onQuitarInsumoAsociado,
+		onCargarPlantilla,
 		onEliminar,
 		onSeleccionarProducto,
 		onSeleccionarInsumo,
@@ -94,6 +96,7 @@
 					{onActualizarMargen}
 					{onAgregarInsumoAsociado}
 					{onQuitarInsumoAsociado}
+					{onCargarPlantilla}
 					{onCrearProducto}
 					{onCrearInsumo}
 				/>

@@ -36,6 +36,23 @@ export type InsumoOpcion = {
 	costo_unitario: number;
 };
 
+export type PlantillaInsumos = {
+	id: number;
+	nombre: string;
+	descripcion: string | null;
+	items: {
+		id: number;
+		codigo: string;
+		nombre: string;
+		unidad: string;
+		costo_unitario: number | null;
+		activo: boolean;
+		cantidad: number;
+	}[];
+};
+
+export type MaterialPlantilla = InsumoOpcion & { cantidad: number };
+
 export type LineaEdicion = {
 	idx: number;
 	ref?: string;

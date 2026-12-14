@@ -347,7 +347,7 @@ export const cotizarCotizacion = command(
 				.where(eq(cotizaciones.id, cotizacion_id));
 		});
 
-		if (creaInsumos) getInsumosVenta({ documento: 'cotizaciones', limit: 100 }).refresh();
+		if (creaInsumos) getInsumosVenta({ documento: 'cotizaciones' }).refresh();
 		getCotizacionById(cotizacion_id).refresh();
 		return { success: true };
 	}

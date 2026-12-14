@@ -3,6 +3,7 @@
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import CotizacionLineasTabla from '$lib/modulos/cotizaciones/componentes/CotizacionLineasTabla.svelte';
 	import CotizacionNuevoInsumoDialog from '$lib/modulos/cotizaciones/componentes/CotizacionNuevoInsumoDialog.svelte';
+	import PlantillaInsumosAplicar from '$lib/modulos/cotizaciones/componentes/PlantillaInsumosAplicar.svelte';
 	import ProductoRapido from '$lib/modulos/productos/componentes/ProductoRapido.svelte';
 	import { Seccion } from '$lib/ui';
 	import {
@@ -13,6 +14,7 @@
 		llevaComposicion,
 		type InsumoOpcion,
 		type LineaEdicion,
+		type MaterialPlantilla,
 		type MaterialSnapshot,
 		type ProductoOpcion
 	} from '$lib/modulos/cotizaciones/tipos';
@@ -96,6 +98,7 @@
 	let nuevoInsumoAbierto = $state(false);
 	let dialogoInsumo = $state<CotizacionNuevoInsumoDialog>();
 	let productoRapido = $state<ProductoRapido>();
+	let dialogoPlantilla = $state<PlantillaInsumosAplicar>();
 	let lineaDestino: number | null = null;
 	let creados = $state<ProductoOpcion[]>([]);
 	let conocidos = $state<Record<number, ProductoOpcion>>(
@@ -231,13 +234,8 @@
 		});
 	}
 
-	function seleccionarInsumo(lineaId: number, insumoId: string) {
-		const insumo = insumos.find((item) => item.id === Number(insumoId));
-		if (!insumo) {
-			limpiarLinea(lineaId, 'insumo');
-			return;
-		}
-		actualizarLinea(lineaId, {
+	function datosLineaInsumo(insumo: InsumoOpcion): Partial<LineaEdicion> {
+		return {
 			tipo: 'insumo',
 			visible_cliente: false,
 			producto_id: '',
@@ -249,18 +247,87 @@
 			precio_lista_unitario: enMoneda(insumo.costo_unitario),
 			precio_minimo_unitario: enMoneda(insumo.costo_unitario),
 			costo_materiales: enMoneda(insumo.costo_unitario),
-			insumos_snapshot: [
-				{
-					insumo_id: insumo.id,
-					codigo: insumo.codigo,
-					nombre: insumo.nombre,
-					cantidad: 1,
-					unidad: insumo.unidad,
-					costo_unitario: enMoneda(insumo.costo_unitario),
-					subtotal: enMoneda(insumo.costo_unitario)
-				}
-			]
-		});
+			insumos_snapshot: [materialDeInsumo(insumo, 1)]
+		};
+	}
+
+	function materialDeInsumo(insumo: InsumoOpcion, cantidad: number): MaterialSnapshot {
+		const costo = enMoneda(insumo.costo_unitario);
+		return {
+			insumo_id: insumo.id,
+			codigo: insumo.codigo,
+			nombre: insumo.nombre,
+			cantidad,
+			unidad: insumo.unidad,
+			costo_unitario: costo,
+			subtotal: redondearPrecio(cantidad * costo)
+		};
+	}
+
+	function seleccionarInsumo(lineaId: number, insumoId: string) {
+		const insumo = insumos.find((item) => item.id === Number(insumoId));
+		if (!insumo) {
+			limpiarLinea(lineaId, 'insumo');
+			return;
+		}
+		actualizarLinea(lineaId, datosLineaInsumo(insumo));
+	}
+
+	function cargarPlantillaEnLineas(materiales: MaterialPlantilla[]) {
+		guardarLineas([
+			...lineas,
+			...materiales.map((material) => ({
+				...lineaVacia('insumo', siguienteId++),
+				...datosLineaInsumo(material),
+				cantidad: material.cantidad
+			}))
+		]);
+		toast.success(
+			materiales.length === 1 ? 'Se agregó 1 línea' : `Se agregaron ${materiales.length} líneas`
+		);
+	}
+
+	function cargarPlantillaEnTrabajo(nombre: string, materiales: MaterialPlantilla[]) {
+		const linea = { ...lineaVacia('concepto', siguienteId++), descripcion: nombre };
+		guardarLineas([...lineas, { ...linea, ...cambiosComposicion(linea, materiales) }]);
+		toast.success('Se agregó un trabajo con los materiales de la plantilla');
+	}
+
+	function cargarPlantillaEnComposicion(lineaId: number, materiales: MaterialPlantilla[]) {
+		const linea = lineas.find((item) => item.idx === lineaId);
+		if (!linea || !llevaComposicion(linea)) return;
+		const nuevos = materiales.filter(
+			(material) => !linea.insumos_snapshot.some((actual) => actual.insumo_id === material.id)
+		);
+		if (nuevos.length) actualizarLinea(lineaId, cambiosComposicion(linea, nuevos));
+		const repetidos = materiales.length - nuevos.length;
+		if (repetidos) {
+			toast.warning(
+				`Insumos agregados: ${nuevos.length}. Ya estaban y no se tocaron: ${repetidos}.`
+			);
+		} else {
+			toast.success(
+				nuevos.length === 1 ? 'Se agregó 1 insumo' : `Se agregaron ${nuevos.length} insumos`
+			);
+		}
+	}
+
+	function cambiosComposicion(
+		linea: LineaEdicion,
+		materiales: MaterialPlantilla[]
+	): Partial<LineaEdicion> {
+		const snapshot = [
+			...linea.insumos_snapshot,
+			...materiales.map((material) => materialDeInsumo(material, material.cantidad))
+		];
+		const costo = calcularCostoComposicion(snapshot);
+		const precio = precioParaCosto(linea, costo);
+		return {
+			insumos_snapshot: snapshot,
+			costo_materiales: costo,
+			precio_lista_unitario: precio,
+			precio_unitario: precio
+		};
 	}
 
 	const precioMinimo = (linea: LineaEdicion) =>
@@ -345,26 +412,7 @@
 		if (!insumo || !linea || !llevaComposicion(linea)) return;
 		if (linea.insumos_snapshot.some((material) => material.insumo_id === insumoId)) return;
 
-		const snapshot = [
-			...linea.insumos_snapshot,
-			{
-				insumo_id: insumo.id,
-				codigo: insumo.codigo,
-				nombre: insumo.nombre,
-				cantidad,
-				unidad: insumo.unidad,
-				costo_unitario: enMoneda(insumo.costo_unitario),
-				subtotal: redondearPrecio(cantidad * enMoneda(insumo.costo_unitario))
-			}
-		];
-		const costoNuevo = calcularCostoComposicion(snapshot);
-		const precio = precioParaCosto(linea, costoNuevo);
-		actualizarLinea(lineaId, {
-			insumos_snapshot: snapshot,
-			costo_materiales: costoNuevo,
-			precio_lista_unitario: precio,
-			precio_unitario: precio
-		});
+		actualizarLinea(lineaId, cambiosComposicion(linea, [{ ...insumo, cantidad }]));
 	}
 
 	function quitarInsumoAsociado(lineaId: number, indice: number) {
@@ -483,6 +531,17 @@
 			>
 				<span>Insumo</span><kbd class="kbd kbd-xs">Alt+Shift+I</kbd>
 			</button>
+			{#if documento === 'cotizaciones'}
+				<button
+					type="button"
+					class="btn btn-outline btn-sm"
+					disabled={bloqueada}
+					title="Cargar de una vez los insumos de una plantilla"
+					onclick={() => dialogoPlantilla?.abrir()}
+				>
+					Plantilla de insumos
+				</button>
+			{/if}
 		</div>
 		<CotizacionLineasTabla
 			{lineas}
@@ -500,6 +559,9 @@
 			{importeIva}
 			onAgregarInsumoAsociado={agregarInsumoAsociado}
 			onQuitarInsumoAsociado={quitarInsumoAsociado}
+			onCargarPlantilla={documento === 'cotizaciones'
+				? (lineaId) => dialogoPlantilla?.abrir(lineaId)
+				: undefined}
 			onEliminar={eliminarLinea}
 			onSeleccionarProducto={seleccionarProducto}
 			onSeleccionarInsumo={seleccionarInsumo}
@@ -610,6 +672,15 @@
 	</div>
 	{@render pie?.()}
 </Seccion>
+
+{#if documento === 'cotizaciones'}
+	<PlantillaInsumosAplicar
+		bind:this={dialogoPlantilla}
+		onLineas={cargarPlantillaEnLineas}
+		onTrabajo={cargarPlantillaEnTrabajo}
+		onComposicion={cargarPlantillaEnComposicion}
+	/>
+{/if}
 
 <ProductoRapido bind:this={productoRapido} onCreado={productoCreado} />
 

@@ -1,3 +1,5 @@
+export const LIMITE_INSUMOS_VENTA = 1000;
+
 export type TipoLineaComercial = 'producto' | 'insumo' | 'concepto';
 
 export type MaterialSnapshot = {

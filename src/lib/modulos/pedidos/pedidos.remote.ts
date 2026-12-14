@@ -187,7 +187,7 @@ export const crearPedido = form(PedidoSchema, async (data) => {
 	const pedido = await crearPedidoServicio(data, user.id);
 	await avisarPedidoNuevo(pedido.id, user.id);
 	refrescarPedidos();
-	if (creaInsumos) getInsumosVenta({ documento: 'pedidos', limit: 100 }).refresh();
+	if (creaInsumos) getInsumosVenta({ documento: 'pedidos' }).refresh();
 	return { pedidoId: pedido.id };
 });
 

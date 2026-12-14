@@ -8,6 +8,7 @@ import {
 	obtenerPrecioProducto,
 	recetaSinImportes
 } from '$lib/modulos/productos/productos.server';
+import { LIMITE_INSUMOS_VENTA } from '$lib/modulos/ventas/tipos';
 import { error } from '@sveltejs/kit';
 
 const Documento = v.picklist(['cotizaciones', 'pedidos']);
@@ -24,13 +25,21 @@ const Busqueda = v.object({
 	limit: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(100)), 100)
 });
 
+const BusquedaInsumos = v.object({
+	...Busqueda.entries,
+	limit: v.optional(
+		v.pipe(v.number(), v.minValue(1), v.maxValue(LIMITE_INSUMOS_VENTA)),
+		LIMITE_INSUMOS_VENTA
+	)
+});
+
 const ProductoDeDocumento = v.object({ documento: Documento, productoId: v.number() });
 
 export const getProductosVenta = query(Busqueda, async ({ documento, search, limit }) =>
 	getProductosListado({ search, limit, incluirPrecios: await importesDe(documento) })
 );
 
-export const getInsumosVenta = query(Busqueda, async ({ documento, search, limit }) =>
+export const getInsumosVenta = query(BusquedaInsumos, async ({ documento, search, limit }) =>
 	listarInsumos({ search, limit }, await importesDe(documento))
 );
 
