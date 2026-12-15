@@ -12,7 +12,15 @@ import {
 } from 'drizzle-orm/pg-core';
 import { TIPOS_ATRIBUTO, type ValoresAtributos } from '#lib/modulos/productos/atributos.ts';
 import { TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
-import { actualizado, aislamiento, cantidad, creado, empresa, porcentaje } from './base';
+import {
+	actualizado,
+	aislamiento,
+	cantidad,
+	creado,
+	empresa,
+	porcentaje,
+	precioUnitario
+} from './base';
 import { insumos } from './insumos';
 
 export const categorias_productos = pgTable(
@@ -145,6 +153,7 @@ export const productos = pgTable(
 			() => categorias_competencia.id
 		),
 		margen_porcentaje: porcentaje('margen_porcentaje').notNull().default(0),
+		precio_lista: precioUnitario('precio_lista'),
 		es_personalizable: boolean('es_personalizable').default(true),
 		activo: boolean('activo').default(true),
 		historico: boolean('historico').notNull().default(false),
@@ -156,6 +165,10 @@ export const productos = pgTable(
 		check(
 			'productos_margen_porcentaje_range',
 			sql`${t.margen_porcentaje} >= 0 AND ${t.margen_porcentaje} < 100`
+		),
+		check(
+			'productos_precio_lista_positivo',
+			sql`${t.precio_lista} IS NULL OR ${t.precio_lista} > 0`
 		),
 		check(
 			'productos_anios_orden',

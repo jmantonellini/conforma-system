@@ -110,3 +110,12 @@ export function calcularPrecioConDescuento(
 	}
 	return redondearPrecio(precioLista * (1 - descuentoPorcentaje / 100));
 }
+
+export function precioDeLista(
+	costo: number,
+	margenPorcentaje: number,
+	precioManual: number | null | undefined
+) {
+	if (costo > 0) return calcularPrecioVenta(costo, margenPorcentaje);
+	return redondearPrecio(precioManual ?? 0);
+}

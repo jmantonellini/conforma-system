@@ -14,7 +14,10 @@ import {
 	producto_componentes,
 	atributos_categoria,
 	unidadInsumo,
-	tipoInsumo
+	tipoInsumo,
+	estados,
+	lineas_pedido,
+	pedidos
 } from '#lib/server/db/schema/index.ts';
 import {
 	eq,
@@ -38,7 +41,7 @@ import {
 } from '#lib/modulos/productos/receta.server.ts';
 import type { TipoPieza } from '#lib/modulos/productos/tipos.ts';
 import { generarCodigoProductoUnico } from '#lib/modulos/productos/codigo.server.ts';
-import { calcularPrecioVenta, redondearPrecio } from '#lib/utils/precios.ts';
+import { precioDeLista, redondearPrecio } from '#lib/utils/precios.ts';
 import { limpiarValores } from './atributos';
 import { anioDeBusqueda } from './anios';
 import type { DatosProducto, DatosProductoActualizado } from './productos.schema';
@@ -84,7 +87,10 @@ export async function calcularCostoMaterialesProducto(
 
 export async function obtenerPrecioProducto(productoId: number) {
 	const [producto] = await db
-		.select({ margen_porcentaje: productos.margen_porcentaje })
+		.select({
+			margen_porcentaje: productos.margen_porcentaje,
+			precio_lista: productos.precio_lista
+		})
 		.from(productos)
 		.where(eq(productos.id, productoId))
 		.limit(1);
@@ -94,7 +100,7 @@ export async function obtenerPrecioProducto(productoId: number) {
 	return {
 		costo_materiales,
 		margen_porcentaje,
-		precio_venta: calcularPrecioVenta(costo_materiales, margen_porcentaje)
+		precio_venta: precioDeLista(costo_materiales, margen_porcentaje, producto.precio_lista)
 	};
 }
 
@@ -197,6 +203,7 @@ export async function getProductosListado({
 			categoria_id: productos.categoria_id,
 			tipo_pieza: productos.tipo_pieza,
 			margen_porcentaje: productos.margen_porcentaje,
+			precio_lista: productos.precio_lista,
 			anio_desde: productos.anio_desde,
 			anio_hasta: productos.anio_hasta,
 			receta_pendiente: recetaPendiente,
@@ -228,12 +235,17 @@ export async function getProductosListado({
 					return {
 						...producto,
 						costo_materiales,
-						precio_venta: calcularPrecioVenta(costo_materiales, producto.margen_porcentaje ?? 0)
+						precio_venta: precioDeLista(
+							costo_materiales,
+							producto.margen_porcentaje ?? 0,
+							producto.precio_lista
+						)
 					};
 				})
 			)
 		: data.map((producto) => ({
 				...producto,
+				precio_lista: null,
 				costo_materiales: 0,
 				precio_venta: 0
 			}));
@@ -252,10 +264,39 @@ export async function getProductosListado({
 	};
 }
 
+export async function ultimaVentaProducto(productoId: number) {
+	const [venta] = await db
+		.select({
+			pedido_id: pedidos.id,
+			numero_pedido: pedidos.numero_pedido,
+			fecha: pedidos.fecha_pedido,
+			cantidad: lineas_pedido.cantidad,
+			precio_usd:
+				sql<number>`round(case when ${pedidos.moneda} = 'USD' then ${lineas_pedido.precio_unitario} else ${lineas_pedido.precio_unitario} / nullif(${pedidos.tipo_cambio}, 0) end, 2)`.mapWith(
+					Number
+				),
+			ventas: sql<number>`count(*) over ()`.mapWith(Number)
+		})
+		.from(lineas_pedido)
+		.innerJoin(pedidos, eq(pedidos.id, lineas_pedido.pedido_id))
+		.innerJoin(estados, eq(estados.id, pedidos.estado_id))
+		.where(
+			and(
+				eq(lineas_pedido.producto_id, productoId),
+				sql`${lineas_pedido.precio_unitario} > 0`,
+				sql`${estados.slug} <> 'cancelado'`,
+				sql`(${pedidos.moneda} = 'USD' or ${pedidos.tipo_cambio} > 0)`
+			)
+		)
+		.orderBy(desc(pedidos.fecha_pedido), desc(lineas_pedido.id))
+		.limit(1);
+	return venta ?? null;
+}
+
 export async function getProductoByIdService(id: number) {
 	const [producto] = await db.select().from(productos).where(eq(productos.id, id)).limit(1);
 	if (!producto) error(404, 'Producto no encontrado');
-	const [costo_materiales, archivos, atributosCategoria] = await Promise.all([
+	const [costo_materiales, archivos, atributosCategoria, ultima_venta] = await Promise.all([
 		calcularCostoMaterialesProducto(id),
 		db
 			.select({
@@ -269,13 +310,19 @@ export async function getProductoByIdService(id: number) {
 			.from(adjuntos)
 			.where(eq(adjuntos.producto_id, id))
 			.orderBy(adjuntos.id),
-		getAtributosCategoriaService(producto.categoria_id)
+		getAtributosCategoriaService(producto.categoria_id),
+		ultimaVentaProducto(id)
 	]);
 	return {
 		...producto,
+		ultima_venta,
 		atributos_categoria: atributosCategoria,
 		costo_materiales,
-		precio_venta: calcularPrecioVenta(costo_materiales, producto.margen_porcentaje ?? 0),
+		precio_venta: precioDeLista(
+			costo_materiales,
+			producto.margen_porcentaje ?? 0,
+			producto.precio_lista
+		),
 		adjuntos: archivos.map((archivo) => ({
 			...archivo,
 			propietario: { tipo: 'producto' as const, id }
@@ -407,7 +454,11 @@ export async function getProductoConRecetaService(productoId: number) {
 		producto: {
 			...producto,
 			costo_materiales,
-			precio_venta: calcularPrecioVenta(costo_materiales, producto.margen_porcentaje ?? 0)
+			precio_venta: precioDeLista(
+				costo_materiales,
+				producto.margen_porcentaje ?? 0,
+				producto.precio_lista
+			)
 		},
 		receta: await expandir(productoId, 1),
 		recetaDirecta,
@@ -470,7 +521,9 @@ export async function crearProductoServicio(data: DatosProducto) {
 	return { success: true, producto };
 }
 
-export async function actualizarProductoServicio(data: DatosProductoActualizado) {
+export async function actualizarProductoServicio(
+	data: Omit<DatosProductoActualizado, 'precio_lista'> & { precio_lista?: number | null }
+) {
 	await requirePermission('productos', 'edit');
 	const { id, receta: recetaJson, atributos, ...updateData } = data;
 	const receta = recetaJson ? parsearRecetaProducto(recetaJson) : undefined;
@@ -566,7 +619,8 @@ export function recetaSinImportes(
 		producto: ocultar(resultado.producto, [
 			'costo_materiales',
 			'precio_venta',
-			'margen_porcentaje'
+			'margen_porcentaje',
+			'precio_lista'
 		]),
 		receta: resultado.receta.map((insumo) => ocultar(insumo, ['costo_unitario']))
 	};

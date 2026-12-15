@@ -260,6 +260,13 @@
       "when": 1797364071522,
       "tag": "0036_chequeras",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797367029227,
+      "tag": "0037_precio_lista_productos",
+      "breakpoints": true
     }
   ]
 }

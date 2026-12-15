@@ -42,6 +42,7 @@
 		TIPOS_USO_PRODUCTO
 	} from '#lib/modulos/productos/tipos.ts';
 	import { formatearAnios } from '#lib/modulos/productos/anios.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	let { data }: PageProps = $props();
 
@@ -175,11 +176,17 @@
 	let margenPorcentajeActual = $derived(
 		Number(form.fields.margen_porcentaje.value() ?? data.producto.margen_porcentaje ?? 0)
 	);
-	let precioVenta = $derived(
-		margenPorcentajeActual >= 0 && margenPorcentajeActual <= MARGEN_MAX_PORCENTAJE
-			? calcularPrecioVenta(costoReceta, margenPorcentajeActual)
-			: null
+	let precioListaActual = $derived(
+		form.fields.precio_lista.value() ?? data.producto.precio_lista ?? null
 	);
+	let precioVenta = $derived(
+		costoReceta <= 0
+			? precioListaActual
+			: margenPorcentajeActual >= 0 && margenPorcentajeActual <= MARGEN_MAX_PORCENTAJE
+				? calcularPrecioVenta(costoReceta, margenPorcentajeActual)
+				: null
+	);
+	const ultimaVenta = $derived(data.producto.ultima_venta);
 
 	function agregarInsumo() {
 		receta = [...receta, { insumo_id: '', producto_id: '', cantidad: 1 }];
@@ -283,7 +290,7 @@
 				</div>
 			</dl>
 			{#if veImportes}
-				<dl class="grid grid-cols-3 gap-4 border-t border-base-300 pt-4">
+				<dl class="grid grid-cols-2 gap-4 border-t border-base-300 pt-4 sm:grid-cols-4">
 					<div>
 						<dt class="secundario">Costo de receta</dt>
 						<dd class="text-lg font-semibold tabular-nums">{formatearMoneda(costoReceta)}</dd>
@@ -297,8 +304,28 @@
 					<div>
 						<dt class="secundario">Precio de lista</dt>
 						<dd class="text-lg font-semibold text-primary tabular-nums">
-							{formatearMoneda(precioVenta)}
+							{precioVenta ? formatearMoneda(precioVenta) : 'Sin precio'}
 						</dd>
+						{#if costoReceta <= 0 && precioVenta}
+							<dd class="secundario">Precio fijo, sin receta</dd>
+						{/if}
+					</div>
+					<div>
+						<dt class="secundario">Última venta</dt>
+						{#if ultimaVenta}
+							<dd class="text-lg font-semibold tabular-nums">
+								{formatearMoneda(ultimaVenta.precio_usd)}
+							</dd>
+							<dd class="secundario">
+								<a class="link" href={resolve(`pedidos/${ultimaVenta.pedido_id}`)}>
+									{ultimaVenta.numero_pedido}
+								</a>
+								· {formatearFecha(ultimaVenta.fecha)}
+								{#if ultimaVenta.ventas > 1}· {ultimaVenta.ventas} ventas{/if}
+							</dd>
+						{:else}
+							<dd class="text-lg font-semibold text-tenue">Sin ventas</dd>
+						{/if}
 					</div>
 				</dl>
 			{/if}
@@ -572,6 +599,9 @@
 									field={form.fields.margen_porcentaje}
 									costo={costoReceta}
 									inicial={data.producto.margen_porcentaje ?? 0}
+									precioLista={form.fields.precio_lista}
+									precioListaInicial={data.producto.precio_lista}
+									sugerido={ultimaVenta?.precio_usd}
 								/>
 							</div>
 						{/if}

@@ -29,6 +29,9 @@ const camposProducto = {
 		)
 	),
 	margen_porcentaje: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(99.99)), 0),
+	precio_lista: v.optional(
+		v.pipe(v.number(), v.gtValue(0, 'El precio de lista debe ser mayor a cero'))
+	),
 	atributos: v.optional(
 		v.pipe(
 			v.string(),

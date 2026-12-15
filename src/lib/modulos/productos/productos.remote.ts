@@ -101,7 +101,13 @@ export const getProductoById = query(
 	async (id) => {
 		const producto = await getProductoByIdService(id);
 		if (await veImportesSesion('productos')) return producto;
-		return ocultar(producto, ['costo_materiales', 'precio_venta', 'margen_porcentaje']);
+		return ocultar(producto, [
+			'costo_materiales',
+			'precio_venta',
+			'margen_porcentaje',
+			'precio_lista',
+			'ultima_venta'
+		]);
 	}
 );
 
@@ -148,9 +154,11 @@ export const crearProducto = form(ProductoSchema, async (data) => {
 });
 
 export const actualizarProducto = form(ProductoSchemaUpdate, async (data) => {
-	const datos = normalizarProductoPayload(data);
-	if (!(await veImportesSesion('productos')))
+	const datos = { ...normalizarProductoPayload(data), precio_lista: data.precio_lista ?? null };
+	if (!(await veImportesSesion('productos'))) {
 		delete (datos as Partial<typeof datos>).margen_porcentaje;
+		delete (datos as Partial<typeof datos>).precio_lista;
+	}
 	const result = await actualizarProductoServicio({
 		...datos,
 		receta: data.receta
