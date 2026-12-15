@@ -253,6 +253,13 @@
       "when": 1797262439318,
       "tag": "0035_mejoras_finanzas",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797364071522,
+      "tag": "0036_chequeras",
+      "breakpoints": true
     }
   ]
 }

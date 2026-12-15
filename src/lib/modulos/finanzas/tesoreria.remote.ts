@@ -28,6 +28,8 @@ import {
 	saldoInicial
 } from './tesoreria.server';
 import { ESTADOS_CHEQUE, MOVIMIENTOS_MANUALES, TIPOS_CUENTA, formatearRecibo } from './tipos';
+import { chequePropioLibre } from './chequeras.server';
+import { getChequeras } from './chequeras.remote';
 
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 const fechaTexto = v.pipe(v.string(), v.isoDate('Ingresá una fecha válida'));
@@ -208,13 +210,60 @@ const MovimientoManualSchema = v.object({
 	sentido: v.optional(v.picklist(['entrada', 'salida']), 'salida'),
 	fecha: fechaTexto,
 	importe: importePositivo,
-	descripcion: v.pipe(v.string(), v.trim(), v.nonEmpty('Agregá una descripción'), v.maxLength(200))
+	descripcion: v.pipe(v.string(), v.trim(), v.nonEmpty('Agregá una descripción'), v.maxLength(200)),
+	cheque: v.optional(
+		v.object({
+			numero: v.pipe(
+				v.string(),
+				v.trim(),
+				v.nonEmpty('Indicá el número del cheque'),
+				v.maxLength(30)
+			),
+			fecha_pago: fechaTexto,
+			electronico: v.optional(v.boolean(), false)
+		})
+	)
 });
 
 export const registrarMovimiento = command(MovimientoManualSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
 	const entrada = data.tipo === 'ingreso' || (data.tipo === 'ajuste' && data.sentido === 'entrada');
 	await db.transaction(async (tx) => {
+		if (data.cheque) {
+			if (data.tipo !== 'egreso') error(400, 'Solo un egreso se puede pagar con cheque propio');
+			const cuenta = await cuentaActiva(tx, data.cuenta_id, { tipo: 'banco' });
+			await chequePropioLibre(tx, { ...data.cheque, cuenta_id: cuenta.id });
+			const emision = fechaDesdeInput(data.fecha);
+			const fechaPago = fechaDesdeInput(data.cheque.fecha_pago);
+			const [cheque] = await tx
+				.insert(cheques)
+				.values({
+					tipo: 'propio',
+					electronico: data.cheque.electronico,
+					banco: cuenta.banco || cuenta.nombre,
+					numero: data.cheque.numero,
+					librador: user.username,
+					fecha_emision: emision,
+					fecha_pago: fechaPago,
+					importe: redondearPrecio(data.importe),
+					moneda: cuenta.moneda,
+					estado: 'emitido',
+					fecha_estado: emision,
+					cuenta_id: cuenta.id,
+					observaciones: data.descripcion
+				})
+				.returning();
+			await registrarMovimientoTx(tx, {
+				cuenta,
+				fecha: fechaPago,
+				importe: -cheque.importe,
+				tipo: 'egreso',
+				descripcion: `${describirCheque(cheque)} · ${data.descripcion}`,
+				usuarioId: user.id,
+				chequeId: cheque.id
+			});
+			return;
+		}
 		const cuenta = await cuentaActiva(tx, data.cuenta_id);
 		await registrarMovimientoTx(tx, {
 			cuenta,
@@ -226,6 +275,9 @@ export const registrarMovimiento = command(MovimientoManualSchema, async (data) 
 		});
 	});
 	await refrescarTesoreria(data.cuenta_id);
+	if (data.cheque) {
+		await Promise.all([getResumenCheques().refresh(), getChequeras(data.cuenta_id).refresh()]);
+	}
 });
 
 const TransferenciaSchema = v.object({
@@ -281,7 +333,12 @@ export const eliminarMovimiento = command(v.number(), async (id) => {
 			.where(eq(movimientos_fondos.id, id))
 			.for('update');
 		if (!movimiento) error(404, 'Movimiento no encontrado');
-		if (movimiento.recibo_id || movimiento.orden_pago_id || movimiento.cheque_id) {
+		const chequeSuelto = !!movimiento.cheque_id && movimiento.tipo === 'egreso';
+		if (
+			movimiento.recibo_id ||
+			movimiento.orden_pago_id ||
+			(movimiento.cheque_id && !chequeSuelto)
+		) {
 			error(400, 'Este movimiento viene de un recibo, un pago o un cheque: se deshace desde ahí');
 		}
 		const ids = [movimiento.id, movimiento.contrapartida_id].filter((x): x is number => !!x);
@@ -303,6 +360,12 @@ export const eliminarMovimiento = command(v.number(), async (id) => {
 			error(400, 'Desconciliá el movimiento antes de eliminarlo');
 		}
 		await tx.delete(movimientos_fondos).where(inArray(movimientos_fondos.id, ids));
+		if (chequeSuelto && movimiento.cheque_id) {
+			await tx
+				.update(cheques)
+				.set({ estado: 'anulado', fecha_estado: new Date() })
+				.where(and(eq(cheques.id, movimiento.cheque_id), eq(cheques.tipo, 'propio')));
+		}
 		return afectados.map((m) => m.cuenta_id);
 	});
 	await refrescarTesoreria(...cuentas);

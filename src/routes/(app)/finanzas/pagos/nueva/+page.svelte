@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Icono, PageLayout, CampoFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import NumeroChequePropio from '#lib/modulos/finanzas/componentes/NumeroChequePropio.svelte';
 	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
 	import { getComprobantesPendientes } from '#lib/modulos/finanzas/compras.remote.ts';
 	import {
@@ -405,15 +406,21 @@
 											</select>
 										</FormFieldWrapper>
 										{#if medio.tipo === 'cheque_propio'}
-											<FormFieldWrapper label="Número" id={`medio-numero-${medio.clave}`} required>
-												<input
-													id={`medio-numero-${medio.clave}`}
-													class="input font-mono"
-													required
-													maxlength="30"
-													bind:value={medio.numero}
-												/>
-											</FormFieldWrapper>
+											<NumeroChequePropio
+												id={`medio-numero-${medio.clave}`}
+												cuentaId={Number(medio.cuenta_id) || undefined}
+												electronico={medio.electronico}
+												excluir={medios
+													.filter(
+														(otro) =>
+															otro !== medio &&
+															otro.tipo === 'cheque_propio' &&
+															otro.cuenta_id === medio.cuenta_id &&
+															otro.numero
+													)
+													.map((otro) => otro.numero)}
+												bind:value={medio.numero}
+											/>
 											<FormFieldWrapper
 												label="Fecha de pago"
 												id={`medio-fecha-${medio.clave}`}

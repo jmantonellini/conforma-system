@@ -11,6 +11,7 @@
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import ChequerasDialog from '#lib/modulos/finanzas/componentes/ChequerasDialog.svelte';
 	import CuentaDialog from '#lib/modulos/finanzas/componentes/CuentaDialog.svelte';
 	import MovimientoDialog from '#lib/modulos/finanzas/componentes/MovimientoDialog.svelte';
 	import {
@@ -43,6 +44,7 @@
 	let conciliando = $state(false);
 	let dialogoCuenta = $state<CuentaDialog>();
 	let dialogoMovimiento = $state<MovimientoDialog>();
+	let dialogoChequeras = $state<ChequerasDialog>();
 
 	type Movimiento = (typeof datos.movimientos)[number];
 
@@ -63,7 +65,7 @@
 	);
 	const manual = (movimiento: Movimiento) =>
 		!movimiento.recibo_id &&
-		!movimiento.cheque_id &&
+		(!movimiento.cheque_id || movimiento.tipo === 'egreso') &&
 		([...MOVIMIENTOS_MANUALES, 'transferencia'] as string[]).includes(movimiento.tipo);
 
 	async function conciliar(ids: number[], conciliado: boolean, fecha?: string) {
@@ -86,7 +88,9 @@
 			mensaje:
 				movimiento.tipo === 'transferencia'
 					? 'Se eliminan las dos patas de la transferencia.'
-					: `Se elimina "${movimiento.descripcion}".`,
+					: movimiento.cheque_id
+						? `Se elimina "${movimiento.descripcion}" y el cheque queda anulado.`
+						: `Se elimina "${movimiento.descripcion}".`,
 			ejecutar: () => eliminarMovimiento(movimiento.id),
 			exito: 'Movimiento eliminado'
 		});
@@ -112,6 +116,11 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
+			{#if esBanco}
+				<button class="btn btn-ghost btn-sm" onclick={() => dialogoChequeras?.abrir()}>
+					Chequeras
+				</button>
+			{/if}
 			<Can modulo="finanzas" accion="edit">
 				<button class="btn btn-ghost btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>
 					Editar cuenta
@@ -309,3 +318,4 @@
 
 <CuentaDialog bind:this={dialogoCuenta} />
 <MovimientoDialog bind:this={dialogoMovimiento} {cuentas} />
+<ChequerasDialog bind:this={dialogoChequeras} {cuentaId} />

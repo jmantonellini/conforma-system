@@ -4,9 +4,17 @@
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
+	import { getChequesPropios } from '../pagos.remote';
 	import { registrarMovimiento, transferirEntreCuentas } from '../tesoreria.remote';
+	import NumeroChequePropio from './NumeroChequePropio.svelte';
 
-	type Cuenta = { id: number; nombre: string; moneda: Moneda; activa: boolean };
+	type Cuenta = {
+		id: number;
+		nombre: string;
+		moneda: Moneda;
+		activa: boolean;
+		tipo: 'caja' | 'banco';
+	};
 	type Tipo = 'gasto_bancario' | 'ingreso' | 'egreso' | 'ajuste' | 'transferencia';
 
 	let { cuentas }: { cuentas: Cuenta[] } = $props();
@@ -29,16 +37,29 @@
 	let importe = $state('');
 	let importeDestino = $state('');
 	let descripcion = $state('');
+	let conCheque = $state(false);
+	let numeroCheque = $state('');
+	let fechaPagoCheque = $state(fechaInput());
+	let electronico = $state(false);
 
 	const activas = $derived(cuentas.filter((cuenta) => cuenta.activa));
 	const origen = $derived(activas.find((cuenta) => String(cuenta.id) === cuentaId));
 	const destino = $derived(activas.find((cuenta) => String(cuenta.id) === destinoId));
+	const admiteCheque = $derived(tipo === 'egreso' && origen?.tipo === 'banco');
 	const conCambio = $derived(
 		tipo === 'transferencia' && !!origen && !!destino && origen.moneda !== destino.moneda
 	);
 
-	export function abrir(cuenta?: number, inicial: Tipo = 'gasto_bancario') {
+	export function abrir(
+		cuenta?: number,
+		inicial: Tipo = 'gasto_bancario',
+		{ cheque = false }: { cheque?: boolean } = {}
+	) {
 		tipo = inicial;
+		conCheque = cheque;
+		numeroCheque = '';
+		fechaPagoCheque = fechaInput();
+		electronico = false;
 		cuentaId = cuenta ? String(cuenta) : '';
 		destinoId = '';
 		sentido = 'salida';
@@ -72,8 +93,18 @@
 					sentido,
 					fecha,
 					importe: numero(importe),
-					descripcion
+					descripcion,
+					cheque:
+						admiteCheque && conCheque
+							? { numero: numeroCheque, fecha_pago: fechaPagoCheque, electronico }
+							: undefined
 				});
+			}
+			if (admiteCheque && conCheque) {
+				await Promise.all([
+					getChequesPropios('pendientes').refresh(),
+					getChequesPropios('todos').refresh()
+				]);
 			}
 			toast.success('Movimiento registrado');
 			abierto = false;
@@ -172,6 +203,29 @@
 				<CampoFecha id="movimiento-fecha-3" required bind:value={fecha} />
 			</FormFieldWrapper>
 		{/if}
+		{#if admiteCheque}
+			<label class="label">
+				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={conCheque} />
+				Pagado con cheque propio
+			</label>
+			{#if conCheque}
+				<div class="grid gap-4 sm:grid-cols-3">
+					<NumeroChequePropio
+						id="movimiento-cheque-numero"
+						cuentaId={origen?.id}
+						{electronico}
+						bind:value={numeroCheque}
+					/>
+					<FormFieldWrapper label="Fecha de pago" id="movimiento-cheque-fecha" required>
+						<CampoFecha id="movimiento-cheque-fecha" required bind:value={fechaPagoCheque} />
+					</FormFieldWrapper>
+					<label class="label self-end pb-2">
+						<input type="checkbox" class="checkbox checkbox-sm" bind:checked={electronico} />
+						E-cheq
+					</label>
+				</div>
+			{/if}
+		{/if}
 		<FormFieldWrapper
 			label="Descripción"
 			id="movimiento-descripcion"
@@ -182,7 +236,11 @@
 				class="input"
 				maxlength="200"
 				required={tipo !== 'transferencia'}
-				placeholder={tipo === 'gasto_bancario' ? 'Ej.: Comisión mantenimiento de cuenta' : ''}
+				placeholder={tipo === 'gasto_bancario'
+					? 'Ej.: Comisión mantenimiento de cuenta'
+					: conCheque && admiteCheque
+						? 'Ej.: Cuota Asociación de Industriales Metalúrgicos'
+						: ''}
 				bind:value={descripcion}
 			/>
 		</FormFieldWrapper>

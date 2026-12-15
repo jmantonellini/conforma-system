@@ -11,16 +11,19 @@
 		parametro
 	} from '#lib/ui/index.ts';
 	import ChequePropioDialog from '#lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
+	import MovimientoDialog from '#lib/modulos/finanzas/componentes/MovimientoDialog.svelte';
 	import PestanasCheques from '#lib/modulos/finanzas/componentes/PestanasCheques.svelte';
 	import { getChequesPropios } from '#lib/modulos/finanzas/pagos.remote.ts';
+	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import { ESTADO_CHEQUE, formatearOrdenPago } from '#lib/modulos/finanzas/tipos.ts';
 	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const vista = $derived(parametro('vista') === 'todos' ? 'todos' : 'pendientes');
-	const cheques = $derived(await getChequesPropios(vista));
+	const [cheques, cuentas] = $derived(await Promise.all([getChequesPropios(vista), getCuentas()]));
 
 	let dialogo = $state<ChequePropioDialog>();
+	let dialogoMovimiento = $state<MovimientoDialog>();
 
 	const total = $derived(
 		cheques.filter((c) => c.estado === 'emitido').reduce((s, c) => s + c.importe, 0)
@@ -37,11 +40,20 @@
 		<div>
 			<h1 class="titulo-pagina">Cheques propios</h1>
 			<p class="text-sm text-suave">
-				Los cheques y e-cheqs que la empresa entregó a proveedores. Se marcan debitados al conciliar
-				el banco.
+				Los cheques y e-cheqs que entregó la empresa. Se marcan debitados al conciliar el banco.
 			</p>
 		</div>
-		<PestanasCheques actual="propios" />
+		<div class="flex flex-wrap items-center gap-2">
+			<Can modulo="finanzas" accion="create">
+				<button
+					class="btn btn-sm"
+					onclick={() => dialogoMovimiento?.abrir(undefined, 'egreso', { cheque: true })}
+				>
+					<Icono nombre="mas_simple" /> Cheque sin factura
+				</button>
+			</Can>
+			<PestanasCheques actual="propios" />
+		</div>
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -75,7 +87,7 @@
 			{#snippet header()}
 				<th>Pago</th>
 				<th>Cheque</th>
-				<th>Proveedor</th>
+				<th>Proveedor o concepto</th>
 				<th class="text-right">Importe</th>
 				<th>Estado</th>
 				<th class="w-0"></th>
@@ -94,7 +106,7 @@
 					</p>
 				</td>
 				<td>
-					<p class="max-w-56 truncate">{cheque.proveedor ?? ''}</p>
+					<p class="max-w-56 truncate">{cheque.proveedor ?? cheque.concepto ?? ''}</p>
 					{#if cheque.orden_pago_id && cheque.orden_numero}
 						<a class="secundario link" href={resolve(`finanzas/pagos/${cheque.orden_pago_id}`)}>
 							{formatearOrdenPago(cheque.orden_numero)}
@@ -139,3 +151,4 @@
 </PageLayout>
 
 <ChequePropioDialog bind:this={dialogo} />
+<MovimientoDialog bind:this={dialogoMovimiento} {cuentas} />

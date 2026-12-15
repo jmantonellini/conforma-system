@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	boolean,
 	check,
 	index,
@@ -58,6 +59,33 @@ export const cuentas_fondos = pgTable(
 	(t) => [
 		uniqueIndex('idx_cuentas_fondos_nombre').on(t.empresa_id, t.nombre),
 		check('cuentas_fondos_moneda_valida', sql`${t.moneda} IN ('USD', 'ARS')`),
+		aislamiento()
+	]
+);
+
+export const chequeras = pgTable(
+	'chequeras',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		cuenta_id: integer('cuenta_id')
+			.references(() => cuentas_fondos.id, { onDelete: 'restrict' })
+			.notNull(),
+		desde: bigint('desde', { mode: 'number' }).notNull(),
+		hasta: bigint('hasta', { mode: 'number' }).notNull(),
+		inutilizados: bigint('inutilizados', { mode: 'number' })
+			.array()
+			.notNull()
+			.default(sql`'{}'`),
+		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
+		created_at: creado()
+	},
+	(t) => [
+		index('idx_chequeras_cuenta').on(t.cuenta_id),
+		check(
+			'chequeras_rango_valido',
+			sql`${t.desde} > 0 AND ${t.hasta} >= ${t.desde} AND ${t.hasta} - ${t.desde} < 1000`
+		),
 		aislamiento()
 	]
 );

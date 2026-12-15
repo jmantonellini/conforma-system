@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
 import { ORDEN_ORDENES_PAGO, TIPOS_MEDIO_PAGO } from './tipos';
+import { chequePropioLibre } from './chequeras.server';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db, type Tx } from '#lib/server/db/index.ts';
@@ -70,35 +71,6 @@ const MedioSchema = v.variant('tipo', [
 		electronico: v.optional(v.boolean(), false)
 	})
 ]);
-
-async function chequePropioLibre(
-	tx: Tx,
-	cheque: { cuenta_id: number; numero: string; electronico: boolean },
-	excluir?: number
-) {
-	const [repetido] = await tx
-		.select({ proveedor: contactos.razon_social, orden: ordenes_pago.numero })
-		.from(cheques)
-		.leftJoin(ordenes_pago, eq(ordenes_pago.id, cheques.orden_pago_id))
-		.leftJoin(proveedores, eq(proveedores.id, cheques.proveedor_id))
-		.leftJoin(contactos, eq(contactos.id, proveedores.contacto_id))
-		.where(
-			and(
-				eq(cheques.tipo, 'propio'),
-				eq(cheques.cuenta_id, cheque.cuenta_id),
-				eq(cheques.electronico, cheque.electronico),
-				sql`ltrim(${cheques.numero}, '0') = ltrim(${cheque.numero}, '0')`,
-				ne(cheques.estado, 'anulado'),
-				excluir ? ne(cheques.id, excluir) : undefined
-			)
-		)
-		.limit(1);
-	if (!repetido) return;
-	const donde = [repetido.orden && formatearOrdenPago(repetido.orden), repetido.proveedor]
-		.filter(Boolean)
-		.join(' · ');
-	error(400, `El cheque N° ${cheque.numero} ya está usado${donde ? ` (${donde})` : ''}`);
-}
 
 const ImputacionSchema = v.object({ comprobante_id: v.number(), importe });
 
@@ -637,6 +609,7 @@ export const reponerCheque = command(DatosChequeSchema, async (data) => {
 				orden_pago_id: actual.orden_pago_id,
 				proveedor_id: actual.proveedor_id,
 				cuenta_id: cuenta.id,
+				observaciones: actual.observaciones,
 				reemplaza_a_id: actual.id
 			})
 			.returning();
@@ -652,7 +625,7 @@ export const reponerCheque = command(DatosChequeSchema, async (data) => {
 			cuenta,
 			fecha: fechaPago,
 			importe: -nuevo.importe,
-			tipo: 'pago',
+			tipo: anterior?.tipo ?? 'pago',
 			descripcion: anterior?.descripcion?.replace(antes, despues) ?? despues,
 			usuarioId: user.id,
 			chequeId: nuevo.id,
@@ -887,7 +860,8 @@ export const getChequesPropios = query(
 				cuenta_id: cheques.cuenta_id,
 				orden_pago_id: cheques.orden_pago_id,
 				orden_numero: ordenes_pago.numero,
-				proveedor: contactos.razon_social
+				proveedor: contactos.razon_social,
+				concepto: cheques.observaciones
 			})
 			.from(cheques)
 			.leftJoin(cuentas_fondos, eq(cuentas_fondos.id, cheques.cuenta_id))
