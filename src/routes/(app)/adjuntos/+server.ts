@@ -18,7 +18,7 @@ import {
 	type CategoriaAdjunto,
 	type TipoEntidadAdjunto
 } from '#lib/modulos/adjuntos/tipos.ts';
-import { ENTIDADES_ADJUNTO } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { ENTIDADES_ADJUNTO, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_BATCH_SIZE = 25 * 1024 * 1024;
@@ -158,7 +158,7 @@ export async function POST({ request }) {
 							.where(and(eq(adjuntos.producto_id, entidadId), eq(adjuntos.categoria, 'portada')))
 							.returning({ archivo_key: adjuntos.archivo_key })
 					: [];
-			await Promise.all(anteriores.map((a) => eliminarObjeto(a.archivo_key).catch(() => {})));
+			await eliminarArchivos(anteriores.map((a) => a.archivo_key));
 
 			const [adjunto] = await db
 				.insert(adjuntos)

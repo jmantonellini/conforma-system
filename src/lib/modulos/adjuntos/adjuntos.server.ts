@@ -73,5 +73,14 @@ export async function clavesAdjuntos(tipo: TipoEntidadAdjunto, id: number) {
 	return filas.map((fila) => fila.clave);
 }
 
-export const eliminarArchivos = (claves: string[]) =>
-	Promise.allSettled(claves.map((clave) => eliminarObjeto(clave)));
+export async function eliminarArchivos(claves: string[]) {
+	if (!claves.length) return;
+	const enUso = await db
+		.selectDistinct({ clave: adjuntos.archivo_key })
+		.from(adjuntos)
+		.where(inArray(adjuntos.archivo_key, claves));
+	const usadas = new Set(enUso.map((fila) => fila.clave));
+	await Promise.allSettled(
+		[...new Set(claves)].filter((clave) => !usadas.has(clave)).map((clave) => eliminarObjeto(clave))
+	);
+}

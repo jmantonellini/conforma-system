@@ -4,8 +4,12 @@ import { db } from '#lib/server/db/index.ts';
 import { adjuntos, CATEGORIAS_ADJUNTO } from '#lib/server/db/schema/index.ts';
 import type { CategoriaAdjunto } from '#lib/modulos/adjuntos/tipos.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { eliminarObjeto, leerObjeto } from '#lib/server/almacenamiento.ts';
-import { ENTIDADES_ADJUNTO, propietarioAdjunto } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { leerObjeto } from '#lib/server/almacenamiento.ts';
+import {
+	ENTIDADES_ADJUNTO,
+	eliminarArchivos,
+	propietarioAdjunto
+} from '#lib/modulos/adjuntos/adjuntos.server.ts';
 
 function disposicion(nombre: string) {
 	const ascii = nombre
@@ -60,8 +64,8 @@ export async function DELETE({ params }) {
 	const { adjunto, owner } = await obtenerAdjunto(id);
 	await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'edit');
 
-	await eliminarObjeto(adjunto.archivo_key);
 	await db.delete(adjuntos).where(eq(adjuntos.id, id));
+	await eliminarArchivos([adjunto.archivo_key]);
 	return new Response(null, { status: 204 });
 }
 
