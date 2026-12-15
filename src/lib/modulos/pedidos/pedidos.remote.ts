@@ -3,8 +3,16 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import { pedidos } from '#lib/server/db/schema/index.ts';
-import { eq } from 'drizzle-orm';
+import {
+	facturas,
+	lineas_pedido,
+	movimientos_stock,
+	ordenes_fabricacion,
+	pagos,
+	pedidos,
+	unidades_fabricacion
+} from '#lib/server/db/schema/index.ts';
+import { eq, sql } from 'drizzle-orm';
 import {
 	ocultar,
 	puedeVerImportes,
@@ -162,8 +170,45 @@ export const cambiarEstadoPedido = command(
 	}
 );
 
+async function motivoParaNoEliminar(pedidoId: number) {
+	const lineas = sql`(select id from ${lineas_pedido} where ${lineas_pedido.pedido_id} = ${pedidoId})`;
+	const [uso] = await db
+		.select({
+			ordenes:
+				sql<number>`(select count(*) from ${ordenes_fabricacion} where ${ordenes_fabricacion.linea_pedido_id} in ${lineas})`.mapWith(
+					Number
+				),
+			unidades:
+				sql<number>`(select count(*) from ${unidades_fabricacion} where ${unidades_fabricacion.linea_pedido_id} in ${lineas})`.mapWith(
+					Number
+				),
+			stock:
+				sql<number>`(select count(*) from ${movimientos_stock} where ${movimientos_stock.linea_pedido_id} in ${lineas})`.mapWith(
+					Number
+				),
+			pagos:
+				sql<number>`(select count(*) from ${pagos} where ${pagos.pedido_id} = ${pedidoId})`.mapWith(
+					Number
+				),
+			facturas:
+				sql<number>`(select count(*) from ${facturas} where ${facturas.pedido_id} = ${pedidoId} and ${facturas.estado} <> 'rechazada')`.mapWith(
+					Number
+				)
+		})
+		.from(sql`(select 1) as x`);
+	if (uso.ordenes || uso.unidades) return 'tiene órdenes de fabricación';
+	if (uso.stock) return 'tiene movimientos de stock';
+	if (uso.pagos) return 'tiene cobros registrados';
+	if (uso.facturas) return 'tiene facturas';
+	return null;
+}
+
 export const eliminarPedido = command(v.number(), async (pedidoId) => {
 	await requirePermission('pedidos', 'delete');
+	const motivo = await motivoParaNoEliminar(pedidoId);
+	if (motivo) {
+		error(400, `No se puede eliminar porque ${motivo}. Si el pedido no va más, cancelalo.`);
+	}
 	const claves = await clavesAdjuntos('pedido', pedidoId);
 	const [eliminado] = await db
 		.delete(pedidos)

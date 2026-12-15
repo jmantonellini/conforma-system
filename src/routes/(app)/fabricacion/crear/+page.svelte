@@ -32,13 +32,9 @@
 				).filter((lp) => lp.id !== lineaSeleccionada.id)
 			: []
 	);
-	$effect(() => {
-		form.fields.lineas_adicionales.set(delMismoPedido.map((lp) => String(lp.id)));
-	});
+	let desmarcadas = $state<Record<number, boolean>>({});
 	const adicionales = $derived(
-		(form.fields.lineas_adicionales.value() ?? []).filter((id) =>
-			delMismoPedido.some((lp) => String(lp.id) === id)
-		)
+		delMismoPedido.filter((lp) => !desmarcadas[lp.id]).map((lp) => String(lp.id))
 	);
 	const multiple = $derived(adicionales.length > 0);
 	const cantidadSugerida = $derived(
@@ -156,6 +152,8 @@
 											<input
 												class="checkbox checkbox-sm"
 												{...form.fields.lineas_adicionales.as('checkbox', String(lp.id))}
+												checked={!desmarcadas[lp.id]}
+												onchange={(event) => (desmarcadas[lp.id] = !event.currentTarget.checked)}
 											/>
 											<span class="flex-1">{nombreLinea(lp)}</span>
 											<span class="numero text-suave">{lp.cantidad} u.</span>
