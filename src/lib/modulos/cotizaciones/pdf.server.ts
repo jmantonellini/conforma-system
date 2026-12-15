@@ -1,19 +1,19 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import logoUrl from '$lib/assets/Logo.png';
-import { db } from '$lib/server/db';
+import logoUrl from '#lib/assets/Logo.png';
+import { db } from '#lib/server/db/index.ts';
 import {
 	contactos,
 	cotizaciones,
 	empleados,
 	lineas_cotizacion,
 	productos
-} from '$lib/server/db/schema';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { obtenerCotizacionDolarBNA } from '$lib/server/integraciones/tipo-cambio-bna';
-import { logoEmpresa } from '$lib/server/pdf/imagenes';
-import { formatearCuit } from '$lib/utils/cuit';
-import { calcularIva21, redondearPrecio } from '$lib/utils/precios';
-import type { Moneda } from '$lib/utils/moneda';
+} from '#lib/server/db/schema/index.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { obtenerCotizacionDolarBNA } from '#lib/server/integraciones/tipo-cambio-bna.ts';
+import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { formatearCuit } from '#lib/utils/cuit.ts';
+import { calcularIva21, redondearPrecio } from '#lib/utils/precios.ts';
+import type { Moneda } from '#lib/utils/moneda.ts';
 import { renderizarCotizacion } from './pdf/render';
 
 export type MonedaPDFCotizacion = Moneda;

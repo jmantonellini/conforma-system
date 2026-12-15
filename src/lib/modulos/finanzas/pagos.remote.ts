@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
 import { ORDEN_ORDENES_PAGO, TIPOS_MEDIO_PAGO } from './tipos';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	cheques,
 	comprobantes_compra,
@@ -17,14 +17,14 @@ import {
 	proveedores,
 	regimenes_retencion,
 	usuarios
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { historialAuditoria, registrarAuditoria } from '$lib/server/auditoria';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { MONEDAS, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput, formatearFecha } from '$lib/utils/fechas';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
-import { ZONA_HORARIA } from '$lib/modulos/reportes/periodos';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { historialAuditoria, registrarAuditoria } from '#lib/server/auditoria.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { MONEDAS, type Moneda } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput, formatearFecha } from '#lib/utils/fechas.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
 import { imputadoComprobante } from './compras.server';
 import { baseSinIva, calcularRetencionGanancias, type Regimen } from './retenciones';
 import { cuentaActiva, describirCheque, registrarMovimientoTx } from './tesoreria.server';

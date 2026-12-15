@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
-	import type { Moneda } from '$lib/utils/moneda';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
+	import type { Moneda } from '#lib/utils/moneda.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { depositarCheque, rechazarCheque, venderCheque } from '../tesoreria.remote';
 
 	type Cuenta = {

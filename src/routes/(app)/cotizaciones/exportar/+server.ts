@@ -1,10 +1,10 @@
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { listarCotizaciones } from '$lib/modulos/cotizaciones/listado.server';
-import { leerFiltrosCotizaciones } from '$lib/modulos/cotizaciones/filtros';
-import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
-import { ETIQUETA_TIPO_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { fechaInput } from '$lib/utils/fechas';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { listarCotizaciones } from '#lib/modulos/cotizaciones/listado.server.ts';
+import { leerFiltrosCotizaciones } from '#lib/modulos/cotizaciones/filtros.ts';
+import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
+import { ETIQUETA_TIPO_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof listarCotizaciones>>['data'][number];

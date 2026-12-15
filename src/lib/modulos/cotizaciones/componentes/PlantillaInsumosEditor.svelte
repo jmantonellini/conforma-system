@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormFieldWrapper, Icono, Modal, SearchSelect } from '$lib/ui';
-	import { guardarPlantillaInsumos } from '$lib/modulos/cotizaciones/plantillas.remote';
-	import type { PlantillaInsumos } from '$lib/modulos/cotizaciones/tipos';
-	import { getInsumosVenta } from '$lib/modulos/ventas/catalogo.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
+	import { FormFieldWrapper, Icono, Modal, SearchSelect } from '#lib/ui/index.ts';
+	import { guardarPlantillaInsumos } from '#lib/modulos/cotizaciones/plantillas.remote.ts';
+	import type { PlantillaInsumos } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { getInsumosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Item = {
 		id: number;

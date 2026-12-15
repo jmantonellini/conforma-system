@@ -1,9 +1,10 @@
-import { MONEDAS } from '$lib/utils/moneda';
-import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { idsUrl, opcionUrl, opcionesUrl, ordenUrl, paginaUrl } from '$lib/utils/filtros-url';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { idsUrl, opcionUrl, opcionesUrl, ordenUrl, paginaUrl } from '#lib/utils/filtros-url.ts';
 import { FILTRO_COBRO_PEDIDOS, FILTRO_ENTREGA_PEDIDOS, ORDEN_PEDIDOS } from './tipos';
 
-export const leerFiltrosPedidos = (params: URLSearchParams) => ({
+export const leerFiltrosPedidos = (params: ReadonlyURLSearchParams) => ({
 	search: params.get('search') || undefined,
 	estados: idsUrl(params, 'estado'),
 	tipos: opcionesUrl(params, 'tipo', TIPOS_TRABAJO),

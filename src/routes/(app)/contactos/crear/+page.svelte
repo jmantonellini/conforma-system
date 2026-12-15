@@ -6,13 +6,13 @@
 		FormErrors,
 		FormFieldWrapper,
 		PageLayout
-	} from '$lib/ui';
-	import FormDireccion from '$lib/ui/FormDireccion.svelte';
-	import FormEntregaContacto from '$lib/modulos/contactos/componentes/FormEntregaContacto.svelte';
-	import { crearContacto, obtenerDatosCuitARCA } from '$lib/modulos/contactos/contactos.remote';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/ui/index.ts';
+	import FormDireccion from '#lib/ui/FormDireccion.svelte';
+	import FormEntregaContacto from '#lib/modulos/contactos/componentes/FormEntregaContacto.svelte';
+	import { crearContacto, obtenerDatosCuitARCA } from '#lib/modulos/contactos/contactos.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { page } from '$app/state';
-	import { esCuitValido, formatearCuit } from '$lib/utils/cuit';
+	import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
 
 	type DatosCuit = NonNullable<Awaited<ReturnType<typeof obtenerDatosCuitARCA>>>;
 	type CampoTexto = { value: () => string | undefined; set: (value: string) => void };
@@ -21,7 +21,7 @@
 	const rolSolicitado = page.url.searchParams.get('rol');
 	const rolInicial =
 		rolSolicitado === 'ninguno' || rolSolicitado === 'proveedor' ? rolSolicitado : 'cliente';
-	let rol = $state(rolInicial);
+	let rol = $state<typeof rolInicial>(rolInicial);
 	let esDistribuidor = $state(false);
 	let porcentajeCompensacion = $state(0);
 	let cuitFormateado = $state('');
@@ -191,7 +191,7 @@
 						class="select"
 						required
 						{...form.fields.rol.as('select', rol)}
-						onchange={(event) => (rol = event.currentTarget.value)}
+						onchange={(event) => (rol = event.currentTarget.value as typeof rolInicial)}
 					>
 						<option value="ninguno">Sin rol comercial</option>
 						<option value="cliente">Cliente</option>
@@ -201,10 +201,8 @@
 				<FormFieldWrapper id="es_distribuidor" label="Distribuidor">
 					<label class="label cursor-pointer justify-start gap-3">
 						<input
-							type="checkbox"
 							class="checkbox checkbox-primary"
-							name="es_distribuidor"
-							value="true"
+							{...form.fields.es_distribuidor.as('checkbox')}
 							checked={esDistribuidor}
 							onchange={(event) => (esDistribuidor = event.currentTarget.checked)}
 						/>
@@ -254,7 +252,7 @@
 		<FormEntregaContacto campos={form.fields} />
 		<FormErrors {form} />
 		<FormActions
-			cancelHref={resolve('/contactos')}
+			cancelHref={resolve('contactos')}
 			onCancel={resetearFormulario}
 			pending={!!form.pending}
 			submitText="Crear contacto"

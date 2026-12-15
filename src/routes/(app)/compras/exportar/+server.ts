@@ -1,9 +1,9 @@
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { listarOrdenesCompra } from '$lib/modulos/compras/compras.server';
-import { leerFiltrosCompras } from '$lib/modulos/compras/filtros';
-import { ESTADO_ORDEN_COMPRA } from '$lib/modulos/compras/tipos';
-import { fechaInput } from '$lib/utils/fechas';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { listarOrdenesCompra } from '#lib/modulos/compras/compras.server.ts';
+import { leerFiltrosCompras } from '#lib/modulos/compras/filtros.ts';
+import { ESTADO_ORDEN_COMPRA } from '#lib/modulos/compras/tipos.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof listarOrdenesCompra>>['data'][number];

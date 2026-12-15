@@ -2,9 +2,9 @@ import type {
 	MaterialSnapshot,
 	NuevoInsumoComercial,
 	TipoLineaComercial
-} from '$lib/modulos/ventas/tipos';
+} from '#lib/modulos/ventas/tipos.ts';
 
-export type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
+export type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
 
 export type LineaInicial = {
 	id: number;

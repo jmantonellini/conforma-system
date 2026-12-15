@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { FormFieldWrapper } from '$lib/ui';
+	import { FormFieldWrapper } from '#lib/ui/index.ts';
 	import { agruparAtributos, type DefinicionAtributo, type ValoresAtributos } from '../atributos';
 
 	let {
 		definiciones,
 		valores = $bindable({}),
-		nombre = 'atributos',
 		compacto = false
 	}: {
 		definiciones: DefinicionAtributo[];
 		valores?: ValoresAtributos;
-		nombre?: string;
 		compacto?: boolean;
 	} = $props();
 
@@ -19,8 +17,6 @@
 	const etiqueta = ({ etiqueta, unidad }: DefinicionAtributo) =>
 		unidad ? `${etiqueta} (${unidad})` : etiqueta;
 </script>
-
-<input type="hidden" name={nombre} value={JSON.stringify(valores)} />
 
 <div class={['grid gap-6', !compacto && 'md:grid-cols-3']}>
 	{#each grupos as grupo (grupo.nombre)}

@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { command, form, query } from '$app/server';
-import { db } from '$lib/server/db';
-import { actualizarEmpresa, obtenerEmpresa } from '$lib/server/empresa';
+import { db } from '#lib/server/db/index.ts';
+import { actualizarEmpresa, obtenerEmpresa } from '#lib/server/empresa.ts';
 import { error } from '@sveltejs/kit';
 import {
 	FLUJOS_ESTADO,
@@ -11,11 +11,11 @@ import {
 	pedidos,
 	transiciones_estado,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { asc, eq, getTableColumns, inArray } from 'drizzle-orm';
-import { listarEstados } from '$lib/server/estados';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { toSlug } from '$lib/utils/ids';
+import { listarEstados } from '#lib/server/estados.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { toSlug } from '#lib/utils/ids.ts';
 
 const idSchema = v.object({ id: v.number() });
 

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Icono, Modal } from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import PlantillaInsumosEditor from '$lib/modulos/cotizaciones/componentes/PlantillaInsumosEditor.svelte';
+	import { FormFieldWrapper, Icono, Modal } from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import PlantillaInsumosEditor from '#lib/modulos/cotizaciones/componentes/PlantillaInsumosEditor.svelte';
 	import {
 		eliminarPlantillaInsumos,
 		getPlantillasInsumos
-	} from '$lib/modulos/cotizaciones/plantillas.remote';
-	import type { MaterialPlantilla } from '$lib/modulos/cotizaciones/tipos';
-	import { can } from '$lib/utils/permissions';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/cotizaciones/plantillas.remote.ts';
+	import type { MaterialPlantilla } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	type Destino = 'lineas' | 'trabajo';
 	type Props = {
@@ -148,7 +148,6 @@
 						<input
 							type="radio"
 							class="radio radio-sm"
-							name="destino-plantilla"
 							checked={destino === 'trabajo'}
 							onchange={() => (destinoElegido = 'trabajo')}
 						/>
@@ -158,7 +157,6 @@
 						<input
 							type="radio"
 							class="radio radio-sm"
-							name="destino-plantilla"
 							checked={destino === 'lineas'}
 							disabled={conDecimales}
 							onchange={() => (destinoElegido = 'lineas')}

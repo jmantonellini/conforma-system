@@ -9,13 +9,13 @@
 		Table,
 		filtrar,
 		parametro
-	} from '$lib/ui';
-	import ChequePropioDialog from '$lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
-	import PestanasCheques from '$lib/modulos/finanzas/componentes/PestanasCheques.svelte';
-	import { getChequesPropios } from '$lib/modulos/finanzas/pagos.remote';
-	import { ESTADO_CHEQUE, formatearOrdenPago } from '$lib/modulos/finanzas/tipos';
-	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/ui/index.ts';
+	import ChequePropioDialog from '#lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
+	import PestanasCheques from '#lib/modulos/finanzas/componentes/PestanasCheques.svelte';
+	import { getChequesPropios } from '#lib/modulos/finanzas/pagos.remote.ts';
+	import { ESTADO_CHEQUE, formatearOrdenPago } from '#lib/modulos/finanzas/tipos.ts';
+	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const vista = $derived(parametro('vista') === 'todos' ? 'todos' : 'pendientes');
 	const cheques = $derived(await getChequesPropios(vista));
@@ -96,7 +96,7 @@
 				<td>
 					<p class="max-w-56 truncate">{cheque.proveedor ?? ''}</p>
 					{#if cheque.orden_pago_id && cheque.orden_numero}
-						<a class="secundario link" href={resolve(`/finanzas/pagos/${cheque.orden_pago_id}`)}>
+						<a class="secundario link" href={resolve(`finanzas/pagos/${cheque.orden_pago_id}`)}>
 							{formatearOrdenPago(cheque.orden_numero)}
 						</a>
 					{/if}
@@ -105,10 +105,7 @@
 				<td>
 					<EstadoBadge class="badge-sm" estado={ESTADO_CHEQUE[cheque.estado]} />
 					{#if cheque.estado === 'emitido' && cheque.cuenta_id}
-						<a
-							class="secundario block link"
-							href={resolve(`/finanzas/cuentas/${cheque.cuenta_id}`)}
-						>
+						<a class="secundario block link" href={resolve(`finanzas/cuentas/${cheque.cuenta_id}`)}>
 							Conciliar en el banco
 						</a>
 					{/if}

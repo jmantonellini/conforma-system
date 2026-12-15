@@ -1,16 +1,16 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
-import { factura_lineas, facturas, pedidos } from '$lib/server/db/schema';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { obtenerEmpresa } from '$lib/server/empresa';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { factura_lineas, facturas, pedidos } from '#lib/server/db/schema/index.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
 import {
 	autorizarComprobante,
 	consultarComprobante,
 	facturacionSimulada,
 	ultimoAutorizado,
 	type SolicitudArca
-} from '$lib/server/integraciones/arca-facturacion';
+} from '#lib/server/integraciones/arca-facturacion.ts';
 import { calcularFactura, fechaArca, fechaDesdeArca, ID_ARCA_ALICUOTA } from './facturas';
 import {
 	CODIGO_ARCA_FACTURA,

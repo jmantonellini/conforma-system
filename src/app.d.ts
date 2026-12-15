@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'svelte/elements';
 declare global {
 	namespace App {
 		interface Locals {
-			inquilino?: import('$lib/server/inquilino').Inquilino;
+			inquilino?: import('#lib/server/inquilino.ts').Inquilino;
 		}
 	}
 }

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { and, asc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	comprobantes_compra,
 	contactos,
@@ -11,9 +11,9 @@ import {
 	proveedores,
 	recibo_medios,
 	recibos
-} from '$lib/server/db/schema';
-import { facturacionSimulada } from '$lib/server/integraciones/arca-facturacion';
-import { redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/db/schema/index.ts';
+import { facturacionSimulada } from '#lib/server/integraciones/arca-facturacion.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, esGravada } from './facturas';
 import {
 	alicuotasCompra,

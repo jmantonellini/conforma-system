@@ -1,20 +1,25 @@
-import { secuencial } from '$lib/server/db';
+import { secuencial } from '#lib/server/db/index.ts';
 import { error } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import type { Tx } from '$lib/server/db';
-import { insumos, tipos_insumo, unidades_medida, unidadInsumo } from '$lib/server/db/schema';
+import type { Tx } from '#lib/server/db/index.ts';
+import {
+	insumos,
+	tipos_insumo,
+	unidades_medida,
+	unidadInsumo
+} from '#lib/server/db/schema/index.ts';
 import {
 	getProductoConRecetaService,
 	obtenerPrecioProducto
-} from '$lib/modulos/productos/productos.server';
+} from '#lib/modulos/productos/productos.server.ts';
 import type {
 	MaterialSnapshot,
 	NuevoInsumoComercial,
 	TipoLineaComercial
-} from '$lib/modulos/ventas/tipos';
-import { calcularCostoComposicion, redondearPrecio } from '$lib/utils/precios';
-import { sincronizarRecetaProducto } from '$lib/modulos/productos/receta.server';
+} from '#lib/modulos/ventas/tipos.ts';
+import { calcularCostoComposicion, redondearPrecio } from '#lib/utils/precios.ts';
+import { sincronizarRecetaProducto } from '#lib/modulos/productos/receta.server.ts';
 
 export type LineaComercialEntrada = {
 	tipo?: TipoLineaComercial;

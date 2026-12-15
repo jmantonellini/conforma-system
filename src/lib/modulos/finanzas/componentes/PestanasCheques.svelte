@@ -9,7 +9,7 @@
 		role="tab"
 		class={['tab', actual === 'terceros' && 'tab-active']}
 		aria-selected={actual === 'terceros'}
-		href={resolve('/finanzas/cheques')}
+		href={resolve('finanzas/cheques')}
 	>
 		De terceros
 	</a>
@@ -17,7 +17,7 @@
 		role="tab"
 		class={['tab', actual === 'propios' && 'tab-active']}
 		aria-selected={actual === 'propios'}
-		href={resolve('/finanzas/cheques/propios')}
+		href={resolve('finanzas/cheques/propios')}
 	>
 		Propios
 	</a>

@@ -11,9 +11,9 @@
 		Listado,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
-	import { getConfigFacturacion, getFacturas } from '$lib/modulos/finanzas/facturas.remote';
+	} from '#lib/ui/index.ts';
+	import ConfigFacturacionDialog from '#lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
+	import { getConfigFacturacion, getFacturas } from '#lib/modulos/finanzas/facturas.remote.ts';
 	import { page } from '$app/state';
 	import {
 		CLASES_FACTURA,
@@ -21,10 +21,10 @@
 		ORDEN_FACTURAS,
 		claseFactura,
 		type ClaseFactura
-	} from '$lib/modulos/finanzas/tipos';
-	import { opcionUrl, ordenUrl } from '$lib/utils/filtros-url';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const ETIQUETA_CLASE: Record<Exclude<ClaseFactura, 'todas'>, string> = {
 		factura: 'Facturas',
@@ -71,7 +71,7 @@
 			</button>
 		</Can>
 		<Can modulo="finanzas" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/finanzas/facturas/nueva')}>
+			<a class="btn btn-primary btn-sm" href={resolve('finanzas/facturas/nueva')}>
 				<Icono nombre="mas_simple" /> Nueva factura
 			</a>
 		</Can>
@@ -99,7 +99,7 @@
 	{/snippet}
 	{#snippet row(factura: Factura)}
 		<td class="whitespace-nowrap">
-			<a class="enlace-fila font-mono" href={resolve(`/finanzas/facturas/${factura.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`finanzas/facturas/${factura.id}`)}>
 				{factura.codigo}
 			</a>
 			{#if factura.estado !== 'autorizada'}
@@ -117,7 +117,7 @@
 			{#if factura.pedido_id && factura.pedido}
 				<a
 					class="font-mono text-sm whitespace-nowrap link-hover"
-					href={resolve(`/pedidos/${factura.pedido_id}`)}
+					href={resolve(`pedidos/${factura.pedido_id}`)}
 				>
 					{factura.pedido}
 				</a>
@@ -155,7 +155,7 @@
 	{#snippet tarjeta(factura: Factura)}
 		<a
 			class="flex items-start justify-between gap-3"
-			href={resolve(`/finanzas/facturas/${factura.id}`)}
+			href={resolve(`finanzas/facturas/${factura.id}`)}
 		>
 			<div class="min-w-0">
 				<p class="font-mono font-medium">{factura.codigo}</p>

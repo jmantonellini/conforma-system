@@ -1,8 +1,13 @@
 import { error } from '@sveltejs/kit';
 import * as XLSX from 'xlsx';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { lineaSicore, lineasCompras, lineasVentas, SALTO } from '$lib/modulos/finanzas/impuestos';
-import { datosPeriodo } from '$lib/modulos/finanzas/impuestos.server';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import {
+	lineaSicore,
+	lineasCompras,
+	lineasVentas,
+	SALTO
+} from '#lib/modulos/finanzas/impuestos.ts';
+import { datosPeriodo } from '#lib/modulos/finanzas/impuestos.server.ts';
 import {
 	ETIQUETA_COMPROBANTE,
 	ETIQUETA_FACTURA,
@@ -12,8 +17,8 @@ import {
 	formatearFactura,
 	formatearOrdenPago,
 	formatearRecibo
-} from '$lib/modulos/finanzas/tipos';
-import { fechaInput } from '$lib/utils/fechas';
+} from '#lib/modulos/finanzas/tipos.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 
 const txt = (lineas: string[], nombre: string) =>
 	new Response(lineas.length ? lineas.join(SALTO) + SALTO : '', {

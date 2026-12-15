@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		crearProductoRapido,
 		getAtributosCategoria,
@@ -10,7 +10,7 @@
 		getMarcas,
 		getModelos,
 		getTiposVehiculo
-	} from '$lib/modulos/productos/productos.remote';
+	} from '#lib/modulos/productos/productos.remote.ts';
 	import AtributosCampos from './AtributosCampos.svelte';
 	import type { ValoresAtributos } from '../atributos';
 
@@ -153,7 +153,7 @@
 		{#if definiciones.length}
 			<div class="mt-2 rounded-box border border-base-300 p-3">
 				<p class="mb-2 text-sm font-semibold">Medidas y construcción</p>
-				<AtributosCampos {definiciones} bind:valores={atributos} nombre="" compacto />
+				<AtributosCampos {definiciones} bind:valores={atributos} compacto />
 			</div>
 		{/if}
 		<FormFieldWrapper id="rapido-producto-notas" label="Notas de fabricación">
@@ -166,7 +166,7 @@
 		</FormFieldWrapper>
 		<p class="text-sm text-suave">
 			Fotos, planos y margen se cargan desde
-			<a class="link" href={resolve('/productos')} target="_blank">Productos</a>.
+			<a class="link" href={resolve('productos')} target="_blank">Productos</a>.
 		</p>
 	</form>
 </Modal>

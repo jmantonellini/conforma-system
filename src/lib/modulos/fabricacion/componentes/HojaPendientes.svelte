@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { getTrabajosPendientes } from '$lib/modulos/fabricacion/pendientes.remote';
-	import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION } from '$lib/modulos/fabricacion/tipos';
-	import { ETIQUETA_TIPO_TRABAJO } from '$lib/modulos/ventas/trabajo';
-	import { claseStatus } from '$lib/ui/colores';
-	import { diasHasta } from '$lib/utils/fechas';
+	import type { getTrabajosPendientes } from '#lib/modulos/fabricacion/pendientes.remote.ts';
+	import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION } from '#lib/modulos/fabricacion/tipos.ts';
+	import { ETIQUETA_TIPO_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+	import { claseStatus } from '#lib/ui/colores.ts';
+	import { diasHasta } from '#lib/utils/fechas.ts';
 
 	type Fila = Awaited<ReturnType<typeof getTrabajosPendientes>>[number];
 

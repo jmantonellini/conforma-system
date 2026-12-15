@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { MONEDAS, type Moneda } from '$lib/utils/moneda';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { MONEDAS, type Moneda } from '#lib/utils/moneda.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { darDeBajaSaldo } from '../cobranzas.remote';
 
 	let {

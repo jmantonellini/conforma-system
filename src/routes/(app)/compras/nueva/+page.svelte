@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { EncabezadoPagina, PageLayout } from '$lib/ui';
-	import FormOrdenCompra from '$lib/modulos/compras/componentes/FormOrdenCompra.svelte';
+	import { EncabezadoPagina, PageLayout } from '#lib/ui/index.ts';
+	import FormOrdenCompra from '#lib/modulos/compras/componentes/FormOrdenCompra.svelte';
 </script>
 
 <PageLayout>

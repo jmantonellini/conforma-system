@@ -10,8 +10,8 @@ import {
 	text,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
-import { TIPOS_ATRIBUTO, type ValoresAtributos } from '$lib/modulos/productos/atributos';
-import { TIPOS_PIEZA } from '$lib/modulos/productos/tipos';
+import { TIPOS_ATRIBUTO, type ValoresAtributos } from '#lib/modulos/productos/atributos.ts';
+import { TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 import { actualizado, aislamiento, cantidad, creado, empresa, porcentaje } from './base';
 import { insumos } from './insumos';
 

@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { fechaInput } from '$lib/utils/fechas';
+import { fechaInput } from '#lib/utils/fechas.ts';
 
 export type ColumnaExcel<T> = {
 	titulo: string;

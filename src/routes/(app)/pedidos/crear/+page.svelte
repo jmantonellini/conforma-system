@@ -1,37 +1,37 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { crearPedido } from '$lib/modulos/pedidos/pedidos.remote';
-	import { getDatosCreacionPedido } from '$lib/modulos/pedidos/pedidos-consultas.remote';
-	import { getProductosCatalogo } from '$lib/modulos/productos/productos.remote';
-	import { obtenerContactosCliente } from '$lib/modulos/contactos/contactos.remote';
-	import LineasConceptosEditor from '$lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
-	import ContactoRapido from '$lib/modulos/contactos/componentes/ContactoRapido.svelte';
-	import SearchSelect from '$lib/ui/SearchSelect.svelte';
-	import FormFieldWrapper from '$lib/ui/FormFieldWrapper.svelte';
-	import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
-	import { FormActions, FormErrors, PageLayout } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { Paths } from '$lib/tipos';
-	import { can } from '$lib/utils/permissions';
+	import { crearPedido } from '#lib/modulos/pedidos/pedidos.remote.ts';
+	import { getDatosCreacionPedido } from '#lib/modulos/pedidos/pedidos-consultas.remote.ts';
+	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
+	import { obtenerContactosCliente } from '#lib/modulos/contactos/contactos.remote.ts';
+	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
+	import ContactoRapido from '#lib/modulos/contactos/componentes/ContactoRapido.svelte';
+	import SearchSelect from '#lib/ui/SearchSelect.svelte';
+	import FormFieldWrapper from '#lib/ui/FormFieldWrapper.svelte';
+	import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+	import { FormActions, FormErrors, PageLayout } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { Modulos } from '#lib/tipos.ts';
+	import { can } from '#lib/utils/permissions.ts';
 	import {
 		insumosAsociados,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type ProductoOpcion
-	} from '$lib/modulos/cotizaciones/tipos';
+	} from '#lib/modulos/cotizaciones/tipos.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
-	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
-	import { getDolarBNA } from '$lib/modulos/ventas/moneda.remote';
-	import { fechaInputManana } from '$lib/utils/fechas';
+	} from '#lib/utils/precios.ts';
+	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
+	import { fechaInputManana } from '#lib/utils/fechas.ts';
 
 	let form = crearPedido;
 	const contactoSolicitadoId = page.url.searchParams.get('contacto') ?? '';
@@ -283,7 +283,7 @@
 		datos.set('tipo', 'pedido');
 		datos.set('entidad_id', String(pedidoId));
 		for (const archivo of archivosSeleccionados) datos.append('archivos', archivo);
-		const response = await fetch(resolve('/adjuntos'), { method: 'POST', body: datos });
+		const response = await fetch(resolve('adjuntos'), { method: 'POST', body: datos });
 		const resultado: { error?: string; resultados?: { error?: string }[] } = await response.json();
 		if (!response.ok || resultado.resultados?.some((item) => item.error)) {
 			throw new Error(resultado.error || 'No se pudieron subir todos los archivos');
@@ -335,7 +335,7 @@
 							subiendoArchivos = false;
 						}
 					}
-					await goto(resolve(`/pedidos/${pedidoId}`));
+					await goto(resolve(`pedidos/${pedidoId}`));
 				} else {
 					toast.error('Error de validación');
 				}
@@ -417,8 +417,7 @@
 				<FormFieldWrapper label="Moneda" id="moneda">
 					<select
 						class="select select-sm"
-						name="moneda"
-						value={moneda}
+						{...form.fields.moneda.as('select', moneda)}
 						onchange={(event) => cambiarMoneda(event.currentTarget.value as Moneda)}
 					>
 						{#each MONEDAS as opcion (opcion)}
@@ -439,7 +438,9 @@
 							value={tipoCambioTexto}
 							onchange={(event) => cambiarTipoCambio(event.currentTarget.value)}
 						/>
-						<input type="hidden" name="n:tipo_cambio" value={tipoCambio ?? ''} />
+						{#if tipoCambio}
+							<input {...form.fields.tipo_cambio.as('hidden', tipoCambio)} />
+						{/if}
 					</FormFieldWrapper>
 				{/if}
 
@@ -489,7 +490,7 @@
 			{/if}
 		</fieldset>
 
-		<input type="hidden" name="lineas" value={serializarLineas(lineas)} />
+		<input {...form.fields.lineas.as('hidden', serializarLineas(lineas))} />
 		<LineasConceptosEditor
 			documento="pedidos"
 			bind:lineas
@@ -568,7 +569,7 @@
 		<FormErrors {form} />
 
 		<FormActions
-			cancelHref={resolve(Paths.PEDIDOS)}
+			cancelHref={resolve(Modulos.PEDIDOS)}
 			pending={!!form.pending || subiendoArchivos}
 			pendingText="Creando pedido..."
 			submitText="Crear Pedido"

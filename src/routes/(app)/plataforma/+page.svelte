@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { fechaInput, fechaRelativa, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { accesoSuscripcion } from '$lib/modulos/suscripcion/reglas';
-	import { TODOS_LOS_MODULOS } from '$lib/modulos/configuracion/modulos';
-	import { CATALOGO_PERMISOS } from '$lib/modulos/configuracion/permisos';
-	import SelectorModulos from '$lib/modulos/plataforma/componentes/SelectorModulos.svelte';
+	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { fechaInput, fechaRelativa, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { accesoSuscripcion } from '#lib/modulos/suscripcion/reglas.ts';
+	import { TODOS_LOS_MODULOS } from '#lib/modulos/configuracion/modulos.ts';
+	import { CATALOGO_PERMISOS } from '#lib/modulos/configuracion/permisos.ts';
+	import SelectorModulos from '#lib/modulos/plataforma/componentes/SelectorModulos.svelte';
 	import {
 		crearEmpresaPlataforma,
 		getEmpresasPlataforma,
 		getConfigPlataforma,
 		guardarEmpresaPlataforma,
 		type EmpresaPlataforma
-	} from '$lib/modulos/plataforma/plataforma.remote';
-	import { problemaSubdominio, sugerirSubdominio } from '$lib/modulos/plataforma/subdominio';
+	} from '#lib/modulos/plataforma/plataforma.remote.ts';
+	import { problemaSubdominio, sugerirSubdominio } from '#lib/modulos/plataforma/subdominio.ts';
 
 	const empresas = $derived(await getEmpresasPlataforma());
 	const config = $derived(await getConfigPlataforma());
@@ -301,7 +301,10 @@
 			{/each}
 		</FormFieldWrapper>
 
-		<SelectorModulos bind:seleccionados={modulosNueva} />
+		<SelectorModulos
+			bind:seleccionados={modulosNueva}
+			campo={(modulo) => campos.modulos.as('checkbox', modulo)}
+		/>
 		<FormErrors form={crearEmpresaPlataforma} />
 	</form>
 </Modal>

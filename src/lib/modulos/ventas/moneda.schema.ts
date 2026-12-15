@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { MENSAJE_TIPO_CAMBIO, MONEDAS, TIPO_CAMBIO_MINIMO } from '$lib/utils/moneda';
+import { MENSAJE_TIPO_CAMBIO, MONEDAS, TIPO_CAMBIO_MINIMO } from '#lib/utils/moneda.ts';
 
 export const CambioMonedaSchema = v.object({
 	id: v.pipe(v.number(), v.integer(), v.minValue(1)),

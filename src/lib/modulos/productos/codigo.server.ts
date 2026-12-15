@@ -1,5 +1,5 @@
-import { db } from '$lib/server/db';
-import { productos } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { productos } from '#lib/server/db/schema/index.ts';
 import { eq } from 'drizzle-orm';
 
 export function normalizarCodigoProducto(valor: string) {

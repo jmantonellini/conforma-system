@@ -1,10 +1,10 @@
 import * as v from 'valibot';
 import { query, form, command } from '$app/server';
-import { db } from '$lib/server/db';
-import { empleados, usuarios } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { empleados, usuarios } from '#lib/server/db/schema/index.ts';
 import { asc, eq, isNull } from 'drizzle-orm';
 import { EmpleadoSchema } from './empleados.schema';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
 
 export const getEmpleadosOpciones = query(async () => {
 	return db

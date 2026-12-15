@@ -1,4 +1,4 @@
-import type { MaterialSnapshot } from '$lib/modulos/cotizaciones/tipos';
+import type { MaterialSnapshot } from '#lib/modulos/cotizaciones/tipos.ts';
 
 export function esMaterialSubproducto(material: MaterialSnapshot) {
 	return Boolean(material.producto_id);

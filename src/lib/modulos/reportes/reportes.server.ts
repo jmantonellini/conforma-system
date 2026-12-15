@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { aliasedTable } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	contactos,
 	cotizaciones,
@@ -31,8 +31,8 @@ import {
 	recibos,
 	unidadInsumo,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
-import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
+} from '#lib/server/db/schema/index.ts';
+import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
 import {
 	ZONA_HORARIA,
 	agrupacionPara,
@@ -45,7 +45,7 @@ import {
 	type Periodo,
 	type Rango
 } from './periodos';
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import type { ConsultaReporte } from './consulta';
 import {
 	seccionesHabilitadas,

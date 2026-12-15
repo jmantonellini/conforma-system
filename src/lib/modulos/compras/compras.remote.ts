@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	comprobantes_compra,
 	contactos,
@@ -15,21 +15,21 @@ import {
 	recepcion_compra_lineas,
 	recepciones_compra,
 	unidadInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import {
 	ocultar,
 	puedeVerImportes,
 	requirePermission,
 	tienePermiso
-} from '$lib/server/auth/permissions';
-import { direction } from '$lib/server/listados';
-import { MONEDAS } from '$lib/utils/moneda';
-import { fechaDesdeInput } from '$lib/utils/fechas';
-import { redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/auth/permissions.ts';
+import { direction } from '#lib/server/listados.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import {
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
-} from '$lib/modulos/insumos/inventario.server';
+} from '#lib/modulos/insumos/inventario.server.ts';
 import {
 	actualizarEstadoPorRecepcionTx,
 	listarOrdenesCompra,

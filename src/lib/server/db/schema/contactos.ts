@@ -1,5 +1,5 @@
 import { boolean, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
-import { CATEGORIAS_COMPRA, CONDICIONES_IVA } from '$lib/modulos/finanzas/tipos';
+import { CATEGORIAS_COMPRA, CONDICIONES_IVA } from '#lib/modulos/finanzas/tipos.ts';
 import {
 	actualizado,
 	aislamiento,

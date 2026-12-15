@@ -1,4 +1,4 @@
-import { redondearPrecio } from '$lib/utils/precios';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import type { CondicionIva, TramoEscala } from './tipos';
 
 export type Regimen = {

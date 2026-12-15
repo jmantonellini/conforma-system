@@ -6,7 +6,7 @@
 	import SelectorVista from './SelectorVista.svelte';
 	import Table from './Table.svelte';
 	import { filtrar, filtrosActivos, limpiarFiltros, parametro } from './url-filtros';
-	import { debounce } from '$lib/utils/debounce';
+	import { debounce } from '#lib/utils/debounce.ts';
 
 	let {
 		titulo,

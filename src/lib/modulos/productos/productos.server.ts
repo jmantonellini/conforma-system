@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	productos,
 	adjuntos,
@@ -15,7 +15,7 @@ import {
 	atributos_categoria,
 	unidadInsumo,
 	tipoInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import {
 	eq,
 	count,
@@ -30,15 +30,15 @@ import {
 	or,
 	sql
 } from 'drizzle-orm';
-import { ocultar, requirePermission } from '$lib/server/auth/permissions';
+import { ocultar, requirePermission } from '#lib/server/auth/permissions.ts';
 import {
 	parsearRecetaProducto,
 	sincronizarRecetaProducto,
 	validarComponentes
-} from '$lib/modulos/productos/receta.server';
-import type { TipoPieza } from '$lib/modulos/productos/tipos';
-import { generarCodigoProductoUnico } from '$lib/modulos/productos/codigo.server';
-import { calcularPrecioVenta, redondearPrecio } from '$lib/utils/precios';
+} from '#lib/modulos/productos/receta.server.ts';
+import type { TipoPieza } from '#lib/modulos/productos/tipos.ts';
+import { generarCodigoProductoUnico } from '#lib/modulos/productos/codigo.server.ts';
+import { calcularPrecioVenta, redondearPrecio } from '#lib/utils/precios.ts';
 import { limpiarValores } from './atributos';
 import { anioDeBusqueda } from './anios';
 import type { DatosProducto, DatosProductoActualizado } from './productos.schema';

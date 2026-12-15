@@ -1,5 +1,9 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { comprobantes_compra, orden_pago_imputaciones, ordenes_pago } from '$lib/server/db/schema';
+import {
+	comprobantes_compra,
+	orden_pago_imputaciones,
+	ordenes_pago
+} from '#lib/server/db/schema/index.ts';
 import { ref } from './sql.server';
 
 export const imputadoComprobante = sql<number>`coalesce((

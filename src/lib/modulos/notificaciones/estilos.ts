@@ -1,4 +1,4 @@
-import type { NombreIcono } from '$lib/ui/Icono.svelte';
+import type { NombreIcono } from '#lib/ui/Icono.svelte';
 
 export type EstiloNotificacion = { icono: NombreIcono; clase: string; etiqueta: string };
 

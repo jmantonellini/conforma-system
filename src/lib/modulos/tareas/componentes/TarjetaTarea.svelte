@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Icono, Persona } from '$lib/ui';
-	import { avisoVencimiento } from '$lib/utils/fechas';
+	import { Icono, Persona } from '#lib/ui/index.ts';
+	import { avisoVencimiento } from '#lib/utils/fechas.ts';
 	import type { TareaListada } from '../tareas.remote';
 	import { EstadosTarea, prioridadTarea } from '../tipos';
 

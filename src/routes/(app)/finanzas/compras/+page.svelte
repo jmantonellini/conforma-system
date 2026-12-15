@@ -10,17 +10,17 @@
 		Icono,
 		Listado,
 		deRuta
-	} from '$lib/ui';
-	import { leerFiltrosCompras } from '$lib/modulos/finanzas/filtros';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { getComprobantes } from '$lib/modulos/finanzas/compras.remote';
+	} from '#lib/ui/index.ts';
+	import { leerFiltrosCompras } from '#lib/modulos/finanzas/filtros.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { getComprobantes } from '#lib/modulos/finanzas/compras.remote.ts';
 	import {
 		CATEGORIAS_COMPRA,
 		ETIQUETA_CATEGORIA,
 		esNotaCredito
-	} from '$lib/modulos/finanzas/tipos';
-	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const consulta = deRuta('/(app)/finanzas/compras', () =>
 		leerFiltrosCompras(page.url.searchParams)
@@ -49,8 +49,8 @@
 >
 	{#snippet acciones()}
 		<Can modulo="finanzas" accion="create">
-			<a class="btn btn-sm" href={resolve('/finanzas/pagos/nueva')}>Nueva orden de pago</a>
-			<a class="btn btn-primary btn-sm" href={resolve('/finanzas/compras/nuevo')}>
+			<a class="btn btn-sm" href={resolve('finanzas/pagos/nueva')}>Nueva orden de pago</a>
+			<a class="btn btn-primary btn-sm" href={resolve('finanzas/compras/nuevo')}>
 				<Icono nombre="mas_simple" /> Cargar comprobante
 			</a>
 		</Can>
@@ -109,11 +109,13 @@
 		<td>
 			<a
 				class="enlace-fila font-mono whitespace-nowrap"
-				href={resolve(`/finanzas/compras/${fila.id}`)}
+				href={resolve(`finanzas/compras/${fila.id}`)}
 			>
 				{fila.codigo}
 			</a>
-			{#if fila.anulado}<span class="badge badge-soft badge-xs badge-error">Anulado</span>{/if}
+			{#if fila.anulado}
+				<span class="badge badge-soft badge-xs badge-error">Anulado</span>
+			{/if}
 		</td>
 		<td>
 			<p class="max-w-60 truncate">{fila.proveedor}</p>

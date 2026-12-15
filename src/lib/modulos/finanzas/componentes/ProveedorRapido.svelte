@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { obtenerDatosCuitARCA } from '$lib/modulos/contactos/contactos.remote';
-	import { esCuitValido } from '$lib/utils/cuit';
-	import { mensajeError } from '$lib/utils/errores';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { obtenerDatosCuitARCA } from '#lib/modulos/contactos/contactos.remote.ts';
+	import { esCuitValido } from '#lib/utils/cuit.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { crearProveedorRapido, getRegimenes } from '../compras.remote';
 	import { CONDICIONES_IVA, ETIQUETA_CONDICION_IVA, type CondicionIva } from '../tipos';
 

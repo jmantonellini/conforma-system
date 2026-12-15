@@ -1,8 +1,8 @@
-import logoUrl from '$lib/assets/Logo.png';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { logoEmpresa } from '$lib/server/pdf/imagenes';
-import { formatearCuit } from '$lib/utils/cuit';
-import { redondearPrecio } from '$lib/utils/precios';
+import logoUrl from '#lib/assets/Logo.png';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { formatearCuit } from '#lib/utils/cuit.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { obtenerOrdenCompra } from './compras.server';
 import { renderizarOrdenCompra } from './pdf/orden';
 import { ESTADO_ORDEN_COMPRA } from './tipos';

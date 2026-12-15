@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { aliasedTable, and, asc, desc, eq, inArray, sql, type AnyColumn } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	empleados,
 	estados,
@@ -8,7 +8,7 @@ import {
 	transiciones_estado,
 	usuarios,
 	type FlujoEstado
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 
 export type { Tx };
 export type Ejecutor = typeof db | Tx;

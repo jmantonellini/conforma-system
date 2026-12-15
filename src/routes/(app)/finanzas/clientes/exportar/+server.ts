@@ -1,7 +1,7 @@
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { getPendientesClientes } from '$lib/modulos/finanzas/cobranzas.remote';
-import { leerFiltrosClientes } from '$lib/modulos/finanzas/filtros';
-import { fechaInput } from '$lib/utils/fechas';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { getPendientesClientes } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+import { leerFiltrosClientes } from '#lib/modulos/finanzas/filtros.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof getPendientesClientes>>[number];

@@ -1,10 +1,10 @@
-import { direction } from '$lib/server/listados';
+import { direction } from '#lib/server/listados.ts';
 import { listarFacturas } from './facturas-listado.server';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	contactos,
 	empresas,
@@ -14,16 +14,16 @@ import {
 	pedidos,
 	productos,
 	usuarios
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { arcaConfigurada } from '$lib/server/integraciones/arca';
-import { facturacionSimulada } from '$lib/server/integraciones/arca-facturacion';
-import { dolarBNA } from '$lib/modulos/ventas/moneda.server';
-import { getHistorialPedido, getPedidoById } from '$lib/modulos/pedidos/pedidos.remote';
-import { esCuitValido, formatearCuit } from '$lib/utils/cuit';
-import { fechaDesdeInput } from '$lib/utils/fechas';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { arcaConfigurada } from '#lib/server/integraciones/arca.ts';
+import { facturacionSimulada } from '#lib/server/integraciones/arca-facturacion.ts';
+import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
+import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
+import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, urlQrArca } from './facturas';
 import { autorizarFactura } from './facturas.server';
 import { ref } from './sql.server';

@@ -1,4 +1,5 @@
-import { MONEDAS } from '$lib/utils/moneda';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import {
 	idsUrl,
 	listaUrl,
@@ -6,7 +7,7 @@ import {
 	opcionesUrl,
 	ordenUrl,
 	paginaUrl
-} from '$lib/utils/filtros-url';
+} from '#lib/utils/filtros-url.ts';
 import {
 	ENTREGAS_COMPRA,
 	ESTADOS_ORDEN_COMPRA,
@@ -14,7 +15,7 @@ import {
 	SIN_RESPONSABLE
 } from './tipos';
 
-export const leerFiltrosCompras = (params: URLSearchParams) => ({
+export const leerFiltrosCompras = (params: ReadonlyURLSearchParams) => ({
 	search: params.get('search') || undefined,
 	estados: opcionesUrl(params, 'estado', ESTADOS_ORDEN_COMPRA),
 	responsables: idsUrl(params, 'responsable'),

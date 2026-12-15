@@ -19,16 +19,16 @@ import {
 	obtenerPrecioProducto,
 	getAtributosCategoriaService,
 	recetaSinImportes
-} from '$lib/modulos/productos/productos.server';
+} from '#lib/modulos/productos/productos.server.ts';
 
 import {
 	ocultar,
 	requireImportes,
 	requirePermission,
 	veImportesSesion
-} from '$lib/server/auth/permissions';
-import { toOptionalId } from '$lib/utils/ids';
-import { TIPOS_PIEZA } from '$lib/modulos/productos/tipos';
+} from '#lib/server/auth/permissions.ts';
+import { toOptionalId } from '#lib/utils/ids.ts';
+import { TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 
 const toOptionalNumber = toOptionalId;
 

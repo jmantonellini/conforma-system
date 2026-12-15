@@ -12,17 +12,17 @@
 		Icono,
 		Listado,
 		parametro
-	} from '$lib/ui';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { FILTRO_COBRO_PEDIDOS, FILTRO_ENTREGA_PEDIDOS } from '$lib/modulos/pedidos/tipos';
-	import { diasHasta, fechaRelativa, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { tieneImportes } from '$lib/utils/permissions';
+	} from '#lib/ui/index.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { FILTRO_COBRO_PEDIDOS, FILTRO_ENTREGA_PEDIDOS } from '#lib/modulos/pedidos/tipos.ts';
+	import { diasHasta, fechaRelativa, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import {
 		ETIQUETA_TIPO_TRABAJO,
 		TIPOS_TRABAJO,
 		TIPO_TRABAJO_COLOR
-	} from '$lib/modulos/ventas/trabajo';
+	} from '#lib/modulos/ventas/trabajo.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -64,7 +64,7 @@
 	{#snippet acciones()}
 		{#if veImportes}
 			<Can modulo="pedidos" accion="create">
-				<a class="btn btn-primary btn-sm" href={resolve('/pedidos/crear')}>
+				<a class="btn btn-primary btn-sm" href={resolve('pedidos/crear')}>
 					<Icono nombre="mas_simple" /> Nuevo pedido
 				</a>
 			</Can>
@@ -141,7 +141,7 @@
 		{@const pago = veImportes ? cobro(pedido) : null}
 		{@const unidades = pedido.unidades}
 		<td>
-			<a class="enlace-fila font-mono" href={resolve(`/pedidos/${pedido.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`pedidos/${pedido.id}`)}>
 				<Highlight text={pedido.numero_pedido} query={busqueda} />
 			</a>
 			<p class="secundario">{formatearFecha(pedido.fecha_pedido)}</p>

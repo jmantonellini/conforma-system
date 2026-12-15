@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
+import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
 
 export const LineaCotizacionSchema = v.object({
 	visible_cliente: v.optional(v.boolean(), true),

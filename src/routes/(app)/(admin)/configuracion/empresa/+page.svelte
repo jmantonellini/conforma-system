@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '$lib/ui';
+	import { refreshAll } from '$app/navigation';
+	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
 	import {
 		actualizarConfiguracionEmpresa,
 		getConfiguracionEmpresa
-	} from '$lib/modulos/configuracion/configuracion.remote';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/modulos/configuracion/configuracion.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	let config = $derived(await getConfiguracionEmpresa());
 	let logoInput: HTMLInputElement;
@@ -18,7 +18,7 @@
 		const response = await fetch('/configuracion/empresa', { method: 'POST', body });
 		if (!response.ok) return toast.error('No se pudo subir el logo');
 		toast.success('Logo actualizado');
-		await invalidateAll();
+		await refreshAll();
 	}
 </script>
 

@@ -2,9 +2,9 @@ import { error } from '@sveltejs/kit';
 import { and, count, desc, eq, gte, or } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, query, requested } from '$app/server';
-import { db } from '$lib/server/db';
-import { notificaciones } from '$lib/server/db/schema';
-import { usuarioDeSesion } from '$lib/server/auth/permissions';
+import { db } from '#lib/server/db/index.ts';
+import { notificaciones } from '#lib/server/db/schema/index.ts';
+import { usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 
 async function usuarioActual() {
 	const usuario = await usuarioDeSesion();

@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	pedidos,
 	lineas_pedido,
@@ -17,7 +17,7 @@ import {
 	contactos,
 	reservas_stock,
 	ubicaciones_stock
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import {
 	aliasedTable,
 	and,
@@ -40,9 +40,9 @@ import {
 	type FiltroCobroPedidos,
 	type FiltroEntregaPedidos,
 	type OrdenPedidos
-} from '$lib/modulos/pedidos/tipos';
-import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
-import type { Moneda } from '$lib/utils/moneda';
+} from '#lib/modulos/pedidos/tipos.ts';
+import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
+import type { Moneda } from '#lib/utils/moneda.ts';
 import {
 	estadoPorSlug,
 	historialEstados,
@@ -50,35 +50,35 @@ import {
 	registrarCambioEstado,
 	transicionesDesde,
 	validarTransicion
-} from '$lib/server/estados';
+} from '#lib/server/estados.ts';
 import {
 	resolverLineaComercial,
 	type LineaComercialEntrada
-} from '$lib/modulos/ventas/lineas.server';
-import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import { lineaTieneOrden, resumenLineas } from '$lib/modulos/fabricacion/fabricacion.server';
+} from '#lib/modulos/ventas/lineas.server.ts';
+import { listarAdjuntosRelacionados } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { lineaTieneOrden, resumenLineas } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 import {
 	procesarReservasPedidoTx,
 	reservarStockParaLineaTx
-} from '$lib/modulos/stock/stock.server';
-import { siguienteNumero } from '$lib/server/db/numeracion';
+} from '#lib/modulos/stock/stock.server.ts';
+import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { columnasEntrega } from './entrega.server';
 import {
 	ENTREGA_VACIA,
 	TIPOS_TRABAJO,
 	resolverEntrega,
 	type TipoTrabajo
-} from '$lib/modulos/ventas/trabajo';
-import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
-import { historialAuditoria } from '$lib/server/auditoria';
-import { monedaParaDocumento } from '$lib/modulos/ventas/moneda.server';
-import { MONEDAS, aUsd, factorDesdeUsd } from '$lib/utils/moneda';
+} from '#lib/modulos/ventas/trabajo.ts';
+import type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
+import { historialAuditoria } from '#lib/server/auditoria.ts';
+import { monedaParaDocumento } from '#lib/modulos/ventas/moneda.server.ts';
+import { MONEDAS, aUsd, factorDesdeUsd } from '#lib/utils/moneda.ts';
 import {
 	formatearMoneda,
 	margenDeLinea,
 	normalizarPrecioPendiente,
 	redondearPrecio
-} from '$lib/utils/precios';
+} from '#lib/utils/precios.ts';
 
 const idOpcional = v.pipe(
 	v.optional(v.union([v.string(), v.number()])),

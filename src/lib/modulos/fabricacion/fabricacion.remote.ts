@@ -1,4 +1,7 @@
-import { notificar, participantesOrden } from '$lib/modulos/notificaciones/notificaciones.server';
+import {
+	notificar,
+	participantesOrden
+} from '#lib/modulos/notificaciones/notificaciones.server.ts';
 import {
 	ESTADO_FABRICACION,
 	ETIQUETA_PRIORIDAD,
@@ -10,7 +13,7 @@ import { siguientesNumeros } from './fabricacion.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { form, command, requested } from '$app/server';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	estados,
 	logs_cambios_estado,
@@ -21,18 +24,18 @@ import {
 	unidades_fabricacion,
 	lineas_pedido,
 	pedidos
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { estadoPorSlug, registrarCambioEstado, validarTransicion } from '$lib/server/estados';
-import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
-import { moverPedidoAutomatico } from '$lib/modulos/pedidos/pedidos.server';
-import { registrarIngresoProduccionTx } from '$lib/modulos/stock/stock.server';
-import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
-import { fechaDesdeInput } from '$lib/utils/fechas';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { estadoPorSlug, registrarCambioEstado, validarTransicion } from '#lib/server/estados.ts';
+import { clavesAdjuntos, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { moverPedidoAutomatico } from '#lib/modulos/pedidos/pedidos.server.ts';
+import { registrarIngresoProduccionTx } from '#lib/modulos/stock/stock.server.ts';
+import { PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { CrearOrdenSchema, EdicionOrdenSchema } from './fabricacion.schema';
 import { editarOrdenServicio } from './edicion.server';
-import { registrarAuditoria } from '$lib/server/auditoria';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import { getHistorialPedido, getPedidoById, getPedidos } from '../pedidos/pedidos.remote';
 import { getPendientesReceta } from '../insumos/insumos.remote';
 import {

@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { resolve } from '$app/paths';
-	import { EncabezadoPagina, Can, FormFieldWrapper, Modal, PageLayout } from '$lib/ui';
-	import { Stock } from '$lib/ui/icons';
-	import { toast } from '$lib/ui/toast.svelte';
+	import { EncabezadoPagina, Can, FormFieldWrapper, Modal, PageLayout } from '#lib/ui/index.ts';
+	import { Stock } from '#lib/ui/icons/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		getStockDisponibilidad,
 		registrarMovimientoStock
-	} from '$lib/modulos/stock/stock.remote';
+	} from '#lib/modulos/stock/stock.remote.ts';
 	import {
 		ETIQUETAS_MOVIMIENTO_STOCK,
 		TIPOS_MOVIMIENTO_STOCK,
 		type TipoMovimientoStock,
 		type TipoUbicacionStock,
 		UBICACIONES_STOCK
-	} from '$lib/modulos/stock/tipos';
-	import { formatearFecha } from '$lib/utils/fechas';
+	} from '#lib/modulos/stock/tipos.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	let filtroUbicacion = $state<'todas' | TipoUbicacionStock>('todas');
 	let busqueda = $state('');
@@ -112,7 +112,7 @@
 				</button>
 			</Can>
 			<Can modulo="stock" accion="edit">
-				<a class="btn btn-primary btn-sm" href={resolve('/fabricacion/crear?origen=stock')}>
+				<a class="btn btn-primary btn-sm" href={resolve('fabricacion/crear?origen=stock')}>
 					<Stock /> Fabricar para stock
 				</a>
 			</Can>
@@ -213,7 +213,7 @@
 															class="btn btn-ghost btn-xs"
 															title="Crear un Pedido para este distribuidor desde su stock"
 															href={resolve(
-																`/pedidos/crear?contacto=${grupo.contacto_distribuidor_id}&producto=${balance.producto_id}&stockUbicacion=${grupo.id}`
+																`pedidos/crear?contacto=${grupo.contacto_distribuidor_id}&producto=${balance.producto_id}&stockUbicacion=${grupo.id}`
 															)}
 														>
 															Crear pedido

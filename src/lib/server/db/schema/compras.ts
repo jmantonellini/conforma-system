@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
-import { ESTADOS_ORDEN_COMPRA } from '$lib/modulos/compras/tipos';
-import { MONEDAS } from '$lib/utils/moneda';
+import { ESTADOS_ORDEN_COMPRA } from '#lib/modulos/compras/tipos.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import {
 	actualizado,
 	aislamiento,

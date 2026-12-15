@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { BotonExportar, FiltroOpciones, Listado, deRuta } from '$lib/ui';
-	import { leerFiltrosClientes } from '$lib/modulos/finanzas/filtros';
-	import { getCuentasCorrientes } from '$lib/modulos/finanzas/cobranzas.remote';
-	import { haceCuanto } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { BotonExportar, FiltroOpciones, Listado, deRuta } from '#lib/ui/index.ts';
+	import { leerFiltrosClientes } from '#lib/modulos/finanzas/filtros.ts';
+	import { getCuentasCorrientes } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import { haceCuanto } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const filtrosRuta = deRuta('/(app)/finanzas/clientes', () =>
 		leerFiltrosClientes(page.url.searchParams)
@@ -84,7 +84,7 @@
 	{/snippet}
 	{#snippet row(fila: Fila)}
 		<td>
-			<a class="enlace-fila" href={resolve(`/finanzas/clientes/${fila.contacto_id}`)}>
+			<a class="enlace-fila" href={resolve(`finanzas/clientes/${fila.contacto_id}`)}>
 				{fila.cliente}
 			</a>
 			{#if fila.rechazados}
@@ -120,7 +120,7 @@
 	{#snippet tarjeta(fila: Fila)}
 		<a
 			class="flex items-start justify-between gap-3"
-			href={resolve(`/finanzas/clientes/${fila.contacto_id}`)}
+			href={resolve(`finanzas/clientes/${fila.contacto_id}`)}
 		>
 			<div class="min-w-0">
 				<p class="truncate font-medium">{fila.cliente}</p>

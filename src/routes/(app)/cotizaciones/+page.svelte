@@ -3,7 +3,7 @@
 		ETIQUETA_TIPO_TRABAJO,
 		TIPOS_TRABAJO,
 		TIPO_TRABAJO_COLOR
-	} from '$lib/modulos/ventas/trabajo';
+	} from '#lib/modulos/ventas/trabajo.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
@@ -19,20 +19,20 @@
 		Persona,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { SIN_ASIGNAR } from '$lib/modulos/cotizaciones/tipos';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { eliminarCotizacion } from '$lib/modulos/cotizaciones/cotizaciones.remote';
+	} from '#lib/ui/index.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { SIN_ASIGNAR } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { eliminarCotizacion } from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';
 	import {
 		getCotizaciones,
 		getEstadosCotizacion
-	} from '$lib/modulos/cotizaciones/cotizaciones-consultas.remote';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { tieneImportes } from '$lib/utils/permissions';
+	} from '#lib/modulos/cotizaciones/cotizaciones-consultas.remote.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,7 +56,7 @@
 >
 	{#snippet acciones()}
 		<Can modulo="cotizaciones" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/cotizaciones/crear')}>
+			<a class="btn btn-primary btn-sm" href={resolve('cotizaciones/crear')}>
 				<Icono nombre="mas_simple" /> Nueva cotización
 			</a>
 		</Can>
@@ -131,7 +131,7 @@
 	{/snippet}
 	{#snippet row(cot: (typeof resultado.data)[number])}
 		<td>
-			<a class="enlace-fila font-mono" href={resolve(`/cotizaciones/${cot.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`cotizaciones/${cot.id}`)}>
 				<Highlight text={cot.numero_cotizacion} query={busqueda} />
 			</a>
 			{#if cot.tipo_trabajo !== 'fabricacion'}

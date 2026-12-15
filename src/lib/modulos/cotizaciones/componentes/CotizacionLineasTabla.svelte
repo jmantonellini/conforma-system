@@ -1,8 +1,12 @@
 <script lang="ts">
-	import CotizacionLineaFila from '$lib/modulos/cotizaciones/componentes/CotizacionLineaFila.svelte';
-	import type { InsumoOpcion, LineaEdicion, ProductoOpcion } from '$lib/modulos/cotizaciones/tipos';
-	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
-	import type { Moneda } from '$lib/utils/moneda';
+	import CotizacionLineaFila from '#lib/modulos/cotizaciones/componentes/CotizacionLineaFila.svelte';
+	import type {
+		InsumoOpcion,
+		LineaEdicion,
+		ProductoOpcion
+	} from '#lib/modulos/cotizaciones/tipos.ts';
+	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
+	import type { Moneda } from '#lib/utils/moneda.ts';
 
 	type Props = {
 		lineas: LineaEdicion[];

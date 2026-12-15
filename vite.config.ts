@@ -1,3 +1,4 @@
+import adapter from '@sveltejs/adapter-node';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import tailwindcss from '@tailwindcss/vite';
@@ -21,7 +22,15 @@ export default defineConfig({
 			telemetry: false
 		}),
 		tailwindcss(),
-		sveltekit()
+		sveltekit({
+			compilerOptions: {
+				experimental: { async: true },
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			adapter: adapter(),
+			experimental: { remoteFunctions: true }
+		})
 	],
 	test: {
 		expect: { requireAssertions: true },

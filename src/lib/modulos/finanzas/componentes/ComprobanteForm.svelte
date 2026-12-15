@@ -3,18 +3,18 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, PageLayout, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import SelectorProveedor from '$lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
+	import { FormFieldWrapper, PageLayout, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
 	import {
 		crearComprobante,
 		editarComprobante,
 		getCondicionesProveedor,
 		getRegimenes,
 		type getComprobante
-	} from '$lib/modulos/finanzas/compras.remote';
-	import { getOrdenesCompraProveedor } from '$lib/modulos/compras/compras.remote';
-	import { ESTADO_ORDEN_COMPRA } from '$lib/modulos/compras/tipos';
+	} from '#lib/modulos/finanzas/compras.remote.ts';
+	import { getOrdenesCompraProveedor } from '#lib/modulos/compras/compras.remote.ts';
+	import { ESTADO_ORDEN_COMPRA } from '#lib/modulos/compras/tipos.ts';
 	import {
 		CATEGORIAS_COMPRA,
 		ETIQUETA_CATEGORIA,
@@ -24,16 +24,16 @@
 		esNotaCredito,
 		type CategoriaCompra,
 		type TipoComprobanteCompra
-	} from '$lib/modulos/finanzas/tipos';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput, sumarDias } from '$lib/utils/fechas';
-	import { NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput, sumarDias } from '#lib/utils/fechas.ts';
+	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type Comprobante = Awaited<ReturnType<typeof getComprobante>>;
 	let { comprobante }: { comprobante?: Comprobante } = $props();
@@ -166,15 +166,15 @@
 			if (inicial) {
 				await editarComprobante({ id: inicial.id, ...datos });
 				toast.success('Comprobante actualizado');
-				goto(resolve(`/finanzas/compras/${inicial.id}`));
+				goto(resolve(`finanzas/compras/${inicial.id}`));
 				return;
 			}
 			const { id } = await crearComprobante(datos);
 			toast.success('Comprobante cargado');
 			goto(
 				pagar
-					? resolve(`/finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
-					: resolve(`/finanzas/compras/${id}`)
+					? resolve(`finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
+					: resolve(`finanzas/compras/${id}`)
 			);
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo guardar el comprobante'));
@@ -188,7 +188,7 @@
 	<header>
 		<a
 			class="link text-sm text-suave link-hover"
-			href={inicial ? resolve(`/finanzas/compras/${inicial.id}`) : resolve('/finanzas/compras')}
+			href={inicial ? resolve(`finanzas/compras/${inicial.id}`) : resolve('finanzas/compras')}
 		>
 			← {inicial ? inicial.codigo : 'Compras'}
 		</a>
@@ -373,7 +373,7 @@
 		<div class="flex justify-end gap-2">
 			<a
 				class="btn btn-ghost btn-sm"
-				href={inicial ? resolve(`/finanzas/compras/${inicial.id}`) : resolve('/finanzas/compras')}
+				href={inicial ? resolve(`finanzas/compras/${inicial.id}`) : resolve('finanzas/compras')}
 			>
 				Cancelar
 			</a>

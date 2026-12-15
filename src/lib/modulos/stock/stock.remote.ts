@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
 import {
 	registrarMovimientoStockServicio,
 	obtenerStockDisponibilidadService
-} from '$lib/modulos/stock/stock.server';
-import { TIPOS_MOVIMIENTO_STOCK } from '$lib/modulos/stock/tipos';
+} from '#lib/modulos/stock/stock.server.ts';
+import { TIPOS_MOVIMIENTO_STOCK } from '#lib/modulos/stock/tipos.ts';
 import { getCurrentUser } from '../configuracion/usuarios.remote';
 
 export const getStockDisponibilidad = query(async () => {

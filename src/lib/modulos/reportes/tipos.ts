@@ -1,4 +1,4 @@
-import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
+import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 import type { Agrupacion, Rango } from './periodos';
 
 export const SECCIONES_REPORTE = [

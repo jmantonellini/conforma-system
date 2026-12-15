@@ -9,37 +9,37 @@
 		PageLayout,
 		SearchSelect,
 		CampoFecha
-	} from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		crearRecibo,
 		getClientes,
 		getFacturasConSaldo,
 		getPedidosConSaldo
-	} from '$lib/modulos/finanzas/cobranzas.remote';
-	import { getCuentas } from '$lib/modulos/finanzas/tesoreria.remote';
+	} from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import {
 		ETIQUETA_IMPUESTO,
 		ETIQUETA_MEDIO,
 		IMPUESTOS_RETENCION,
 		type ImpuestoRetencion,
 		type TipoMedio
-	} from '$lib/modulos/finanzas/tipos';
-	import { getDolarBNA } from '$lib/modulos/ventas/moneda.remote';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import {
 		NOMBRE_MONEDA,
 		SIMBOLO_MONEDA,
 		convertirEntreMonedas,
 		type Moneda
-	} from '$lib/utils/moneda';
+	} from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type MedioCobro = Exclude<TipoMedio, 'ajuste'>;
 	type Medio = {
@@ -290,7 +290,7 @@
 					.filter((imputacion) => imputacion.importe > 0)
 			});
 			toast.success('Recibo registrado');
-			goto(resolve(`/finanzas/cobranzas/${id}`));
+			goto(resolve(`finanzas/cobranzas/${id}`));
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo registrar el recibo'));
 		} finally {
@@ -301,7 +301,7 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/cobranzas')}>
+		<a class="link text-sm text-suave link-hover" href={resolve('finanzas/cobranzas')}>
 			← Cobranzas
 		</a>
 		<h1 class="titulo-pagina">Nuevo recibo</h1>
@@ -565,7 +565,7 @@
 					{#if !cuentasMoneda.length && medios.some( (m) => ['efectivo', 'transferencia', 'tarjeta'].includes(m.tipo) )}
 						<p class="text-sm text-warning">
 							No hay cuentas en {moneda === 'ARS' ? 'pesos' : 'dólares'}.
-							<a class="link" href={resolve('/finanzas')}>Creá una en Tesorería.</a>
+							<a class="link" href={resolve('finanzas')}>Creá una en Tesorería.</a>
 						</p>
 					{/if}
 				{/if}
@@ -625,8 +625,8 @@
 											<a
 												class="font-mono font-medium link-hover"
 												href={pedido.factura
-													? resolve(`/finanzas/facturas/${pedido.id}`)
-													: resolve(`/pedidos/${pedido.id}`)}
+													? resolve(`finanzas/facturas/${pedido.id}`)
+													: resolve(`pedidos/${pedido.id}`)}
 											>
 												{pedido.numero}
 											</a>
@@ -705,9 +705,11 @@
 				</p>
 			{/if}
 			<div class="flex gap-2">
-				<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/cobranzas')}>Cancelar</a>
+				<a class="btn btn-ghost btn-sm" href={resolve('finanzas/cobranzas')}>Cancelar</a>
 				<button class="btn btn-primary btn-sm" disabled={guardando || aCuenta < -0.01 || !total}>
-					{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}
+					{#if guardando}
+						<span class="loading loading-sm loading-spinner"></span>
+					{/if}
 					Registrar recibo
 				</button>
 			</div>

@@ -10,13 +10,13 @@
 		Icono,
 		Listado,
 		deRuta
-	} from '$lib/ui';
-	import { leerFiltrosRecibos } from '$lib/modulos/finanzas/filtros';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { getRecibos } from '$lib/modulos/finanzas/cobranzas.remote';
-	import { ETIQUETA_MEDIO, TIPOS_MEDIO } from '$lib/modulos/finanzas/tipos';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/ui/index.ts';
+	import { leerFiltrosRecibos } from '#lib/modulos/finanzas/filtros.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { getRecibos } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import { ETIQUETA_MEDIO, TIPOS_MEDIO } from '#lib/modulos/finanzas/tipos.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const consulta = deRuta('/(app)/finanzas/cobranzas', () =>
 		leerFiltrosRecibos(page.url.searchParams)
@@ -39,7 +39,7 @@
 >
 	{#snippet acciones()}
 		<Can modulo="finanzas" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/finanzas/cobranzas/nuevo')}>
+			<a class="btn btn-primary btn-sm" href={resolve('finanzas/cobranzas/nuevo')}>
 				<Icono nombre="mas_simple" /> Nuevo recibo
 			</a>
 		</Can>
@@ -78,7 +78,7 @@
 	{/snippet}
 	{#snippet row(recibo: Recibo)}
 		<td>
-			<a class="enlace-fila font-mono" href={resolve(`/finanzas/cobranzas/${recibo.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`finanzas/cobranzas/${recibo.id}`)}>
 				{recibo.codigo}
 			</a>
 			{#if recibo.comprobante_externo}
@@ -106,7 +106,7 @@
 	{#snippet tarjeta(recibo: Recibo)}
 		<a
 			class="flex items-start justify-between gap-3"
-			href={resolve(`/finanzas/cobranzas/${recibo.id}`)}
+			href={resolve(`finanzas/cobranzas/${recibo.id}`)}
 		>
 			<div class="min-w-0">
 				<p class="font-mono font-medium">{recibo.codigo}</p>

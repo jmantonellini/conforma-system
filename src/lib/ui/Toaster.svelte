@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
-	import { toast } from '$lib/ui/toast.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	function alFrente(contenedor: HTMLElement) {
 		if (!toast.toasts.length) return;

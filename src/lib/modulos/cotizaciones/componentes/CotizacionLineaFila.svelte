@@ -1,19 +1,19 @@
 <script lang="ts">
-	import { SearchSelect } from '$lib/ui';
+	import { SearchSelect } from '#lib/ui/index.ts';
 	import {
 		llevaComposicion,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type ProductoOpcion
-	} from '$lib/modulos/cotizaciones/tipos';
+	} from '#lib/modulos/cotizaciones/tipos.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
-	import { describeMaterialReceta, esMaterialSubproducto } from '$lib/modulos/productos/receta';
-	import type { Moneda } from '$lib/utils/moneda';
+	} from '#lib/utils/precios.ts';
+	import { describeMaterialReceta, esMaterialSubproducto } from '#lib/modulos/productos/receta.ts';
+	import type { Moneda } from '#lib/utils/moneda.ts';
 
 	type Props = {
 		linea: LineaEdicion;

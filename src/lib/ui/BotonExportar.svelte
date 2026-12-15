@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
+	import type { Path } from '$app/types';
 	import { page } from '$app/state';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import Icono from './Icono.svelte';
@@ -8,10 +8,10 @@
 	let { ruta }: { ruta: string } = $props();
 
 	const href = $derived.by(() => {
-		const params = new SvelteURLSearchParams(page.url.searchParams);
+		const params = new SvelteURLSearchParams(page.url.search);
 		params.delete('page');
 		params.delete('vista');
-		return `${resolve(ruta as Pathname as '/')}${params.size ? `?${params}` : ''}`;
+		return `${resolve(ruta.slice(1) as Path as '')}${params.size ? `?${params}` : ''}`;
 	});
 </script>
 

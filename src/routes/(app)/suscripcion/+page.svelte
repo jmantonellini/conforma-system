@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { FormFieldWrapper, PageLayout } from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { mensajeError } from '$lib/utils/errores';
+	import { FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		cancelarMiSuscripcion,
 		getMiSuscripcion,
 		suscribirme
-	} from '$lib/modulos/suscripcion/suscripcion.remote';
+	} from '#lib/modulos/suscripcion/suscripcion.remote.ts';
 
 	const datos = $derived(await getMiSuscripcion());
 	const suscripcion = $derived(datos.suscripcion);

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { FormFieldWrapper, Modal } from '$lib/ui';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import {
 		crearContactoRapido,
 		obtenerDatosCuitARCA
-	} from '$lib/modulos/contactos/contactos.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { esCuitValido, formatearCuit } from '$lib/utils/cuit';
-	import { mensajeError } from '$lib/utils/errores';
+	} from '#lib/modulos/contactos/contactos.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Creado = Awaited<ReturnType<typeof crearContactoRapido>>;
 
@@ -112,7 +112,7 @@
 		</FormFieldWrapper>
 		<p class="text-sm text-suave">
 			¿Necesitás dirección o datos fiscales completos? Podés completarlos después desde
-			<a class="link" href={resolve('/contactos')} target="_blank">Contactos</a>.
+			<a class="link" href={resolve('contactos')} target="_blank">Contactos</a>.
 		</p>
 	</form>
 </Modal>

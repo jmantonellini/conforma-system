@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { agregarTransportista } from '../transportistas.remote';
 
 	let { onCreado }: { onCreado: (nombre: string) => void } = $props();

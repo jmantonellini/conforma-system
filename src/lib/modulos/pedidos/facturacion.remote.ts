@@ -1,15 +1,20 @@
 import { avisarPago } from './avisos.server';
 import { error, invalid } from '@sveltejs/kit';
 import { command, form, query } from '$app/server';
-import { db, type Tx } from '$lib/server/db';
-import { estados, pagos, pedidos } from '$lib/server/db/schema';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { estados, pagos, pedidos } from '#lib/server/db/schema/index.ts';
 import { and, desc, eq, sum } from 'drizzle-orm';
 import * as v from 'valibot';
 import { getCurrentUser } from '../configuracion/usuarios.remote';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
-import { requireImportes, requirePermission } from '$lib/server/auth/permissions';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { ESTADO_PAGO, METODO_PAGO, PEDIDO_SLUG, type EstadoPago } from '$lib/modulos/pedidos/tipos';
+import { requireImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import {
+	ESTADO_PAGO,
+	METODO_PAGO,
+	PEDIDO_SLUG,
+	type EstadoPago
+} from '#lib/modulos/pedidos/tipos.ts';
 import {
 	TIPOS_AJUSTE,
 	ajustarAlSaldo,
@@ -19,9 +24,14 @@ import {
 	type TipoAjuste
 } from './pagos';
 import { dolarBNA } from '../ventas/moneda.server';
-import { MENSAJE_TIPO_CAMBIO, MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput, fechaInput, formatearFecha } from '$lib/utils/fechas';
-import { formatearDosDecimales, formatearMoneda, redondearPrecio } from '$lib/utils/precios';
+import {
+	MENSAJE_TIPO_CAMBIO,
+	MONEDAS,
+	TIPO_CAMBIO_MINIMO,
+	type Moneda
+} from '#lib/utils/moneda.ts';
+import { fechaDesdeInput, fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
+import { formatearDosDecimales, formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 
 const textoOpcional = v.optional(v.pipe(v.string(), v.trim(), v.maxLength(100)));
 

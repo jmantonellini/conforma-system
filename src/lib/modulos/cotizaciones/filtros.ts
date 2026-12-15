@@ -1,10 +1,11 @@
-import { MONEDAS } from '$lib/utils/moneda';
-import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { idsUrl, listaUrl, opcionesUrl, ordenUrl, paginaUrl } from '$lib/utils/filtros-url';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { idsUrl, listaUrl, opcionesUrl, ordenUrl, paginaUrl } from '#lib/utils/filtros-url.ts';
 import { CANALES_COTIZACION } from './canales';
 import { ORDEN_COTIZACIONES, SIN_ASIGNAR } from './tipos';
 
-export const leerFiltrosCotizaciones = (params: URLSearchParams) => ({
+export const leerFiltrosCotizaciones = (params: ReadonlyURLSearchParams) => ({
 	search: params.get('search') || undefined,
 	estados: idsUrl(params, 'estado'),
 	asignadas: idsUrl(params, 'asignada'),

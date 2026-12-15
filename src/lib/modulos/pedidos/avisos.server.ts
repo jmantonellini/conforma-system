@@ -1,15 +1,15 @@
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos, pedidos } from '$lib/server/db/schema';
-import type { Ejecutor } from '$lib/server/estados';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, pedidos } from '#lib/server/db/schema/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	combinar,
 	notificar,
 	participantesPedido,
 	type PermisoDestino
-} from '$lib/modulos/notificaciones/notificaciones.server';
-import { formatearMoneda } from '$lib/utils/precios';
-import type { Moneda } from '$lib/utils/moneda';
+} from '#lib/modulos/notificaciones/notificaciones.server.ts';
+import { formatearMoneda } from '#lib/utils/precios.ts';
+import type { Moneda } from '#lib/utils/moneda.ts';
 import { PEDIDO_SLUG } from './tipos';
 import { entregaDelPedido } from './entrega.server';
 

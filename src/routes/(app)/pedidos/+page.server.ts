@@ -1,5 +1,5 @@
-import { getPedidos, getEstadosPedido } from '$lib/modulos/pedidos/pedidos.remote';
-import { leerFiltrosPedidos } from '$lib/modulos/pedidos/filtros';
+import { getPedidos, getEstadosPedido } from '#lib/modulos/pedidos/pedidos.remote.ts';
+import { leerFiltrosPedidos } from '#lib/modulos/pedidos/filtros.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {

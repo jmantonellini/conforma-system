@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { FormErrors, FormFieldWrapper, Icono, Modal, Seccion } from '$lib/ui';
-	import ArchivosAdjuntos from '$lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
-	import type { Adjunto } from '$lib/modulos/adjuntos/tipos';
-	import { getNombresTransportistas } from '$lib/modulos/pedidos/transportistas.remote';
-	import { getRecepcion, guardarRecepcion } from '$lib/modulos/recepciones/recepciones.remote';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
-	import { can, tieneImportes } from '$lib/utils/permissions';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { toast } from '$lib/ui/toast.svelte';
+	import { FormErrors, FormFieldWrapper, Icono, Modal, Seccion } from '#lib/ui/index.ts';
+	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
+	import type { Adjunto } from '#lib/modulos/adjuntos/tipos.ts';
+	import { getNombresTransportistas } from '#lib/modulos/pedidos/transportistas.remote.ts';
+	import { getRecepcion, guardarRecepcion } from '#lib/modulos/recepciones/recepciones.remote.ts';
+	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
+	import { can, tieneImportes } from '#lib/utils/permissions.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	type Dueno = { tipo: 'cotizacion' | 'pedido'; id: number };
 
@@ -154,9 +154,9 @@
 			id="recepcion-form"
 			class="flex flex-col gap-4"
 		>
-			<input type="hidden" name="tipo" value={destino.tipo} />
-			<input type="hidden" name="entidad_id" value={destino.id} />
-			{#if recepcion}<input type="hidden" name="recepcion_id" value={recepcion.id} />{/if}
+			<input {...form.fields.tipo.as('hidden', destino.tipo)} />
+			<input {...form.fields.entidad_id.as('hidden', String(destino.id))} />
+			{#if recepcion}<input {...form.fields.recepcion_id.as('hidden', String(recepcion.id))} />{/if}
 			<div class="grid gap-4 sm:grid-cols-2">
 				<FormFieldWrapper label="Fecha de llegada" id="recepcion-fecha" required>
 					<input

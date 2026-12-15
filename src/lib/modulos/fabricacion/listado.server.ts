@@ -10,7 +10,7 @@ import {
 	type AnyColumn,
 	type SQL
 } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	contactos,
 	empleados,
@@ -19,8 +19,8 @@ import {
 	pedidos,
 	productos,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
-import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
+} from '#lib/server/db/schema/index.ts';
+import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import { estadoDeOrden, ordenDeTrabajo, resumenOrdenes } from './fabricacion.server';
 import type { FiltrosFabricacion } from './filtros';
 import type { DestinoOrden, EntregaOrden, OrdenFabricacion } from './tipos';

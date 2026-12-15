@@ -1,4 +1,4 @@
-import type { FlujoEstado } from '$lib/server/db/schema';
+import type { FlujoEstado } from '#lib/server/db/schema/index.ts';
 
 type Concesion = readonly [modulo: string, acciones: readonly string[]];
 

@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { query } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
 	estados,
@@ -14,17 +14,17 @@ import {
 	usuarios,
 	contactos,
 	unidadInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { desc, eq, sql } from 'drizzle-orm';
-import { ocultar, puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { historialAuditoria } from '$lib/server/auditoria';
-import { historialEstados, listarEstados, transicionesDesde } from '$lib/server/estados';
-import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import { ORDEN_COTIZACIONES, type MaterialSnapshot } from '$lib/modulos/cotizaciones/tipos';
-import { listarCotizaciones } from '$lib/modulos/cotizaciones/listado.server';
-import { direction } from '$lib/server/listados';
-import { MONEDAS } from '$lib/utils/moneda';
-import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
+import { ocultar, puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { historialAuditoria } from '#lib/server/auditoria.ts';
+import { historialEstados, listarEstados, transicionesDesde } from '#lib/server/estados.ts';
+import { listarAdjuntosRelacionados } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { ORDEN_COTIZACIONES, type MaterialSnapshot } from '#lib/modulos/cotizaciones/tipos.ts';
+import { listarCotizaciones } from '#lib/modulos/cotizaciones/listado.server.ts';
+import { direction } from '#lib/server/listados.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
 
 export const getCotizaciones = query(
 	v.object({

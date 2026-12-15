@@ -1,16 +1,16 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, max } from 'drizzle-orm';
-import type { Tx } from '$lib/server/db';
+import type { Tx } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
 	estados,
 	lineas_cotizacion,
 	lineas_pedido,
 	pedidos
-} from '$lib/server/db/schema';
-import { dolarBNA } from '$lib/modulos/ventas/moneda.server';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
-import type { Moneda } from '$lib/utils/moneda';
+} from '#lib/server/db/schema/index.ts';
+import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import type { Moneda } from '#lib/utils/moneda.ts';
 
 export const DESCRIPCION_FLETE = 'Flete pagado al recibir la pieza';
 

@@ -1,6 +1,6 @@
 import { eq, or, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { empleados, recepciones_pieza, usuarios } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { empleados, recepciones_pieza, usuarios } from '#lib/server/db/schema/index.ts';
 
 export type DuenoRecepcion = { cotizacionId?: number | null; pedidoId?: number | null };
 

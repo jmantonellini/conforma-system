@@ -3,10 +3,10 @@ import bcrypt from 'bcryptjs';
 import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, form, query } from '$app/server';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { empleados, roles, usuarios } from '$lib/server/db/schema';
-import { requirePermission, usuarioDeSesion } from '$lib/server/auth/permissions';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { empleados, roles, usuarios } from '#lib/server/db/schema/index.ts';
+import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { getEmpleados, getEmpleadosSinUsuario } from './empleados.remote';
 import { ActualizarUsuarioSchema, CrearUsuarioSchema } from './usuarios.schema';
 

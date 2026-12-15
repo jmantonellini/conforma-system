@@ -2,14 +2,14 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { command, query } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	insumos,
 	plantilla_insumos_items,
 	plantillas_insumos,
 	unidadInsumo
-} from '$lib/server/db/schema';
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
+} from '#lib/server/db/schema/index.ts';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import { PlantillaInsumosSchema } from './plantillas.schema';
 
 export const getPlantillasInsumos = query(async () => {

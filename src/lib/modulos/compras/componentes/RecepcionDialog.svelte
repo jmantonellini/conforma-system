@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { CampoFecha, FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
-	import { parsearNumeroDecimal } from '$lib/utils/precios';
+	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
+	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { registrarRecepcion } from '../compras.remote';
 
 	type Linea = {

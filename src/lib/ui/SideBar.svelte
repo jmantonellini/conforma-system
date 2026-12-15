@@ -2,9 +2,9 @@
 	import { onMount, type Component, type Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
+	import type { Path } from '$app/types';
 	import { page } from '$app/state';
-	import { SideBarToggle } from '$lib/ui/icons';
+	import { SideBarToggle } from '#lib/ui/icons/index.ts';
 
 	type Tab = {
 		href: string;
@@ -96,7 +96,7 @@
 				{#each tabs as tab (tab.href)}
 					<li>
 						<a
-							href={resolve(tab.href as Pathname as '/')}
+							href={resolve(tab.href.slice(1) as Path as '')}
 							class={[
 								tabActivo(tab) &&
 									(tab.subtabs?.length && abierto ? 'seccion-activa' : 'menu-active'),
@@ -113,7 +113,7 @@
 								{#each tab.subtabs as subtab (subtab.href)}
 									<li>
 										<a
-											href={resolve(subtab.href as Pathname as '/')}
+											href={resolve(subtab.href.slice(1) as Path as '')}
 											class={[activo(subtab.href) && 'menu-active']}
 											onclick={(evento) => navegar(evento, subtab)}
 										>

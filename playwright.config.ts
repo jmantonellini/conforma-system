@@ -17,7 +17,7 @@ export default defineConfig({
 		timeout: 120_000,
 		env: testDatabase
 			? {
-					DATABASE_URL: testDatabaseUrl,
+					DATABASE_URL: testDatabase.href,
 					DB_HOST: testDatabase.hostname,
 					DB_PORT: testDatabase.port || '5432',
 					DB_USER: decodeURIComponent(testDatabase.username),

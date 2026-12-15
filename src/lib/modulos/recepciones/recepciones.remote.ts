@@ -2,19 +2,19 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { form, query } from '$app/server';
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { cotizaciones, pedidos, recepciones_pieza } from '$lib/server/db/schema';
-import { tienePermiso, usuarioDeSesion } from '$lib/server/auth/permissions';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { fechaDesdeInput } from '$lib/utils/fechas';
-import { parsearNumeroDecimal, redondearPrecio } from '$lib/utils/precios';
+import { db } from '#lib/server/db/index.ts';
+import { cotizaciones, pedidos, recepciones_pieza } from '#lib/server/db/schema/index.ts';
+import { tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
+import { parsearNumeroDecimal, redondearPrecio } from '#lib/utils/precios.ts';
 import { buscarRecepcion } from './recepciones.server';
 import { aplicarFleteRecepcion } from './flete.server';
 import {
 	getCotizacionById,
 	getHistorialCotizacion
-} from '$lib/modulos/cotizaciones/cotizaciones-consultas.remote';
-import { getHistorialPedido, getPedidoById } from '$lib/modulos/pedidos/pedidos.remote';
+} from '#lib/modulos/cotizaciones/cotizaciones-consultas.remote.ts';
+import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
 
 const idOpcional = v.optional(v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))));
 

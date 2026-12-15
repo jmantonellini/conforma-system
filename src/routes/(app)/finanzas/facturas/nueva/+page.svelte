@@ -3,18 +3,18 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, Icono, PageLayout, SearchSelect, CampoFecha } from '$lib/ui';
-	import { confirmar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { getClientes } from '$lib/modulos/finanzas/cobranzas.remote';
-	import ConfigFacturacionDialog from '$lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
+	import { FormFieldWrapper, Icono, PageLayout, SearchSelect, CampoFecha } from '#lib/ui/index.ts';
+	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { getClientes } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import ConfigFacturacionDialog from '#lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import {
 		emitirFactura,
 		getBorradorFactura,
 		getClienteFiscal,
 		getConfigFacturacion
-	} from '$lib/modulos/finanzas/facturas.remote';
-	import { calcularFactura, esGravada, TASA_ALICUOTA } from '$lib/modulos/finanzas/facturas';
+	} from '#lib/modulos/finanzas/facturas.remote.ts';
+	import { calcularFactura, esGravada, TASA_ALICUOTA } from '#lib/modulos/finanzas/facturas.ts';
 	import {
 		ALICUOTAS,
 		CONCEPTOS_FACTURA,
@@ -32,15 +32,15 @@
 		type CondicionIva,
 		type CondicionVenta,
 		type ConceptoFactura
-	} from '$lib/modulos/finanzas/tipos';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type Linea = {
 		clave: number;
@@ -300,7 +300,7 @@
 			else if (resultado.estado === 'rechazada')
 				toast.error(resultado.mensaje ?? 'ARCA rechazó el comprobante');
 			else toast.warning(resultado.mensaje ?? 'Quedó sin CAE. Reintentá desde la factura.');
-			goto(resolve(`/finanzas/facturas/${resultado.id}`));
+			goto(resolve(`finanzas/facturas/${resultado.id}`));
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo emitir'));
 		} finally {
@@ -312,7 +312,7 @@
 <PageLayout>
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/facturas')}>
+			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/facturas')}>
 				← Facturas
 			</a>
 			<h1 class="titulo-pagina flex flex-wrap items-center gap-2">
@@ -333,7 +333,7 @@
 			{:else if borrador?.pedido}
 				<p class="text-sm text-suave">
 					Pedido
-					<a class="font-mono link-hover" href={resolve(`/pedidos/${borrador.pedido.id}`)}>
+					<a class="font-mono link-hover" href={resolve(`pedidos/${borrador.pedido.id}`)}>
 						{borrador.pedido.numero}
 					</a>
 				</p>
@@ -683,7 +683,7 @@
 		</section>
 
 		<div class="flex justify-end gap-2">
-			<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/facturas')}>Cancelar</a>
+			<a class="btn btn-ghost btn-sm" href={resolve('finanzas/facturas')}>Cancelar</a>
 			<button
 				class="btn btn-primary btn-sm"
 				disabled={emitiendo || !totales.total || !config.punto_venta}

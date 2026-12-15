@@ -6,10 +6,22 @@ import {
 } from '@aws-sdk/client-s3';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { env } from '$env/dynamic/private';
 
-const provider = env.FILE_STORAGE_PROVIDER || 'local';
-const localStorageDir = path.resolve(env.FILE_UPLOAD_DIR || 'uploads/adjuntos');
+import {
+	FILE_STORAGE_PROVIDER,
+	FILE_UPLOAD_DIR,
+	SPACES_REGION,
+	SPACES_KEY,
+	BUCKET_KEY_ID,
+	SPACES_SECRET,
+	BUCKET_KEY,
+	SPACES_BUCKET,
+	UPLOAD_DIR,
+	PEDIDO_UPLOAD_DIR,
+	FABRICACION_UPLOAD_DIR
+} from '$app/env/private';
+const provider = FILE_STORAGE_PROVIDER || 'local';
+const localStorageDir = path.resolve(FILE_UPLOAD_DIR || 'uploads/adjuntos');
 let spacesClient: S3Client | undefined;
 
 function validarClaveObjeto(key: string) {
@@ -26,10 +38,10 @@ function clienteSpaces() {
 	if (provider !== 'spaces') throw new Error(`Proveedor de archivos no soportado: ${provider}`);
 	if (spacesClient) return spacesClient;
 
-	const region = env.SPACES_REGION;
-	const accessKeyId = env.SPACES_KEY || env.BUCKET_KEY_ID;
-	const secretAccessKey = env.SPACES_SECRET || env.BUCKET_KEY;
-	if (!region || !env.SPACES_BUCKET || !accessKeyId || !secretAccessKey) {
+	const region = SPACES_REGION;
+	const accessKeyId = SPACES_KEY || BUCKET_KEY_ID;
+	const secretAccessKey = SPACES_SECRET || BUCKET_KEY;
+	if (!region || !SPACES_BUCKET || !accessKeyId || !secretAccessKey) {
 		throw new Error('Falta configurar el acceso privado a DigitalOcean Spaces');
 	}
 
@@ -65,11 +77,11 @@ function rutaLocalAnterior(key: string) {
 	const nombre = path.basename(resto.join('/'));
 	const directorio =
 		tipo === 'cotizaciones'
-			? env.UPLOAD_DIR || 'static/uploads/cotizaciones'
+			? UPLOAD_DIR || 'static/uploads/cotizaciones'
 			: tipo === 'pedidos'
-				? env.PEDIDO_UPLOAD_DIR || 'uploads/pedidos'
+				? PEDIDO_UPLOAD_DIR || 'uploads/pedidos'
 				: tipo === 'fabricacion'
-					? env.FABRICACION_UPLOAD_DIR || 'uploads/fabricacion'
+					? FABRICACION_UPLOAD_DIR || 'uploads/fabricacion'
 					: null;
 	return directorio ? path.resolve(directorio, nombre) : null;
 }
@@ -102,7 +114,7 @@ export async function guardarObjeto(key: string, contenido: Buffer, mimeType: st
 	if (provider === 'spaces') {
 		await clienteSpaces().send(
 			new PutObjectCommand({
-				Bucket: env.SPACES_BUCKET,
+				Bucket: SPACES_BUCKET,
 				Key: key,
 				Body: contenido,
 				ContentType: mimeType
@@ -121,7 +133,7 @@ export async function leerObjeto(key: string) {
 	if (provider === 'spaces') {
 		try {
 			const response = await clienteSpaces().send(
-				new GetObjectCommand({ Bucket: env.SPACES_BUCKET, Key: key })
+				new GetObjectCommand({ Bucket: SPACES_BUCKET, Key: key })
 			);
 			if (!response.Body) throw new Error('El archivo almacenado no tiene contenido');
 			return Buffer.from(await response.Body.transformToByteArray());
@@ -138,7 +150,7 @@ export async function leerObjeto(key: string) {
 export async function eliminarObjeto(key: string) {
 	validarClaveObjeto(key);
 	if (provider === 'spaces') {
-		await clienteSpaces().send(new DeleteObjectCommand({ Bucket: env.SPACES_BUCKET, Key: key }));
+		await clienteSpaces().send(new DeleteObjectCommand({ Bucket: SPACES_BUCKET, Key: key }));
 	} else if (provider !== 'local') {
 		throw new Error(`Proveedor de archivos no soportado: ${provider}`);
 	}

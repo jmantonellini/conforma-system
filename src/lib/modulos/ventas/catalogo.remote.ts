@@ -1,14 +1,14 @@
 import * as v from 'valibot';
 import { query } from '$app/server';
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { listarInsumos } from '$lib/modulos/insumos/insumos.server';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { listarInsumos } from '#lib/modulos/insumos/insumos.server.ts';
 import {
 	getProductoConRecetaService,
 	getProductosListado,
 	obtenerPrecioProducto,
 	recetaSinImportes
-} from '$lib/modulos/productos/productos.server';
-import { LIMITE_INSUMOS_VENTA } from '$lib/modulos/ventas/tipos';
+} from '#lib/modulos/productos/productos.server.ts';
+import { LIMITE_INSUMOS_VENTA } from '#lib/modulos/ventas/tipos.ts';
 import { error } from '@sveltejs/kit';
 
 const Documento = v.picklist(['cotizaciones', 'pedidos']);

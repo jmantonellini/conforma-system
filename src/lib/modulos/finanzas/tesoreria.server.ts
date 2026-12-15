@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, sql } from 'drizzle-orm';
-import type { Tx } from '$lib/server/db';
-import { cheques, cuentas_fondos, movimientos_fondos } from '$lib/server/db/schema';
-import type { Moneda } from '$lib/utils/moneda';
+import type { Tx } from '#lib/server/db/index.ts';
+import { cheques, cuentas_fondos, movimientos_fondos } from '#lib/server/db/schema/index.ts';
+import type { Moneda } from '#lib/utils/moneda.ts';
 import type { TipoMovimiento } from './tipos';
 
 export const saldoCuenta = sql<number>`coalesce(sum(${movimientos_fondos.importe}), 0)`.mapWith(

@@ -8,20 +8,20 @@
 		PageLayout,
 		Persona,
 		Table
-	} from '$lib/ui';
-	import FormDireccion from '$lib/ui/FormDireccion.svelte';
+	} from '#lib/ui/index.ts';
+	import FormDireccion from '#lib/ui/FormDireccion.svelte';
 	import {
 		getEmpleados,
 		crearEmpleado,
 		actualizarEmpleado,
 		eliminarEmpleado
-	} from '$lib/modulos/configuracion/empleados.remote';
+	} from '#lib/modulos/configuracion/empleados.remote.ts';
 	import {
 		getUsuariosSinEmpleado,
 		vincularUsuarioEmpleado
-	} from '$lib/modulos/configuracion/usuarios.remote';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/modulos/configuracion/usuarios.remote.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	type Empleado = Awaited<ReturnType<typeof getEmpleados>>[number];
 
@@ -154,7 +154,7 @@
 		id="empleado-form"
 	>
 		{#if editando}
-			<input type="hidden" name="id" value={editando.id} />
+			<input {...actualizarEmpleado.fields.id.as('hidden', String(editando.id))} />
 		{/if}
 		<div class="grid gap-4 sm:grid-cols-2">
 			<FormFieldWrapper id="nombre" label="Nombre" required>

@@ -27,7 +27,7 @@ import {
 	CONDICIONES_VENTA,
 	ESTADOS_FACTURA,
 	TIPOS_FACTURA
-} from '$lib/modulos/finanzas/tipos';
+} from '#lib/modulos/finanzas/tipos.ts';
 import { usuarios } from './acceso';
 import { contactos } from './contactos';
 import { lineas_pedido, pedidos } from './pedidos';

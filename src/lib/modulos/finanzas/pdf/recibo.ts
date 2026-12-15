@@ -1,6 +1,6 @@
-import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '$lib/server/pdf/base';
-import type { ImagenPdf } from '$lib/server/pdf/imagenes';
-import { importeEnLetras } from '$lib/server/pdf/letras';
+import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '#lib/server/pdf/base.ts';
+import type { ImagenPdf } from '#lib/server/pdf/imagenes.ts';
+import { importeEnLetras } from '#lib/server/pdf/letras.ts';
 
 export type DatosPdfRecibo = {
 	codigo: string;

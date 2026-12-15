@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, requested } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
 	contactos,
@@ -12,30 +12,30 @@ import {
 	pedido_insumos,
 	insumos,
 	unidadInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { and, eq, isNull } from 'drizzle-orm';
 import {
 	calcularIva21,
 	margenDeLinea,
 	precioNetoCubreCosto,
 	redondearPrecio
-} from '$lib/utils/precios';
-import { requireImportes, requirePermission, tienePermiso } from '$lib/server/auth/permissions';
-import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
-import { resolverLineaComercial } from '$lib/modulos/ventas/lineas.server';
-import { cambiarMonedaTx, dolarBNA } from '$lib/modulos/ventas/moneda.server';
-import { CambioMonedaSchema } from '$lib/modulos/ventas/moneda.schema';
-import { factorDesdeUsd } from '$lib/utils/moneda';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
+} from '#lib/utils/precios.ts';
+import { requireImportes, requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { clavesAdjuntos, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { resolverLineaComercial } from '#lib/modulos/ventas/lineas.server.ts';
+import { cambiarMonedaTx, dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
+import { CambioMonedaSchema } from '#lib/modulos/ventas/moneda.schema.ts';
+import { factorDesdeUsd } from '#lib/utils/moneda.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
 import {
 	estadoPorSlug,
 	registrarCambioEstado,
 	transicionPermitida,
 	validarTransicion,
 	type Tx
-} from '$lib/server/estados';
-import { siguienteNumero } from '$lib/server/db/numeracion';
+} from '#lib/server/estados.ts';
+import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { CANALES_COTIZACION } from './canales';
 import { CotizacionSchema, LineaCotizacionSchema } from './cotizaciones.schema';
 import {
@@ -45,14 +45,14 @@ import {
 	getNotasCotizacion
 } from './cotizaciones-consultas.remote';
 import { getInsumosVenta } from '../ventas/catalogo.remote';
-import { es } from '$lib/modulos/cotizaciones/textos';
+import { es } from '#lib/modulos/cotizaciones/textos.ts';
 import {
 	combinar,
 	notificar,
 	participantesCotizacion,
 	type PermisoDestino
-} from '$lib/modulos/notificaciones/notificaciones.server';
-import { avisarPedidoNuevo } from '$lib/modulos/pedidos/avisos.server';
+} from '#lib/modulos/notificaciones/notificaciones.server.ts';
+import { avisarPedidoNuevo } from '#lib/modulos/pedidos/avisos.server.ts';
 
 const avisos = es.cotizaciones.notificaciones;
 

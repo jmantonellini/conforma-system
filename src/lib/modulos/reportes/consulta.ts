@@ -1,3 +1,4 @@
+import type { ReadonlyURLSearchParams } from '$app/state';
 import * as v from 'valibot';
 import { PERIODOS } from './periodos';
 import { SECCIONES_REPORTE } from './tipos';
@@ -11,7 +12,7 @@ export const ConsultaReporteSchema = v.object({
 
 export type ConsultaReporte = v.InferOutput<typeof ConsultaReporteSchema>;
 
-export function consultaDesdeUrl(params: URLSearchParams) {
+export function consultaDesdeUrl(params: ReadonlyURLSearchParams) {
 	const resultado = v.safeParse(ConsultaReporteSchema, {
 		seccion: params.get('seccion') ?? undefined,
 		periodo: params.get('periodo') ?? undefined,

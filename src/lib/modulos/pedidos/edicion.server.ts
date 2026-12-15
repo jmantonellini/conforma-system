@@ -1,23 +1,23 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray, ne } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	estados,
 	lineas_pedido,
 	pedido_insumos,
 	pedidos,
 	reservas_stock
-} from '$lib/server/db/schema';
-import { registrarAuditoria } from '$lib/server/auditoria';
+} from '#lib/server/db/schema/index.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import {
 	resolverLineaComercial,
 	type LineaComercialEntrada
-} from '$lib/modulos/ventas/lineas.server';
-import { factorDesdeUsd } from '$lib/utils/moneda';
-import { formatearMoneda, margenDeLinea, redondearPrecio } from '$lib/utils/precios';
+} from '#lib/modulos/ventas/lineas.server.ts';
+import { factorDesdeUsd } from '#lib/utils/moneda.ts';
+import { formatearMoneda, margenDeLinea, redondearPrecio } from '#lib/utils/precios.ts';
 import { LineaPedidoSchema } from './pedidos.server';
-import { lineaTieneOrden } from '$lib/modulos/fabricacion/fabricacion.server';
+import { lineaTieneOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 
 export const EdicionPedidoSchema = v.object({
 	pedido_id: v.pipe(v.number(), v.integer(), v.minValue(1)),

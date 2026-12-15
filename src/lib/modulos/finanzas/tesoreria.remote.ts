@@ -2,18 +2,18 @@ import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	cheques,
 	contactos,
 	cuentas_fondos,
 	movimientos_fondos,
 	recibos
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { MONEDAS } from '$lib/utils/moneda';
-import { fechaDesdeInput } from '$lib/utils/fechas';
-import { redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import {
 	SALDO_INICIAL,
 	chequeBloqueado,

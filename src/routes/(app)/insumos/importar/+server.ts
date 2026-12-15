@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import * as XLSX from 'xlsx';
 
 const normalizar = (valor: unknown) =>
@@ -80,9 +79,9 @@ export async function POST({ request }) {
 	const formData = await request.formData();
 	const archivo = formData.get('archivo');
 	if (!(archivo instanceof File))
-		return json({ error: 'Seleccioná un archivo Excel' }, { status: 400 });
+		return Response.json({ error: 'Seleccioná un archivo Excel' }, { status: 400 });
 	if (!/\.(xlsx|xls)$/i.test(archivo.name)) {
-		return json({ error: 'El archivo debe ser .xlsx o .xls' }, { status: 400 });
+		return Response.json({ error: 'El archivo debe ser .xlsx o .xls' }, { status: 400 });
 	}
 
 	try {
@@ -91,7 +90,8 @@ export async function POST({ request }) {
 			raw: true
 		});
 		const primeraHoja = workbook.Sheets[workbook.SheetNames[0]];
-		if (!primeraHoja) return json({ error: 'El Excel no contiene hojas' }, { status: 400 });
+		if (!primeraHoja)
+			return Response.json({ error: 'El Excel no contiene hojas' }, { status: 400 });
 		const filas = XLSX.utils.sheet_to_json<unknown[]>(primeraHoja, {
 			header: 1,
 			raw: true,
@@ -101,7 +101,7 @@ export async function POST({ request }) {
 		const requeridas = ['codigo', 'nombre', 'tipo', 'unidad', 'costo_unitario'];
 		const faltantes = requeridas.filter((nombre) => !cabeceras.includes(nombre));
 		if (faltantes.length)
-			return json({ error: `Faltan columnas: ${faltantes.join(', ')}` }, { status: 400 });
+			return Response.json({ error: `Faltan columnas: ${faltantes.join(', ')}` }, { status: 400 });
 
 		const errores: string[] = [];
 		const datos = filas
@@ -135,9 +135,9 @@ export async function POST({ request }) {
 				};
 			});
 		if (errores.length)
-			return json({ error: 'El archivo tiene errores', errores }, { status: 422 });
-		return json({ filas: datos, cantidad: datos.length });
+			return Response.json({ error: 'El archivo tiene errores', errores }, { status: 422 });
+		return Response.json({ filas: datos, cantidad: datos.length });
 	} catch {
-		return json({ error: 'No se pudo leer el archivo Excel' }, { status: 400 });
+		return Response.json({ error: 'No se pudo leer el archivo Excel' }, { status: 400 });
 	}
 }

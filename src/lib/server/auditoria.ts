@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
-import { empleados, logs_sistema, usuarios } from '$lib/server/db/schema';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { empleados, logs_sistema, usuarios } from '#lib/server/db/schema/index.ts';
 
 export type EntidadAuditada =
 	'cotizacion' | 'pedido' | 'orden_fabricacion' | 'comprobante_compra' | 'orden_pago';

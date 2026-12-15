@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal } from '$lib/ui';
-	import type { LineaEdicion } from '$lib/modulos/cotizaciones/tipos';
-	import { parsearNumeroDecimal } from '$lib/utils/precios';
+	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import type { LineaEdicion } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 
 	type Opcion = { id: number; nombre: string };
 	type Props = {

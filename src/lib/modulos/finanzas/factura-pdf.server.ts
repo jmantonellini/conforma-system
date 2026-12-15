@@ -1,11 +1,11 @@
 import { asc, eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import logoUrl from '$lib/assets/Logo.png';
-import { db } from '$lib/server/db';
-import { factura_lineas, facturas } from '$lib/server/db/schema';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { logoEmpresa } from '$lib/server/pdf/imagenes';
-import { formatearCuit } from '$lib/utils/cuit';
+import logoUrl from '#lib/assets/Logo.png';
+import { db } from '#lib/server/db/index.ts';
+import { factura_lineas, facturas } from '#lib/server/db/schema/index.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { formatearCuit } from '#lib/utils/cuit.ts';
 import { calcularFactura, TASA_ALICUOTA, urlQrArca } from './facturas';
 import { renderizarFactura } from './pdf/factura';
 import {

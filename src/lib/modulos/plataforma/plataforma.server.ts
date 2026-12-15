@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import bcrypt from 'bcryptjs';
 import { and, asc, count, ne, eq, getTableColumns, max, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { olvidarSubdominios } from '$lib/server/inquilino';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { olvidarSubdominios } from '#lib/server/inquilino.ts';
 import {
 	empleados,
 	empresas,
@@ -16,14 +16,14 @@ import {
 	transiciones_estado,
 	ubicaciones_stock,
 	usuarios
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import {
 	esContratable,
 	modulosActivos,
 	MODULOS_CONTRATABLES
-} from '$lib/modulos/configuracion/modulos';
-import { cambiarPrecio } from '$lib/modulos/suscripcion/suscripcion.server';
-import { DIAS_PRUEBA, sumarDias } from '$lib/modulos/suscripcion/reglas';
+} from '#lib/modulos/configuracion/modulos.ts';
+import { cambiarPrecio } from '#lib/modulos/suscripcion/suscripcion.server.ts';
+import { DIAS_PRUEBA, sumarDias } from '#lib/modulos/suscripcion/reglas.ts';
 import { ESTADOS_INICIALES, ROLES_INICIALES, TRANSICIONES_INICIALES } from './plantilla';
 import type { NuevaEmpresa } from './plataforma.schema';
 

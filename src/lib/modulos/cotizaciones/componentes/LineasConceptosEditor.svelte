@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import CotizacionLineasTabla from '$lib/modulos/cotizaciones/componentes/CotizacionLineasTabla.svelte';
-	import CotizacionNuevoInsumoDialog from '$lib/modulos/cotizaciones/componentes/CotizacionNuevoInsumoDialog.svelte';
-	import PlantillaInsumosAplicar from '$lib/modulos/cotizaciones/componentes/PlantillaInsumosAplicar.svelte';
-	import ResumenMargen from '$lib/modulos/cotizaciones/componentes/ResumenMargen.svelte';
-	import { resumirMargen } from '$lib/modulos/cotizaciones/margen';
-	import ProductoRapido from '$lib/modulos/productos/componentes/ProductoRapido.svelte';
-	import { Seccion } from '$lib/ui';
+	import CotizacionLineasTabla from '#lib/modulos/cotizaciones/componentes/CotizacionLineasTabla.svelte';
+	import CotizacionNuevoInsumoDialog from '#lib/modulos/cotizaciones/componentes/CotizacionNuevoInsumoDialog.svelte';
+	import PlantillaInsumosAplicar from '#lib/modulos/cotizaciones/componentes/PlantillaInsumosAplicar.svelte';
+	import ResumenMargen from '#lib/modulos/cotizaciones/componentes/ResumenMargen.svelte';
+	import { resumirMargen } from '#lib/modulos/cotizaciones/margen.ts';
+	import ProductoRapido from '#lib/modulos/productos/componentes/ProductoRapido.svelte';
+	import { Seccion } from '#lib/ui/index.ts';
 	import {
 		getProductoPrecioVenta,
 		getProductoRecetaVenta
-	} from '$lib/modulos/ventas/catalogo.remote';
+	} from '#lib/modulos/ventas/catalogo.remote.ts';
 	import {
 		llevaComposicion,
 		type InsumoOpcion,
@@ -19,11 +19,11 @@
 		type MaterialPlantilla,
 		type MaterialSnapshot,
 		type ProductoOpcion
-	} from '$lib/modulos/cotizaciones/tipos';
-	import type { StockDisponibilidad } from '$lib/modulos/stock/tipos';
-	import type { Moneda } from '$lib/utils/moneda';
-	import { can } from '$lib/utils/permissions';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/modulos/cotizaciones/tipos.ts';
+	import type { StockDisponibilidad } from '#lib/modulos/stock/tipos.ts';
+	import type { Moneda } from '#lib/utils/moneda.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		MARGEN_MAX_PORCENTAJE,
 		ajustarPrecioPorCambioDeCosto,
@@ -32,7 +32,7 @@
 		normalizarPrecioPendiente,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type Props = {
 		documento: 'cotizaciones' | 'pedidos';

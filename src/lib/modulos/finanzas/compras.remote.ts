@@ -1,11 +1,11 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
 import { ORDEN_COMPRAS, type OrdenCompras } from './tipos';
 import type { AnyColumn, SQL } from 'drizzle-orm';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	comprobantes_compra,
 	contactos,
@@ -14,13 +14,13 @@ import {
 	ordenes_pago,
 	proveedores,
 	regimenes_retencion
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { historialAuditoria, registrarAuditoria } from '$lib/server/auditoria';
-import { MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput, formatearFecha } from '$lib/utils/fechas';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
-import { esCuitValido } from '$lib/utils/cuit';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { historialAuditoria, registrarAuditoria } from '#lib/server/auditoria.ts';
+import { MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput, formatearFecha } from '#lib/utils/fechas.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import { esCuitValido } from '#lib/utils/cuit.ts';
 import {
 	esCredito,
 	imputadoComprobante,

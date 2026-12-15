@@ -2,7 +2,7 @@
 	import CampoFecha from './CampoFecha.svelte';
 	import Icono from './Icono.svelte';
 	import { filtrar, parametro } from './url-filtros';
-	import { PERIODOS, etiquetaPeriodo, resolverPeriodo, valorRango } from '$lib/utils/periodos';
+	import { PERIODOS, etiquetaPeriodo, resolverPeriodo, valorRango } from '#lib/utils/periodos.ts';
 
 	let { etiqueta, clave }: { etiqueta: string; clave: string } = $props();
 

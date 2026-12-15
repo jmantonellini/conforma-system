@@ -1,6 +1,6 @@
 import { aliasedTable, and, asc, eq, inArray, not, sql } from 'drizzle-orm';
 import { query } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_competencia,
 	contactos,
@@ -14,11 +14,11 @@ import {
 	productos,
 	tipos_vehiculo,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { formatearAnios } from '$lib/modulos/productos/anios';
-import { ETIQUETA_TIPO_PIEZA, type TipoPieza } from '$lib/modulos/productos/tipos';
-import type { TipoTrabajo } from '$lib/modulos/ventas/trabajo';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { formatearAnios } from '#lib/modulos/productos/anios.ts';
+import { ETIQUETA_TIPO_PIEZA, type TipoPieza } from '#lib/modulos/productos/tipos.ts';
+import type { TipoTrabajo } from '#lib/modulos/ventas/trabajo.ts';
 import {
 	estadoDeOrden,
 	lineaTieneOrden,

@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, ne, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { facturas, pedidos } from '$lib/server/db/schema';
-import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
-import { formatearCuit } from '$lib/utils/cuit';
-import { redondearPrecio } from '$lib/utils/precios';
+import { db } from '#lib/server/db/index.ts';
+import { facturas, pedidos } from '#lib/server/db/schema/index.ts';
+import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
+import { formatearCuit } from '#lib/utils/cuit.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { formatearFactura, type ClaseFactura, type OrdenFacturas } from './tipos';
 
 const signo = sql`case when ${facturas.tipo} in ('NCA', 'NCB') then -1 else 1 end`;

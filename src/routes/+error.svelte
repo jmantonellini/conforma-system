@@ -3,10 +3,6 @@
 	import { page } from '$app/state';
 </script>
 
-<svelte:head>
-	<title>{page.status} | Conforma</title>
-</svelte:head>
-
 <main class="hero min-h-screen bg-base-200 px-6">
 	<div class="hero-content max-w-xl text-center">
 		<div class="space-y-5">
@@ -20,7 +16,7 @@
 					? (page.error?.message ?? 'El recurso que buscás no existe o ya no está disponible.')
 					: 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.'}
 			</p>
-			<a class="btn btn-primary" href={resolve('/')}>Volver al inicio</a>
+			<a class="btn btn-primary" href={resolve('')}>Volver al inicio</a>
 		</div>
 	</div>
 </main>

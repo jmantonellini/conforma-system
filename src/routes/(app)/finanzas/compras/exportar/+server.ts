@@ -1,8 +1,8 @@
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { getComprobantes } from '$lib/modulos/finanzas/compras.remote';
-import { leerFiltrosCompras } from '$lib/modulos/finanzas/filtros';
-import { ETIQUETA_CATEGORIA, esNotaCredito } from '$lib/modulos/finanzas/tipos';
-import { fechaInput } from '$lib/utils/fechas';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { getComprobantes } from '#lib/modulos/finanzas/compras.remote.ts';
+import { leerFiltrosCompras } from '#lib/modulos/finanzas/filtros.ts';
+import { ETIQUETA_CATEGORIA, esNotaCredito } from '#lib/modulos/finanzas/tipos.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof getComprobantes>>['data'][number];

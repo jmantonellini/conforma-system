@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Can } from '$lib/ui';
-	import { formatearDosDecimales } from '$lib/utils/precios';
-	import { SIMBOLO_MONEDA, type Moneda } from '$lib/utils/moneda';
+	import { Can } from '#lib/ui/index.ts';
+	import { formatearDosDecimales } from '#lib/utils/precios.ts';
+	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 
 	type Props = {
 		moneda?: Moneda;

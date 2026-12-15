@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, Icono, MenuDesplegable, PageLayout, Seccion, Table } from '$lib/ui';
-	import CuentaDialog from '$lib/modulos/finanzas/componentes/CuentaDialog.svelte';
-	import MovimientoDialog from '$lib/modulos/finanzas/componentes/MovimientoDialog.svelte';
+	import { Can, Icono, MenuDesplegable, PageLayout, Seccion, Table } from '#lib/ui/index.ts';
+	import CuentaDialog from '#lib/modulos/finanzas/componentes/CuentaDialog.svelte';
+	import MovimientoDialog from '#lib/modulos/finanzas/componentes/MovimientoDialog.svelte';
 	import {
 		getCuentas,
 		getResumenCheques,
 		getUltimosMovimientos
-	} from '$lib/modulos/finanzas/tesoreria.remote';
-	import { ETIQUETA_MOVIMIENTO, ETIQUETA_TIPO_CUENTA } from '$lib/modulos/finanzas/tipos';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tesoreria.remote.ts';
+	import { ETIQUETA_MOVIMIENTO, ETIQUETA_TIPO_CUENTA } from '#lib/modulos/finanzas/tipos.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const [cuentas, cheques, movimientos] = $derived(
 		await Promise.all([getCuentas(), getResumenCheques(), getUltimosMovimientos()])
@@ -52,7 +52,7 @@
 				>
 					Movimiento
 				</button>
-				<a class="btn btn-primary btn-sm" href={resolve('/finanzas/cobranzas/nuevo')}>
+				<a class="btn btn-primary btn-sm" href={resolve('finanzas/cobranzas/nuevo')}>
 					<Icono nombre="mas_simple" /> Nuevo recibo
 				</a>
 			</Can>
@@ -70,7 +70,7 @@
 				{formatearMoneda(totalDolares, 'USD')}
 			</span>
 		</article>
-		<a class="flex flex-col gap-1 seccion hover:border-primary" href={resolve('/finanzas/cheques')}>
+		<a class="flex flex-col gap-1 seccion hover:border-primary" href={resolve('finanzas/cheques')}>
 			<span class="text-sm text-suave">Cheques en cartera</span>
 			<span class="text-2xl font-semibold tabular-nums">
 				{formatearMoneda(cheques.total, 'ARS')}
@@ -127,7 +127,7 @@
 						<div class="min-w-0">
 							<a
 								class="font-semibold after:absolute after:inset-0 after:content-['']"
-								href={resolve(`/finanzas/cuentas/${cuenta.id}`)}
+								href={resolve(`finanzas/cuentas/${cuenta.id}`)}
 							>
 								{cuenta.nombre}
 							</a>
@@ -143,8 +143,12 @@
 									class="btn btn-square btn-ghost btn-xs"
 									titulo="Acciones de la cuenta"
 								>
-									{#snippet etiqueta()}<Icono nombre="mas" />{/snippet}
-									<li><button onclick={() => dialogoCuenta?.abrir(cuenta)}>Editar</button></li>
+									{#snippet etiqueta()}
+										<Icono nombre="mas" />
+									{/snippet}
+									<li>
+										<button onclick={() => dialogoCuenta?.abrir(cuenta)}>Editar</button>
+									</li>
 									<li>
 										<button onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>
 											Registrar movimiento
@@ -182,7 +186,7 @@
 
 		<Seccion titulo="Últimos movimientos">
 			{#snippet acciones()}
-				<a class="btn btn-ghost btn-xs" href={resolve('/finanzas/cobranzas')}>Ver recibos</a>
+				<a class="btn btn-ghost btn-xs" href={resolve('finanzas/cobranzas')}>Ver recibos</a>
 			{/snippet}
 			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
 				<Table data={movimientos} emptyMessage="Todavía no hay movimientos">
@@ -199,7 +203,7 @@
 						<td>
 							<a
 								class="enlace-fila whitespace-nowrap"
-								href={resolve(`/finanzas/cuentas/${movimiento.cuenta_id}`)}
+								href={resolve(`finanzas/cuentas/${movimiento.cuenta_id}`)}
 							>
 								{movimiento.cuenta}
 							</a>
@@ -220,7 +224,7 @@
 			<p class="text-sm text-suave">
 				Cuentas inactivas:
 				{#each inactivas as cuenta, indice (cuenta.id)}
-					<a class="link" href={resolve(`/finanzas/cuentas/${cuenta.id}`)}>
+					<a class="link" href={resolve(`finanzas/cuentas/${cuenta.id}`)}>
 						{cuenta.nombre}
 					</a>{indice < inactivas.length - 1 ? ', ' : ''}
 				{/each}

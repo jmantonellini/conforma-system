@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
-	import Icono from '$lib/ui/Icono.svelte';
+	import type { Path } from '$app/types';
+	import Icono from '#lib/ui/Icono.svelte';
 	import { estiloNotificacion } from '../estilos';
-	import { haceCuanto } from '$lib/utils/fechas';
-	import { refrescarCada } from '$lib/utils/refresco';
+	import { haceCuanto } from '#lib/utils/fechas.ts';
+	import { refrescarCada } from '#lib/utils/refresco.ts';
 	import {
 		getNotificaciones,
 		marcarNotificacionLeida,
@@ -26,7 +26,7 @@
 	async function abrir(notificacion: Notificacion) {
 		panel?.hidePopover();
 		if (!notificacion.leida) await marcarNotificacionLeida(notificacion.id);
-		if (notificacion.link) await goto(resolve(notificacion.link as Pathname as '/'));
+		if (notificacion.link) await goto(resolve(notificacion.link.slice(1) as Path as ''));
 	}
 </script>
 
@@ -123,7 +123,7 @@
 	<footer class="border-t border-base-300 px-4 py-2.5 text-center">
 		<a
 			class="link text-xs link-primary"
-			href={resolve('/notificaciones')}
+			href={resolve('notificaciones')}
 			onclick={() => panel?.hidePopover()}
 		>
 			Ver historial completo

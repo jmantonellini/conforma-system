@@ -20,7 +20,7 @@ import {
 	porcentaje,
 	tipoCambio
 } from './base';
-import { MONEDAS } from '$lib/utils/moneda';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import {
 	CATEGORIAS_COMPRA,
 	ESTADOS_CHEQUE,
@@ -32,7 +32,7 @@ import {
 	TIPOS_MEDIO_PAGO,
 	TIPOS_MOVIMIENTO,
 	type TramoEscala
-} from '$lib/modulos/finanzas/tipos';
+} from '#lib/modulos/finanzas/tipos.ts';
 import { usuarios } from './acceso';
 import { contactos, proveedores } from './contactos';
 import { ordenes_compra } from './compras';

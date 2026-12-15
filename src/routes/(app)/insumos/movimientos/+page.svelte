@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import {
 		getInsumos,
 		getMovimientosInsumos,
 		registrarMovimientoInsumo
-	} from '$lib/modulos/insumos/insumos.remote';
-	import { getOrdenesFabricacion } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { EncabezadoPagina, FormFieldWrapper, PageLayout, SearchSelect } from '$lib/ui';
-	import ConsumoLote from '$lib/modulos/insumos/componentes/ConsumoLote.svelte';
-	import InsumosMovimientosTabla from '$lib/modulos/insumos/componentes/InsumosMovimientosTabla.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { can } from '$lib/utils/permissions';
+	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
+	import { EncabezadoPagina, FormFieldWrapper, PageLayout, SearchSelect } from '#lib/ui/index.ts';
+	import ConsumoLote from '#lib/modulos/insumos/componentes/ConsumoLote.svelte';
+	import InsumosMovimientosTabla from '#lib/modulos/insumos/componentes/InsumosMovimientosTabla.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { can } from '#lib/utils/permissions.ts';
 
 	const insumos = $derived(await getInsumos({ limit: 100 }));
 	const empleados = $derived(await getEmpleadosOpciones());

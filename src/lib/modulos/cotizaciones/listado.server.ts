@@ -10,10 +10,10 @@ import {
 	type AnyColumn,
 	type SQL
 } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos, cotizaciones, empleados, estados } from '$lib/server/db/schema';
-import { prioridadPorEstado } from '$lib/server/estados';
-import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, cotizaciones, empleados, estados } from '#lib/server/db/schema/index.ts';
+import { prioridadPorEstado } from '#lib/server/estados.ts';
+import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import type { FiltrosCotizaciones } from './filtros';
 import type { OrdenCotizaciones } from './tipos';
 

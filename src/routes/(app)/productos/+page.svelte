@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { tieneImportes } from '$lib/utils/permissions';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -12,16 +12,16 @@
 		TarjetaImagen,
 		parametro,
 		deRuta
-	} from '$lib/ui';
+	} from '#lib/ui/index.ts';
 	import {
 		eliminarProducto,
 		getCategorias,
 		getProductos
-	} from '$lib/modulos/productos/productos.remote';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { formatearAnios } from '$lib/modulos/productos/anios';
-	import { ETIQUETA_TIPO_PIEZA, TIPOS_PIEZA } from '$lib/modulos/productos/tipos';
+	} from '#lib/modulos/productos/productos.remote.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { formatearAnios } from '#lib/modulos/productos/anios.ts';
+	import { ETIQUETA_TIPO_PIEZA, TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -45,7 +45,7 @@
 >
 	{#snippet acciones()}
 		<Can modulo="productos" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/productos/crear')}>
+			<a class="btn btn-primary btn-sm" href={resolve('productos/crear')}>
 				<Icono nombre="mas_simple" /> Nuevo producto
 			</a>
 		</Can>
@@ -79,7 +79,7 @@
 	{/snippet}
 	{#snippet row(producto: (typeof resultado.data)[number])}
 		<td>
-			<a class="enlace-fila" href={resolve(`/productos/${producto.id}`)}>
+			<a class="enlace-fila" href={resolve(`productos/${producto.id}`)}>
 				<Highlight text={producto.nombre} query={busqueda} />
 			</a>
 			<p class="secundario font-mono"><Highlight text={producto.codigo} query={busqueda} /></p>
@@ -129,7 +129,7 @@
 	{#snippet tarjeta(producto: (typeof resultado.data)[number])}
 		<TarjetaImagen
 			href={`/productos/${producto.id}`}
-			imagen={producto.portada_id ? resolve(`/adjuntos/${producto.portada_id}`) : null}
+			imagen={producto.portada_id ? resolve(`adjuntos/${producto.portada_id}`) : null}
 			titulo={producto.nombre}
 			subtitulo={[producto.codigo, categorias.get(producto.categoria_id ?? 0)]
 				.filter(Boolean)

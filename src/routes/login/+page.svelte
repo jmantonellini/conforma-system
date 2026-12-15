@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { FormErrors, FormFieldWrapper } from '$lib/ui';
-	import { login } from '$lib/modulos/auth/auth.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import Logo from '$lib/assets/Logo.png';
+	import { FormErrors, FormFieldWrapper } from '#lib/ui/index.ts';
+	import { login } from '#lib/modulos/auth/auth.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import Logo from '#lib/assets/Logo.png';
 
 	let { data } = $props();
 
@@ -26,7 +26,7 @@
 				if (await form.submit()) {
 					form.element.reset();
 					toast.success('Bienvenido!');
-					await goto(resolve('/'));
+					await goto(resolve(''));
 				} else {
 					toast.error('Error de validación');
 				}

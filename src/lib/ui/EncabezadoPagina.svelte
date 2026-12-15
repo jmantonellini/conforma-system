@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
+	import type { Path } from '$app/types';
 
 	let {
 		titulo,
@@ -21,7 +21,10 @@
 <header class={['flex flex-wrap items-end justify-between gap-3', fijo && 'encabezado-fijo']}>
 	<div class="min-w-0">
 		{#if volver}
-			<a class="link text-sm text-suave link-hover" href={resolve(volver.href as Pathname as '/')}>
+			<a
+				class="link text-sm text-suave link-hover"
+				href={resolve(volver.href.slice(1) as Path as '')}
+			>
 				← {volver.etiqueta}
 			</a>
 		{/if}

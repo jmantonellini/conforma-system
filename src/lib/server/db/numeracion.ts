@@ -1,6 +1,6 @@
 import { getTableName, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import type { Tx } from '$lib/server/db';
+import type { Tx } from '#lib/server/db/index.ts';
 
 export async function siguienteNumero(tx: Tx, columna: PgColumn, prefijo: string) {
 	const tabla = getTableName(columna.table);

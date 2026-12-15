@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { paises, provincias } from '$lib/ui/direcciones';
+	import { paises, provincias } from '#lib/ui/direcciones.ts';
 	import FormFieldWrapper from './FormFieldWrapper.svelte';
 
 	let { form, initialData, disabled = false } = $props();

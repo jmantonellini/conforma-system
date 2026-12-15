@@ -1,6 +1,6 @@
 import { command, form, query } from '$app/server';
-import { env } from '$env/dynamic/private';
-import { requirePlataforma } from '$lib/server/auth/permissions';
+import { DOMINIO_BASE, PRECIO_MENSUAL_ARS } from '$app/env/private';
+import { requirePlataforma } from '#lib/server/auth/permissions.ts';
 import { EdicionEmpresaSchema, NuevaEmpresaSchema } from './plataforma.schema';
 import { actualizarEmpresa, crearEmpresa, listarEmpresas } from './plataforma.server';
 
@@ -29,7 +29,7 @@ export const guardarEmpresaPlataforma = command(
 export const getConfigPlataforma = query(async () => {
 	await requirePlataforma();
 	return {
-		dominio: env.DOMINIO_BASE?.trim().toLowerCase() || null,
-		precioSugerido: Number(env.PRECIO_MENSUAL_ARS) || null
+		dominio: DOMINIO_BASE?.trim().toLowerCase() || null,
+		precioSugerido: Number(PRECIO_MENSUAL_ARS) || null
 	};
 });

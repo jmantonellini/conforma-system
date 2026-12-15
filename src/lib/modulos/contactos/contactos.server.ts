@@ -1,6 +1,6 @@
 import { and, count, eq, sql, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { contactos } from '#lib/server/db/schema/index.ts';
 
 export async function listarContactosCliente({
 	search,

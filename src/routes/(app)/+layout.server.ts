@@ -1,10 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { getCurrentUser } from '$lib/modulos/configuracion/usuarios.remote';
-import { getPermisosByRol } from '$lib/modulos/configuracion/roles.remote';
-import { Paths } from '$lib/tipos';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { accesoDe } from '$lib/server/auth/permissions';
+import { getCurrentUser } from '#lib/modulos/configuracion/usuarios.remote.ts';
+import { getPermisosByRol } from '#lib/modulos/configuracion/roles.remote.ts';
+import { Paths } from '#lib/tipos.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { accesoDe } from '#lib/server/auth/permissions.ts';
 
 export const load = (async ({ cookies, url }) => {
 	const session = cookies.get('session');

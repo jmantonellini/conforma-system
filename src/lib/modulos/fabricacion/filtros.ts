@@ -1,7 +1,8 @@
-import { idsUrl, listaUrl, opcionUrl, ordenUrl, paginaUrl } from '$lib/utils/filtros-url';
+import type { ReadonlyURLSearchParams } from '$app/state';
+import { idsUrl, listaUrl, opcionUrl, ordenUrl, paginaUrl } from '#lib/utils/filtros-url.ts';
 import { DESTINOS_ORDEN, ENTREGAS_ORDEN, ORDEN_FABRICACION, SIN_RESPONSABLE } from './tipos';
 
-export const leerFiltrosFabricacion = (params: URLSearchParams) => ({
+export const leerFiltrosFabricacion = (params: ReadonlyURLSearchParams) => ({
 	search: params.get('search') || undefined,
 	estados: idsUrl(params, 'estado'),
 	responsables: idsUrl(params, 'responsable'),

@@ -25,14 +25,14 @@ import {
 	tipoCambio,
 	tipoTrabajo
 } from './base';
-import { MONEDAS } from '$lib/utils/moneda';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import { usuarios } from './acceso';
 import { contactos } from './contactos';
 import { recibos } from './finanzas';
 import { lineas_cotizacion } from './cotizaciones';
 import { estados } from './estados';
 import { insumos } from './insumos';
-import type { ValoresAtributos } from '$lib/modulos/productos/atributos';
+import type { ValoresAtributos } from '#lib/modulos/productos/atributos.ts';
 import { productos } from './productos';
 
 export const pedidos = pgTable(

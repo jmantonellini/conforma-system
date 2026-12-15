@@ -10,10 +10,10 @@
 		Listado,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import { eliminarContacto, obtenerContactos } from '$lib/modulos/contactos/contactos.remote';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { can } from '$lib/utils/permissions';
+	} from '#lib/ui/index.ts';
+	import { eliminarContacto, obtenerContactos } from '#lib/modulos/contactos/contactos.remote.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { can } from '#lib/utils/permissions.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -42,7 +42,7 @@
 	{#snippet acciones()}
 		<a
 			class="btn btn-primary btn-sm"
-			href={resolve(rol === 'cliente' ? '/contactos/crear?rol=cliente' : '/contactos/crear')}
+			href={resolve(rol === 'cliente' ? 'contactos/crear?rol=cliente' : 'contactos/crear')}
 		>
 			<Icono nombre="mas_simple" />
 			{rol === 'cliente' ? 'Nuevo cliente' : 'Nuevo contacto'}
@@ -62,8 +62,8 @@
 	{/snippet}
 	{#snippet herramientas()}
 		<ExcelMenu
-			importHref={resolve('/contactos/importar')}
-			exportHref={resolve('/contactos/exportar')}
+			importHref={resolve('contactos/importar')}
+			exportHref={resolve('contactos/exportar')}
 			canImport={can(data.user, data.permisos, 'contactos', 'create')}
 			canExport={can(data.user, data.permisos, 'contactos', 'view')}
 		/>
@@ -77,7 +77,7 @@
 	{/snippet}
 	{#snippet row(contacto: (typeof resultado.data)[number])}
 		<td class="max-w-72">
-			<a class="enlace-fila block truncate" href={resolve(`/contactos/${contacto.id}`)}>
+			<a class="enlace-fila block truncate" href={resolve(`contactos/${contacto.id}`)}>
 				<Highlight text={contacto.razon_social} query={busqueda} />
 			</a>
 			{#if contacto.apellido || contacto.nombre}

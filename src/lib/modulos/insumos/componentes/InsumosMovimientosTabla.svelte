@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Table } from '$lib/ui';
-	import { getMovimientosInsumos } from '$lib/modulos/insumos/insumos.remote';
-	import { formatearFecha } from '$lib/utils/fechas';
+	import { Table } from '#lib/ui/index.ts';
+	import { getMovimientosInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	type Movimiento = Awaited<ReturnType<typeof getMovimientosInsumos>>[number];
 	type Grupo = { clave: string; lote: number | null; movimientos: Movimiento[] };
@@ -102,7 +102,7 @@
 	{#if mostrarOrden}
 		<td class="whitespace-nowrap">
 			{#if primero.orden_fabricacion_id}
-				<a class="link link-hover" href={resolve(`/fabricacion/${primero.orden_fabricacion_id}`)}>
+				<a class="link link-hover" href={resolve(`fabricacion/${primero.orden_fabricacion_id}`)}>
 					OF-{primero.orden_fabricacion_id}
 				</a>
 			{:else}

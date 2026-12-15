@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Icono } from '$lib/ui';
+	import { Icono } from '#lib/ui/index.ts';
 	import { formatear, variacion } from '../formato';
 	import type { Indicador } from '../tipos';
 

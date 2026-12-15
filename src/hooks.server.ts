@@ -1,13 +1,17 @@
-import { calentarMotorPdf } from '$lib/server/pdf/base';
-import { precargarCotizacionDolarBNA } from '$lib/server/integraciones/tipo-cambio-bna';
-import { programarLimpiezaNotificaciones } from '$lib/modulos/notificaciones/notificaciones.server';
-import { causaRaiz, iniciarMonitoreo } from '$lib/server/monitoreo/sentry';
-import { accesoDe, usuarioDeSesion } from '$lib/server/auth/permissions';
-import { comoAnonimo, conEmpresa } from '$lib/server/db/contexto';
-import { resolverInquilino } from '$lib/server/inquilino';
+import { calentarMotorPdf } from '#lib/server/pdf/base.ts';
+import { precargarCotizacionDolarBNA } from '#lib/server/integraciones/tipo-cambio-bna.ts';
+import { programarLimpiezaNotificaciones } from '#lib/modulos/notificaciones/notificaciones.server.ts';
+import { causaRaiz, iniciarMonitoreo } from '#lib/server/monitoreo/sentry.ts';
+import { accesoDe, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { comoAnonimo, conEmpresa } from '#lib/server/db/contexto.ts';
+import { resolverInquilino } from '#lib/server/inquilino.ts';
 import * as Sentry from '@sentry/sveltekit';
-import { sequence } from '@sveltejs/kit/hooks';
-import type { Handle, HandleServerError, HandleValidationError, ServerInit } from '@sveltejs/kit';
+import {
+	sequence,
+	type Handle,
+	type HandleServerError,
+	type ServerInit
+} from '@sveltejs/kit/hooks';
 
 export const init: ServerInit = () => {
 	iniciarMonitoreo();
@@ -151,11 +155,12 @@ const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 		!(await usuarioDeSesion())
 	) {
 		return new Response(
-			JSON.stringify({ type: 'error', status: 401, error: { message: 'Sesión vencida' } }),
-			{
+			JSON.stringify({
+				type: 'error',
 				status: 401,
-				headers: { 'Content-Type': 'application/json' }
-			}
+				error: { message: 'Sesión vencida' }
+			}),
+			{ status: 401, headers: { 'Content-Type': 'application/json' } }
 		);
 	}
 
@@ -196,16 +201,23 @@ export const handle = sequence(
 	protegerYTraducirErrores
 );
 
-const registrarError: HandleServerError = ({ error, event, status, message }) => {
-	if (status < 500) return { message };
+const registrarError: HandleServerError = ({ kind, error, issues, event }) => {
+	if (kind === 'validation') {
+		console.warn(
+			`[validación] ${event.request.method} ${event.url.pathname}`,
+			JSON.stringify(issues.map((issue) => ({ path: issue.path, message: issue.message })))
+		);
+		return { message: 'Datos inválidos' };
+	}
+	if (kind !== 'unknown') return;
 
 	const cause = causaRaiz(error);
-	const causeMessage = typeof cause.message === 'string' ? cause.message : message;
+	const causeMessage = typeof cause.message === 'string' ? cause.message : 'Internal Error';
 	const databaseLocation = [cause.schema, cause.table, cause.column]
 		.filter((value): value is string => typeof value === 'string')
 		.join('.');
 	const details = [
-		`HTTP ${status} ${event.request.method} ${event.url.pathname}`,
+		`HTTP 500 ${event.request.method} ${event.url.pathname}`,
 		`${cause.code ? `[PostgreSQL ${String(cause.code)}] ` : ''}${causeMessage}`,
 		databaseLocation ? `Database location: ${databaseLocation}` : undefined,
 		typeof cause.detail === 'string' ? `Detail: ${cause.detail}` : undefined,
@@ -218,11 +230,3 @@ const registrarError: HandleServerError = ({ error, event, status, message }) =>
 };
 
 export const handleError = Sentry.handleErrorWithSentry(registrarError);
-
-export const handleValidationError: HandleValidationError = ({ issues, event }) => {
-	console.warn(
-		`[validación] ${event.request.method} ${event.url.pathname}`,
-		JSON.stringify(issues.map((issue) => ({ path: issue.path, message: issue.message })))
-	);
-	return { message: 'Datos inválidos', issues };
-};

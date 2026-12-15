@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { can } from '$lib/utils/permissions';
+	import { can } from '#lib/utils/permissions.ts';
 	import type { Snippet } from 'svelte';
 
 	let {

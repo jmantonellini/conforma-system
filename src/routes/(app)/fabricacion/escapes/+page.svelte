@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { EstadoBadge, Highlight, Icono, Listado, parametro, deRuta } from '$lib/ui';
-	import { getUnidadesFabricadas } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { formatearFecha } from '$lib/utils/fechas';
+	import { EstadoBadge, Highlight, Icono, Listado, parametro, deRuta } from '#lib/ui/index.ts';
+	import { getUnidadesFabricadas } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	const busqueda = $derived(parametro('search'));
 	const consulta = deRuta('/(app)/fabricacion/escapes', () => ({
@@ -22,7 +22,7 @@
 	vacio="No hay escapes numerados para esta búsqueda"
 >
 	{#snippet acciones()}
-		<a class="btn btn-ghost btn-sm" href={resolve('/fabricacion')}>
+		<a class="btn btn-ghost btn-sm" href={resolve('fabricacion')}>
 			<Icono nombre="izquierda" /> Volver a Fabricación
 		</a>
 	{/snippet}
@@ -36,7 +36,7 @@
 	{/snippet}
 	{#snippet row(unidad: (typeof resultado.unidades)[number])}
 		<td class="font-semibold whitespace-nowrap tabular-nums">
-			<a class="enlace-fila" href={resolve(`/fabricacion/escapes/${unidad.id}`)}>
+			<a class="enlace-fila" href={resolve(`fabricacion/escapes/${unidad.id}`)}>
 				<Highlight text={String(unidad.numero)} query={busqueda} />
 			</a>
 			{#if unidad.adjuntos > 0}
@@ -52,7 +52,7 @@
 		<td class="max-w-md">
 			<p class="font-medium"><Highlight text={unidad.descripcion} query={busqueda} /></p>
 			{#if unidad.producto && unidad.producto_id}
-				<a class="link text-sm link-hover" href={resolve(`/productos/${unidad.producto_id}`)}>
+				<a class="link text-sm link-hover" href={resolve(`productos/${unidad.producto_id}`)}>
 					{unidad.producto}
 				</a>
 			{/if}
@@ -63,14 +63,14 @@
 		<td><Highlight text={unidad.cliente ?? '—'} query={busqueda} /></td>
 		<td class="whitespace-nowrap">
 			{#if unidad.orden_id}
-				<a class="link font-mono link-hover" href={resolve(`/fabricacion/${unidad.orden_id}`)}>
+				<a class="link font-mono link-hover" href={resolve(`fabricacion/${unidad.orden_id}`)}>
 					OF-{unidad.orden_id}
 				</a>
 				{#if unidad.pedido_numero}
 					<p class="secundario">{unidad.pedido_numero}</p>
 				{/if}
 			{:else if unidad.pedido_id}
-				<a class="link font-mono link-hover" href={resolve(`/pedidos/${unidad.pedido_id}`)}>
+				<a class="link font-mono link-hover" href={resolve(`pedidos/${unidad.pedido_id}`)}>
 					{unidad.pedido_numero}
 				</a>
 				<p class="secundario">Sin OF</p>

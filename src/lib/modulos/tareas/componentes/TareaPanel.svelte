@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { FormErrors, FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearFecha } from '$lib/utils/fechas';
+	import { FormErrors, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { guardarTarea, type TareaListada } from '../tareas.remote';
 	import { ESTADOS_TAREA, EstadosTarea, PRIORIDADES_TAREA, Prioridades } from '../tipos';
 
@@ -55,7 +55,7 @@
 				}
 			})}
 		>
-			<input type="hidden" name="id" value={tarea?.id ?? ''} />
+			<input {...form.fields.id.as('hidden', tarea ? String(tarea.id) : '')} />
 			<FormFieldWrapper id="tarea-titulo" label="Título" required>
 				<input
 					id="tarea-titulo"

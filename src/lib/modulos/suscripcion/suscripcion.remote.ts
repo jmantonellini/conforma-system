@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
-import { accesoDe, tienePermiso, usuarioDeSesion } from '$lib/server/auth/permissions';
-import { mercadoPagoConfigurado } from '$lib/server/integraciones/mercadopago';
-import { Paths } from '$lib/tipos';
+import { accesoDe, tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { mercadoPagoConfigurado } from '#lib/server/integraciones/mercadopago.ts';
+import { Paths } from '#lib/tipos.ts';
 import {
 	cancelarSuscripcion,
 	iniciarSuscripcion,

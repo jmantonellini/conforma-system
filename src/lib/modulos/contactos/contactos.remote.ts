@@ -1,13 +1,13 @@
 import * as v from 'valibot';
 import { command, form, query, requested } from '$app/server';
 import { and, asc, count, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos, proveedores, pedidos, estados } from '$lib/server/db/schema';
-import { requirePermission, tienePermiso } from '$lib/server/auth/permissions';
-import { consultarCuitARCA } from '$lib/server/integraciones/arca-padron';
-import { listarContactosCliente } from '$lib/modulos/contactos/contactos.server';
-import { esCuitValido } from '$lib/utils/cuit';
-import { MODALIDADES_ENTREGA } from '$lib/modulos/ventas/trabajo';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, proveedores, pedidos, estados } from '#lib/server/db/schema/index.ts';
+import { requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { consultarCuitARCA } from '#lib/server/integraciones/arca-padron.ts';
+import { listarContactosCliente } from '#lib/modulos/contactos/contactos.server.ts';
+import { esCuitValido } from '#lib/utils/cuit.ts';
+import { MODALIDADES_ENTREGA } from '#lib/modulos/ventas/trabajo.ts';
 import { redirect, error } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 
@@ -416,7 +416,7 @@ export const crearContacto = form(ContactoSchema, async (data) => {
 	});
 	obtenerContactos({}).refresh();
 	obtenerProveedores().refresh();
-	redirect(303, resolve('/contactos'));
+	redirect(303, resolve('contactos'));
 });
 
 export const crearProveedor = form(ProveedorSchema, async (data) => {

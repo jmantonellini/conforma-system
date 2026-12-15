@@ -1,14 +1,18 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Can, Icono, MenuDesplegable, Seccion } from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import type { Adjunto, CategoriaAdjunto, TipoEntidadAdjunto } from '$lib/modulos/adjuntos/tipos';
-	import { can } from '$lib/utils/permissions';
-	import { achicarImagen } from '$lib/utils/imagenes';
+	import { Can, Icono, MenuDesplegable, Seccion } from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import type {
+		Adjunto,
+		CategoriaAdjunto,
+		TipoEntidadAdjunto
+	} from '#lib/modulos/adjuntos/tipos.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { achicarImagen } from '#lib/utils/imagenes.ts';
 
 	let {
 		tipo,
@@ -54,8 +58,7 @@
 				(tipo === 'cotizacion' &&
 					can(page.data.user, page.data.permisos, 'cotizaciones', 'create')))
 	);
-
-	const url = (id: number) => resolve(`/adjuntos/${id}`);
+	const url = (id: number) => resolve(`adjuntos/${id}`);
 	const esImagen = (adjunto: Adjunto) => adjunto.mime_type?.startsWith('image/') ?? false;
 
 	async function subirUno(archivo: File) {
@@ -65,7 +68,7 @@
 		cuerpo.set('accion', tipo === 'producto' ? 'edit' : 'create');
 		cuerpo.set('categoria', categoria);
 		cuerpo.append('archivos', await achicarImagen(archivo));
-		const respuesta = await fetch(resolve('/adjuntos'), { method: 'POST', body: cuerpo });
+		const respuesta = await fetch(resolve('adjuntos'), { method: 'POST', body: cuerpo });
 		const resultado = (await respuesta.json().catch(() => null)) as {
 			error?: string;
 			resultados?: { error?: string }[];
@@ -94,7 +97,7 @@
 			if (fallidos.length < archivos.length) {
 				const subidos = archivos.length - fallidos.length;
 				toast.success(subidos === 1 ? 'Archivo subido' : `${subidos} archivos subidos`);
-				await invalidateAll();
+				await refreshAll();
 			}
 		} finally {
 			subiendo = false;
@@ -110,7 +113,7 @@
 				body: JSON.stringify({ categoria: nueva })
 			});
 			if (!respuesta.ok) throw new Error((await respuesta.json().catch(() => null))?.message);
-			await invalidateAll();
+			await refreshAll();
 			toast.success(exito);
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo actualizar el archivo'));
@@ -123,7 +126,7 @@
 			ejecutar: async () => {
 				const respuesta = await fetch(url(adjunto.id), { method: 'DELETE' });
 				if (!respuesta.ok) throw new Error('No se pudo eliminar el archivo');
-				await invalidateAll();
+				await refreshAll();
 			},
 			exito: 'Archivo eliminado'
 		});
@@ -215,7 +218,7 @@
 						</video>
 					{:else}
 						<a
-							href={resolve(`/adjuntos/${adjunto.id}`)}
+							href={resolve(`adjuntos/${adjunto.id}`)}
 							target="_blank"
 							rel="noreferrer"
 							class="grid aspect-4/3 place-items-center bg-base-200 text-xs font-semibold text-suave uppercase hover:text-primary"
@@ -226,7 +229,7 @@
 					<div class="flex items-center gap-1 py-1 pr-1 pl-2.5">
 						<a
 							class="min-w-0 flex-1 truncate text-xs hover:text-primary"
-							href={resolve(`/adjuntos/${adjunto.id}`)}
+							href={resolve(`adjuntos/${adjunto.id}`)}
 							target="_blank"
 							rel="noreferrer"
 							title={adjunto.nombre_original}

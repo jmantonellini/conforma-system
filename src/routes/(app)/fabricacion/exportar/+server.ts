@@ -1,10 +1,10 @@
-import { requirePermission } from '$lib/server/auth/permissions';
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { listarOrdenesFabricacion } from '$lib/modulos/fabricacion/listado.server';
-import { leerFiltrosFabricacion } from '$lib/modulos/fabricacion/filtros';
-import { ETIQUETA_PRIORIDAD } from '$lib/modulos/fabricacion/tipos';
-import { ETIQUETA_TIPO_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { fechaInput } from '$lib/utils/fechas';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { listarOrdenesFabricacion } from '#lib/modulos/fabricacion/listado.server.ts';
+import { leerFiltrosFabricacion } from '#lib/modulos/fabricacion/filtros.ts';
+import { ETIQUETA_PRIORIDAD } from '#lib/modulos/fabricacion/tipos.ts';
+import { ETIQUETA_TIPO_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof listarOrdenesFabricacion>>['ordenes'][number];

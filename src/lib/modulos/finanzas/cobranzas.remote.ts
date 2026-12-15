@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { condicionPeriodo, direction, ordenSegun } from '$lib/server/listados';
+import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
 import { ORDEN_RECIBOS, TIPOS_MEDIO } from './tipos';
 import { and, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import * as v from 'valibot';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	cheques,
 	contactos,
@@ -18,17 +18,17 @@ import {
 	recibo_medios,
 	recibos,
 	usuarios
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '$lib/utils/moneda';
-import { fechaDesdeInput, fechaInput } from '$lib/utils/fechas';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
-import { ajustarAlSaldo, montoAplicado, requiereTipoCambio } from '$lib/modulos/pedidos/pagos';
-import { avisarPago } from '$lib/modulos/pedidos/avisos.server';
-import { dolarBNA } from '$lib/modulos/ventas/moneda.server';
-import { getHistorialPedido, getPedidoById } from '$lib/modulos/pedidos/pedidos.remote';
-import { getPagosByPedido } from '$lib/modulos/pedidos/facturacion.remote';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { MONEDAS, TIPO_CAMBIO_MINIMO, type Moneda } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import { ajustarAlSaldo, montoAplicado, requiereTipoCambio } from '#lib/modulos/pedidos/pagos.ts';
+import { avisarPago } from '#lib/modulos/pedidos/avisos.server.ts';
+import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
+import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
+import { getPagosByPedido } from '#lib/modulos/pedidos/facturacion.remote.ts';
 import {
 	ANTIGUEDADES,
 	ENTREGAS,

@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { db } from '$lib/server/db';
-import { contactos, proveedores } from '$lib/server/db/schema';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, proveedores } from '#lib/server/db/schema/index.ts';
 
 export async function GET() {
 	try {

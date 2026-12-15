@@ -6,16 +6,16 @@
 		resumirMargen,
 		ventaParaMargen,
 		ventaParaNeto
-	} from '$lib/modulos/cotizaciones/margen';
-	import type { LineaEdicion } from '$lib/modulos/cotizaciones/tipos';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { SIMBOLO_MONEDA, type Moneda } from '$lib/utils/moneda';
+	} from '#lib/modulos/cotizaciones/margen.ts';
+	import type { LineaEdicion } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
 		MARGEN_MAX_PORCENTAJE,
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type Props = {
 		lineas: LineaEdicion[];

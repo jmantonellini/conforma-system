@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { EstadoBadge, Icono, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { getOrdenesFabricacion } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { reordenarOrdenes } from '$lib/modulos/fabricacion/fabricacion.remote';
-	import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION } from '$lib/modulos/fabricacion/tipos';
+	import { EstadoBadge, Icono, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
+	import { reordenarOrdenes } from '#lib/modulos/fabricacion/fabricacion.remote.ts';
+	import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION } from '#lib/modulos/fabricacion/tipos.ts';
 
 	type Orden = Awaited<ReturnType<typeof getOrdenesFabricacion>>['ordenes'][number];
 

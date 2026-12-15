@@ -5,25 +5,32 @@
 		crearProducto,
 		getProductos,
 		getAtributosCategoria
-	} from '$lib/modulos/productos/productos.remote';
-	import { getInsumos } from '$lib/modulos/insumos/insumos.remote';
-	import { Can, PageLayout, FormFieldWrapper, FormActions, SearchSelect, Seccion } from '$lib/ui';
-	import { Delete } from '$lib/ui/icons';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/modulos/productos/productos.remote.ts';
+	import { getInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+	import {
+		Can,
+		PageLayout,
+		FormFieldWrapper,
+		FormActions,
+		SearchSelect,
+		Seccion
+	} from '#lib/ui/index.ts';
+	import { Delete } from '#lib/ui/icons/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { page } from '$app/state';
-	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
+	import { afterNavigate, goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
-	import MargenPrecio from '$lib/modulos/productos/componentes/MargenPrecio.svelte';
-	import { tieneImportes } from '$lib/utils/permissions';
+	import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+	import MargenPrecio from '#lib/modulos/productos/componentes/MargenPrecio.svelte';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import {
 		CATEGORIAS_PRODUCTO,
 		ETIQUETA_TIPO_PIEZA,
 		TIPOS_PIEZA,
 		TIPOS_USO_PRODUCTO
-	} from '$lib/modulos/productos/tipos';
-	import AtributosCampos from '$lib/modulos/productos/componentes/AtributosCampos.svelte';
-	import type { ValoresAtributos } from '$lib/modulos/productos/atributos';
+	} from '#lib/modulos/productos/tipos.ts';
+	import AtributosCampos from '#lib/modulos/productos/componentes/AtributosCampos.svelte';
+	import type { ValoresAtributos } from '#lib/modulos/productos/atributos.ts';
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	let categorias: { id: number; nombre: string; slug: string }[] = page.data.categorias;
@@ -60,7 +67,6 @@
 	let tipoUsoSeleccionado = $derived(
 		tiposDeUso.find((tipoUso) => String(tipoUso.id) === crearProducto.fields.tipo_uso_id.value())
 	);
-
 	let solicitudInsumos = 0;
 	let solicitudProductos = 0;
 
@@ -101,7 +107,7 @@
 		formData.set('categoria', esPlano ? 'plano' : 'general');
 		for (const archivo of archivos) formData.append('archivos', archivo);
 
-		const response = await fetch(resolve('/adjuntos'), { method: 'POST', body: formData });
+		const response = await fetch(resolve('adjuntos'), { method: 'POST', body: formData });
 		const resultado = (await response.json().catch(() => null)) as {
 			error?: string;
 			resultados?: { nombre: string; error?: string }[];
@@ -119,7 +125,8 @@
 			: []
 	);
 
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		form.element?.reset();
 	});
 </script>
@@ -148,8 +155,8 @@
 							}
 						}
 						await getProductos({}).refresh();
-						await invalidateAll();
-						await goto(resolve('/productos'));
+						await refreshAll();
+						await goto(resolve('productos'));
 					} else {
 						toast.error('Error de validación');
 					}
@@ -161,7 +168,8 @@
 			})}
 			class="space-y-3"
 		>
-			<input type="hidden" name="receta" value={JSON.stringify(receta)} />
+			<input {...form.fields.receta.as('hidden', JSON.stringify(receta))} />
+			<input {...form.fields.atributos.as('hidden', JSON.stringify(valoresAtributos))} />
 			<fieldset class="fieldset seccion">
 				<legend class="fieldset-legend">Datos básicos</legend>
 
@@ -446,7 +454,7 @@
 				</div>
 			</fieldset>
 			<FormActions
-				cancelHref={resolve('/productos')}
+				cancelHref={resolve('productos')}
 				pending={!!crearProducto.pending || subiendoAdjuntos}
 				submitText="Guardar Producto"
 			/>

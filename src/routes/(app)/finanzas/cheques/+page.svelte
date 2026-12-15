@@ -10,19 +10,23 @@
 		filtrar,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import ChequeDialog from '$lib/modulos/finanzas/componentes/ChequeDialog.svelte';
-	import PestanasCheques from '$lib/modulos/finanzas/componentes/PestanasCheques.svelte';
+	} from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import ChequeDialog from '#lib/modulos/finanzas/componentes/ChequeDialog.svelte';
+	import PestanasCheques from '#lib/modulos/finanzas/componentes/PestanasCheques.svelte';
 	import {
 		deshacerDeposito,
 		getCheques,
 		getCuentas,
 		getResumenCheques
-	} from '$lib/modulos/finanzas/tesoreria.remote';
-	import { ESTADO_CHEQUE, formatearRecibo, type EstadoCheque } from '$lib/modulos/finanzas/tipos';
-	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tesoreria.remote.ts';
+	import {
+		ESTADO_CHEQUE,
+		formatearRecibo,
+		type EstadoCheque
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const VISTAS = [
 		{ valor: 'activos', etiqueta: 'En cartera y depositados' },
@@ -172,13 +176,13 @@
 				</td>
 				<td>
 					{#if cheque.contacto_id}
-						<a class="link-hover" href={resolve(`/finanzas/clientes/${cheque.contacto_id}`)}>
+						<a class="link-hover" href={resolve(`finanzas/clientes/${cheque.contacto_id}`)}>
 							{cheque.cliente}
 						</a>
 					{/if}
 					{#if cheque.recibo_id && cheque.recibo_numero}
 						<p class="secundario">
-							<a class="link" href={resolve(`/finanzas/cobranzas/${cheque.recibo_id}`)}>
+							<a class="link" href={resolve(`finanzas/cobranzas/${cheque.recibo_id}`)}>
 								{formatearRecibo(cheque.recibo_numero)}
 							</a>
 						</p>

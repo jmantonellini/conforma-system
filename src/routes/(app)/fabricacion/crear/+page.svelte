@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { crearOrdenFabricacion } from '$lib/modulos/fabricacion/fabricacion.remote';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { getProductos } from '$lib/modulos/productos/productos.remote';
-	import { getLineasPedidoSinOrden } from '$lib/modulos/pedidos/pedidos.remote';
-	import { PageLayout, FormErrors, FormFieldWrapper, FormActions } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
+	import { crearOrdenFabricacion } from '#lib/modulos/fabricacion/fabricacion.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getProductos } from '#lib/modulos/productos/productos.remote.ts';
+	import { getLineasPedidoSinOrden } from '#lib/modulos/pedidos/pedidos.remote.ts';
+	import { PageLayout, FormErrors, FormFieldWrapper, FormActions } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
@@ -65,7 +65,7 @@
 			try {
 				if (await form.submit()) {
 					form.element.reset();
-					goto(resolve(origenStock ? '/stock' : '/fabricacion'));
+					goto(resolve(origenStock ? 'stock' : 'fabricacion'));
 					toast.success('Orden creada!');
 				}
 			} catch (error) {
@@ -237,7 +237,7 @@
 
 		<FormErrors {form} />
 		<FormActions
-			cancelHref={origenStock ? resolve('/stock') : resolve('/fabricacion')}
+			cancelHref={origenStock ? resolve('stock') : resolve('fabricacion')}
 			pending={!!form.pending}
 			submitText="Crear Orden"
 		/>

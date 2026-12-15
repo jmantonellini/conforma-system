@@ -1,8 +1,8 @@
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { getOrdenesPago } from '$lib/modulos/finanzas/pagos.remote';
-import { leerFiltrosOrdenesPago } from '$lib/modulos/finanzas/filtros';
-import { ETIQUETA_MEDIO_PAGO, type TipoMedioPago } from '$lib/modulos/finanzas/tipos';
-import { fechaInput } from '$lib/utils/fechas';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { getOrdenesPago } from '#lib/modulos/finanzas/pagos.remote.ts';
+import { leerFiltrosOrdenesPago } from '#lib/modulos/finanzas/filtros.ts';
+import { ETIQUETA_MEDIO_PAGO, type TipoMedioPago } from '#lib/modulos/finanzas/tipos.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof getOrdenesPago>>['data'][number];

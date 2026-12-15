@@ -19,7 +19,7 @@
 <script lang="ts">
 	import EstadoBadge from './EstadoBadge.svelte';
 	import { claseStatus } from './colores';
-	import { formatearFechaHora } from '$lib/utils/fechas';
+	import { formatearFechaHora } from '#lib/utils/fechas.ts';
 
 	let {
 		eventos,

@@ -9,17 +9,17 @@
 		FormErrors,
 		FormFieldWrapper,
 		PageLayout
-	} from '$lib/ui';
+	} from '#lib/ui/index.ts';
 	import {
 		crearInsumo,
 		getCategoriasInsumo,
 		obtenerProveedores,
 		getTiposInsumo,
 		getUnidadesInsumo
-	} from '$lib/modulos/insumos/insumos.remote';
-	import { toast } from '$lib/ui/toast.svelte';
+	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { page } from '$app/state';
-	import { tieneImportes } from '$lib/utils/permissions';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'insumos');
 
@@ -37,7 +37,7 @@
 		if (!imagen) return;
 		const datos = new FormData();
 		datos.set('imagen', imagen);
-		const response = await fetch(resolve(`/insumos/${insumoId}/imagen`), {
+		const response = await fetch(resolve(`insumos/${insumoId}/imagen`), {
 			method: 'POST',
 			body: datos
 		});
@@ -73,7 +73,7 @@
 							}
 						}
 						if (!imagen || !insumoId) toast.success('Insumo creado');
-						goto(resolve('/insumos'));
+						goto(resolve('insumos'));
 					}
 				} catch {
 					toast.error('No se pudo crear el insumo');
@@ -158,7 +158,7 @@
 			</fieldset>
 			<FormErrors {form} />
 			<FormActions
-				cancelHref={resolve('/insumos')}
+				cancelHref={resolve('insumos')}
 				pending={!!form.pending}
 				submitText="Crear insumo"
 			/>

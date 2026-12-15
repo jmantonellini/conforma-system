@@ -2,26 +2,26 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Icono, PageLayout, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import SelectorProveedor from '$lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
-	import { getComprobantesPendientes } from '$lib/modulos/finanzas/compras.remote';
+	import { FormFieldWrapper, Icono, PageLayout, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
+	import { getComprobantesPendientes } from '#lib/modulos/finanzas/compras.remote.ts';
 	import {
 		calcularRetencion,
 		crearOrdenPago,
 		getChequesEnCartera
-	} from '$lib/modulos/finanzas/pagos.remote';
-	import { getCuentas } from '$lib/modulos/finanzas/tesoreria.remote';
-	import { ETIQUETA_MEDIO_PAGO, esNotaCredito } from '$lib/modulos/finanzas/tipos';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
-	import { NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
+	} from '#lib/modulos/finanzas/pagos.remote.ts';
+	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
+	import { ETIQUETA_MEDIO_PAGO, esNotaCredito } from '#lib/modulos/finanzas/tipos.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
+	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	type Medio = {
 		clave: number;
@@ -45,7 +45,6 @@
 	let guardando = $state(false);
 	let claves = 0;
 	const comprobanteInicial = Number(page.url.searchParams.get('comprobante')) || null;
-
 	const [cuentas, cartera] = $derived(
 		await Promise.all([getCuentas(), getChequesEnCartera(moneda)])
 	);
@@ -157,7 +156,7 @@
 				})
 			});
 			toast.success('Orden de pago registrada');
-			goto(resolve(`/finanzas/pagos/${id}`));
+			goto(resolve(`finanzas/pagos/${id}`));
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo registrar el pago'));
 		} finally {
@@ -168,7 +167,7 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/pagos')}> ← Pagos </a>
+		<a class="link text-sm text-suave link-hover" href={resolve('finanzas/pagos')}>← Pagos</a>
 		<h1 class="titulo-pagina">Nueva orden de pago</h1>
 	</header>
 
@@ -214,7 +213,7 @@
 				{:else if !pendientes.length}
 					<p class="text-sm text-suave">
 						No hay comprobantes pendientes en {moneda === 'ARS' ? 'pesos' : 'dólares'}.
-						<a class="link" href={resolve(`/finanzas/compras/nuevo?proveedor=${proveedorId}`)}>
+						<a class="link" href={resolve(`finanzas/compras/nuevo?proveedor=${proveedorId}`)}>
 							Cargar uno
 						</a>
 					</p>
@@ -246,7 +245,7 @@
 										<td>
 											<a
 												class="font-mono link-hover"
-												href={resolve(`/finanzas/compras/${comprobante.id}`)}
+												href={resolve(`finanzas/compras/${comprobante.id}`)}
 											>
 												{comprobante.codigo}
 											</a>
@@ -494,7 +493,7 @@
 				</div>
 			</dl>
 			<div class="flex gap-2">
-				<a class="btn btn-ghost btn-sm" href={resolve('/finanzas/pagos')}>Cancelar</a>
+				<a class="btn btn-ghost btn-sm" href={resolve('finanzas/pagos')}>Cancelar</a>
 				<button
 					class="btn btn-primary btn-sm"
 					disabled={guardando || diferencia < -0.01 || (!pagado && !retenido)}

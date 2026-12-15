@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { Can, EstadoBadge, Listado } from '$lib/ui';
-	import GestionTransportistas from '$lib/modulos/pedidos/componentes/GestionTransportistas.svelte';
-	import { getEnvios, marcarEntregado } from '$lib/modulos/pedidos/envios.remote';
+	import { Can, EstadoBadge, Listado } from '#lib/ui/index.ts';
+	import GestionTransportistas from '#lib/modulos/pedidos/componentes/GestionTransportistas.svelte';
+	import { getEnvios, marcarEntregado } from '#lib/modulos/pedidos/envios.remote.ts';
 	import { resolve } from '$app/paths';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearFecha } from '$lib/utils/fechas';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	const envios = $derived(await getEnvios({ page: 1 }));
 	let gestion = $state<GestionTransportistas>();
@@ -25,7 +25,7 @@
 	{/snippet}
 	{#snippet row(envio: (typeof envios.data)[number])}
 		<td>
-			<a class="enlace-fila font-mono" href={resolve(`/pedidos/${envio.pedido_id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`pedidos/${envio.pedido_id}`)}>
 				{envio.pedido_numero}
 			</a>
 			<p class="secundario">{envio.cliente_nombre || '-'}</p>

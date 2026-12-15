@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '$lib/ui';
-	import { Edit, Delete } from '$lib/ui/icons';
-	import { OPCIONES_COLOR, claseBadge } from '$lib/ui/colores';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import { Edit, Delete } from '#lib/ui/icons/index.ts';
+	import { OPCIONES_COLOR, claseBadge } from '#lib/ui/colores.ts';
 	import {
 		actualizarCategoriaProducto,
 		crearCategoriaProducto,
@@ -14,9 +14,9 @@
 		getEstadosAdmin,
 		getTransicionesEstadoAdmin,
 		guardarEstado
-	} from '$lib/modulos/configuracion/configuracion.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
+	} from '#lib/modulos/configuracion/configuracion.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
 
 	type Flujo = 'fabricacion' | 'pedido' | 'cotizacion';
@@ -163,8 +163,10 @@
 			{#each Object.entries(SECCIONES) as [seccion, etiqueta] (seccion)}
 				<button
 					class={['tab', { 'tab-active': activeSection === seccion }]}
-					onclick={() => (activeSection = seccion as Section)}>{etiqueta}</button
+					onclick={() => (activeSection = seccion as Section)}
 				>
+					{etiqueta}
+				</button>
 			{/each}
 		</div>
 
@@ -173,30 +175,34 @@
 				<div class="card-body p-0">
 					<div class="flex items-center justify-between p-6">
 						<h2 class="card-title">Categorías de productos</h2>
-						<Can modulo="configuracion" accion="edit"
-							><button class="btn btn-primary btn-sm" onclick={() => abrirNuevo('categorias')}
-								>+ Nueva categoría</button
-							></Can
-						>
+						<Can modulo="configuracion" accion="edit">
+							<button class="btn btn-primary btn-sm" onclick={() => abrirNuevo('categorias')}>
+								+ Nueva categoría
+							</button>
+						</Can>
 					</div>
-					{#snippet categoryHeader()}<th>Nombre</th><th>Descripción</th><th class="text-center"
-							>Acciones</th
-						>{/snippet}
+					{#snippet categoryHeader()}<th>Nombre</th><th>Descripción</th><th class="text-center">
+							Acciones
+						</th>{/snippet}
 					{#snippet categoryRow(item: (typeof categorias)[number])}
 						<td class="font-medium">{item.nombre}</td><td>{item.descripcion || '-'}</td>
-						<td class="text-center"
-							><Can modulo="configuracion" accion="edit"
-								><button
+						<td class="text-center">
+							<Can modulo="configuracion" accion="edit">
+								<button
 									class="btn btn-circle btn-ghost btn-sm"
-									onclick={() => abrirEditar('categorias', item)}><Edit /></button
-								></Can
-							><Can modulo="configuracion" accion="edit"
-								><button
+									onclick={() => abrirEditar('categorias', item)}
+								>
+									<Edit />
+								</button>
+							</Can><Can modulo="configuracion" accion="edit">
+								<button
 									class="btn btn-circle btn-ghost text-error btn-sm"
-									onclick={() => eliminar('categorias', item.id)}><Delete /></button
-								></Can
-							></td
-						>
+									onclick={() => eliminar('categorias', item.id)}
+								>
+									<Delete />
+								</button>
+							</Can>
+						</td>
 					{/snippet}
 					<Table
 						data={categorias}
@@ -210,12 +216,16 @@
 			<div role="tablist" class="tabs-box tabs w-fit">
 				<button
 					class={['tab', { 'tab-active': esVistaEstados }]}
-					onclick={() => (vistaEstado = 'estados')}>Estados</button
+					onclick={() => (vistaEstado = 'estados')}
 				>
+					Estados
+				</button>
 				<button
 					class={['tab', { 'tab-active': !esVistaEstados }]}
-					onclick={() => (vistaEstado = 'transiciones')}>Transiciones</button
+					onclick={() => (vistaEstado = 'transiciones')}
 				>
+					Transiciones
+				</button>
 			</div>
 			<div class="card">
 				<div class="card-body p-0">
@@ -236,29 +246,35 @@
 						</Can>
 					</div>
 					{#if esVistaEstados}
-						{#snippet stateHeader()}<th>Orden</th><th>Nombre</th><th>Slug</th><th>Grupo</th><th
-								>Color</th
-							><th>Final</th><th class="text-center">Acciones</th>{/snippet}
+						{#snippet stateHeader()}<th>Orden</th><th>Nombre</th><th>Slug</th><th>Grupo</th><th>
+								Color
+							</th><th>Final</th><th class="text-center">Acciones</th>{/snippet}
 						{#snippet stateRow(item: (typeof estadosSeleccionados)[number])}
 							<td>{item.orden}</td><td class="font-medium">{item.nombre}</td><td
-								class="font-mono text-sm">{item.slug}</td
-							><td>{item.grupo}</td><td
-								><span class={['badge badge-sm', claseBadge(item.color)]}
-									>{OPCIONES_COLOR.find((o) => o.valor === item.color)?.nombre ??
-										item.color ??
-										'Sin color'}</span
-								></td
-							><td>{item.es_final ? 'Sí' : 'No'}</td><td class="text-center"
-								><Can modulo="configuracion" accion="edit"
-									><button
-										class="btn btn-circle btn-ghost btn-sm"
-										onclick={() => abrirEditar(activeSection, item)}><Edit /></button
-									><button
-										class="btn btn-circle btn-ghost text-error btn-sm"
-										onclick={() => eliminar(activeSection, item.id)}><Delete /></button
-									></Can
-								></td
+								class="font-mono text-sm"
 							>
+								{item.slug}
+							</td><td>{item.grupo}</td><td>
+								<span class={['badge badge-sm', claseBadge(item.color)]}>
+									{OPCIONES_COLOR.find((o) => o.valor === item.color)?.nombre ??
+										item.color ??
+										'Sin color'}
+								</span>
+							</td><td>{item.es_final ? 'Sí' : 'No'}</td><td class="text-center">
+								<Can modulo="configuracion" accion="edit">
+									<button
+										class="btn btn-circle btn-ghost btn-sm"
+										onclick={() => abrirEditar(activeSection, item)}
+									>
+										<Edit />
+									</button><button
+										class="btn btn-circle btn-ghost text-error btn-sm"
+										onclick={() => eliminar(activeSection, item.id)}
+									>
+										<Delete />
+									</button>
+								</Can>
+							</td>
 						{/snippet}
 						<Table
 							data={estadosSeleccionados}
@@ -267,9 +283,9 @@
 							emptyMessage="No hay estados creados"
 						/>
 					{:else}
-						{#snippet transitionHeader()}<th>Desde</th><th>Hacia</th><th class="text-center"
-								>Acciones</th
-							>{/snippet}
+						{#snippet transitionHeader()}<th>Desde</th><th>Hacia</th><th class="text-center">
+								Acciones
+							</th>{/snippet}
 						{#snippet transitionRow(item: (typeof transicionesSeleccionadas)[number])}
 							<td class="font-medium">{nombreEstado(item.estado_origen_id)}</td>
 							<td class="font-medium">{nombreEstado(item.estado_destino_id)}</td>
@@ -278,8 +294,10 @@
 									<button
 										class="btn btn-circle btn-ghost text-error btn-sm"
 										title="Eliminar transición"
-										onclick={() => eliminarTransicion(item.id)}><Delete /></button
+										onclick={() => eliminarTransicion(item.id)}
 									>
+										<Delete />
+									</button>
 								</Can>
 							</td>
 						{/snippet}

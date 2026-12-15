@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
-	import { Icono, PageLayout, filtrar, parametro, deRuta } from '$lib/ui';
-	import { formatearFechaHora, haceCuanto } from '$lib/utils/fechas';
-	import { estiloNotificacion } from '$lib/modulos/notificaciones/estilos';
+	import type { Path } from '$app/types';
+	import { Icono, PageLayout, filtrar, parametro, deRuta } from '#lib/ui/index.ts';
+	import { formatearFechaHora, haceCuanto } from '#lib/utils/fechas.ts';
+	import { estiloNotificacion } from '#lib/modulos/notificaciones/estilos.ts';
 	import {
 		getHistorialNotificaciones,
 		marcarNotificacionLeida,
 		marcarNotificacionesLeidas
-	} from '$lib/modulos/notificaciones/notificaciones.remote';
+	} from '#lib/modulos/notificaciones/notificaciones.remote.ts';
 
 	const consulta = deRuta('/(app)/notificaciones', () => ({
 		pagina: Math.max(1, Number(parametro('page', '1')) || 1),
@@ -22,7 +22,7 @@
 
 	async function abrir(notificacion: Notificacion) {
 		if (!notificacion.leida) await marcarNotificacionLeida(notificacion.id);
-		if (notificacion.link) await goto(resolve(notificacion.link as Pathname as '/'));
+		if (notificacion.link) await goto(resolve(notificacion.link.slice(1) as Path as ''));
 	}
 </script>
 

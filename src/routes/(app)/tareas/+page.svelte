@@ -11,15 +11,15 @@
 		filtrar,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import SelectorVista from '$lib/ui/SelectorVista.svelte';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { debounce } from '$lib/utils/debounce';
-	import { avisoVencimiento } from '$lib/utils/fechas';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import TableroTareas from '$lib/modulos/tareas/componentes/TableroTareas.svelte';
-	import TareaPanel from '$lib/modulos/tareas/componentes/TareaPanel.svelte';
+	} from '#lib/ui/index.ts';
+	import SelectorVista from '#lib/ui/SelectorVista.svelte';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { debounce } from '#lib/utils/debounce.ts';
+	import { avisoVencimiento } from '#lib/utils/fechas.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import TableroTareas from '#lib/modulos/tareas/componentes/TableroTareas.svelte';
+	import TareaPanel from '#lib/modulos/tareas/componentes/TareaPanel.svelte';
 	import {
 		archivarTarea,
 		eliminarTarea,
@@ -27,14 +27,14 @@
 		moverTarea,
 		reordenarTareas,
 		type TareaListada
-	} from '$lib/modulos/tareas/tareas.remote';
+	} from '#lib/modulos/tareas/tareas.remote.ts';
 	import {
 		ESTADOS_TAREA,
 		EstadosTarea,
 		PRIORIDADES_TAREA,
 		estadoTarea,
 		prioridadTarea
-	} from '$lib/modulos/tareas/tipos';
+	} from '#lib/modulos/tareas/tipos.ts';
 
 	const archivadasRuta = deRuta('/(app)/tareas', () => parametro('archivadas') === '1');
 	const archivadas = $derived(archivadasRuta());

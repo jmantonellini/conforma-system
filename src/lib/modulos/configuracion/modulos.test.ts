@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moduloHabilitado, modulosActivos, TODOS_LOS_MODULOS } from './modulos';
-import { can } from '$lib/utils/permissions';
+import { can } from '#lib/utils/permissions.ts';
 
 describe('módulos por empresa', () => {
 	it('sin lista habilita todo', () => {

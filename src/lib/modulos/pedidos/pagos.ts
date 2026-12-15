@@ -1,5 +1,5 @@
-import { convertirEntreMonedas, type Moneda } from '$lib/utils/moneda';
-import { redondearPrecio } from '$lib/utils/precios';
+import { convertirEntreMonedas, type Moneda } from '#lib/utils/moneda.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 
 export type PagoEnMoneda = { monto: number; moneda: Moneda; tipo_cambio?: number | null };
 

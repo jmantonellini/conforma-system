@@ -2,11 +2,11 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, requested } from '$app/server';
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos, cotizaciones, pedidos } from '$lib/server/db/schema';
-import { requirePermission, tienePermiso } from '$lib/server/auth/permissions';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { CamposEntregaSchema } from '$lib/modulos/ventas/entrega.schema';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, cotizaciones, pedidos } from '#lib/server/db/schema/index.ts';
+import { requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { CamposEntregaSchema } from '#lib/modulos/ventas/entrega.schema.ts';
 import {
 	ETIQUETA_MODALIDAD,
 	ETIQUETA_TIPO_TRABAJO,
@@ -14,7 +14,7 @@ import {
 	TIPOS_TRABAJO,
 	tieneDatosEntrega,
 	type DatosEntrega
-} from '$lib/modulos/ventas/trabajo';
+} from '#lib/modulos/ventas/trabajo.ts';
 import { valoresEntrega } from './entrega.server';
 import { getHistorialPedido, getPedidoById, getPedidos } from './pedidos.remote';
 

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { aliasedTable, and, desc, eq, sql } from 'drizzle-orm';
-import { db, type Tx, secuencial } from '$lib/server/db';
+import { db, type Tx, secuencial } from '#lib/server/db/index.ts';
 import {
 	contactos,
 	lineas_pedido,
@@ -8,14 +8,14 @@ import {
 	productos,
 	reservas_stock,
 	ubicaciones_stock
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import {
 	TIPOS_MOVIMIENTO_STOCK,
 	UBICACIONES_STOCK,
 	type TipoMovimientoStock,
 	type TipoUbicacionStock
-} from '$lib/modulos/stock/tipos';
-import { ETIQUETAS_MOVIMIENTO_STOCK } from '$lib/modulos/stock/tipos';
+} from '#lib/modulos/stock/tipos.ts';
+import { ETIQUETAS_MOVIMIENTO_STOCK } from '#lib/modulos/stock/tipos.ts';
 
 export async function obtenerUbicacionCentral(tx: Tx) {
 	const [ubicacion] = await tx

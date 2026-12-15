@@ -1,5 +1,5 @@
 import { boolean, index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EstadosTarea, Prioridades } from '$lib/modulos/tareas/tipos';
+import { EstadosTarea, Prioridades } from '#lib/modulos/tareas/tipos.ts';
 import { actualizado, aislamiento, creado, empresa, fecha } from './base';
 import { empleados, usuarios } from './acceso';
 

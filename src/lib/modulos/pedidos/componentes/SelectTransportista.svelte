@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { SearchSelect } from '$lib/ui';
-	import type { Option } from '$lib/ui/SearchSelect.svelte';
-	import { RETIRA_EN_FABRICA } from '$lib/modulos/ventas/trabajo';
-	import { can } from '$lib/utils/permissions';
+	import { SearchSelect } from '#lib/ui/index.ts';
+	import type { Option } from '#lib/ui/SearchSelect.svelte';
+	import { RETIRA_EN_FABRICA } from '#lib/modulos/ventas/trabajo.ts';
+	import { can } from '#lib/utils/permissions.ts';
 	import { getNombresTransportistas } from '../transportistas.remote';
 	import TransportistaRapido from './TransportistaRapido.svelte';
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { getRegimenes, guardarRegimen } from '$lib/modulos/finanzas/compras.remote';
-	import { mensajeError } from '$lib/utils/errores';
-	import { formatearMoneda, parsearNumeroDecimal } from '$lib/utils/precios';
+	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { getRegimenes, guardarRegimen } from '#lib/modulos/finanzas/compras.remote.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { formatearMoneda, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 
 	const regimenes = $derived(await getRegimenes());
 	type Regimen = (typeof regimenes)[number];
@@ -53,7 +53,7 @@
 
 <PageLayout>
 	<header>
-		<a class="link text-sm text-suave link-hover" href={resolve('/finanzas/proveedores')}>
+		<a class="link text-sm text-suave link-hover" href={resolve('finanzas/proveedores')}>
 			← Saldos de proveedores
 		</a>
 		<h1 class="titulo-pagina">Regímenes de retención de Ganancias</h1>

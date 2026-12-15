@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Modal from './Modal.svelte';
-	import { confirmacion } from '$lib/ui/confirmar.svelte';
+	import { confirmacion } from '#lib/ui/confirmar.svelte.ts';
 </script>
 
 <Modal

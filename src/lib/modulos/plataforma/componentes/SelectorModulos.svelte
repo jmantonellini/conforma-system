@@ -1,8 +1,15 @@
 <script lang="ts">
-	import { CATALOGO_PERMISOS } from '$lib/modulos/configuracion/permisos';
-	import { MODULOS_CONTRATABLES, modulosActivos } from '$lib/modulos/configuracion/modulos';
+	import { CATALOGO_PERMISOS } from '#lib/modulos/configuracion/permisos.ts';
+	import { MODULOS_CONTRATABLES, modulosActivos } from '#lib/modulos/configuracion/modulos.ts';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 
-	let { seleccionados = $bindable([]) }: { seleccionados?: string[] } = $props();
+	let {
+		seleccionados = $bindable([]),
+		campo
+	}: {
+		seleccionados?: string[];
+		campo?: (modulo: string) => HTMLInputAttributes;
+	} = $props();
 
 	const etiqueta = (modulo: string) =>
 		CATALOGO_PERMISOS.find((entrada) => entrada.modulo === modulo)?.etiqueta ?? modulo;
@@ -27,9 +34,9 @@
 		{@const pendientes = faltan(requiere)}
 		<label class="label py-1 text-base-content">
 			<input
+				{...campo?.(modulo)}
 				type="checkbox"
 				class="checkbox checkbox-sm"
-				name="modulos[]"
 				value={modulo}
 				disabled={pendientes.length > 0}
 				checked={seleccionados.includes(modulo)}

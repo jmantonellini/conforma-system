@@ -1,4 +1,4 @@
-import { redondearPrecio } from '$lib/utils/precios';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { ID_ARCA_ALICUOTA, TASA_ALICUOTA, fechaArca } from './facturas';
 import {
 	CODIGO_ARCA_FACTURA,

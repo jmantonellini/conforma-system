@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
+	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { guardarConfigFacturacion } from '../facturas.remote';
 
 	type Config = {

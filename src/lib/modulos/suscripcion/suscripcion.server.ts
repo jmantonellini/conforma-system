@@ -1,15 +1,15 @@
 import { error } from '@sveltejs/kit';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { cobros_suscripcion, empresas, suscripciones } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { cobros_suscripcion, empresas, suscripciones } from '#lib/server/db/schema/index.ts';
 import {
 	actualizarSuscripcionMP,
 	crearSuscripcionMP,
 	obtenerCobroMP,
 	obtenerSuscripcionMP,
 	type SuscripcionMP
-} from '$lib/server/integraciones/mercadopago';
+} from '#lib/server/integraciones/mercadopago.ts';
 import { ESTADO_POR_MP, pagadoHastaTrasCobro } from './reglas';
 
 const fechaMP = (valor: string | null | undefined) => (valor ? new Date(valor) : null);

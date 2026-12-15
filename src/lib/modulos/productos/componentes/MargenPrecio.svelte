@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { RemoteFormField } from '@sveltejs/kit';
-	import { FormFieldWrapper } from '$lib/ui';
+	import type { RemoteFormField } from '$app/server';
+	import { FormFieldWrapper } from '#lib/ui/index.ts';
 	import {
 		MARGEN_MAX_PORCENTAJE,
 		calcularMargenDesdePrecio,
 		calcularPrecioVenta
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 
 	let {
 		field,

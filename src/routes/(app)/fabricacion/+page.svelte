@@ -15,25 +15,25 @@
 		Persona,
 		parametro,
 		deRuta
-	} from '$lib/ui';
+	} from '#lib/ui/index.ts';
 	import {
 		getEstadosFabricacion,
 		getOrdenesFabricacion
-	} from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { getTrabajosPendientes } from '$lib/modulos/fabricacion/pendientes.remote';
-	import HojaPendientes from '$lib/modulos/fabricacion/componentes/HojaPendientes.svelte';
-	import OrdenarTrabajos from '$lib/modulos/fabricacion/componentes/OrdenarTrabajos.svelte';
+	} from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
+	import { getTrabajosPendientes } from '#lib/modulos/fabricacion/pendientes.remote.ts';
+	import HojaPendientes from '#lib/modulos/fabricacion/componentes/HojaPendientes.svelte';
+	import OrdenarTrabajos from '#lib/modulos/fabricacion/componentes/OrdenarTrabajos.svelte';
 	import {
 		ETIQUETA_PRIORIDAD,
 		FILTRO_DESTINO_ORDENES,
 		FILTRO_ENTREGA_ORDENES,
 		SIN_RESPONSABLE
-	} from '$lib/modulos/fabricacion/tipos';
-	import { leerFiltrosFabricacion } from '$lib/modulos/fabricacion/filtros';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '$lib/modulos/ventas/trabajo';
-	import { estaVencido, formatearFecha } from '$lib/utils/fechas';
+	} from '#lib/modulos/fabricacion/tipos.ts';
+	import { leerFiltrosFabricacion } from '#lib/modulos/fabricacion/filtros.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '#lib/modulos/ventas/trabajo.ts';
+	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
 
 	const [estados, empleados] = await Promise.all([getEstadosFabricacion(), getEmpleadosOpciones()]);
 	const busqueda = $derived(parametro('search'));
@@ -85,8 +85,8 @@
 				{/if}
 				Imprimir pendientes
 			</button>
-			<a class="btn btn-sm" href={resolve('/fabricacion/escapes')}>Escapes fabricados</a>
-			<a class="btn btn-primary btn-sm" href={resolve('/fabricacion/crear')}>
+			<a class="btn btn-sm" href={resolve('fabricacion/escapes')}>Escapes fabricados</a>
+			<a class="btn btn-primary btn-sm" href={resolve('fabricacion/crear')}>
 				<Icono nombre="mas_simple" /> Nueva orden
 			</a>
 		{/snippet}
@@ -148,7 +148,7 @@
 		{/snippet}
 		{#snippet row(orden: (typeof ordenes.ordenes)[number])}
 			<td>
-				<a class="enlace-fila font-mono" href={resolve(`/fabricacion/${orden.id}`)}>
+				<a class="enlace-fila font-mono" href={resolve(`fabricacion/${orden.id}`)}>
 					<Highlight text={`OF-${orden.id}`} query={busqueda} />
 				</a>
 			</td>
@@ -167,7 +167,9 @@
 						: [orden.pedido?.numero, orden.cliente_nombre].filter(Boolean).join(' · ')}
 				</p>
 			</td>
-			<td><EstadoBadge class="badge-sm" estado={orden.estado} /></td>
+			<td>
+				<EstadoBadge class="badge-sm" estado={orden.estado} />
+			</td>
 			<td>
 				<div class="flex items-center gap-2">
 					<progress

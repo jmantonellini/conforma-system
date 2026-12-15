@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import logoUrl from '$lib/assets/Logo.png';
-import { db } from '$lib/server/db';
+import logoUrl from '#lib/assets/Logo.png';
+import { db } from '#lib/server/db/index.ts';
 import {
 	cheques,
 	contactos,
@@ -12,11 +12,11 @@ import {
 	recibo_imputaciones,
 	recibo_medios,
 	recibos
-} from '$lib/server/db/schema';
-import { obtenerEmpresa } from '$lib/server/empresa';
-import { logoEmpresa } from '$lib/server/pdf/imagenes';
-import { formatearCuit } from '$lib/utils/cuit';
-import { formatearMoneda, redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/db/schema/index.ts';
+import { obtenerEmpresa } from '#lib/server/empresa.ts';
+import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { formatearCuit } from '#lib/utils/cuit.ts';
+import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { renderizarRecibo } from './pdf/recibo';
 import {
 	ETIQUETA_IMPUESTO,

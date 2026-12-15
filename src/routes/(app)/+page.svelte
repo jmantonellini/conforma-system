@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Pathname } from '$app/types';
-	import { EstadoBadge, Icono, PageLayout, Persona, Seccion } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { can } from '$lib/utils/permissions';
-	import { avisoVencimiento, formatearFecha } from '$lib/utils/fechas';
-	import { getOrdenesFabricacion } from '$lib/modulos/fabricacion/fabricacion-consultas.remote';
-	import { ETIQUETA_PRIORIDAD } from '$lib/modulos/fabricacion/tipos';
-	import { getResumenInicio } from '$lib/modulos/inicio/inicio.remote';
-	import { getTareas, moverTarea } from '$lib/modulos/tareas/tareas.remote';
-	import { EstadosTarea, prioridadTarea } from '$lib/modulos/tareas/tipos';
+	import type { Path } from '$app/types';
+	import { EstadoBadge, Icono, PageLayout, Persona, Seccion } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { avisoVencimiento, formatearFecha } from '#lib/utils/fechas.ts';
+	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
+	import { ETIQUETA_PRIORIDAD } from '#lib/modulos/fabricacion/tipos.ts';
+	import { getResumenInicio } from '#lib/modulos/inicio/inicio.remote.ts';
+	import { getTareas, moverTarea } from '#lib/modulos/tareas/tareas.remote.ts';
+	import { EstadosTarea, prioridadTarea } from '#lib/modulos/tareas/tipos.ts';
 
 	const usuario = $derived(page.data.user);
 	const verFabricacion = can(page.data.user, page.data.permisos, 'fabricacion', 'view');
@@ -20,7 +20,6 @@
 		verFabricacion ? (await getOrdenesFabricacion({ soloActivas: true, limit: 8 })).ordenes : []
 	);
 	const tareas = $derived(await getTareas({}));
-
 	const misTareas = $derived(
 		tareas
 			.filter(
@@ -43,7 +42,11 @@
 				valor: resumen.cotizacionesAbiertas,
 				href: '/cotizaciones'
 			},
-			{ etiqueta: 'Pedidos en curso', valor: resumen.pedidosEnCurso, href: '/pedidos' },
+			{
+				etiqueta: 'Pedidos en curso',
+				valor: resumen.pedidosEnCurso,
+				href: '/pedidos'
+			},
 			{
 				etiqueta: 'Entregas vencidas',
 				valor: resumen.entregasVencidas,
@@ -87,7 +90,7 @@
 		<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 			{#each indicadores as indicador (indicador.etiqueta)}
 				<a
-					href={resolve(indicador.href as Pathname as '/')}
+					href={resolve(indicador.href.slice(1) as Path as '')}
 					class="flex flex-col gap-1 seccion transition-colors hover:border-primary"
 				>
 					<span class="text-sm text-suave">{indicador.etiqueta}</span>
@@ -108,7 +111,7 @@
 				class="lg:col-span-2"
 			>
 				{#snippet acciones()}
-					<a class="link text-sm link-primary" href={resolve('/fabricacion')}>Ver todas</a>
+					<a class="link text-sm link-primary" href={resolve('fabricacion')}>Ver todas</a>
 				{/snippet}
 				{#if ordenes.length}
 					<ul class="-my-2 divide-y divide-base-300">
@@ -121,7 +124,7 @@
 								<div class="min-w-0">
 									<a
 										class="flex items-center gap-2 font-medium hover:text-primary"
-										href={resolve(`/fabricacion/${orden.id}`)}
+										href={resolve(`fabricacion/${orden.id}`)}
 									>
 										<span class="font-mono text-xs whitespace-nowrap text-tenue">
 											OF-{orden.id}
@@ -165,7 +168,7 @@
 
 		<Seccion titulo={usuario?.empleado_id ? 'Mis tareas' : 'Tareas pendientes'}>
 			{#snippet acciones()}
-				<a class="link text-sm link-primary" href={resolve('/tareas')}>Ver todas</a>
+				<a class="link text-sm link-primary" href={resolve('tareas')}>Ver todas</a>
 			{/snippet}
 			{#if misTareas.length}
 				<ul class="-my-2 divide-y divide-base-300">

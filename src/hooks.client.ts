@@ -1,5 +1,9 @@
 import * as Sentry from '@sentry/sveltekit';
-import { env } from '$env/dynamic/public';
+import {
+	PUBLIC_SENTRY_DSN,
+	PUBLIC_SENTRY_ENVIRONMENT,
+	PUBLIC_SENTRY_RELEASE
+} from '$app/env/public';
 import { updated } from '$app/state';
 
 const CLAVE_RECARGA = 'recarga-por-version';
@@ -21,11 +25,11 @@ window.addEventListener('vite:preloadError', (evento) => {
 	if (recargar()) evento.preventDefault();
 });
 
-if (env.PUBLIC_SENTRY_DSN) {
+if (PUBLIC_SENTRY_DSN) {
 	Sentry.init({
-		dsn: env.PUBLIC_SENTRY_DSN,
-		environment: env.PUBLIC_SENTRY_ENVIRONMENT ?? 'produccion',
-		release: env.PUBLIC_SENTRY_RELEASE || undefined,
+		dsn: PUBLIC_SENTRY_DSN,
+		environment: PUBLIC_SENTRY_ENVIRONMENT ?? 'produccion',
+		release: PUBLIC_SENTRY_RELEASE || undefined,
 		ignoreErrors: [
 			'ResizeObserver loop',
 			'Failed to fetch dynamically imported module',

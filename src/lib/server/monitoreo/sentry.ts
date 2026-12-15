@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/sveltekit';
-import { env } from '$env/dynamic/private';
+import { SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_RELEASE } from '$app/env/private';
 
 export function causaRaiz(error: unknown): Record<string, unknown> {
 	let actual = error;
@@ -42,11 +42,11 @@ function agruparErrorDeBase(evento: Sentry.ErrorEvent, error: unknown) {
 }
 
 export function iniciarMonitoreo() {
-	if (!env.SENTRY_DSN) return;
+	if (!SENTRY_DSN) return;
 	Sentry.init({
-		dsn: env.SENTRY_DSN,
-		environment: env.SENTRY_ENVIRONMENT ?? 'produccion',
-		release: env.SENTRY_RELEASE || undefined,
+		dsn: SENTRY_DSN,
+		environment: SENTRY_ENVIRONMENT ?? 'produccion',
+		release: SENTRY_RELEASE || undefined,
 		beforeSend: (evento, pista) => agruparErrorDeBase(evento, pista.originalException)
 	});
 }

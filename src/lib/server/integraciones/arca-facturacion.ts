@@ -1,8 +1,8 @@
-import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { dev } from '$app/env';
+import { ARCA_FACTURACION } from '$app/env/private';
 import { clienteArca } from './arca';
 
-export const facturacionSimulada = () => dev || env.ARCA_FACTURACION === 'simulada';
+export const facturacionSimulada = () => dev || ARCA_FACTURACION === 'simulada';
 
 export type SolicitudArca = {
 	puntoVenta: number;

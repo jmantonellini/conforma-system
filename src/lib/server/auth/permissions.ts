@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { admiteEmpresa } from '$lib/server/inquilino';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { admiteEmpresa } from '#lib/server/inquilino.ts';
 import {
 	empleados,
 	empresas,
@@ -12,15 +12,15 @@ import {
 	sesiones,
 	suscripciones,
 	usuarios
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { and, eq, gt, or } from 'drizzle-orm';
-import { ROLES } from '$lib/utils/permissions';
-import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
+import { ROLES } from '#lib/utils/permissions.ts';
+import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 import {
 	accesoSuscripcion,
 	type EstadoSuscripcion,
 	type Facturacion
-} from '$lib/modulos/suscripcion/reglas';
+} from '#lib/modulos/suscripcion/reglas.ts';
 
 type UsuarioConRol = {
 	rol?: { id?: number | null; nombre?: string | null } | null;

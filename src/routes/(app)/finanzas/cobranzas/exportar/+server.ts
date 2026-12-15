@@ -1,8 +1,8 @@
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { getRecibos } from '$lib/modulos/finanzas/cobranzas.remote';
-import { leerFiltrosRecibos } from '$lib/modulos/finanzas/filtros';
-import { ETIQUETA_MEDIO, type TipoMedio } from '$lib/modulos/finanzas/tipos';
-import { fechaInput } from '$lib/utils/fechas';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { getRecibos } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+import { leerFiltrosRecibos } from '#lib/modulos/finanzas/filtros.ts';
+import { ETIQUETA_MEDIO, type TipoMedio } from '#lib/modulos/finanzas/tipos.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof getRecibos>>['data'][number];

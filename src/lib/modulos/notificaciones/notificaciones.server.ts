@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, or } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import type { Ejecutor } from '$lib/server/estados';
+import { db } from '#lib/server/db/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	MODULOS_NOTIFICACION,
 	cotizaciones,
@@ -11,7 +11,7 @@ import {
 	permisos,
 	roles_permisos,
 	usuarios
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 
 export type ModuloNotificacion = (typeof MODULOS_NOTIFICACION)[number];
 export type PermisoDestino = { modulo: string; accion: string };

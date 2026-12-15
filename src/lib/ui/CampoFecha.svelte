@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { leerFecha, textoFecha } from '$lib/utils/fechas';
+	import { leerFecha, textoFecha } from '#lib/utils/fechas.ts';
 	import Icono from './Icono.svelte';
 
 	let {

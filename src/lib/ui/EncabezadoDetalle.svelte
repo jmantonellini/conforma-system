@@ -25,9 +25,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { can } from '$lib/utils/permissions';
+	import type { Path } from '$app/types';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { can } from '#lib/utils/permissions.ts';
 	import EstadoBadge from './EstadoBadge.svelte';
 	import Icono from './Icono.svelte';
 	import MenuDesplegable from './MenuDesplegable.svelte';
@@ -52,7 +52,7 @@
 	}: {
 		titulo: string;
 		subtitulo?: string | null;
-		volver: { href: Pathname; etiqueta: string };
+		volver: { href: string; etiqueta: string };
 		estado?: { id: number; nombre: string | null; color: string | null } | null;
 		estados?: EstadoFlujo[];
 		transiciones?: Transicion[];
@@ -102,7 +102,7 @@
 		evento.preventDefault();
 		const destino = destinoVolver(volver.href);
 		if (esPaginaAnterior(destino)) history.back();
-		else goto(resolve(destino as Pathname as '/'));
+		else goto(resolve(destino.slice(1) as Path as ''));
 	}
 
 	const pedirEliminacion = () =>
@@ -113,7 +113,7 @@
 	<div class="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
 		<a
 			class="inline-flex w-fit items-center gap-1 text-sm text-suave hover:text-base-content"
-			href={resolve(volver.href as '/')}
+			href={resolve(volver.href.slice(1) as Path as '')}
 			onclick={regresar}
 		>
 			<Icono nombre="izquierda" />
@@ -128,7 +128,7 @@
 					{:else}
 						<a
 							class="tab"
-							href={resolve(`${paso.base}/${proceso?.[paso.clave]}` as Pathname as '/')}
+							href={resolve(`${paso.base.slice(1)}/${proceso?.[paso.clave]}` as Path as '')}
 						>
 							{paso.etiqueta}
 						</a>

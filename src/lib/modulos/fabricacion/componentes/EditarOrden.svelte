@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, SearchSelect, Seccion, CampoFecha } from '$lib/ui';
-	import type { Option } from '$lib/ui/SearchSelect.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { getProductosCatalogo } from '$lib/modulos/productos/productos.remote';
+	import { FormFieldWrapper, SearchSelect, Seccion, CampoFecha } from '#lib/ui/index.ts';
+	import type { Option } from '#lib/ui/SearchSelect.svelte';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
 	import { editarOrdenFabricacion } from '../fabricacion.remote';
 	import { ETIQUETA_PRIORIDAD } from '../tipos';
 

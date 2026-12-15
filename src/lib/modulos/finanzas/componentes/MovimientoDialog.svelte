@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
-	import { SIMBOLO_MONEDA, type Moneda } from '$lib/utils/moneda';
+	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
+	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { registrarMovimiento, transferirEntreCuentas } from '../tesoreria.remote';
 
 	type Cuenta = { id: number; nombre: string; moneda: Moneda; activa: boolean };

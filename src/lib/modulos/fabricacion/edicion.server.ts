@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	empleados,
 	estados,
@@ -10,16 +10,16 @@ import {
 	productos,
 	reservas_stock,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
-import { registrarAuditoria } from '$lib/server/auditoria';
+} from '#lib/server/db/schema/index.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import {
 	getProductoConRecetaService,
 	obtenerPrecioProducto
-} from '$lib/modulos/productos/productos.server';
-import { snapshotReceta } from '$lib/modulos/ventas/lineas.server';
-import { factorDesdeUsd } from '$lib/utils/moneda';
-import { redondearPrecio } from '$lib/utils/precios';
-import { fechaDesdeInput, fechaInput } from '$lib/utils/fechas';
+} from '#lib/modulos/productos/productos.server.ts';
+import { snapshotReceta } from '#lib/modulos/ventas/lineas.server.ts';
+import { factorDesdeUsd } from '#lib/utils/moneda.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
+import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
 import { ESTADO_INICIAL_FABRICACION, ETIQUETA_PRIORIDAD } from './tipos';
 import type { EdicionOrden } from './fabricacion.schema';
 

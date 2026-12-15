@@ -2,10 +2,10 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { contactos, envios, pedidos, transportistas } from '$lib/server/db/schema';
-import { requirePermission, tienePermiso, usuarioDeSesion } from '$lib/server/auth/permissions';
-import { RETIRA_EN_FABRICA } from '$lib/modulos/ventas/trabajo';
+import { db } from '#lib/server/db/index.ts';
+import { contactos, envios, pedidos, transportistas } from '#lib/server/db/schema/index.ts';
+import { requirePermission, tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { RETIRA_EN_FABRICA } from '#lib/modulos/ventas/trabajo.ts';
 
 const NombreSchema = v.pipe(
 	v.string(),

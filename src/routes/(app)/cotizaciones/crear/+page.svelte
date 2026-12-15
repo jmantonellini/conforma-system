@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import ContactoRapido from '$lib/modulos/contactos/componentes/ContactoRapido.svelte';
+	import ContactoRapido from '#lib/modulos/contactos/componentes/ContactoRapido.svelte';
 	import {
 		Can,
 		EncabezadoDetalle,
@@ -15,20 +15,20 @@
 		PageLayout,
 		SearchSelect,
 		Seccion
-	} from '$lib/ui';
-	import type { Option } from '$lib/ui/SearchSelect.svelte';
-	import { obtenerContactosCliente } from '$lib/modulos/contactos/contactos.remote';
-	import { crearCotizacion } from '$lib/modulos/cotizaciones/cotizaciones.remote';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { CANALES_COTIZACION } from '$lib/modulos/cotizaciones/canales';
+	} from '#lib/ui/index.ts';
+	import type { Option } from '#lib/ui/SearchSelect.svelte';
+	import { obtenerContactosCliente } from '#lib/modulos/contactos/contactos.remote.ts';
+	import { crearCotizacion } from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
 	import {
 		ETIQUETA_TIPO_TRABAJO,
 		TIPOS_TRABAJO,
 		recibePiezaDelCliente
-	} from '$lib/modulos/ventas/trabajo';
-	import { formatearCuit } from '$lib/utils/cuit';
-	import { can } from '$lib/utils/permissions';
+	} from '#lib/modulos/ventas/trabajo.ts';
+	import { formatearCuit } from '#lib/utils/cuit.ts';
+	import { can } from '#lib/utils/permissions.ts';
 
 	type Contacto = {
 		id: number;
@@ -150,7 +150,7 @@
 					} finally {
 						subiendo = false;
 					}
-					goto(resolve(`/cotizaciones/${id}`));
+					goto(resolve(`cotizaciones/${id}`));
 				} catch {
 					toast.error('No se pudo crear la cotización');
 				}
@@ -323,7 +323,7 @@
 
 				<FormErrors {form} />
 				<FormActions
-					cancelHref={resolve('/cotizaciones')}
+					cancelHref={resolve('cotizaciones')}
 					pending={!!form.pending || subiendo}
 					pendingText={subiendo ? 'Subiendo archivos...' : 'Creando...'}
 					submitText="Crear cotización"

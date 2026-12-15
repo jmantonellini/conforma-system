@@ -2,10 +2,10 @@ import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { asc, desc, eq, max } from 'drizzle-orm';
 import { command, form, query } from '$app/server';
-import { db } from '$lib/server/db';
-import { empleados, tareas, usuarios } from '$lib/server/db/schema';
-import { usuarioDeSesion } from '$lib/server/auth/permissions';
-import { notificar } from '$lib/modulos/notificaciones/notificaciones.server';
+import { db } from '#lib/server/db/index.ts';
+import { empleados, tareas, usuarios } from '#lib/server/db/schema/index.ts';
+import { usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { notificar } from '#lib/modulos/notificaciones/notificaciones.server.ts';
 import { EstadosTarea } from './tipos';
 import { FiltroTareasSchema, TareaSchema } from './tareas.schema';
 

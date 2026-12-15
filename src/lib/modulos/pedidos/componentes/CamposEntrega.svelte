@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { FormFieldWrapper } from '$lib/ui';
-	import { provincias } from '$lib/ui/direcciones';
+	import { FormFieldWrapper } from '#lib/ui/index.ts';
+	import { provincias } from '#lib/ui/direcciones.ts';
 	import {
 		ENTREGA_VACIA,
 		ETIQUETA_MODALIDAD,
 		MODALIDADES_ENTREGA,
 		retiraEnFabrica,
 		type DatosEntrega
-	} from '$lib/modulos/ventas/trabajo';
+	} from '#lib/modulos/ventas/trabajo.ts';
 	import SelectTransportista from './SelectTransportista.svelte';
 
 	type Atributos<T extends string> = { as: (tipo: T, inicial: never) => Record<string, unknown> };

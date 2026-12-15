@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
@@ -10,9 +10,9 @@ import {
 	tipoInsumo,
 	tipos_insumo,
 	unidadInsumo
-} from '$lib/server/db/schema';
-import { ocultar } from '$lib/server/auth/permissions';
-import { saldoMovimientos } from '$lib/modulos/insumos/inventario.server';
+} from '#lib/server/db/schema/index.ts';
+import { ocultar } from '#lib/server/auth/permissions.ts';
+import { saldoMovimientos } from '#lib/modulos/insumos/inventario.server.ts';
 
 export type FiltrosInsumos = {
 	search?: string;

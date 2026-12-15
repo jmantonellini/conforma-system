@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { env } from '$env/dynamic/private';
+import { MP_ACCESS_TOKEN, MP_API_URL } from '$app/env/private';
 
 export class MercadoPagoError extends Error {
 	constructor(
@@ -31,19 +31,19 @@ export type CobroMP = {
 	payment?: { id?: number | null; status?: string | null } | null;
 };
 
-export const mercadoPagoConfigurado = () => Boolean(env.MP_ACCESS_TOKEN);
+export const mercadoPagoConfigurado = () => Boolean(MP_ACCESS_TOKEN);
 
 async function pedir<T>(
 	metodo: 'GET' | 'POST' | 'PUT',
 	ruta: string,
 	cuerpo?: unknown
 ): Promise<T> {
-	if (!env.MP_ACCESS_TOKEN) throw new MercadoPagoError('Falta configurar Mercado Pago');
-	const base = (env.MP_API_URL || 'https://api.mercadopago.com').replace(/\/$/, '');
+	if (!MP_ACCESS_TOKEN) throw new MercadoPagoError('Falta configurar Mercado Pago');
+	const base = (MP_API_URL || 'https://api.mercadopago.com').replace(/\/$/, '');
 	const respuesta = await fetch(`${base}${ruta}`, {
 		method: metodo,
 		headers: {
-			Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`,
+			Authorization: `Bearer ${MP_ACCESS_TOKEN}`,
 			'Content-Type': 'application/json',
 			...(metodo === 'POST' && { 'X-Idempotency-Key': crypto.randomUUID() })
 		},
@@ -93,7 +93,10 @@ export const actualizarSuscripcionMP = (
 	pedir<SuscripcionMP>('PUT', `/preapproval/${encodeURIComponent(id)}`, {
 		...(cambios.status && { status: cambios.status }),
 		...(cambios.transaction_amount !== undefined && {
-			auto_recurring: { transaction_amount: cambios.transaction_amount, currency_id: 'ARS' }
+			auto_recurring: {
+				transaction_amount: cambios.transaction_amount,
+				currency_id: 'ARS'
+			}
 		})
 	});
 

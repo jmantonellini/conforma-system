@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { CampoFecha, FormFieldWrapper, Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
+	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { corregirChequePropio, reponerCheque } from '../pagos.remote';
 
 	type Cheque = { id: number; numero: string; fecha_pago: Date; electronico: boolean };

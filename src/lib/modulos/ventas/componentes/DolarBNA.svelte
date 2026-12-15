@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { getDolarBNA } from '$lib/modulos/ventas/moneda.remote';
-	import { formatearDosDecimales } from '$lib/utils/precios';
-	import { refrescarCada } from '$lib/utils/refresco';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
+	import { formatearDosDecimales } from '#lib/utils/precios.ts';
+	import { refrescarCada } from '#lib/utils/refresco.ts';
 
 	const REFRESCO_MS = 15 * 60 * 1000;
 

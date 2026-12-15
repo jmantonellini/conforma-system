@@ -1,6 +1,6 @@
 <script lang="ts">
-	import CamposEntrega from '$lib/modulos/pedidos/componentes/CamposEntrega.svelte';
-	import { ENTREGA_VACIA, type ModalidadEntrega } from '$lib/modulos/ventas/trabajo';
+	import CamposEntrega from '#lib/modulos/pedidos/componentes/CamposEntrega.svelte';
+	import { ENTREGA_VACIA, type ModalidadEntrega } from '#lib/modulos/ventas/trabajo.ts';
 
 	type Inicial = {
 		entrega_transportista?: string | null;

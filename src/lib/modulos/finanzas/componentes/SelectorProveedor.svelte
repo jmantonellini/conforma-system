@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { SearchSelect } from '$lib/ui';
-	import type { Option } from '$lib/ui/SearchSelect.svelte';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { SearchSelect } from '#lib/ui/index.ts';
+	import type { Option } from '#lib/ui/SearchSelect.svelte';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { getProveedoresFinanzas } from '../compras.remote';
 	import ProveedorRapido from './ProveedorRapido.svelte';
 

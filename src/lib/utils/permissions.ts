@@ -1,4 +1,4 @@
-import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
+import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 
 type Permiso = { modulo: string | null; accion: string | null };
 type Usuario = { rol?: { nombre?: string } | null; modulos?: readonly string[] | null } | null;

@@ -1,4 +1,4 @@
-import { redondearPrecio } from '$lib/utils/precios';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import type { Alicuota } from './tipos';
 
 export const TASA_ALICUOTA: Record<Alicuota, number> = {

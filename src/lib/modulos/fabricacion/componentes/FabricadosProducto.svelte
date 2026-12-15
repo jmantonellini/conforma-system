@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { EstadoBadge, Seccion } from '$lib/ui';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { EstadoBadge, Seccion } from '#lib/ui/index.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { getUnidadesFabricadas } from '../fabricacion-consultas.remote';
 
 	let { productoId }: { productoId: number } = $props();
@@ -35,7 +35,7 @@
 					{#each fabricados.unidades as unidad (unidad.id)}
 						<tr>
 							<td class="font-semibold tabular-nums">
-								<a class="enlace-fila" href={resolve(`/fabricacion/escapes/${unidad.id}`)}>
+								<a class="enlace-fila" href={resolve(`fabricacion/escapes/${unidad.id}`)}>
 									{unidad.numero ?? '—'}
 								</a>
 							</td>
@@ -45,7 +45,7 @@
 								{#if unidad.orden_id}
 									<a
 										class="link font-mono link-hover"
-										href={resolve(`/fabricacion/${unidad.orden_id}`)}
+										href={resolve(`fabricacion/${unidad.orden_id}`)}
 									>
 										OF-{unidad.orden_id}
 									</a>

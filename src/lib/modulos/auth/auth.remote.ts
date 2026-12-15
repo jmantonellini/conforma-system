@@ -1,8 +1,8 @@
 import { command, form, getRequestEvent } from '$app/server';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { admiteEmpresa } from '$lib/server/inquilino';
-import { usuarios, sesiones, feedback } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { admiteEmpresa } from '#lib/server/inquilino.ts';
+import { usuarios, sesiones, feedback } from '#lib/server/db/schema/index.ts';
 import { eq, sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { error } from '@sveltejs/kit';

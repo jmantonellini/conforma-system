@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Can, EncabezadoDetalle, PageLayout } from '$lib/ui';
-	import { importarContactos } from '$lib/modulos/contactos/contactos.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearMoneda } from '$lib/utils/precios';
+	import { Can, EncabezadoDetalle, PageLayout } from '#lib/ui/index.ts';
+	import { importarContactos } from '#lib/modulos/contactos/contactos.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	type FilaContacto = {
 		razon_social: string;
@@ -60,7 +60,7 @@
 		try {
 			const resultado = await importarContactos(filas);
 			toast.success(`${resultado.cantidad} contactos importados`);
-			goto(resolve('/contactos'));
+			goto(resolve('contactos'));
 		} catch (error) {
 			const mensaje = mensajeError(error, 'No se pudo importar el listado');
 			errores = [mensaje];

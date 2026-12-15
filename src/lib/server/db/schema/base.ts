@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { MONEDAS } from '$lib/utils/moneda';
-import { MODALIDADES_ENTREGA, TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { TODOS_LOS_MODULOS } from '$lib/modulos/configuracion/modulos';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { MODALIDADES_ENTREGA, TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { TODOS_LOS_MODULOS } from '#lib/modulos/configuracion/modulos.ts';
 import {
 	boolean,
 	integer,

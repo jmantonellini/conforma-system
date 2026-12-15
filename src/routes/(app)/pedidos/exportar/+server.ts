@@ -1,9 +1,9 @@
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { getPedidosListado } from '$lib/modulos/pedidos/pedidos.server';
-import { leerFiltrosPedidos } from '$lib/modulos/pedidos/filtros';
-import { ETIQUETA_TIPO_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { fechaInput } from '$lib/utils/fechas';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { getPedidosListado } from '#lib/modulos/pedidos/pedidos.server.ts';
+import { leerFiltrosPedidos } from '#lib/modulos/pedidos/filtros.ts';
+import { ETIQUETA_TIPO_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof getPedidosListado>>['data'][number];

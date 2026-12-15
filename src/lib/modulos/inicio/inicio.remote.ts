@@ -1,9 +1,14 @@
 import { error } from '@sveltejs/kit';
 import { and, count, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
 import { query } from '$app/server';
-import { db } from '$lib/server/db';
-import { cotizaciones, estados, pedidos, unidades_fabricacion } from '$lib/server/db/schema';
-import { tienePermiso, usuarioDeSesion } from '$lib/server/auth/permissions';
+import { db } from '#lib/server/db/index.ts';
+import {
+	cotizaciones,
+	estados,
+	pedidos,
+	unidades_fabricacion
+} from '#lib/server/db/schema/index.ts';
+import { tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 
 type Entidad = typeof cotizaciones | typeof pedidos | typeof unidades_fabricacion;
 

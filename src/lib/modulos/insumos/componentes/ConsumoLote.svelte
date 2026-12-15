@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, SearchSelect } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { registrarLoteConsumo } from '$lib/modulos/insumos/insumos.remote';
+	import { FormFieldWrapper, SearchSelect } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { registrarLoteConsumo } from '#lib/modulos/insumos/insumos.remote.ts';
 
 	type InsumoOpcion = {
 		id: number;

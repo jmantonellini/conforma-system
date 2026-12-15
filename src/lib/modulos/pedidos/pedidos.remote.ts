@@ -2,18 +2,18 @@ import { avisarPedidoNuevo } from './avisos.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, query, requested } from '$app/server';
-import { db } from '$lib/server/db';
-import { pedidos } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { pedidos } from '#lib/server/db/schema/index.ts';
 import { eq } from 'drizzle-orm';
 import {
 	ocultar,
 	puedeVerImportes,
 	requireImportes,
 	requirePermission
-} from '$lib/server/auth/permissions';
-import { listarEstados } from '$lib/server/estados';
-import { clavesAdjuntos, eliminarArchivos } from '$lib/modulos/adjuntos/adjuntos.server';
-import { getInsumosVenta } from '$lib/modulos/ventas/catalogo.remote';
+} from '#lib/server/auth/permissions.ts';
+import { listarEstados } from '#lib/server/estados.ts';
+import { clavesAdjuntos, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { getInsumosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
 import {
 	PedidoSchema,
 	crearPedidoServicio,
@@ -23,24 +23,24 @@ import {
 	getPedidosActivosServicio,
 	getPedidosListado,
 	obtenerPedidoDetalle
-} from '$lib/modulos/pedidos/pedidos.server';
+} from '#lib/modulos/pedidos/pedidos.server.ts';
 import {
 	EdicionPedidoSchema,
 	bloqueosLineasPedido,
 	editarPedidoServicio
-} from '$lib/modulos/pedidos/edicion.server';
-import { cambiarMonedaTx } from '$lib/modulos/ventas/moneda.server';
-import { CambioMonedaSchema } from '$lib/modulos/ventas/moneda.schema';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { fechaDesdeInput, fechaInput } from '$lib/utils/fechas';
-import { MONEDAS } from '$lib/utils/moneda';
-import { TIPOS_TRABAJO } from '$lib/modulos/ventas/trabajo';
-import { direction } from '$lib/server/listados';
+} from '#lib/modulos/pedidos/edicion.server.ts';
+import { cambiarMonedaTx } from '#lib/modulos/ventas/moneda.server.ts';
+import { CambioMonedaSchema } from '#lib/modulos/ventas/moneda.schema.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
+import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
+import { direction } from '#lib/server/listados.ts';
 import {
 	FILTRO_COBRO_PEDIDOS,
 	FILTRO_ENTREGA_PEDIDOS,
 	ORDEN_PEDIDOS
-} from '$lib/modulos/pedidos/tipos';
+} from '#lib/modulos/pedidos/tipos.ts';
 
 const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.integer());
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
+	import type { Path } from '$app/types';
 	import Icono from './Icono.svelte';
 
 	let {
@@ -11,7 +11,7 @@
 		subtitulo,
 		children
 	}: {
-		href: Pathname;
+		href: string;
 		imagen?: string | null;
 		titulo: string;
 		subtitulo?: string | null;
@@ -20,7 +20,7 @@
 </script>
 
 <a
-	href={resolve(href as '/')}
+	href={resolve(href.slice(1) as Path as '')}
 	class="group flex h-full flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 transition-colors hover:border-primary"
 >
 	<div class="aspect-4/3 overflow-hidden bg-base-200">

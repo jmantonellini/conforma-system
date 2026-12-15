@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { adjuntos } from '$lib/server/db/schema';
-import { eliminarObjeto } from '$lib/server/almacenamiento';
-import { Modulos } from '$lib/tipos';
-import type { Adjunto, TipoEntidadAdjunto } from '$lib/modulos/adjuntos/tipos';
+import { db } from '#lib/server/db/index.ts';
+import { adjuntos } from '#lib/server/db/schema/index.ts';
+import { eliminarObjeto } from '#lib/server/almacenamiento.ts';
+import { Modulos } from '#lib/tipos.ts';
+import type { Adjunto, TipoEntidadAdjunto } from '#lib/modulos/adjuntos/tipos.ts';
 
 export const ENTIDADES_ADJUNTO = {
 	cotizacion: { columna: adjuntos.cotizacion_id, modulo: Modulos.COTIZACIONES },

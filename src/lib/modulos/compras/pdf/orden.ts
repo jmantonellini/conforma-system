@@ -1,5 +1,5 @@
-import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '$lib/server/pdf/base';
-import type { ImagenPdf } from '$lib/server/pdf/imagenes';
+import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '#lib/server/pdf/base.ts';
+import type { ImagenPdf } from '#lib/server/pdf/imagenes.ts';
 
 export type DatosPdfOrdenCompra = {
 	codigo: string;

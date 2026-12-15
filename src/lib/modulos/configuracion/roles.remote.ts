@@ -2,9 +2,9 @@ import { error } from '@sveltejs/kit';
 import { and, asc, count, eq, ne } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import { db } from '$lib/server/db';
-import { permisos, roles, roles_permisos, usuarios } from '$lib/server/db/schema';
-import { requirePermission, usuarioDeSesion } from '$lib/server/auth/permissions';
+import { db } from '#lib/server/db/index.ts';
+import { permisos, roles, roles_permisos, usuarios } from '#lib/server/db/schema/index.ts';
+import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { PERMISOS_ESTANDAR, ROL_ADMINISTRADOR } from './permisos';
 
 const clave = (modulo: string, accion: string) => `${modulo}.${accion}`;

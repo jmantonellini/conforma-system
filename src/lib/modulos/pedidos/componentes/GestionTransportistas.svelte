@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { RETIRA_EN_FABRICA } from '$lib/modulos/ventas/trabajo';
+	import { Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { RETIRA_EN_FABRICA } from '#lib/modulos/ventas/trabajo.ts';
 	import {
 		agregarTransportista,
 		cambiarActivoTransportista,

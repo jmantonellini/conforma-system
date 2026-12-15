@@ -1,8 +1,8 @@
-import { secuencial } from '$lib/server/db';
+import { secuencial } from '#lib/server/db/index.ts';
 import { error } from '@sveltejs/kit';
 import { and, eq, sql } from 'drizzle-orm';
-import type { Tx } from '$lib/server/db';
-import { hayStockSuficiente } from '$lib/modulos/insumos/inventario';
+import type { Tx } from '#lib/server/db/index.ts';
+import { hayStockSuficiente } from '#lib/modulos/insumos/inventario.ts';
 import {
 	empleados,
 	controlaStockInsumo,
@@ -10,9 +10,9 @@ import {
 	movimientos_insumos,
 	producto_componentes,
 	producto_insumos
-} from '$lib/server/db/schema';
-import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
-import { trabajosDeOrden } from '$lib/modulos/fabricacion/fabricacion.server';
+} from '#lib/server/db/schema/index.ts';
+import type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
+import { trabajosDeOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 
 export type TipoMovimientoInsumo = 'ingreso' | 'consumo';
 

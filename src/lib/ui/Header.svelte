@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
-	import Logo from '$lib/assets/Logo.png';
-	import { enviarFeedback, logout } from '$lib/modulos/auth/auth.remote';
-	import type { UsuarioSesion } from '$lib/server/auth/permissions';
-	import { can, veAlgunImporte } from '$lib/utils/permissions';
-	import CampanaNotificaciones from '$lib/modulos/notificaciones/componentes/CampanaNotificaciones.svelte';
-	import DolarBNA from '$lib/modulos/ventas/componentes/DolarBNA.svelte';
+	import type { Path } from '$app/types';
+	import Logo from '#lib/assets/Logo.png';
+	import { enviarFeedback, logout } from '#lib/modulos/auth/auth.remote.ts';
+	import type { UsuarioSesion } from '#lib/server/auth/permissions.ts';
+	import { can, veAlgunImporte } from '#lib/utils/permissions.ts';
+	import CampanaNotificaciones from '#lib/modulos/notificaciones/componentes/CampanaNotificaciones.svelte';
+	import DolarBNA from '#lib/modulos/ventas/componentes/DolarBNA.svelte';
 	import FormFieldWrapper from './FormFieldWrapper.svelte';
 	import Icono from './Icono.svelte';
 	import MenuDesplegable from './MenuDesplegable.svelte';
@@ -54,14 +54,14 @@
 
 	async function salir() {
 		await logout();
-		await goto(resolve('/login'));
+		await goto(resolve('login'));
 	}
 </script>
 
 <header
 	class="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-base-300 bg-base-100/95 px-4 backdrop-blur sm:px-6"
 >
-	<a href={resolve('/')} class="flex shrink-0 items-center" aria-label="Inicio">
+	<a href={resolve('')} class="flex shrink-0 items-center" aria-label="Inicio">
 		<img src={Logo} alt="Conforma" class="h-7 w-auto" />
 	</a>
 	{#if empresa}
@@ -88,9 +88,11 @@
 				{/snippet}
 				<li class="menu-title">Crear</li>
 				{#each accesos as acceso (acceso.href)}
-					<li><a href={resolve(acceso.href as Pathname as '/')}>{acceso.etiqueta}</a></li>
+					<li>
+						<a href={resolve(acceso.href.slice(1) as Path as '')}>{acceso.etiqueta}</a>
+					</li>
 				{/each}
-				<li><a href={resolve('/tareas')}>Tarea</a></li>
+				<li><a href={resolve('tareas')}>Tarea</a></li>
 			</MenuDesplegable>
 			<span class="mx-1 hidden h-6 border-l border-base-300 sm:block"></span>
 		{/if}
@@ -136,7 +138,7 @@
 			<li class="my-1 border-t border-base-300"></li>
 			{#if veConfiguracion}
 				<li>
-					<a href={resolve('/configuracion/empresa')}><Icono nombre="ajustes" /> Configuración</a>
+					<a href={resolve('configuracion/empresa')}><Icono nombre="ajustes" /> Configuración</a>
 				</li>
 			{/if}
 			<li>

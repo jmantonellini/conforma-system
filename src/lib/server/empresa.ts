@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { empresaActual, empresas } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { empresaActual, empresas } from '#lib/server/db/schema/index.ts';
 
 type DatosEmpresa = Partial<Omit<typeof empresas.$inferInsert, 'id' | 'created_at'>>;
 

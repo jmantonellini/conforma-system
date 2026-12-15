@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
-import { TIPOS_PIEZA } from '$lib/modulos/productos/tipos';
+import { TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 
 export const load: PageLoad = ({ url }) => {
 	const sort = url.searchParams.get('sort') === 'codigo' ? 'codigo' : 'nombre';

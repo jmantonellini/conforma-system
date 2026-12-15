@@ -9,8 +9,8 @@
 		filtrar,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import { getImpuestos } from '$lib/modulos/finanzas/impuestos.remote';
+	} from '#lib/ui/index.ts';
+	import { getImpuestos } from '#lib/modulos/finanzas/impuestos.remote.ts';
 	import {
 		ETIQUETA_COMPROBANTE,
 		ETIQUETA_IMPUESTO,
@@ -20,9 +20,9 @@
 		formatearFactura,
 		formatearOrdenPago,
 		formatearRecibo
-	} from '$lib/modulos/finanzas/tipos';
-	import { fechaInput, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const VISTAS = [
 		{ valor: 'ventas', etiqueta: 'IVA Ventas' },
@@ -85,7 +85,7 @@
 			</div>
 			<a
 				class="btn btn-sm"
-				href={resolve(`/finanzas/impuestos/${periodo}/excel`)}
+				href={resolve(`finanzas/impuestos/${periodo}/excel`)}
 				data-sveltekit-reload
 			>
 				Excel
@@ -95,14 +95,14 @@
 				<li class="menu-title">Libro IVA Digital</li>
 				{#each ARCHIVOS as { archivo, etiqueta } (archivo)}
 					<li>
-						<a href={resolve(`/finanzas/impuestos/${periodo}/${archivo}`)} data-sveltekit-reload>
+						<a href={resolve(`finanzas/impuestos/${periodo}/${archivo}`)} data-sveltekit-reload>
 							{etiqueta}
 						</a>
 					</li>
 				{/each}
 				<li class="menu-title">Ganancias</li>
 				<li>
-					<a href={resolve(`/finanzas/impuestos/${periodo}/sicore`)} data-sveltekit-reload>
+					<a href={resolve(`finanzas/impuestos/${periodo}/sicore`)} data-sveltekit-reload>
 						SICORE · retenciones practicadas
 					</a>
 				</li>
@@ -193,7 +193,7 @@
 				{#snippet row(c)}
 					<td class="whitespace-nowrap">{formatearFecha(c.fecha)}</td>
 					<td class="whitespace-nowrap">
-						<a class="enlace-fila font-mono" href={resolve(`/finanzas/compras/${c.id}`)}>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/compras/${c.id}`)}>
 							{formatearComprobante(c.tipo, c.punto_venta, c.numero)}
 						</a>
 						<p class="secundario">{ETIQUETA_COMPROBANTE[c.tipo]}</p>
@@ -237,7 +237,7 @@
 				{#snippet row(r)}
 					<td class="whitespace-nowrap">{formatearFecha(r.fecha)}</td>
 					<td class="whitespace-nowrap">
-						<a class="enlace-fila font-mono" href={resolve(`/finanzas/pagos/${r.orden_pago_id}`)}>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/pagos/${r.orden_pago_id}`)}>
 							{formatearOrdenPago(r.orden_pago)}
 						</a>
 						{#if r.certificado}
@@ -270,7 +270,7 @@
 				{#snippet row(r)}
 					<td class="whitespace-nowrap">{formatearFecha(r.fecha)}</td>
 					<td>
-						<a class="enlace-fila font-mono" href={resolve(`/finanzas/cobranzas/${r.recibo_id}`)}>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/cobranzas/${r.recibo_id}`)}>
 							{formatearRecibo(r.recibo)}
 						</a>
 					</td>
@@ -297,7 +297,7 @@
 					{@const s = signoVenta(v.tipo)}
 					<td class="whitespace-nowrap">{formatearFecha(v.fecha)}</td>
 					<td class="whitespace-nowrap">
-						<a class="enlace-fila font-mono" href={resolve(`/finanzas/facturas/${v.id}`)}>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/facturas/${v.id}`)}>
 							{formatearFactura(v.tipo, v.punto_venta, v.numero)}
 						</a>
 						{#if v.simulada}<span class="badge badge-soft badge-sm badge-warning">

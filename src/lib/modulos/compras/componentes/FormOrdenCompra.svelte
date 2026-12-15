@@ -2,19 +2,19 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { CampoFecha, FormFieldWrapper, Icono, SearchSelect, Seccion } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
-	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
+	import { CampoFecha, FormFieldWrapper, Icono, SearchSelect, Seccion } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
+	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
 		parsearNumeroDecimal,
 		redondearPrecio
-	} from '$lib/utils/precios';
-	import { tieneImportes } from '$lib/utils/permissions';
+	} from '#lib/utils/precios.ts';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import { buscarInsumosCompra, guardarOrdenCompra } from '../compras.remote';
 	import SelectorProveedorCompra from './SelectorProveedorCompra.svelte';
 
@@ -187,7 +187,7 @@
 				}))
 			});
 			toast.success(inicial ? 'Orden actualizada' : 'Orden de compra creada');
-			goto(resolve(`/compras/${id}`));
+			goto(resolve(`compras/${id}`));
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo guardar la orden'));
 		} finally {
@@ -387,12 +387,14 @@
 	<div class="flex justify-end gap-grupo">
 		<a
 			class="btn btn-ghost btn-sm"
-			href={inicial ? resolve(`/compras/${inicial.id}`) : resolve('/compras')}
+			href={inicial ? resolve(`compras/${inicial.id}`) : resolve('compras')}
 		>
 			Cancelar
 		</a>
 		<button class="btn btn-primary btn-sm" disabled={guardando}>
-			{#if guardando}<span class="loading loading-xs loading-spinner"></span>{/if}
+			{#if guardando}
+				<span class="loading loading-xs loading-spinner"></span>
+			{/if}
 			{inicial ? 'Guardar cambios' : 'Crear orden'}
 		</button>
 	</div>

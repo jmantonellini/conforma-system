@@ -1,9 +1,9 @@
 import * as XLSX from 'xlsx';
-import { consultaDesdeUrl } from '$lib/modulos/reportes/consulta';
-import { variacion } from '$lib/modulos/reportes/formato';
-import { describirRango } from '$lib/modulos/reportes/periodos';
-import { reporteDe } from '$lib/modulos/reportes/reportes.server';
-import { SECCIONES_REPORTE } from '$lib/modulos/reportes/tipos';
+import { consultaDesdeUrl } from '#lib/modulos/reportes/consulta.ts';
+import { variacion } from '#lib/modulos/reportes/formato.ts';
+import { describirRango } from '#lib/modulos/reportes/periodos.ts';
+import { reporteDe } from '#lib/modulos/reportes/reportes.server.ts';
+import { SECCIONES_REPORTE } from '#lib/modulos/reportes/tipos.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url }) => {

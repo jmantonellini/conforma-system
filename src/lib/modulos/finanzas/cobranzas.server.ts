@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { and, asc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
-import { contactos, estados, facturas, pagos, pedidos } from '$lib/server/db/schema';
-import { redondearPrecio } from '$lib/utils/precios';
-import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { contactos, estados, facturas, pagos, pedidos } from '#lib/server/db/schema/index.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
+import { PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
 import { ref } from './sql.server';
 import { formatearFactura } from './tipos';
 

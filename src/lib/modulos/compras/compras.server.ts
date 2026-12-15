@@ -12,7 +12,7 @@ import {
 	type AnyColumn,
 	type SQL
 } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	comprobantes_compra,
 	contactos,
@@ -25,9 +25,9 @@ import {
 	recepcion_compra_lineas,
 	recepciones_compra,
 	usuarios
-} from '$lib/server/db/schema';
-import { condicionPeriodo, ordenSegun } from '$lib/server/listados';
-import { formatearComprobante } from '$lib/modulos/finanzas/tipos';
+} from '#lib/server/db/schema/index.ts';
+import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
+import { formatearComprobante } from '#lib/modulos/finanzas/tipos.ts';
 import type { FiltrosCompras } from './filtros';
 import {
 	ESTADOS_ABIERTOS,

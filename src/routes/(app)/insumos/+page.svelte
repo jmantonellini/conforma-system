@@ -11,15 +11,15 @@
 		TarjetaImagen,
 		parametro,
 		deRuta
-	} from '$lib/ui';
+	} from '#lib/ui/index.ts';
 	import {
 		eliminarInsumo,
 		getCategoriasInsumo,
 		getInsumos
-	} from '$lib/modulos/insumos/insumos.remote';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { can, tieneImportes } from '$lib/utils/permissions';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { can, tieneImportes } from '#lib/utils/permissions.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -49,10 +49,10 @@
 >
 	{#snippet acciones()}
 		<Can modulo="insumos" accion="edit">
-			<a class="btn btn-sm" href={resolve('/insumos/movimientos')}>Movimientos</a>
+			<a class="btn btn-sm" href={resolve('insumos/movimientos')}>Movimientos</a>
 		</Can>
 		<Can modulo="insumos" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/insumos/crear')}>
+			<a class="btn btn-primary btn-sm" href={resolve('insumos/crear')}>
 				<Icono nombre="mas_simple" /> Nuevo insumo
 			</a>
 		</Can>
@@ -76,8 +76,8 @@
 	{/snippet}
 	{#snippet herramientas()}
 		<ExcelMenu
-			importHref={resolve('/insumos/importar')}
-			exportHref={resolve('/insumos/exportar')}
+			importHref={resolve('insumos/importar')}
+			exportHref={resolve('insumos/exportar')}
 			canImport={can(data.user, data.permisos, 'insumos', 'create') && veImportes}
 			canExport={can(data.user, data.permisos, 'insumos', 'view') && veImportes}
 		/>
@@ -100,13 +100,13 @@
 				{#if insumo.imagen_key}
 					<img
 						class="size-9 shrink-0 rounded-field border border-base-300 object-cover"
-						src={resolve(`/insumos/${insumo.id}/imagen`)}
+						src={resolve(`insumos/${insumo.id}/imagen`)}
 						alt=""
 						loading="lazy"
 					/>
 				{/if}
 				<div class="min-w-0">
-					<a class="enlace-fila block truncate" href={resolve(`/insumos/${insumo.id}`)}>
+					<a class="enlace-fila block truncate" href={resolve(`insumos/${insumo.id}`)}>
 						<Highlight text={insumo.nombre} query={busqueda} />
 					</a>
 					<p class="secundario font-mono"><Highlight text={insumo.codigo} query={busqueda} /></p>
@@ -154,7 +154,7 @@
 	{#snippet tarjeta(insumo: (typeof resultado.data)[number])}
 		<TarjetaImagen
 			href={`/insumos/${insumo.id}`}
-			imagen={insumo.imagen_key ? resolve(`/insumos/${insumo.id}/imagen`) : null}
+			imagen={insumo.imagen_key ? resolve(`insumos/${insumo.id}/imagen`) : null}
 			titulo={insumo.nombre}
 			subtitulo={insumo.codigo}
 		>

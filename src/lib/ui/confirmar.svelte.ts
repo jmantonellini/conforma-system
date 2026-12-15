@@ -1,5 +1,5 @@
-import { toast } from '$lib/ui/toast.svelte';
-import { mensajeError } from '$lib/utils/errores';
+import { toast } from '#lib/ui/toast.svelte.ts';
+import { mensajeError } from '#lib/utils/errores.ts';
 
 type Pedido = {
 	titulo: string;

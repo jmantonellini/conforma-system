@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Modal } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
+	import { Modal } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		MENSAJE_TIPO_CAMBIO,
 		MONEDAS,
@@ -9,9 +9,9 @@
 		convertirEntreMonedas,
 		parsearTipoCambio,
 		type Moneda
-	} from '$lib/utils/moneda';
-	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
-	import { getDolarBNA } from '$lib/modulos/ventas/moneda.remote';
+	} from '#lib/utils/moneda.ts';
+	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
 
 	type Cambio = { moneda: Moneda; modo: 'convertir' | 'corregir'; tipo_cambio: number };
 

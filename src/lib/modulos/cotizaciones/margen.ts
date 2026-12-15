@@ -1,5 +1,5 @@
-import type { LineaEdicion } from '$lib/modulos/cotizaciones/tipos';
-import { calcularCostoComposicion, redondearPrecio } from '$lib/utils/precios';
+import type { LineaEdicion } from '#lib/modulos/cotizaciones/tipos.ts';
+import { calcularCostoComposicion, redondearPrecio } from '#lib/utils/precios.ts';
 
 export const MARGEN_SUGERIDO = 35;
 

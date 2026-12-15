@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal, CampoFecha } from '$lib/ui';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { mensajeError } from '$lib/utils/errores';
-	import { fechaInput } from '$lib/utils/fechas';
-	import { NOMBRE_MONEDA, type Moneda } from '$lib/utils/moneda';
-	import { formatearDosDecimales, parsearNumeroDecimal } from '$lib/utils/precios';
+	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
+	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
+	import { formatearDosDecimales, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { guardarCuenta } from '../tesoreria.remote';
 	import type { TipoCuenta } from '../tipos';
 

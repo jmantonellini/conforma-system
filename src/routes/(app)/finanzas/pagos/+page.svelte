@@ -10,17 +10,17 @@
 		Icono,
 		Listado,
 		deRuta
-	} from '$lib/ui';
-	import { leerFiltrosOrdenesPago } from '$lib/modulos/finanzas/filtros';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { getOrdenesPago } from '$lib/modulos/finanzas/pagos.remote';
+	} from '#lib/ui/index.ts';
+	import { leerFiltrosOrdenesPago } from '#lib/modulos/finanzas/filtros.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { getOrdenesPago } from '#lib/modulos/finanzas/pagos.remote.ts';
 	import {
 		ETIQUETA_MEDIO_PAGO,
 		TIPOS_MEDIO_PAGO,
 		type TipoMedioPago
-	} from '$lib/modulos/finanzas/tipos';
-	import { formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/finanzas/tipos.ts';
+	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const consulta = deRuta('/(app)/finanzas/pagos', () =>
 		leerFiltrosOrdenesPago(page.url.searchParams)
@@ -46,7 +46,7 @@
 >
 	{#snippet acciones()}
 		<Can modulo="finanzas" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/finanzas/pagos/nueva')}>
+			<a class="btn btn-primary btn-sm" href={resolve('finanzas/pagos/nueva')}>
 				<Icono nombre="mas_simple" /> Nueva orden de pago
 			</a>
 		</Can>
@@ -88,7 +88,7 @@
 	{/snippet}
 	{#snippet row(orden: Orden)}
 		<td>
-			<a class="enlace-fila font-mono" href={resolve(`/finanzas/pagos/${orden.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`finanzas/pagos/${orden.id}`)}>
 				{orden.codigo}
 			</a>
 		</td>
@@ -109,7 +109,7 @@
 		</td>
 	{/snippet}
 	{#snippet tarjeta(orden: Orden)}
-		<a class="flex items-start justify-between gap-3" href={resolve(`/finanzas/pagos/${orden.id}`)}>
+		<a class="flex items-start justify-between gap-3" href={resolve(`finanzas/pagos/${orden.id}`)}>
 			<div class="min-w-0">
 				<p class="font-mono font-medium">{orden.codigo}</p>
 				<p class="truncate text-sm">{orden.proveedor}</p>

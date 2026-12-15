@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { Tx } from '$lib/server/db';
+import type { Tx } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
 	estados,
@@ -9,13 +9,13 @@ import {
 	pagos,
 	pedido_insumos,
 	pedidos
-} from '$lib/server/db/schema';
-import { obtenerCotizacionDolarBNA } from '$lib/server/integraciones/tipo-cambio-bna';
-import { registrarAuditoria } from '$lib/server/auditoria';
-import { NOMBRE_MONEDA, SIMBOLO_MONEDA, type Moneda } from '$lib/utils/moneda';
-import { formatearDosDecimales, redondearPrecio } from '$lib/utils/precios';
+} from '#lib/server/db/schema/index.ts';
+import { obtenerCotizacionDolarBNA } from '#lib/server/integraciones/tipo-cambio-bna.ts';
+import { registrarAuditoria } from '#lib/server/auditoria.ts';
+import { NOMBRE_MONEDA, SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
+import { formatearDosDecimales, redondearPrecio } from '#lib/utils/precios.ts';
 import type { MaterialSnapshot } from './tipos';
-import { PEDIDO_SLUG } from '$lib/modulos/pedidos/tipos';
+import { PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
 
 export async function dolarBNA() {
 	try {

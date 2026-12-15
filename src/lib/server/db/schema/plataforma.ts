@@ -1,5 +1,5 @@
 import { bigint, index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ESTADOS_SUSCRIPCION } from '$lib/modulos/suscripcion/reglas';
+import { ESTADOS_SUSCRIPCION } from '#lib/modulos/suscripcion/reglas.ts';
 import { actualizado, aislamiento, creado, empresa, fecha, importe } from './base';
 
 export const suscripciones = pgTable(

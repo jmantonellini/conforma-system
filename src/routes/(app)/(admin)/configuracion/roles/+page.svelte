@@ -1,13 +1,20 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Can, FormFieldWrapper, Icono, MenuDesplegable, Modal, PageLayout } from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { can } from '$lib/utils/permissions';
-	import { mensajeError } from '$lib/utils/errores';
-	import { ACCIONES, CATALOGO_PERMISOS, type Accion } from '$lib/modulos/configuracion/permisos';
-	import { moduloHabilitado } from '$lib/modulos/configuracion/modulos';
+	import {
+		Can,
+		FormFieldWrapper,
+		Icono,
+		MenuDesplegable,
+		Modal,
+		PageLayout
+	} from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { ACCIONES, CATALOGO_PERMISOS, type Accion } from '#lib/modulos/configuracion/permisos.ts';
+	import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 	import {
 		actualizarRol,
 		crearRol,
@@ -16,7 +23,7 @@
 		getRoles,
 		guardarPermisosRol,
 		type RolListado
-	} from '$lib/modulos/configuracion/roles.remote';
+	} from '#lib/modulos/configuracion/roles.remote.ts';
 
 	const catalogo = CATALOGO_PERMISOS.filter(({ modulo }) =>
 		moduloHabilitado(page.data.user?.modulos, modulo)
@@ -70,7 +77,7 @@
 				})
 			});
 			toast.success(`Permisos de «${rol.nombre}» guardados`);
-			if (page.data.user?.rol?.id === rol.id) await invalidateAll();
+			if (page.data.user?.rol?.id === rol.id) await refreshAll();
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudieron guardar los permisos'));
 		} finally {

@@ -1,14 +1,14 @@
 import { eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import type { Tx } from '$lib/server/db';
-import type { Ejecutor } from '$lib/server/estados';
-import { contactos, pedidos } from '$lib/server/db/schema';
+import type { Tx } from '#lib/server/db/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
+import { contactos, pedidos } from '#lib/server/db/schema/index.ts';
 import {
 	ENTREGA_VACIA,
 	resolverEntrega,
 	tieneDatosEntrega,
 	type DatosEntrega
-} from '$lib/modulos/ventas/trabajo';
+} from '#lib/modulos/ventas/trabajo.ts';
 
 export const columnasEntrega = (tabla: typeof pedidos | typeof contactos) => ({
 	transportista: tabla.entrega_transportista,

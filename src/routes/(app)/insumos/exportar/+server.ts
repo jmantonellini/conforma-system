@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
-import { requireImportes, requirePermission } from '$lib/server/auth/permissions';
-import { db } from '$lib/server/db';
+import { requireImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
@@ -10,7 +10,7 @@ import {
 	proveedores,
 	unidadInsumo,
 	tipoInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 
 export async function GET() {
 	try {

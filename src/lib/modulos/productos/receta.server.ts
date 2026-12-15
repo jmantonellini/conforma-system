@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import type { Tx } from '$lib/server/db';
-import { producto_componentes, producto_insumos } from '$lib/server/db/schema';
+import type { Tx } from '#lib/server/db/index.ts';
+import { producto_componentes, producto_insumos } from '#lib/server/db/schema/index.ts';
 import { eq } from 'drizzle-orm';
 
 export type RecetaLineaProducto = {

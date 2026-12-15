@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { json } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	adjuntos,
 	cotizaciones,
@@ -10,16 +9,16 @@ import {
 	pedidos,
 	productos,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
-import { requirePermission } from '$lib/server/auth/permissions';
-import { eliminarObjeto, guardarObjeto } from '$lib/server/almacenamiento';
+} from '#lib/server/db/schema/index.ts';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { eliminarObjeto, guardarObjeto } from '#lib/server/almacenamiento.ts';
 import {
 	ACCION_ADJUNTO,
 	ENTIDAD_ADJUNTO,
 	type CategoriaAdjunto,
 	type TipoEntidadAdjunto
-} from '$lib/modulos/adjuntos/tipos';
-import { ENTIDADES_ADJUNTO } from '$lib/modulos/adjuntos/adjuntos.server';
+} from '#lib/modulos/adjuntos/tipos.ts';
+import { ENTIDADES_ADJUNTO } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_BATCH_SIZE = 25 * 1024 * 1024;
@@ -87,17 +86,17 @@ export async function POST({ request }) {
 		typeof tipoValor !== 'string' ||
 		!Object.values(ENTIDAD_ADJUNTO).includes(tipoValor as TipoEntidadAdjunto)
 	) {
-		return json({ error: 'Tipo de entidad no válido' }, { status: 400 });
+		return Response.json({ error: 'Tipo de entidad no válido' }, { status: 400 });
 	}
 	if (!Number.isSafeInteger(entidadId) || entidadId < 1) {
-		return json({ error: 'Entidad no encontrada' }, { status: 404 });
+		return Response.json({ error: 'Entidad no encontrada' }, { status: 404 });
 	}
 	const tipo = tipoValor as TipoEntidadAdjunto;
 	const accion =
 		formData.get('accion') === ACCION_ADJUNTO.EDITAR ? ACCION_ADJUNTO.EDITAR : ACCION_ADJUNTO.CREAR;
 	await requirePermiso(tipo, accion);
 	if (!(await entidadExiste(tipo, entidadId)).length) {
-		return json({ error: 'Entidad no encontrada' }, { status: 404 });
+		return Response.json({ error: 'Entidad no encontrada' }, { status: 404 });
 	}
 
 	const archivos = formData
@@ -105,11 +104,11 @@ export async function POST({ request }) {
 		.filter((archivo): archivo is File => archivo instanceof File && archivo.size > 0);
 	const categoria = categoriaPermitida(tipo, formData.get('categoria'));
 	if (categoria === 'portada' && archivos.length !== 1) {
-		return json({ error: 'La portada es una sola imagen' }, { status: 400 });
+		return Response.json({ error: 'La portada es una sola imagen' }, { status: 400 });
 	}
-	if (!archivos.length) return json({ error: 'No se enviaron archivos' }, { status: 400 });
+	if (!archivos.length) return Response.json({ error: 'No se enviaron archivos' }, { status: 400 });
 	if (archivos.reduce((total, archivo) => total + archivo.size, 0) > MAX_BATCH_SIZE) {
-		return json({ error: 'El total de archivos no puede superar 25 MB' }, { status: 413 });
+		return Response.json({ error: 'El total de archivos no puede superar 25 MB' }, { status: 413 });
 	}
 
 	const resultados = [];
@@ -180,5 +179,5 @@ export async function POST({ request }) {
 		}
 	}
 
-	return json({ success: true, resultados });
+	return Response.json({ success: true, resultados });
 }

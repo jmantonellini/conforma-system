@@ -1,14 +1,14 @@
-import { requirePermission } from '$lib/server/auth/permissions';
-import { fechaExcel, respuestaExcel, type ColumnaExcel } from '$lib/server/excel';
-import { listarFacturas } from '$lib/modulos/finanzas/facturas-listado.server';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { fechaExcel, respuestaExcel, type ColumnaExcel } from '#lib/server/excel.ts';
+import { listarFacturas } from '#lib/modulos/finanzas/facturas-listado.server.ts';
 import {
 	CLASES_FACTURA,
 	ESTADO_FACTURA,
 	ORDEN_FACTURAS,
 	claseFactura
-} from '$lib/modulos/finanzas/tipos';
-import { opcionUrl, ordenUrl } from '$lib/utils/filtros-url';
-import { fechaInput } from '$lib/utils/fechas';
+} from '#lib/modulos/finanzas/tipos.ts';
+import { opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
+import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
 type Fila = Awaited<ReturnType<typeof listarFacturas>>['data'][number];

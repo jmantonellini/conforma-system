@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { SearchSelect } from '$lib/ui';
-	import ProveedorRapido from '$lib/modulos/finanzas/componentes/ProveedorRapido.svelte';
-	import { can } from '$lib/utils/permissions';
+	import { SearchSelect } from '#lib/ui/index.ts';
+	import ProveedorRapido from '#lib/modulos/finanzas/componentes/ProveedorRapido.svelte';
+	import { can } from '#lib/utils/permissions.ts';
 	import { getProveedoresCompra } from '../compras.remote';
 
 	type Proveedor = Awaited<ReturnType<typeof getProveedoresCompra>>[number];

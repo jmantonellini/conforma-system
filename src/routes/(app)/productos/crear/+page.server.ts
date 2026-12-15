@@ -3,7 +3,7 @@ import {
 	getMarcas,
 	getTiposUso,
 	getTiposVehiculo
-} from '$lib/modulos/productos/productos.remote';
+} from '#lib/modulos/productos/productos.remote.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {

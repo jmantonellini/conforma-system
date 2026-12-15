@@ -1,5 +1,5 @@
-import { provincias } from '$lib/ui/direcciones';
-import { esCuitValido } from '$lib/utils/cuit';
+import { provincias } from '#lib/ui/direcciones.ts';
+import { esCuitValido } from '#lib/utils/cuit.ts';
 import { clienteArca } from './arca';
 
 type DatosContactoARCA = {

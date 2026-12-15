@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Can, EncabezadoDetalle, PageLayout } from '$lib/ui';
-	import { importarInsumos } from '$lib/modulos/insumos/insumos.remote';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { formatearDosDecimales, formatearMoneda } from '$lib/utils/precios';
+	import { Can, EncabezadoDetalle, PageLayout } from '#lib/ui/index.ts';
+	import { importarInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 
 	type ImportacionFila = {
 		codigo: string;
@@ -57,7 +57,7 @@
 		try {
 			const resultado = await importarInsumos(filas);
 			toast.success(`${resultado.cantidad} insumos importados`);
-			goto(resolve('/insumos'));
+			goto(resolve('insumos'));
 		} catch {
 			toast.error('No se pudo importar el listado');
 		}

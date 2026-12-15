@@ -1,9 +1,9 @@
-import { env } from '$env/dynamic/private';
-import { firmaWebhookValida } from '$lib/server/integraciones/mercadopago';
+import { MP_WEBHOOK_SECRET } from '$app/env/private';
+import { firmaWebhookValida } from '#lib/server/integraciones/mercadopago.ts';
 import {
 	registrarCobro,
 	sincronizarSuscripcionMP
-} from '$lib/modulos/suscripcion/suscripcion.server';
+} from '#lib/modulos/suscripcion/suscripcion.server.ts';
 import type { RequestHandler } from './$types';
 
 type Aviso = { type?: string; topic?: string; action?: string; data?: { id?: string | number } };
@@ -24,7 +24,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const tipo =
 		aviso.type ?? aviso.topic ?? url.searchParams.get('type') ?? url.searchParams.get('topic');
 
-	if (!env.MP_WEBHOOK_SECRET) {
+	if (!MP_WEBHOOK_SECRET) {
 		console.error('[mercadopago] Falta MP_WEBHOOK_SECRET; aviso rechazado');
 		return new Response('No configurado', { status: 503 });
 	}
@@ -32,7 +32,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		firma: request.headers.get('x-signature'),
 		requestId: request.headers.get('x-request-id'),
 		dataId,
-		secreto: env.MP_WEBHOOK_SECRET
+		secreto: MP_WEBHOOK_SECRET
 	});
 	if (!valida) {
 		console.warn(`[mercadopago] Firma inválida (${tipo} ${dataId})`);

@@ -3,9 +3,9 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { recordarListado, registrarNavegacion } from '$lib/ui/volver';
-	import Header from '$lib/ui/Header.svelte';
-	import { SideBar } from '$lib/ui';
+	import { recordarListado, registrarNavegacion } from '#lib/ui/volver.ts';
+	import Header from '#lib/ui/Header.svelte';
+	import { SideBar } from '#lib/ui/index.ts';
 	import type { Component } from 'svelte';
 	import {
 		Carrito,
@@ -19,11 +19,11 @@
 		Settings,
 		Truck,
 		Users
-	} from '$lib/ui/icons';
-	import { seccionesHabilitadas } from '$lib/modulos/reportes/tipos';
-	import { Modulos, Paths } from '$lib/tipos';
-	import { can } from '$lib/utils/permissions';
-	import { diasHasta, formatearFecha } from '$lib/utils/fechas';
+	} from '#lib/ui/icons/index.ts';
+	import { seccionesHabilitadas } from '#lib/modulos/reportes/tipos.ts';
+	import { Modulos, Paths } from '#lib/tipos.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
 
 	let { children, data }: LayoutProps = $props();
 
@@ -74,10 +74,26 @@
 			{ href: `${Paths.CONTACTOS}?rol=cliente`, label: 'Clientes', modulo: Modulos.CONTACTOS }
 		]),
 		...area('Producción', Fabricacion, [
-			{ href: Paths.FABRICACION, label: 'Órdenes de fabricación', modulo: Modulos.FABRICACION },
-			{ href: Paths.FABRICACION_ESCAPES, label: 'Escapes fabricados', modulo: Modulos.FABRICACION },
-			{ href: Paths.PRODUCTOS, label: 'Productos', modulo: Modulos.PRODUCTOS },
-			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS },
+			{
+				href: Paths.FABRICACION,
+				label: 'Órdenes de fabricación',
+				modulo: Modulos.FABRICACION
+			},
+			{
+				href: Paths.FABRICACION_ESCAPES,
+				label: 'Escapes fabricados',
+				modulo: Modulos.FABRICACION
+			},
+			{
+				href: Paths.PRODUCTOS,
+				label: 'Productos',
+				modulo: Modulos.PRODUCTOS
+			},
+			{
+				href: Paths.INSUMOS,
+				label: 'Insumos',
+				modulo: Modulos.INSUMOS
+			},
 			{
 				href: Paths.INSUMOS_PLANTILLAS,
 				label: 'Plantillas de insumos',
@@ -140,7 +156,10 @@
 							{ href: Paths.CONFIGURACION_USUARIOS, label: 'Usuarios' },
 							{ href: Paths.CONFIGURACION_EMPLEADOS, label: 'Empleados' },
 							{ href: Paths.CONFIGURACION_ROLES, label: 'Roles' },
-							{ href: Paths.CONFIGURACION_ESTADOS, label: 'Catálogos y estados' },
+							{
+								href: Paths.CONFIGURACION_ESTADOS,
+								label: 'Catálogos y estados'
+							},
 							...(data.user?.facturacion === 'suscripcion'
 								? [{ href: Paths.SUSCRIPCION, label: 'Suscripción' }]
 								: [])
@@ -162,7 +181,7 @@
 		{#if aviso && page.url.pathname !== Paths.SUSCRIPCION}
 			<div role="alert" class="alert alert-soft {aviso.clase} m-3 mb-0 rounded-box print:hidden">
 				<span>{aviso.texto}</span>
-				<a class="btn btn-sm" href={resolve('/suscripcion')}>Ver suscripción</a>
+				<a class="btn btn-sm" href={resolve('suscripcion')}>Ver suscripción</a>
 			</div>
 		{/if}
 		{@render children()}

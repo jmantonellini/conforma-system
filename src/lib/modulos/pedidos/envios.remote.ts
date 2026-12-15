@@ -1,10 +1,10 @@
 import { avisarEnvio } from './avisos.server';
 import * as v from 'valibot';
 import { query, form, command } from '$app/server';
-import { db } from '$lib/server/db';
-import { envios, transportistas, pedidos, contactos } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { envios, transportistas, pedidos, contactos } from '#lib/server/db/schema/index.ts';
 import { eq, desc, count, sql } from 'drizzle-orm';
-import { requirePermission } from '$lib/server/auth/permissions';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
 import { fijarEntregaDelCliente } from './entrega.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';

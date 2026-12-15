@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { and, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import { resolverPeriodo } from '$lib/utils/periodos';
+import { resolverPeriodo } from '#lib/utils/periodos.ts';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 

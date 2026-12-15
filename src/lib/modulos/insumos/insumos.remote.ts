@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, form, query, requested } from '$app/server';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
@@ -18,7 +18,7 @@ import {
 	unidades_medida,
 	unidadInsumo,
 	controlaStockInsumo
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
 import { listarInsumos } from './insumos.server';
 import {
@@ -27,14 +27,14 @@ import {
 	requirePermission,
 	tienePermiso,
 	veImportesSesion
-} from '$lib/server/auth/permissions';
+} from '#lib/server/auth/permissions.ts';
 import {
 	consumidoPorInsumoOrdenTx,
 	obtenerInsumosRequeridosOrdenTx,
 	saldoMovimientos,
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
-} from '$lib/modulos/insumos/inventario.server';
+} from '#lib/modulos/insumos/inventario.server.ts';
 
 function normalizarCodigoCatalogo(valor: string, prefijo: string) {
 	const base = valor

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Can, Highlight, Icono, Listado, parametro } from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import PlantillaInsumosEditor from '$lib/modulos/cotizaciones/componentes/PlantillaInsumosEditor.svelte';
+	import { Can, Highlight, Icono, Listado, parametro } from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import PlantillaInsumosEditor from '#lib/modulos/cotizaciones/componentes/PlantillaInsumosEditor.svelte';
 	import {
 		eliminarPlantillaInsumos,
 		getPlantillasInsumos
-	} from '$lib/modulos/cotizaciones/plantillas.remote';
-	import type { PlantillaInsumos } from '$lib/modulos/cotizaciones/tipos';
-	import { can, tieneImportes } from '$lib/utils/permissions';
-	import { formatearMoneda } from '$lib/utils/precios';
+	} from '#lib/modulos/cotizaciones/plantillas.remote.ts';
+	import type { PlantillaInsumos } from '#lib/modulos/cotizaciones/tipos.ts';
+	import { can, tieneImportes } from '#lib/utils/permissions.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
 
 	const plantillas = $derived(await getPlantillasInsumos());
 	const busqueda = $derived(parametro('search'));

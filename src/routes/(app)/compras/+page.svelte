@@ -14,21 +14,21 @@
 		Persona,
 		parametro,
 		deRuta
-	} from '$lib/ui';
-	import { getOrdenesCompra } from '$lib/modulos/compras/compras.remote';
-	import { leerFiltrosCompras } from '$lib/modulos/compras/filtros';
+	} from '#lib/ui/index.ts';
+	import { getOrdenesCompra } from '#lib/modulos/compras/compras.remote.ts';
+	import { leerFiltrosCompras } from '#lib/modulos/compras/filtros.ts';
 	import {
 		ESTADOS_ABIERTOS,
 		ESTADOS_ORDEN_COMPRA,
 		ESTADO_ORDEN_COMPRA,
 		FILTRO_ENTREGA_COMPRA,
 		SIN_RESPONSABLE
-	} from '$lib/modulos/compras/tipos';
-	import { getEmpleadosOpciones } from '$lib/modulos/configuracion/empleados.remote';
-	import { MONEDAS, NOMBRE_MONEDA } from '$lib/utils/moneda';
-	import { estaVencido, formatearFecha } from '$lib/utils/fechas';
-	import { formatearMoneda } from '$lib/utils/precios';
-	import { tieneImportes } from '$lib/utils/permissions';
+	} from '#lib/modulos/compras/tipos.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
+	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
+	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'compras');
 	const busqueda = $derived(parametro('search'));
@@ -52,7 +52,7 @@
 >
 	{#snippet acciones()}
 		<Can modulo="compras" accion="create">
-			<a class="btn btn-primary btn-sm" href={resolve('/compras/nueva')}>
+			<a class="btn btn-primary btn-sm" href={resolve('compras/nueva')}>
 				<Icono nombre="mas_simple" /> Nueva orden
 			</a>
 		</Can>
@@ -117,10 +117,12 @@
 	{/snippet}
 	{#snippet row(orden: Orden)}
 		<td class="whitespace-nowrap">
-			<a class="enlace-fila font-mono" href={resolve(`/compras/${orden.id}`)}>
+			<a class="enlace-fila font-mono" href={resolve(`compras/${orden.id}`)}>
 				<Highlight text={orden.codigo} query={busqueda} />
 			</a>
-			{#if orden.creada_por}<p class="secundario">por {orden.creada_por}</p>{/if}
+			{#if orden.creada_por}
+				<p class="secundario">por {orden.creada_por}</p>
+			{/if}
 		</td>
 		<td class="whitespace-nowrap text-suave">{formatearFecha(orden.fecha)}</td>
 		<td>
@@ -150,7 +152,7 @@
 		{/if}
 	{/snippet}
 	{#snippet tarjeta(orden: Orden)}
-		<a class="flex items-start justify-between gap-3" href={resolve(`/compras/${orden.id}`)}>
+		<a class="flex items-start justify-between gap-3" href={resolve(`compras/${orden.id}`)}>
 			<div class="min-w-0">
 				<p class="font-mono font-medium">{orden.codigo}</p>
 				<p class="truncate text-sm">{orden.proveedor}</p>

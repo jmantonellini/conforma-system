@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import * as XLSX from 'xlsx';
 import {
 	booleano,
@@ -6,15 +5,15 @@ import {
 	normalizar,
 	normalizarCabecera,
 	numero
-} from '$lib/modulos/contactos/importar-excel.server';
+} from '#lib/modulos/contactos/importar-excel.server.ts';
 
 export async function POST({ request }) {
 	const formData = await request.formData();
 	const archivo = formData.get('archivo');
 	if (!(archivo instanceof File))
-		return json({ error: 'Seleccioná un archivo Excel' }, { status: 400 });
+		return Response.json({ error: 'Seleccioná un archivo Excel' }, { status: 400 });
 	if (!/\.(xlsx|xls)$/i.test(archivo.name)) {
-		return json({ error: 'El archivo debe ser .xlsx o .xls' }, { status: 400 });
+		return Response.json({ error: 'El archivo debe ser .xlsx o .xls' }, { status: 400 });
 	}
 
 	try {
@@ -23,11 +22,11 @@ export async function POST({ request }) {
 			raw: true
 		});
 		const hoja = workbook.Sheets[workbook.SheetNames[0]];
-		if (!hoja) return json({ error: 'El Excel no contiene hojas' }, { status: 400 });
+		if (!hoja) return Response.json({ error: 'El Excel no contiene hojas' }, { status: 400 });
 		const filas = XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: '' });
 		const cabeceras = (filas.shift() ?? []).map(normalizarCabecera);
 		if (!cabeceras.includes('razon_social')) {
-			return json({ error: 'Falta la columna razón social' }, { status: 400 });
+			return Response.json({ error: 'Falta la columna razón social' }, { status: 400 });
 		}
 
 		const errores: string[] = [];
@@ -62,9 +61,9 @@ export async function POST({ request }) {
 				};
 			});
 		if (errores.length)
-			return json({ error: 'El archivo tiene errores', errores }, { status: 422 });
-		return json({ filas: datos, cantidad: datos.length });
+			return Response.json({ error: 'El archivo tiene errores', errores }, { status: 422 });
+		return Response.json({ filas: datos, cantidad: datos.length });
 	} catch {
-		return json({ error: 'No se pudo leer el archivo Excel' }, { status: 400 });
+		return Response.json({ error: 'No se pudo leer el archivo Excel' }, { status: 400 });
 	}
 }

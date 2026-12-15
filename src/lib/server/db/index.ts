@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema';
-import { env } from '$env/dynamic/private';
+import { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } from '$app/env/private';
 import { claveContexto, contextoActual, sentenciaContexto, type ContextoEmpresa } from './contexto';
 
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
@@ -49,11 +49,11 @@ class PoolPorEmpresa extends pg.Pool {
 }
 
 const pool = new PoolPorEmpresa({
-	host: env.DB_HOST || 'localhost',
-	port: parseInt(env.DB_PORT || '5432'),
-	user: env.DB_USER || 'postgres',
-	password: env.DB_PASSWORD || 'postgres',
-	database: env.DB_NAME || 'erp_db'
+	host: DB_HOST || 'localhost',
+	port: parseInt(DB_PORT || '5432'),
+	user: DB_USER || 'postgres',
+	password: DB_PASSWORD || 'postgres',
+	database: DB_NAME || 'erp_db'
 });
 
 export const db = drizzle(pool, { schema });

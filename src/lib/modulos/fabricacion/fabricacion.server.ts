@@ -1,12 +1,12 @@
 import { aliasedTable, and, desc, eq, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import { db, type Tx } from '$lib/server/db';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	estados,
 	lineas_pedido,
 	ordenes_fabricacion,
 	pedidos,
 	unidades_fabricacion
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 
 export function resumenOrdenes() {
 	return db

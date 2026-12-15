@@ -10,14 +10,14 @@
 		Table,
 		filtrar,
 		deRuta
-	} from '$lib/ui';
-	import { can } from '$lib/utils/permissions';
-	import Indicador from '$lib/modulos/reportes/componentes/Indicador.svelte';
-	import { consultaDesdeUrl } from '$lib/modulos/reportes/consulta';
-	import { formatear, formatearEje } from '$lib/modulos/reportes/formato';
-	import { PERIODOS, describirRango } from '$lib/modulos/reportes/periodos';
-	import { getReporte } from '$lib/modulos/reportes/reportes.remote';
-	import { seccionesHabilitadas, type Tabla } from '$lib/modulos/reportes/tipos';
+	} from '#lib/ui/index.ts';
+	import { can } from '#lib/utils/permissions.ts';
+	import Indicador from '#lib/modulos/reportes/componentes/Indicador.svelte';
+	import { consultaDesdeUrl } from '#lib/modulos/reportes/consulta.ts';
+	import { formatear, formatearEje } from '#lib/modulos/reportes/formato.ts';
+	import { PERIODOS, describirRango } from '#lib/modulos/reportes/periodos.ts';
+	import { getReporte } from '#lib/modulos/reportes/reportes.remote.ts';
+	import { seccionesHabilitadas, type Tabla } from '#lib/modulos/reportes/tipos.ts';
 
 	const secciones = $derived(
 		seccionesHabilitadas(
@@ -74,7 +74,7 @@
 					{describirRango(reporte.rango)} · comparado con {describirRango(reporte.previo)}
 				</p>
 			</div>
-			<form method="GET" action={resolve('/reportes/exportar')} data-sveltekit-reload>
+			<form method="GET" action={resolve('reportes/exportar')} data-sveltekit-reload>
 				<input type="hidden" name="seccion" value={consulta.seccion} />
 				<input type="hidden" name="periodo" value={consulta.periodo} />
 				<input type="hidden" name="desde" value={reporte.rango.desde} />

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { mensajeError } from '$lib/utils/errores';
-	import { invalidateAll } from '$app/navigation';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import { refreshAll } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import LineasConceptosEditor from '$lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
-	import CotizacionTotales from '$lib/modulos/cotizaciones/componentes/CotizacionTotales.svelte';
-	import { cotizarCotizacion } from '$lib/modulos/cotizaciones/cotizaciones.remote';
-	import { toast } from '$lib/ui/toast.svelte';
+	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
+	import CotizacionTotales from '#lib/modulos/cotizaciones/componentes/CotizacionTotales.svelte';
+	import { cotizarCotizacion } from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		calcularCostoComposicion,
 		calcularIva21,
@@ -13,16 +13,16 @@
 		parsearNumeroDecimal,
 		precioNetoCubreCosto,
 		redondearPrecio
-	} from '$lib/utils/precios';
+	} from '#lib/utils/precios.ts';
 	import {
 		insumosAsociados,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type LineaInicial,
 		type ProductoOpcion
-	} from '$lib/modulos/cotizaciones/tipos';
-	import { getProductosVenta } from '$lib/modulos/ventas/catalogo.remote';
-	import { factorDesdeUsd, type Moneda } from '$lib/utils/moneda';
+	} from '#lib/modulos/cotizaciones/tipos.ts';
+	import { getProductosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
+	import { factorDesdeUsd, type Moneda } from '#lib/utils/moneda.ts';
 
 	type Props = {
 		cotizacionId: number;
@@ -187,7 +187,7 @@
 				}))
 			});
 			toast.success('Cotización guardada');
-			await invalidateAll();
+			await refreshAll();
 		} catch (error) {
 			toast.error(mensajeError(error, 'Error al guardar la cotización'));
 		} finally {

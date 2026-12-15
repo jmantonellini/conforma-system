@@ -9,19 +9,19 @@
 		PageLayout,
 		Persona,
 		Table
-	} from '$lib/ui';
-	import { confirmarYEjecutar } from '$lib/ui/confirmar.svelte';
-	import { toast } from '$lib/ui/toast.svelte';
-	import { fechaRelativa } from '$lib/utils/fechas';
-	import { getEmpleadosSinUsuario } from '$lib/modulos/configuracion/empleados.remote';
-	import { getRoles } from '$lib/modulos/configuracion/roles.remote';
+	} from '#lib/ui/index.ts';
+	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { fechaRelativa } from '#lib/utils/fechas.ts';
+	import { getEmpleadosSinUsuario } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getRoles } from '#lib/modulos/configuracion/roles.remote.ts';
 	import {
 		actualizarUsuario,
 		crearUsuario,
 		deleteUsuario,
 		getUsuarios,
 		type UsuarioListado
-	} from '$lib/modulos/configuracion/usuarios.remote';
+	} from '#lib/modulos/configuracion/usuarios.remote.ts';
 
 	const usuarios = $derived(await getUsuarios());
 	const roles = $derived(await getRoles());
@@ -136,7 +136,11 @@
 				}
 			})}
 		>
-			{#if editando}<input type="hidden" name="id" value={editando.id} />{/if}
+			{#if editando}<input
+					{...actualizarUsuario
+						.for(String(editando.id))
+						.fields.id.as('hidden', String(editando.id))}
+				/>{/if}
 			<FormFieldWrapper
 				id="empleado_id"
 				label="Empleado"

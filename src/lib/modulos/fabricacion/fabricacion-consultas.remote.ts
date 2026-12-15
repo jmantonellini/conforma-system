@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { query } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
 	estados,
@@ -14,23 +14,23 @@ import {
 	insumos,
 	pedido_insumos,
 	transiciones_estado
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema/index.ts';
 import { aliasedTable, and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import { puedeVerImportes, requirePermission } from '$lib/server/auth/permissions';
-import { historialEstados, listarEstados } from '$lib/server/estados';
-import { listarAdjuntosRelacionados } from '$lib/modulos/adjuntos/adjuntos.server';
-import { trabajosDeOrden } from '$lib/modulos/fabricacion/fabricacion.server';
-import { historialAuditoria } from '$lib/server/auditoria';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { historialEstados, listarEstados } from '#lib/server/estados.ts';
+import { listarAdjuntosRelacionados } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { trabajosDeOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
+import { historialAuditoria } from '#lib/server/auditoria.ts';
 import { motivoProductoFijo } from './edicion.server';
 import {
 	getAtributosCategoriaService,
 	getProductoConRecetaService
-} from '$lib/modulos/productos/productos.server';
-import type { MaterialSnapshot } from '$lib/modulos/ventas/tipos';
-import { agruparAtributos, gruposConValor } from '$lib/modulos/productos/atributos';
+} from '#lib/modulos/productos/productos.server.ts';
+import type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
+import { agruparAtributos, gruposConValor } from '#lib/modulos/productos/atributos.ts';
 import { DESTINOS_ORDEN, ENTREGAS_ORDEN, ORDEN_FABRICACION, etiquetaUnidad } from './tipos';
 import { consultaOrdenes, listarOrdenesFabricacion } from './listado.server';
-import { direction } from '$lib/server/listados';
+import { direction } from '#lib/server/listados.ts';
 
 export const getEstadosFabricacion = query(async () => {
 	await requirePermission('fabricacion', 'view');

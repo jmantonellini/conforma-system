@@ -1,10 +1,10 @@
-import { env } from '$env/dynamic/private';
+import { DOMINIO_BASE } from '$app/env/private';
 import type { RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { comoSistema } from '$lib/server/db/contexto';
-import { empresas } from '$lib/server/db/schema';
-import { destinoDelHost } from '$lib/modulos/plataforma/subdominio';
+import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { empresas } from '#lib/server/db/schema/index.ts';
+import { destinoDelHost } from '#lib/modulos/plataforma/subdominio.ts';
 
 export type EmpresaDelHost = { id: number; razon_social: string; subdominio: string };
 export type Inquilino =
@@ -34,10 +34,7 @@ async function buscarPorSubdominio(subdominio: string) {
 }
 
 export async function resolverInquilino(event: RequestEvent): Promise<Inquilino> {
-	const destino = destinoDelHost(
-		event.request.headers.get('host') ?? event.url.host,
-		env.DOMINIO_BASE
-	);
+	const destino = destinoDelHost(event.request.headers.get('host') ?? event.url.host, DOMINIO_BASE);
 	if (destino.tipo !== 'empresa') return destino;
 	const empresa = await buscarPorSubdominio(destino.subdominio);
 	return empresa

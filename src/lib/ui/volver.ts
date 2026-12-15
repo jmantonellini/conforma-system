@@ -1,10 +1,11 @@
-import type { AfterNavigate } from '@sveltejs/kit';
+import type { AfterNavigate } from '$app/navigation';
 
 const CLAVE = 'conforma:listados';
 let ultimas: Record<string, string> | null = null;
 let anterior: string | null = null;
 
-const direccion = (url: URL) => `${url.pathname}${url.search}`;
+type Direccion = { pathname: string; search: string };
+const direccion = (url: Direccion) => `${url.pathname}${url.search}`;
 
 function leer() {
 	if (ultimas) return ultimas;
@@ -16,7 +17,7 @@ function leer() {
 	return (ultimas ??= {});
 }
 
-export function recordarListado(url: URL) {
+export function recordarListado(url: Direccion) {
 	const guardadas = leer();
 	if (guardadas[url.pathname] === direccion(url)) return;
 	guardadas[url.pathname] = direccion(url);
