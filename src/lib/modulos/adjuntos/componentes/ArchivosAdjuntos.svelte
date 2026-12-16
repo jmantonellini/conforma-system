@@ -112,12 +112,21 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ categoria: nueva })
 			});
-			if (!respuesta.ok) throw new Error((await respuesta.json().catch(() => null))?.message);
+			if (!respuesta.ok) {
+				const cuerpo = await respuesta.json().catch(() => null);
+				throw new Error(cuerpo?.message || 'No se pudo actualizar el archivo');
+			}
 			await refreshAll();
 			toast.success(exito);
 		} catch (error) {
 			toast.error(mensajeError(error, 'No se pudo actualizar el archivo'));
 		}
+	}
+
+	function desdeAmpliada(nueva: CategoriaAdjunto, exito: string) {
+		const adjunto = ampliada;
+		ampliada = null;
+		if (adjunto) recategorizar(adjunto, nueva, exito);
 	}
 
 	const eliminar = (adjunto: Adjunto) =>
@@ -316,10 +325,7 @@
 							<button
 								type="button"
 								class="btn btn-primary btn-sm"
-								onclick={() => {
-									ampliada = null;
-									recategorizar(actual, 'portada', 'Portada actualizada');
-								}}
+								onclick={() => desdeAmpliada('portada', 'Portada actualizada')}
 							>
 								Usar como portada
 							</button>
@@ -328,10 +334,7 @@
 							<button
 								type="button"
 								class="btn btn-sm"
-								onclick={() => {
-									ampliada = null;
-									recategorizar(actual, 'plano', 'Movido a planos');
-								}}
+								onclick={() => desdeAmpliada('plano', 'Movido a planos')}
 							>
 								Es un plano
 							</button>
@@ -339,10 +342,7 @@
 							<button
 								type="button"
 								class="btn btn-sm"
-								onclick={() => {
-									ampliada = null;
-									recategorizar(actual, 'general', 'Movido a fotos');
-								}}
+								onclick={() => desdeAmpliada('general', 'Movido a fotos')}
 							>
 								Es una foto
 							</button>
