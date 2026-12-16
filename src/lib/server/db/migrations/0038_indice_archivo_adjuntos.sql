@@ -1,0 +1,1 @@
+CREATE INDEX "idx_adjuntos_archivo_key" ON "adjuntos" USING btree ("archivo_key");

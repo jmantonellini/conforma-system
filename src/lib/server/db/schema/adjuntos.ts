@@ -38,6 +38,7 @@ export const adjuntos = pgTable(
 		index('idx_adjuntos_owner_fabricacion').on(t.orden_fabricacion_id),
 		index('idx_adjuntos_owner_producto').on(t.producto_id),
 		index('idx_adjuntos_owner_unidad').on(t.unidad_fabricacion_id),
+		index('idx_adjuntos_archivo_key').on(t.archivo_key),
 		uniqueIndex('idx_adjuntos_portada_producto')
 			.on(t.producto_id)
 			.where(sql`${t.categoria} = 'portada'`),

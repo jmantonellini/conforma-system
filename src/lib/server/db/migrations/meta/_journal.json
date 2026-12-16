@@ -267,6 +267,13 @@
       "when": 1797367029227,
       "tag": "0037_precio_lista_productos",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797428027394,
+      "tag": "0038_indice_archivo_adjuntos",
+      "breakpoints": true
     }
   ]
 }

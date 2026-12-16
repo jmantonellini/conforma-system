@@ -306,8 +306,50 @@
 			<img
 				src={url(ampliada.id)}
 				alt={ampliada.nombre_original}
-				class="mx-auto max-h-[85vh] max-w-full object-contain"
+				class="mx-auto max-h-[80vh] max-w-full object-contain"
 			/>
+			{#if tipo === 'producto' && !soloLectura}
+				{@const actual = ampliada}
+				<Can modulo="productos" accion="edit">
+					<div class="flex justify-center gap-2 pt-2">
+						{#if actual.categoria !== 'portada'}
+							<button
+								type="button"
+								class="btn btn-primary btn-sm"
+								onclick={() => {
+									ampliada = null;
+									recategorizar(actual, 'portada', 'Portada actualizada');
+								}}
+							>
+								Usar como portada
+							</button>
+						{/if}
+						{#if actual.categoria !== 'plano'}
+							<button
+								type="button"
+								class="btn btn-sm"
+								onclick={() => {
+									ampliada = null;
+									recategorizar(actual, 'plano', 'Movido a planos');
+								}}
+							>
+								Es un plano
+							</button>
+						{:else}
+							<button
+								type="button"
+								class="btn btn-sm"
+								onclick={() => {
+									ampliada = null;
+									recategorizar(actual, 'general', 'Movido a fotos');
+								}}
+							>
+								Es una foto
+							</button>
+						{/if}
+					</div>
+				</Can>
+			{/if}
 		</div>
 		<form method="dialog" class="modal-backdrop bg-base-content/60"><button>Cerrar</button></form>
 	</dialog>
