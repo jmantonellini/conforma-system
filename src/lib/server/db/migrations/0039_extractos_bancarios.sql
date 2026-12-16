@@ -1,0 +1,2 @@
+ALTER TABLE "movimientos_fondos" ADD COLUMN "referencia_extracto" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "idx_movimientos_fondos_extracto" ON "movimientos_fondos" USING btree ("cuenta_id","referencia_extracto");

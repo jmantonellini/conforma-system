@@ -583,7 +583,7 @@ export const anularRecibo = command(AnularSchema, async (data) => {
 			.from(movimientos_fondos)
 			.innerJoin(cuentas_fondos, eq(cuentas_fondos.id, movimientos_fondos.cuenta_id))
 			.where(eq(movimientos_fondos.recibo_id, recibo.id));
-		if (movimientos.some((m) => m.conciliado && m.tipo_cuenta === 'banco')) {
+		if (movimientos.some((m) => m.conciliado && m.tipo_cuenta !== 'caja')) {
 			error(400, 'La transferencia ya está conciliada en el banco: desconciliála primero');
 		}
 		const pagosRecibo = await tx

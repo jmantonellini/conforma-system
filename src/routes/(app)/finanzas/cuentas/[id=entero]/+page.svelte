@@ -35,7 +35,7 @@
 		await Promise.all([getMovimientos({ cuenta_id: cuentaId }), getCuentas()])
 	);
 	const cuenta = $derived(datos.cuenta);
-	const esBanco = $derived(cuenta.tipo === 'banco');
+	const esBanco = $derived(cuenta.tipo !== 'caja');
 
 	let filtro = $state<'todos' | 'pendientes' | 'conciliados'>('todos');
 	let busqueda = $state('');
@@ -125,6 +125,14 @@
 				<button class="btn btn-ghost btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>
 					Editar cuenta
 				</button>
+				{#if esBanco}
+					<a
+						class="btn btn-outline btn-sm"
+						href={resolve(`finanzas/cuentas/${cuenta.id}/extracto`)}
+					>
+						Importar extracto
+					</a>
+				{/if}
 			</Can>
 			<Can modulo="finanzas" accion="create">
 				<button class="btn btn-sm" onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>

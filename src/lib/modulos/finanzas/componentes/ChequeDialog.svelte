@@ -6,11 +6,12 @@
 	import type { Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { depositarCheque, rechazarCheque, venderCheque } from '../tesoreria.remote';
+	import type { TipoCuenta } from '../tipos';
 
 	type Cuenta = {
 		id: number;
 		nombre: string;
-		tipo: 'caja' | 'banco';
+		tipo: TipoCuenta;
 		moneda: Moneda;
 		activa: boolean;
 	};

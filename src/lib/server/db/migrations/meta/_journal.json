@@ -274,6 +274,13 @@
       "when": 1797428027394,
       "tag": "0038_indice_archivo_adjuntos",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797454496351,
+      "tag": "0039_extractos_bancarios",
+      "breakpoints": true
     }
   ]
 }

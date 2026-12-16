@@ -209,11 +209,13 @@ export const movimientos_fondos = pgTable(
 		contrapartida_id: integer('contrapartida_id'),
 		conciliado: boolean('conciliado').notNull().default(false),
 		fecha_conciliacion: fecha('fecha_conciliacion'),
+		referencia_extracto: text('referencia_extracto'),
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado()
 	},
 	(t) => [
 		index('idx_movimientos_fondos_cuenta').on(t.cuenta_id, t.fecha),
+		uniqueIndex('idx_movimientos_fondos_extracto').on(t.cuenta_id, t.referencia_extracto),
 		index('idx_movimientos_fondos_recibo').on(t.recibo_id),
 		index('idx_movimientos_fondos_cheque').on(t.cheque_id),
 		check('movimientos_fondos_importe_no_cero', sql`${t.importe} <> 0`),

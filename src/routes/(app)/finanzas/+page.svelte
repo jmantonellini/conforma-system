@@ -28,7 +28,7 @@
 		activas.filter((c) => c.moneda === 'USD').reduce((suma, c) => suma + c.saldo_hoy, 0)
 	);
 	const aConciliar = $derived(
-		activas.filter((c) => c.tipo === 'banco').reduce((suma, c) => suma + c.pendientes, 0)
+		activas.filter((c) => c.tipo !== 'caja').reduce((suma, c) => suma + c.pendientes, 0)
 	);
 </script>
 
@@ -168,7 +168,7 @@
 							</p>
 						{/if}
 					</div>
-					{#if cuenta.tipo === 'banco'}
+					{#if cuenta.tipo !== 'caja'}
 						<div class="flex items-center justify-between text-xs text-suave">
 							<span>Conciliado {formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}</span>
 							{#if cuenta.pendientes}

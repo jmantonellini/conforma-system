@@ -6,6 +6,7 @@
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { getChequesPropios } from '../pagos.remote';
 	import { registrarMovimiento, transferirEntreCuentas } from '../tesoreria.remote';
+	import type { TipoCuenta } from '../tipos';
 	import NumeroChequePropio from './NumeroChequePropio.svelte';
 
 	type Cuenta = {
@@ -13,7 +14,7 @@
 		nombre: string;
 		moneda: Moneda;
 		activa: boolean;
-		tipo: 'caja' | 'banco';
+		tipo: TipoCuenta;
 	};
 	type Tipo = 'gasto_bancario' | 'ingreso' | 'egreso' | 'ajuste' | 'transferencia';
 

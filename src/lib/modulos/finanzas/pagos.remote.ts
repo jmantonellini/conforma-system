@@ -451,7 +451,7 @@ export const anularOrdenPago = command(AnularSchema, async (data) => {
 			.from(movimientos_fondos)
 			.innerJoin(cuentas_fondos, eq(cuentas_fondos.id, movimientos_fondos.cuenta_id))
 			.where(eq(movimientos_fondos.orden_pago_id, orden.id));
-		if (movimientos.some((m) => m.conciliado && m.tipo_cuenta === 'banco')) {
+		if (movimientos.some((m) => m.conciliado && m.tipo_cuenta !== 'caja')) {
 			error(400, 'Hay movimientos ya conciliados en el banco: desconciliálos primero');
 		}
 		await tx.delete(movimientos_fondos).where(eq(movimientos_fondos.orden_pago_id, orden.id));

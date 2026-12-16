@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { cheques, cuentas_fondos, movimientos_fondos } from '#lib/server/db/schema/index.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
-import type { TipoMovimiento } from './tipos';
+import type { TipoCuenta, TipoMovimiento } from './tipos';
 
 export const saldoCuenta = sql<number>`coalesce(sum(${movimientos_fondos.importe}), 0)`.mapWith(
 	Number
@@ -49,7 +49,7 @@ export async function cuentaActiva(
 export async function registrarMovimientoTx(
 	tx: Tx,
 	movimiento: {
-		cuenta: { id: number; tipo: 'caja' | 'banco' };
+		cuenta: { id: number; tipo: TipoCuenta };
 		fecha: Date;
 		importe: number;
 		tipo: TipoMovimiento;
@@ -95,3 +95,36 @@ export async function chequeBloqueado(tx: Tx, chequeId: number) {
 
 export const describirCheque = (cheque: { banco: string; numero: string; electronico: boolean }) =>
 	`${cheque.electronico ? 'E-cheq' : 'Cheque'} ${cheque.banco} N° ${cheque.numero}`;
+
+export async function conciliarMovimientoTx(
+	tx: Tx,
+	movimiento: Pick<typeof movimientos_fondos.$inferSelect, 'id' | 'tipo' | 'cheque_id' | 'fecha'>,
+	fecha: Date | null,
+	referenciaExtracto?: string
+) {
+	const conciliado = fecha !== null;
+	await tx
+		.update(movimientos_fondos)
+		.set({
+			conciliado,
+			fecha_conciliacion: fecha,
+			...(referenciaExtracto !== undefined && { referencia_extracto: referenciaExtracto })
+		})
+		.where(eq(movimientos_fondos.id, movimiento.id));
+	if (!movimiento.cheque_id) return;
+	if (movimiento.tipo === 'pago' || movimiento.tipo === 'egreso') {
+		await tx
+			.update(cheques)
+			.set({ estado: conciliado ? 'debitado' : 'emitido', fecha_estado: fecha ?? movimiento.fecha })
+			.where(and(eq(cheques.id, movimiento.cheque_id), eq(cheques.tipo, 'propio')));
+	}
+	if (movimiento.tipo === 'deposito_cheque') {
+		await tx
+			.update(cheques)
+			.set({
+				estado: conciliado ? 'acreditado' : 'depositado',
+				fecha_estado: fecha ?? movimiento.fecha
+			})
+			.where(eq(cheques.id, movimiento.cheque_id));
+	}
+}

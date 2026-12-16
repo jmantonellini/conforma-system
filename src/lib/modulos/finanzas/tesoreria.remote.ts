@@ -17,6 +17,7 @@ import { redondearPrecio } from '#lib/utils/precios.ts';
 import {
 	SALDO_INICIAL,
 	chequeBloqueado,
+	conciliarMovimientoTx,
 	cuentaActiva,
 	describirCheque,
 	fechaSaldoInicial,
@@ -81,10 +82,10 @@ export const guardarCuenta = command(CuentaSchema, async (data) => {
 		nombre: data.nombre,
 		tipo: data.tipo,
 		moneda: data.moneda,
-		banco: data.tipo === 'banco' ? data.banco || null : null,
-		numero: data.tipo === 'banco' ? data.numero || null : null,
-		cbu: data.tipo === 'banco' ? data.cbu || null : null,
-		alias: data.tipo === 'banco' ? data.alias || null : null,
+		banco: data.tipo !== 'caja' ? data.banco || null : null,
+		numero: data.tipo !== 'caja' ? data.numero || null : null,
+		cbu: data.tipo !== 'caja' ? data.cbu || null : null,
+		alias: data.tipo !== 'caja' ? data.alias || null : null,
 		activa: data.activa
 	};
 	await db.transaction(async (tx) => {
@@ -355,7 +356,7 @@ export const eliminarMovimiento = command(v.number(), async (id) => {
 					afectados.map((m) => m.cuenta_id)
 				)
 			);
-		const bancos = new Set(cuentasBanco.filter((c) => c.tipo === 'banco').map((c) => c.id));
+		const bancos = new Set(cuentasBanco.filter((c) => c.tipo !== 'caja').map((c) => c.id));
 		if (afectados.some((m) => m.conciliado && bancos.has(m.cuenta_id))) {
 			error(400, 'Desconciliá el movimiento antes de eliminarlo');
 		}
@@ -391,28 +392,7 @@ export const conciliarMovimientos = command(ConciliarSchema, async (data) => {
 					? fechaDesdeInput(data.fecha)
 					: movimiento.fecha
 				: null;
-			await tx
-				.update(movimientos_fondos)
-				.set({ conciliado: data.conciliado, fecha_conciliacion: fecha })
-				.where(eq(movimientos_fondos.id, movimiento.id));
-			if (movimiento.tipo === 'pago' && movimiento.cheque_id) {
-				await tx
-					.update(cheques)
-					.set({
-						estado: data.conciliado ? 'debitado' : 'emitido',
-						fecha_estado: fecha ?? movimiento.fecha
-					})
-					.where(and(eq(cheques.id, movimiento.cheque_id), eq(cheques.tipo, 'propio')));
-			}
-			if (movimiento.tipo === 'deposito_cheque' && movimiento.cheque_id) {
-				await tx
-					.update(cheques)
-					.set({
-						estado: data.conciliado ? 'acreditado' : 'depositado',
-						fecha_estado: fecha ?? movimiento.fecha
-					})
-					.where(eq(cheques.id, movimiento.cheque_id));
-			}
+			await conciliarMovimientoTx(tx, movimiento, fecha);
 		}
 		return [...new Set(movimientos.map((m) => m.cuenta_id))];
 	});

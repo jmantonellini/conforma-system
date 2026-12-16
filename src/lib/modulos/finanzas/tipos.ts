@@ -1,9 +1,10 @@
-export const TIPOS_CUENTA = ['caja', 'banco'] as const;
+export const TIPOS_CUENTA = ['caja', 'banco', 'inversion'] as const;
 export type TipoCuenta = (typeof TIPOS_CUENTA)[number];
 
 export const ETIQUETA_TIPO_CUENTA: Record<TipoCuenta, string> = {
 	caja: 'Caja',
-	banco: 'Banco'
+	banco: 'Banco',
+	inversion: 'Inversión'
 };
 
 export const TIPOS_MOVIMIENTO = [

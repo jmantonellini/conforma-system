@@ -22,6 +22,12 @@
 		fecha_saldo: Date | string | null;
 	};
 
+	const PLACEHOLDER_NOMBRE: Record<TipoCuenta, string> = {
+		banco: 'Ej.: Credicoop cuenta corriente',
+		caja: 'Ej.: Caja oficina',
+		inversion: 'Ej.: FCI Credicoop'
+	};
+
 	let abierto = $state(false);
 	let guardando = $state(false);
 	let id = $state<number | undefined>();
@@ -96,6 +102,7 @@
 				<select id="cuenta-tipo" class="select" bind:value={tipo}>
 					<option value="banco">Cuenta bancaria</option>
 					<option value="caja">Caja (efectivo)</option>
+					<option value="inversion">Inversión (FCI, plazo fijo)</option>
 				</select>
 			</FormFieldWrapper>
 			<FormFieldWrapper label="Moneda" id="cuenta-moneda">
@@ -111,11 +118,11 @@
 				class="input"
 				required
 				maxlength="80"
-				placeholder={tipo === 'banco' ? 'Ej.: Credicoop cuenta corriente' : 'Ej.: Caja oficina'}
+				placeholder={PLACEHOLDER_NOMBRE[tipo]}
 				bind:value={nombre}
 			/>
 		</FormFieldWrapper>
-		{#if tipo === 'banco'}
+		{#if tipo !== 'caja'}
 			<div class="grid gap-4 sm:grid-cols-2">
 				<FormFieldWrapper label="Banco" id="cuenta-banco">
 					<input id="cuenta-banco" class="input" maxlength="80" bind:value={banco} />
