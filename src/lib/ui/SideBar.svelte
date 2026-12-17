@@ -31,6 +31,35 @@
 		else if (tab.subtabs?.length) abierto = true;
 	};
 
+	let flotante = $state<{ tab: Tab; top: number; left: number } | null>(null);
+	let cierre: ReturnType<typeof setTimeout> | undefined;
+	const puedeFlotar = () => matchMedia('(hover: hover) and (min-width: 1024px)').matches;
+
+	function mostrarFlotante(evento: MouseEvent, tab: Tab) {
+		clearTimeout(cierre);
+		if (!tab.subtabs?.length || !puedeFlotar() || (abierto && tabActivo(tab))) {
+			flotante = null;
+			return;
+		}
+		const fila = evento.currentTarget as HTMLElement;
+		const borde = fila.closest('aside')?.getBoundingClientRect().right ?? 0;
+		flotante = { tab, top: fila.getBoundingClientRect().top, left: borde };
+	}
+
+	function ocultarFlotante() {
+		clearTimeout(cierre);
+		cierre = setTimeout(() => (flotante = null), 150);
+	}
+
+	const mantenerFlotante = () => clearTimeout(cierre);
+
+	function ubicar(menu: HTMLElement) {
+		menu.showPopover();
+		const { top, height } = menu.getBoundingClientRect();
+		const maximo = innerHeight - height - 8;
+		if (top > maximo) menu.style.top = `${Math.max(8, maximo)}px`;
+	}
+
 	function puntaje(href: string) {
 		const destino = new URL(href, page.url.origin);
 		const ruta = page.url.pathname;
@@ -94,13 +123,16 @@
 			</label>
 			<ul class="menu w-full grow gap-1 max-lg:pt-3">
 				{#each tabs as tab (tab.href)}
-					<li>
+					<li
+						onmouseenter={(evento) => mostrarFlotante(evento, tab)}
+						onmouseleave={ocultarFlotante}
+					>
 						<a
 							href={resolve(tab.href.slice(1) as Path as '')}
 							class={[
 								tabActivo(tab) &&
 									(tab.subtabs?.length && abierto ? 'seccion-activa' : 'menu-active'),
-								'is-drawer-close:tooltip is-drawer-close:tooltip-right'
+								!tab.subtabs?.length && 'is-drawer-close:tooltip is-drawer-close:tooltip-right'
 							]}
 							data-tip={tab.label}
 							onclick={(evento) => navegar(evento, tab)}
@@ -129,3 +161,30 @@
 		</aside>
 	</div>
 </div>
+
+{#if flotante}
+	{#key flotante.tab.href}
+		<ul
+			popover="manual"
+			class="menu fixed inset-auto z-50 m-0 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+			style:top="{flotante.top}px"
+			style:left="{flotante.left}px"
+			onmouseenter={mantenerFlotante}
+			onmouseleave={ocultarFlotante}
+			{@attach ubicar}
+		>
+			<li class="menu-title">{flotante.tab.label}</li>
+			{#each flotante.tab.subtabs ?? [] as subtab (subtab.href)}
+				<li>
+					<a
+						href={resolve(subtab.href.slice(1) as Path as '')}
+						class={[activo(subtab.href) && 'menu-active']}
+						onclick={() => (flotante = null)}
+					>
+						{subtab.label}
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/key}
+{/if}
