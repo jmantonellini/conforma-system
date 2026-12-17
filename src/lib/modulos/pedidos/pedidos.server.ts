@@ -63,6 +63,7 @@ import {
 } from '#lib/modulos/stock/stock.server.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { columnasEntrega } from './entrega.server';
+import { contenidoDeEnvios, describirContenido, enviadoDeLinea } from './envios.server';
 import {
 	ENTREGA_VACIA,
 	TIPOS_TRABAJO,
@@ -222,6 +223,7 @@ export async function obtenerPedidoDetalle(id: number) {
 				orden_id: resumen.orden_id,
 				unidades_total: resumen.total,
 				unidades_terminadas: resumen.terminadas,
+				enviado: enviadoDeLinea,
 				reserva_stock: {
 					cantidad: reservas_stock.cantidad,
 					estado: reservas_stock.estado,
@@ -505,6 +507,7 @@ export async function getHistorialPedidoServicio(pedidoId: number) {
 	]);
 	const moneda = pedido?.moneda ?? 'USD';
 
+	const contenidoEnvios = await contenidoDeEnvios(enviosPedido.map((envio) => envio.id));
 	const eventos: EventoHistorial[] = [
 		...auditoria.map((registro) =>
 			evento({
@@ -552,6 +555,7 @@ export async function getHistorialPedidoServicio(pedidoId: number) {
 			})
 		),
 		...enviosPedido.flatMap((envio) => {
+			const contenido = describirContenido(contenidoEnvios.get(envio.id) ?? []);
 			const guia = envio.numero_guia && `Guía ${envio.numero_guia}`;
 			const registrado = evento({
 				id: `envio-${envio.id}`,
@@ -559,6 +563,7 @@ export async function getHistorialPedidoServicio(pedidoId: number) {
 				titulo: 'Envío registrado',
 				fecha: envio.created_at,
 				detalle: unir(
+					contenido,
 					envio.transportista,
 					guia,
 					`${envio.cantidad_bultos ?? 1} bultos`,

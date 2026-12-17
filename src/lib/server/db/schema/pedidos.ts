@@ -197,3 +197,24 @@ export const envios = pgTable(
 	},
 	() => [aislamiento()]
 );
+
+export const envio_lineas = pgTable(
+	'envio_lineas',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		envio_id: integer('envio_id')
+			.references(() => envios.id, { onDelete: 'cascade' })
+			.notNull(),
+		linea_pedido_id: integer('linea_pedido_id')
+			.references(() => lineas_pedido.id, { onDelete: 'cascade' })
+			.notNull(),
+		cantidad: integer('cantidad').notNull()
+	},
+	(t) => [
+		index('idx_envio_lineas_envio').on(t.envio_id),
+		index('idx_envio_lineas_linea').on(t.linea_pedido_id),
+		check('envio_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
+		aislamiento()
+	]
+);

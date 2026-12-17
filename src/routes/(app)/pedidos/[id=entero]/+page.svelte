@@ -315,6 +315,7 @@
 					<th class="numero">Subtotal</th>
 				{/if}
 				<th>Fabricación</th>
+				<th class="numero">Enviado</th>
 			{/snippet}
 			{#snippet row(linea: (typeof lineas)[number])}
 				<td>
@@ -372,6 +373,19 @@
 						</Can>
 					{/if}
 				</td>
+				<td class="numero whitespace-nowrap">
+					{#if linea.es_flete_recepcion}
+						<span class="secundario">-</span>
+					{:else if linea.enviado >= linea.cantidad}
+						<span class="badge badge-soft badge-sm badge-success">Completo</span>
+					{:else if linea.enviado}
+						<span class="badge badge-soft badge-sm badge-warning">
+							{linea.enviado} de {linea.cantidad}
+						</span>
+					{:else}
+						<span class="secundario">0 de {linea.cantidad}</span>
+					{/if}
+				</td>
 			{/snippet}
 			{#snippet footer()}
 				{#if veImportes}
@@ -379,6 +393,7 @@
 					<th class="numero text-base text-base-content">
 						{formatearMoneda(pedido.total, pedido.moneda)}
 					</th>
+					<th></th>
 					<th></th>
 				{/if}
 			{/snippet}
@@ -456,7 +471,19 @@
 				finalizado={pedido.estado.es_final ?? false}
 			/>
 			<Can modulo="envios">
-				<PedidoEnvios pedidoId={pedido.id} entrega={pedido.entrega.datos} />
+				<PedidoEnvios
+					pedidoId={pedido.id}
+					entrega={pedido.entrega.datos}
+					lineas={lineas
+						.filter((linea) => !linea.es_flete_recepcion && linea.cantidad > 0)
+						.map((linea) => ({
+							id: linea.id,
+							descripcion: linea.producto_nombre || linea.descripcion_personalizada || 'Producto',
+							cantidad: linea.cantidad,
+							enviado: linea.enviado,
+							terminadas: linea.produccion ? linea.produccion.terminadas : null
+						}))}
+				/>
 			</Can>
 			<Seccion titulo="Historial">
 				<Historial eventos={historial} />

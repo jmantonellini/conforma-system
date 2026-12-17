@@ -2,11 +2,18 @@ import { avisarEnvio } from './avisos.server';
 import * as v from 'valibot';
 import { query, form, command } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import { envios, transportistas, pedidos, contactos } from '#lib/server/db/schema/index.ts';
+import {
+	envio_lineas,
+	envios,
+	transportistas,
+	pedidos,
+	contactos
+} from '#lib/server/db/schema/index.ts';
 import { eq, desc, count, sql } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
 import { fijarEntregaDelCliente } from './entrega.server';
+import { contenidoDeEnvios, describirContenido, validarContenidoEnvio } from './envios.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
 export const getTransportistas = query(async () => {
@@ -55,7 +62,7 @@ export const getEnvios = query(
 
 export const getEnviosByPedido = query(v.number(), async (pedidoId) => {
 	await requirePermission('envios', 'view');
-	return db
+	const filas = await db
 		.select({
 			id: envios.id,
 			numero_guia: envios.numero_guia,
@@ -70,6 +77,8 @@ export const getEnviosByPedido = query(v.number(), async (pedidoId) => {
 		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
 		.where(eq(envios.pedido_id, pedidoId))
 		.orderBy(desc(envios.created_at));
+	const contenido = await contenidoDeEnvios(filas.map((fila) => fila.id));
+	return filas.map((fila) => ({ ...fila, contenido: contenido.get(fila.id) ?? [] }));
 });
 
 const EnvioSchema = v.object({
@@ -77,7 +86,25 @@ const EnvioSchema = v.object({
 	transportista: v.pipe(v.string(), v.trim(), v.nonEmpty('Indicá el transportista')),
 	numero_guia: v.optional(v.pipe(v.string(), v.trim())),
 	cantidad_bultos: v.optional(v.number(), 1),
-	observaciones: v.optional(v.pipe(v.string(), v.trim()))
+	observaciones: v.optional(v.pipe(v.string(), v.trim())),
+	lineas: v.optional(
+		v.array(
+			v.object({
+				linea_pedido_id: v.pipe(v.union([v.string(), v.number()]), v.toNumber(), v.integer()),
+				cantidad: v.optional(
+					v.pipe(
+						v.union([v.string(), v.number()]),
+						v.transform((valor) => (valor === '' ? 0 : Number(valor))),
+						v.number('Cantidad inválida'),
+						v.integer('Cantidad inválida'),
+						v.minValue(0, 'Cantidad inválida')
+					),
+					0
+				)
+			})
+		),
+		[]
+	)
 });
 
 async function transportistaPorNombre(nombre: string) {
@@ -115,20 +142,42 @@ const refrescarCachesEnvio = async (pedidoId?: number) => {
 export const crearEnvio = form(EnvioSchema, async (data) => {
 	const user = await requirePermission('envios', 'edit');
 	const transportistaId = await transportistaPorNombre(data.transportista);
-	await db.transaction(async (tx) => {
+	const resultado = await db.transaction(async (tx) => {
+		await tx
+			.select({ id: pedidos.id })
+			.from(pedidos)
+			.where(eq(pedidos.id, data.pedido_id))
+			.for('update');
+		const validado = await validarContenidoEnvio(tx, data.pedido_id, data.lineas);
 		await fijarEntregaDelCliente(tx, data.pedido_id);
-		await tx.insert(envios).values({
-			pedido_id: data.pedido_id,
-			transportista_id: transportistaId,
-			numero_guia: data.numero_guia || null,
-			cantidad_bultos: data.cantidad_bultos,
-			observaciones: data.observaciones || null,
-			fecha_envio: new Date(),
-			estado: 'despachado'
-		});
+		const [envio] = await tx
+			.insert(envios)
+			.values({
+				pedido_id: data.pedido_id,
+				transportista_id: transportistaId,
+				numero_guia: data.numero_guia || null,
+				cantidad_bultos: data.cantidad_bultos,
+				observaciones: data.observaciones || null,
+				fecha_envio: new Date(),
+				estado: 'despachado'
+			})
+			.returning({ id: envios.id });
+		if (validado.contenido.length) {
+			await tx.insert(envio_lineas).values(
+				validado.contenido.map((item) => ({
+					envio_id: envio.id,
+					linea_pedido_id: item.linea_pedido_id,
+					cantidad: item.cantidad
+				}))
+			);
+		}
+		return validado;
 	});
 
-	await avisarEnvio(data.pedido_id, false, user.id);
+	await avisarEnvio(data.pedido_id, false, user.id, {
+		parcial: !resultado.completo,
+		contenido: describirContenido(resultado.contenido)
+	});
 	await refrescarCachesEnvio(data.pedido_id);
 	getHistorialPedido(data.pedido_id).refresh();
 	getPedidoById(data.pedido_id).refresh();

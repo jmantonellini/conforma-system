@@ -20,9 +20,32 @@
 		type DatosEntrega
 	} from '#lib/modulos/ventas/trabajo.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import { ESTADO_ENVIO } from '#lib/modulos/pedidos/tipos.ts';
 
-	let { pedidoId, entrega }: { pedidoId: number; entrega: DatosEntrega } = $props();
+	type LineaEnvio = {
+		id: number;
+		descripcion: string;
+		cantidad: number;
+		enviado: number;
+		terminadas: number | null;
+	};
+
+	let {
+		pedidoId,
+		entrega,
+		lineas
+	}: { pedidoId: number; entrega: DatosEntrega; lineas: LineaEnvio[] } = $props();
+
+	const porEnviar = $derived(
+		lineas.map((linea) => {
+			const pendiente = Math.max(linea.cantidad - linea.enviado, 0);
+			const listas =
+				linea.terminadas === null ? pendiente : Math.max(linea.terminadas - linea.enviado, 0);
+			return { ...linea, pendiente, sugerida: Math.min(pendiente, listas) };
+		})
+	);
+	const quedanPendientes = $derived(porEnviar.some((linea) => linea.pendiente > 0));
 
 	let envios = $derived(await getEnviosByPedido(pedidoId));
 
@@ -38,7 +61,9 @@
 <Seccion titulo="Envíos">
 	{#snippet acciones()}
 		<Can modulo="envios" accion="edit">
-			<button class="btn btn-sm" onclick={() => (showModal = true)}>+ Registrar</button>
+			{#if quedanPendientes || !porEnviar.length}
+				<button class="btn btn-sm" onclick={() => (showModal = true)}>+ Registrar</button>
+			{/if}
 		</Can>
 	{/snippet}
 	{#if envios.length}
@@ -51,6 +76,11 @@
 						<p class="text-xs text-suave">
 							Guía {envio.numero_guia || '-'} · {envio.cantidad_bultos} bultos
 						</p>
+						{#if envio.contenido.length}
+							<p class="text-xs">
+								{envio.contenido.map((item) => `${item.cantidad} × ${item.descripcion}`).join(', ')}
+							</p>
+						{/if}
 						{#if envio.observaciones}
 							<p class="text-xs text-suave">{envio.observaciones}</p>
 						{/if}
@@ -90,9 +120,13 @@
 >
 	<form
 		{...form.enhance(async (f) => {
-			if (await f.submit()) {
-				toast.success('Envío registrado');
-				cerrar();
+			try {
+				if (await f.submit()) {
+					toast.success('Envío registrado');
+					cerrar();
+				}
+			} catch (e) {
+				toast.error(mensajeError(e, 'No se pudo registrar el envío'));
 			}
 		})}
 		id="envio-form"
@@ -133,6 +167,51 @@
 					</div>
 				{/if}
 			</dl>
+		{/if}
+		{#if porEnviar.length}
+			<div class="mb-4">
+				<p class="mb-1 text-sm font-medium text-fuerte">Qué va en este envío</p>
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th>Producto</th>
+							<th class="numero">Enviados</th>
+							<th class="numero w-28">Enviar ahora</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each porEnviar as linea, indice (linea.id)}
+							<tr>
+								<td>
+									<p>{linea.descripcion}</p>
+									{#if linea.terminadas !== null && linea.pendiente}
+										<p class="text-xs text-suave">
+											{linea.terminadas} de {linea.cantidad} terminados
+										</p>
+									{/if}
+								</td>
+								<td class="numero whitespace-nowrap">{linea.enviado} de {linea.cantidad}</td>
+								<td class="numero">
+									<input
+										{...form.fields.lineas[indice].linea_pedido_id.as('hidden', String(linea.id))}
+									/>
+									{#if linea.pendiente}
+										<input
+											class="input w-24 text-right input-sm"
+											min="0"
+											max={linea.pendiente}
+											aria-label="Cantidad de {linea.descripcion}"
+											{...form.fields.lineas[indice].cantidad.as('number', linea.sugerida as never)}
+										/>
+									{:else}
+										<span class="text-xs text-success">Completo</span>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		{/if}
 		{#if showModal}
 			<SelectTransportista

@@ -104,10 +104,19 @@ export const avisarPago = (pedidoId: number, monto: number, moneda: Moneda, acto
 		mensaje: `${formatearMoneda(monto, moneda)} de ${cliente ?? 'el cliente'}.`
 	}));
 
-export const avisarEnvio = (pedidoId: number, entregado: boolean, actor: number) =>
+export const avisarEnvio = (
+	pedidoId: number,
+	entregado: boolean,
+	actor: number,
+	{ parcial = false, contenido }: { parcial?: boolean; contenido?: string } = {}
+) =>
 	avisar(pedidoId, actor, ({ numero, cliente }) => ({
-		titulo: entregado ? `Pedido ${numero} entregado` : `Pedido ${numero} despachado`,
+		titulo: entregado
+			? `Pedido ${numero} entregado`
+			: parcial
+				? `Envío parcial del pedido ${numero}`
+				: `Pedido ${numero} despachado`,
 		mensaje: entregado
 			? `${cliente ?? 'El cliente'} recibió el envío.`
-			: `Salió hacia ${cliente ?? 'el cliente'}.`
+			: [`Salió hacia ${cliente ?? 'el cliente'}.`, contenido].filter(Boolean).join(' ')
 	}));
