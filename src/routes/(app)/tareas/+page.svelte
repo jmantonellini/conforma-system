@@ -42,6 +42,7 @@
 	const busqueda = $derived(parametro('search').toLowerCase());
 	const responsable = $derived(parametro('responsable'));
 	const prioridad = $derived(parametro('prioridad'));
+	const visibilidad = $derived(parametro('visibilidad'));
 	const miEmpleado = $derived(page.data.user?.empleado_id ?? null);
 
 	const empleados = $derived(await getEmpleadosOpciones());
@@ -55,6 +56,7 @@
 					t.titulo.toLowerCase().includes(busqueda) ||
 					t.descripcion?.toLowerCase().includes(busqueda)) &&
 				(!prioridad || t.prioridad === prioridad) &&
+				(!visibilidad || t.privada === (visibilidad === 'privadas')) &&
 				(!responsable ||
 					(responsable === 'mias'
 						? t.asignado_a === miEmpleado
@@ -175,6 +177,16 @@
 				<option value={opcion.valor}>{opcion.etiqueta}</option>
 			{/each}
 		</select>
+		<select
+			class="select w-36 select-sm"
+			value={visibilidad}
+			aria-label="Visibilidad"
+			onchange={(e) => filtrar({ visibilidad: e.currentTarget.value })}
+		>
+			<option value="">Generales y privadas</option>
+			<option value="generales">Generales</option>
+			<option value="privadas">Privadas</option>
+		</select>
 		<div class="ml-auto flex items-center gap-2">
 			<button
 				class={['btn btn-ghost btn-sm', archivadas && 'btn-active']}
@@ -220,6 +232,16 @@
 				<button class="enlace-fila text-left" onclick={() => panel.abrir(tarea)}>
 					<Highlight text={tarea.titulo} query={busqueda} />
 				</button>
+				{#if tarea.privada}
+					<span class="ml-1 inline-flex align-middle text-suave" title="Tarea privada">
+						<Icono nombre="candado" class="size-3.5" />
+					</span>
+				{/if}
+				{#if tarea.comentarios}
+					<span class="secundario ml-1 inline-flex items-center gap-1 text-xs" title="Comentarios">
+						<Icono nombre="mensaje" class="size-3.5" />{tarea.comentarios}
+					</span>
+				{/if}
 				{#if tarea.descripcion}<p class="secundario truncate">{tarea.descripcion}</p>{/if}
 			</td>
 			<td>

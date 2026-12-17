@@ -30,6 +30,11 @@
 				<span class={['text-sm font-medium', completada && 'text-tenue line-through']}>
 					{tarea.titulo}
 				</span>
+				{#if tarea.privada}
+					<span class="shrink-0 text-suave" title="Tarea privada">
+						<Icono nombre="candado" class="size-3.5" />
+					</span>
+				{/if}
 			</span>
 			{#if tarea.descripcion}
 				<span class="mt-1 line-clamp-2 block text-xs text-suave">{tarea.descripcion}</span>
@@ -37,15 +42,23 @@
 		</button>
 		{@render menu?.(tarea)}
 	</div>
-	{#if tarea.empleado?.nombre || tarea.fecha_entrega}
+	{#if tarea.empleado?.nombre || tarea.fecha_entrega || tarea.comentarios}
 		<div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
 			<Persona nombre={tarea.empleado?.nombre} apellido={tarea.empleado?.apellido} vacio="" />
-			{#if tarea.fecha_entrega}
-				<span class={['flex items-center gap-1', aviso?.clase ?? 'secundario']}>
-					<Icono nombre="calendario" class="size-3.5" />
-					{aviso?.texto ?? new Date(tarea.fecha_entrega).toLocaleDateString('es-AR')}
-				</span>
-			{/if}
+			<span class="flex items-center gap-3">
+				{#if tarea.comentarios}
+					<span class="secundario flex items-center gap-1" title="Comentarios">
+						<Icono nombre="mensaje" class="size-3.5" />
+						{tarea.comentarios}
+					</span>
+				{/if}
+				{#if tarea.fecha_entrega}
+					<span class={['flex items-center gap-1', aviso?.clase ?? 'secundario']}>
+						<Icono nombre="calendario" class="size-3.5" />
+						{aviso?.texto ?? new Date(tarea.fecha_entrega).toLocaleDateString('es-AR')}
+					</span>
+				{/if}
+			</span>
 		</div>
 	{/if}
 </article>

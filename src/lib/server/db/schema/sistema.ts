@@ -24,6 +24,7 @@ export const tareas = pgTable(
 			.notNull()
 			.default(EstadosTarea.PENDIENTE),
 		archivada: boolean('archivada').notNull().default(false),
+		privada: boolean('privada').notNull().default(false),
 		orden: integer('orden').default(0),
 		prioridad: text('prioridad', { enum: [Prioridades.BAJA, Prioridades.MEDIA, Prioridades.ALTA] })
 			.notNull()
@@ -36,6 +37,21 @@ export const tareas = pgTable(
 		updated_at: actualizado()
 	},
 	(t) => [index('idx_tareas_estado').on(t.empresa_id, t.archivada, t.estado), aislamiento()]
+);
+
+export const tareasComentarios = pgTable(
+	'tareas_comentarios',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		tarea_id: integer('tarea_id')
+			.references(() => tareas.id, { onDelete: 'cascade' })
+			.notNull(),
+		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
+		texto: text('texto').notNull(),
+		created_at: creado()
+	},
+	(t) => [index('idx_tareas_comentarios_tarea').on(t.tarea_id), aislamiento()]
 );
 
 export const notificaciones = pgTable(

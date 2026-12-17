@@ -16,7 +16,18 @@ export const TareaSchema = v.object({
 	estado: v.optional(v.enum(EstadosTarea), EstadosTarea.PENDIENTE),
 	prioridad: v.optional(v.enum(Prioridades), Prioridades.MEDIA),
 	fecha_entrega: v.optional(v.string()),
-	asignado_a: idOpcional
+	asignado_a: idOpcional,
+	privada: v.optional(v.boolean(), false)
+});
+
+export const ComentarioSchema = v.object({
+	tarea_id: v.number(),
+	texto: v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty('Escribí el comentario'),
+		v.maxLength(4000, 'El comentario es demasiado largo')
+	)
 });
 
 export const FiltroTareasSchema = v.optional(

@@ -2,7 +2,9 @@
 	import { FormErrors, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { page } from '$app/state';
 	import { guardarTarea, type TareaListada } from '../tareas.remote';
+	import ComentariosTarea from './ComentariosTarea.svelte';
 	import { ESTADOS_TAREA, EstadosTarea, PRIORIDADES_TAREA, Prioridades } from '../tipos';
 
 	type Empleado = { id: number; nombre: string; apellido: string | null };
@@ -18,6 +20,8 @@
 		form.fields.prioridad.value() ?? tarea?.prioridad ?? Prioridades.MEDIA
 	);
 	const idForm = $derived(`tarea-${tarea?.id ?? 'nueva'}`);
+	const usuarioId = $derived(page.data.user?.id ?? null);
+	const puedeCambiarPrivada = $derived(!tarea || tarea.creada_por_id === usuarioId);
 
 	export function abrir(seleccionada: TareaListada | null = null) {
 		tarea = seleccionada;
@@ -123,6 +127,23 @@
 				</select>
 			</FormFieldWrapper>
 
+			<label class="label items-start gap-3 text-sm">
+				<input
+					class="toggle mt-0.5 toggle-sm"
+					{...form.fields.privada.as('checkbox')}
+					checked={form.fields.privada.value() ?? tarea?.privada ?? false}
+					disabled={!puedeCambiarPrivada}
+				/>
+				<span class="whitespace-normal">
+					<span class="font-medium text-fuerte">Tarea privada</span>
+					<span class="block text-xs text-suave">
+						{puedeCambiarPrivada
+							? 'Solo la ves vos y la persona responsable. Si no, la ve todo el equipo.'
+							: 'Solo quien creó la tarea puede cambiar si es privada.'}
+					</span>
+				</span>
+			</label>
+
 			{#if tarea?.completada_at}
 				<p class="text-xs text-suave">
 					Completada el {formatearFecha(tarea.completada_at)}
@@ -130,5 +151,8 @@
 			{/if}
 			<FormErrors {form} />
 		</form>
+		{#if tarea}
+			<ComentariosTarea tareaId={tarea.id} {usuarioId} />
+		{/if}
 	{/key}
 </Modal>

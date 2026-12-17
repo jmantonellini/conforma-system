@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { safeParse } from 'valibot';
-import { TareaSchema } from './tareas.schema';
+import { ComentarioSchema, TareaSchema } from './tareas.schema';
 import { EstadosTarea, Prioridades } from './tipos';
 
 describe('TareaSchema', () => {
@@ -11,7 +11,8 @@ describe('TareaSchema', () => {
 			titulo: 'Comprar gas',
 			asignado_a: null,
 			estado: EstadosTarea.PENDIENTE,
-			prioridad: Prioridades.MEDIA
+			prioridad: Prioridades.MEDIA,
+			privada: false
 		});
 	});
 
@@ -28,5 +29,18 @@ describe('TareaSchema', () => {
 			fecha_entrega: '2026-12-01'
 		});
 		expect(resultado.success && resultado.output).toMatchObject({ id: 4, asignado_a: 2 });
+	});
+
+	it('acepta una tarea privada', () => {
+		const resultado = safeParse(TareaSchema, { titulo: 'Llamar al contador', privada: true });
+		expect(resultado.success && resultado.output.privada).toBe(true);
+	});
+});
+
+describe('ComentarioSchema', () => {
+	it('recorta el texto y rechaza comentarios vacíos', () => {
+		const resultado = safeParse(ComentarioSchema, { tarea_id: 1, texto: '  Listo  ' });
+		expect(resultado.success && resultado.output.texto).toBe('Listo');
+		expect(safeParse(ComentarioSchema, { tarea_id: 1, texto: '  ' }).success).toBe(false);
 	});
 });
