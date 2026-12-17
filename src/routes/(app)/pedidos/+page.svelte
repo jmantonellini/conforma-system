@@ -151,7 +151,7 @@
 				</span>
 			{/if}
 		</td>
-		<td class="max-w-56">
+		<td class="max-w-48">
 			<p class="truncate font-medium">
 				<Highlight text={pedido.cliente_nombre || '-'} query={busqueda} />
 			</p>
@@ -159,7 +159,7 @@
 				<p class="secundario truncate">vía {pedido.distribuidor_nombre}</p>
 			{/if}
 		</td>
-		<td class="hidden max-w-64 lg:table-cell">
+		<td class="hidden max-w-56 lg:table-cell">
 			{#if pedido.primer_articulo}
 				<p class="truncate">{pedido.primer_articulo}</p>
 				<p class="secundario">

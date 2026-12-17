@@ -109,7 +109,7 @@
 	>
 		<label for="menu-lateral" aria-label="Cerrar menú" class="drawer-overlay"></label>
 		<aside
-			class="flex min-h-full flex-col border-r border-base-300 bg-base-100 is-drawer-close:w-16 is-drawer-open:w-60"
+			class="flex min-h-full flex-col border-r border-base-300 bg-base-100 is-drawer-close:w-16 is-drawer-open:w-52"
 		>
 			<label
 				for="menu-lateral"

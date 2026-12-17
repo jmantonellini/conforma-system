@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
@@ -28,6 +29,18 @@
 
 	const form = enviarFeedback;
 	let sugerencias = $state(false);
+	let oscuro = $state(false);
+
+	onMount(() => {
+		oscuro = document.documentElement.dataset.theme === 'dark';
+	});
+
+	function cambiarTema(activar: boolean) {
+		oscuro = activar;
+		if (activar) localStorage.setItem('tema', 'oscuro');
+		else localStorage.removeItem('tema');
+		document.documentElement.dataset.theme = activar ? 'dark' : 'light';
+	}
 
 	const nombre = $derived(
 		[usuario.empleado?.nombre, usuario.empleado?.apellido].filter(Boolean).join(' ') ||
@@ -141,6 +154,17 @@
 					<a href={resolve('configuracion/empresa')}><Icono nombre="ajustes" /> Configuración</a>
 				</li>
 			{/if}
+			<li>
+				<label class="justify-between">
+					<span class="flex items-center gap-2"><Icono nombre="luna" /> Modo oscuro</span>
+					<input
+						type="checkbox"
+						class="toggle toggle-sm"
+						checked={oscuro}
+						onchange={(evento) => cambiarTema(evento.currentTarget.checked)}
+					/>
+				</label>
+			</li>
 			<li>
 				<button onclick={() => (sugerencias = true)}>
 					<Icono nombre="mensaje" /> Enviar sugerencia
