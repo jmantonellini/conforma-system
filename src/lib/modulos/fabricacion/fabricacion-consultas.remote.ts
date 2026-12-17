@@ -41,6 +41,7 @@ export const getOrdenesFabricacion = query(
 	v.object({
 		search: v.optional(v.string()),
 		estados: v.optional(v.array(v.pipe(v.number(), v.integer()))),
+		estadoSlugs: v.optional(v.array(v.string())),
 		responsables: v.optional(v.array(v.pipe(v.number(), v.integer()))),
 		sinResponsable: v.optional(v.boolean()),
 		prioridades: v.optional(v.array(v.pipe(v.number(), v.integer()))),

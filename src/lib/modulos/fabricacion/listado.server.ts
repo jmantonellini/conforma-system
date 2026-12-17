@@ -57,6 +57,7 @@ export function consultaOrdenes() {
 			pedido_id: pedidos.id,
 			pedido_numero: pedidos.numero_pedido,
 			tipo_trabajo: pedidos.tipo_trabajo,
+			fecha_entrega_pedido: pedidos.fecha_entrega_prometida,
 			producto_nombre: sql<string | null>`COALESCE(${productos.nombre}, ${productoStock.nombre})`,
 			empleado_nombre: empleados.nombre,
 			empleado_apellido: empleados.apellido,
@@ -75,7 +76,11 @@ export function consultaOrdenes() {
 }
 
 export async function listarOrdenesFabricacion(
-	filtros: Partial<FiltrosFabricacion> & { soloActivas?: boolean; limit?: number }
+	filtros: Partial<FiltrosFabricacion> & {
+		soloActivas?: boolean;
+		limit?: number;
+		estadoSlugs?: string[];
+	}
 ) {
 	const page = filtros.page ?? 1;
 	const limit = filtros.limit ?? 50;
@@ -119,6 +124,7 @@ export async function listarOrdenesFabricacion(
 				)
 			: undefined,
 		filtros.estados?.length ? inArray(estadoOrden.id, filtros.estados) : undefined,
+		filtros.estadoSlugs?.length ? inArray(estadoOrden.slug, filtros.estadoSlugs) : undefined,
 		responsables.length || filtros.sinResponsable
 			? or(
 					responsables.length ? inArray(ordenes_fabricacion.asignado_a, responsables) : undefined,
