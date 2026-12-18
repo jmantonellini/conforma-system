@@ -71,8 +71,8 @@
 			<FormFieldWrapper id="tarea-descripcion" label="Descripción">
 				<textarea
 					id="tarea-descripcion"
-					class="textarea"
-					rows="4"
+					class="textarea field-sizing-content max-h-[60vh] min-h-40 w-full"
+					rows="8"
 					{...form.fields.descripcion.as('text', tarea?.descripcion ?? '')}></textarea>
 			</FormFieldWrapper>
 
