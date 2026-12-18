@@ -16,10 +16,10 @@
 	}
 </script>
 
-<fieldset class="fieldset seccion">
+<fieldset class="@container fieldset seccion">
 	<legend class="fieldset-legend">Dirección</legend>
 
-	<div class="grid gap-4 md:grid-cols-3">
+	<div class="grid gap-4 @2xl:grid-cols-3">
 		<div class="flex w-full flex-col gap-2">
 			<label class="label" for="pais"> País </label>
 			<select

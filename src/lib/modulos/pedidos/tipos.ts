@@ -36,10 +36,20 @@ export const ESTADO_ENVIO = Object.freeze({
 	ENTREGADO: 'entregado'
 } as const);
 
+export const MOTIVOS_RETENCION_ENVIO = {
+	confirmacion_cliente: 'Esperando confirmación del cliente',
+	pago: 'Falta el pago o el anticipo',
+	detalles: 'Faltan definir detalles',
+	otro: 'Otro motivo'
+} as const;
+export type MotivoRetencionEnvio = keyof typeof MOTIVOS_RETENCION_ENVIO;
+
 export const ORDEN_PEDIDOS = ['pedido', 'cliente', 'estado', 'total', 'entrega'] as const;
 export type OrdenPedidos = (typeof ORDEN_PEDIDOS)[number];
 
 export const FILTRO_ENTREGA_PEDIDOS = [
+	{ valor: 'listos', etiqueta: 'Listos para enviar' },
+	{ valor: 'retenidos', etiqueta: 'Envío retenido' },
 	{ valor: 'atrasados', etiqueta: 'Atrasados' },
 	{ valor: 'proximos', etiqueta: 'Próximos 7 días' },
 	{ valor: 'sin_fecha', etiqueta: 'Sin fecha prometida' },

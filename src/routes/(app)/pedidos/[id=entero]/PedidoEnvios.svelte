@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
 	import {
 		Can,
 		EstadoBadge,
@@ -34,8 +35,27 @@
 	let {
 		pedidoId,
 		entrega,
-		lineas
-	}: { pedidoId: number; entrega: DatosEntrega; lineas: LineaEnvio[] } = $props();
+		lineas,
+		retenido = null
+	}: {
+		pedidoId: number;
+		entrega: DatosEntrega;
+		lineas: LineaEnvio[];
+		retenido?: string | null;
+	} = $props();
+
+	async function registrar() {
+		if (
+			retenido &&
+			!(await confirmar({
+				titulo: 'El envío está retenido',
+				mensaje: `Este pedido está marcado para no enviar (${retenido}). ¿Registrar el envío igual?`,
+				accion: 'Registrar igual'
+			}))
+		)
+			return;
+		showModal = true;
+	}
 
 	const porEnviar = $derived(
 		lineas.map((linea) => {
@@ -62,7 +82,7 @@
 	{#snippet acciones()}
 		<Can modulo="envios" accion="edit">
 			{#if quedanPendientes || !porEnviar.length}
-				<button class="btn btn-sm" onclick={() => (showModal = true)}>+ Registrar</button>
+				<button class="btn btn-sm" onclick={registrar}>+ Registrar</button>
 			{/if}
 		</Can>
 	{/snippet}

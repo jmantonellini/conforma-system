@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -105,7 +106,9 @@
 			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/proveedores')}>
 				← Saldos de proveedores
 			</a>
-			<h1 class="titulo-pagina">{proveedor.razon_social}</h1>
+			<h1 class="titulo-pagina">
+				<EditarContacto id={proveedor.contacto_id}>{proveedor.razon_social}</EditarContacto>
+			</h1>
 			<p class="text-sm text-suave">
 				{#if proveedor.cuit}CUIT <span class="font-mono">{proveedor.cuit}</span> ·{/if}
 				{ETIQUETA_CONDICION_IVA[proveedor.condicion_iva]}
@@ -113,9 +116,6 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<a class="btn btn-ghost btn-sm" href={resolve(`contactos/${proveedor.contacto_id}`)}>
-				Ver contacto
-			</a>
 			<Can modulo="finanzas" accion="create">
 				<a class="btn btn-sm" href={resolve(`finanzas/compras/nuevo?proveedor=${proveedor.id}`)}>
 					Cargar comprobante

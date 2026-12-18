@@ -161,6 +161,7 @@ export async function obtenerOrdenCompra(id: number) {
 		.select({
 			orden: ordenes_compra,
 			proveedor: {
+				id: contactos.id,
 				razon_social: contactos.razon_social,
 				cuit: contactos.cuit,
 				telefono: contactos.telefono,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -28,12 +29,13 @@
 	} from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import { confirmar as confirmarCambio } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
+	import { MOTIVOS_RETENCION_ENVIO, PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
 	import { ESTADO_RESERVA } from '#lib/modulos/stock/tipos.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 	import PedidoEnvios from './PedidoEnvios.svelte';
+	import RetencionEnvio from './RetencionEnvio.svelte';
 	import PedidoEntrega from './PedidoEntrega.svelte';
 	import { cambiarTipoTrabajoPedido } from '#lib/modulos/pedidos/entrega.remote.ts';
 	import {
@@ -82,6 +84,10 @@
 	);
 	let editando = $state(false);
 	let guardando = $state(false);
+	let retencionEnvio = $state<RetencionEnvio>();
+	const puedeRetener = $derived(
+		puedeEditarDatos && !pedido.retencion && pedido.estado.slug !== PEDIDO_SLUG.ENTREGADO
+	);
 	let borrador = $state({
 		tipo: 'fabricacion' as TipoTrabajo,
 		factura: '',
@@ -219,16 +225,32 @@
 					onSubmit={guardarDatos}
 				/>
 			{:else if puedeEditarDatos}
+				{#if puedeRetener}
+					<button class="btn btn-ghost btn-sm" onclick={() => retencionEnvio?.abrir()}>
+						Retener envío
+					</button>
+				{/if}
 				<button class="btn btn-sm" onclick={empezarEdicion}>Editar</button>
 			{/if}
 		{/snippet}
 	</EncabezadoDetalle>
 
+	<RetencionEnvio
+		bind:this={retencionEnvio}
+		pedidoId={pedido.id}
+		retencion={pedido.retencion}
+		editable={puedeEditarDatos}
+	/>
+
 	<Seccion>
 		<dl class="datos">
 			<div>
 				<dt>Cliente</dt>
-				<dd>{pedido.cliente?.razon_social ?? '-'}</dd>
+				<dd>
+					<EditarContacto id={pedido.cliente?.id}>
+						{pedido.cliente?.razon_social ?? '-'}
+					</EditarContacto>
+				</dd>
 			</div>
 			{#if contacto}
 				<div>
@@ -521,6 +543,7 @@
 			<Can modulo="envios">
 				<PedidoEnvios
 					pedidoId={pedido.id}
+					retenido={pedido.retencion ? MOTIVOS_RETENCION_ENVIO[pedido.retencion.motivo] : null}
 					entrega={pedido.entrega.datos}
 					lineas={lineas
 						.filter((linea) => !linea.es_flete_recepcion && linea.cantidad > 0)

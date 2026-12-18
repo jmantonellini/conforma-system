@@ -48,7 +48,9 @@ import { direction } from '#lib/server/listados.ts';
 import {
 	FILTRO_COBRO_PEDIDOS,
 	FILTRO_ENTREGA_PEDIDOS,
-	ORDEN_PEDIDOS
+	MOTIVOS_RETENCION_ENVIO,
+	ORDEN_PEDIDOS,
+	type MotivoRetencionEnvio
 } from '#lib/modulos/pedidos/tipos.ts';
 
 const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.integer());
@@ -338,3 +340,72 @@ export const editarDatosPedido = command(
 		return { success: true };
 	}
 );
+
+const pedidoId = v.pipe(v.number(), v.integer(), v.minValue(1));
+
+export const retenerEnvio = command(
+	v.object({
+		id: pedidoId,
+		motivo: v.picklist(
+			Object.keys(MOTIVOS_RETENCION_ENVIO) as MotivoRetencionEnvio[],
+			'Elegí el motivo'
+		),
+		nota: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(500, 'Máximo 500 caracteres')))
+	}),
+	async ({ id, motivo, nota }) => {
+		const user = await requirePermission('pedidos', 'edit');
+		if (motivo === 'otro' && !nota) error(400, 'Contá por qué se retiene el envío');
+		await db.transaction(async (tx) => {
+			const [actualizado] = await tx
+				.update(pedidos)
+				.set({
+					envio_retenido_motivo: motivo,
+					envio_retenido_nota: nota || null,
+					envio_retenido_por: user.id,
+					envio_retenido_at: new Date(),
+					updated_at: new Date()
+				})
+				.where(eq(pedidos.id, id))
+				.returning({ id: pedidos.id });
+			if (!actualizado) error(404, 'Pedido no encontrado');
+			await registrarAuditoria(tx, {
+				entidad: 'pedido',
+				entidadId: id,
+				usuarioId: user.id,
+				accion: 'envio',
+				detalle: [`Envío retenido: ${MOTIVOS_RETENCION_ENVIO[motivo]}`, nota]
+					.filter(Boolean)
+					.join('\n')
+			});
+		});
+		refrescarPedidos(id);
+		return { success: true };
+	}
+);
+
+export const liberarEnvio = command(pedidoId, async (id) => {
+	const user = await requirePermission('pedidos', 'edit');
+	await db.transaction(async (tx) => {
+		const [actualizado] = await tx
+			.update(pedidos)
+			.set({
+				envio_retenido_motivo: null,
+				envio_retenido_nota: null,
+				envio_retenido_por: null,
+				envio_retenido_at: null,
+				updated_at: new Date()
+			})
+			.where(sql`${pedidos.id} = ${id} and ${pedidos.envio_retenido_motivo} is not null`)
+			.returning({ id: pedidos.id });
+		if (!actualizado) return;
+		await registrarAuditoria(tx, {
+			entidad: 'pedido',
+			entidadId: id,
+			usuarioId: user.id,
+			accion: 'envio',
+			detalle: 'Envío liberado: listo para enviar'
+		});
+	});
+	refrescarPedidos(id);
+	return { success: true };
+});

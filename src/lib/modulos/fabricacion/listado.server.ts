@@ -53,6 +53,7 @@ export function consultaOrdenes() {
 				es_final: estadoOrden.es_final
 			},
 			cantidad_producida: sql<number>`COALESCE(${resumen.terminadas}, 0)`,
+			cliente_id: contactos.id,
 			cliente_nombre: contactos.razon_social,
 			pedido_id: pedidos.id,
 			pedido_numero: pedidos.numero_pedido,

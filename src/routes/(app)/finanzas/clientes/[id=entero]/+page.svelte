@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { resolve } from '$app/paths';
 	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table, deRuta } from '#lib/ui/index.ts';
 	import BajaSaldoDialog from '#lib/modulos/finanzas/componentes/BajaSaldoDialog.svelte';
@@ -50,7 +51,9 @@
 			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/clientes')}>
 				← Cuentas corrientes
 			</a>
-			<h1 class="titulo-pagina">{cuenta.cliente.razon_social}</h1>
+			<h1 class="titulo-pagina">
+				<EditarContacto {id}>{cuenta.cliente.razon_social}</EditarContacto>
+			</h1>
 			<p class="text-sm text-suave">
 				{#if cuenta.cliente.cuit}CUIT <span class="font-mono">{cuenta.cliente.cuit}</span>{/if}
 				{#if cuenta.cliente.telefono}· {cuenta.cliente.telefono}{/if}
@@ -58,7 +61,6 @@
 			</p>
 		</div>
 		<div class="flex gap-2">
-			<a class="btn btn-ghost btn-sm" href={resolve(`contactos/${id}`)}>Ver contacto</a>
 			{#if cuenta.pendientes.length || cuenta.facturas.length}
 				<Can modulo="finanzas" accion="delete">
 					<button class="btn btn-ghost btn-sm" onclick={() => dialogoBaja?.abrir()}>

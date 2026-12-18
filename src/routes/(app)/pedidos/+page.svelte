@@ -175,6 +175,11 @@
 				class="badge-sm"
 				estado={{ nombre: pedido.estado_nombre, color: pedido.estado_color }}
 			/>
+			{#if pedido.envio_retenido}
+				<p class="mt-1 text-xs font-medium text-warning">No enviar</p>
+			{:else if pedido.listo_para_enviar}
+				<p class="mt-1 text-xs font-medium text-success">Listo para enviar</p>
+			{/if}
 		</td>
 		<td class="hidden md:table-cell">
 			{#if unidades?.total}

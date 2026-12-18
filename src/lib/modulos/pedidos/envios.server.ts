@@ -1,11 +1,42 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
-import { envio_lineas, lineas_pedido, productos } from '#lib/server/db/schema/index.ts';
+import {
+	envio_lineas,
+	estados,
+	lineas_pedido,
+	ordenes_fabricacion,
+	productos,
+	unidades_fabricacion
+} from '#lib/server/db/schema/index.ts';
 
 export type ContenidoEnvio = { linea_pedido_id: number; descripcion: string; cantidad: number };
 
 export const enviadoDeLinea = sql<number>`(select coalesce(sum(${envio_lineas.cantidad}), 0)::int from ${envio_lineas} where ${envio_lineas.linea_pedido_id} = ${lineas_pedido.id})`;
+
+const unidadesDeLinea = sql`(
+	${unidades_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
+	or (
+		${unidades_fabricacion.linea_pedido_id} is null
+		and ${unidades_fabricacion.orden_fabricacion_id} in (
+			select ${ordenes_fabricacion.id} from ${ordenes_fabricacion}
+			where ${ordenes_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
+		)
+	)
+)`;
+
+export const listoDeLinea = (
+	pedidoCompletado: SQL
+) => sql<number>`least(${lineas_pedido.cantidad}, case
+	when exists (select 1 from ${unidades_fabricacion} where ${unidadesDeLinea})
+		then (
+			select count(*)::int from ${unidades_fabricacion}
+			join ${estados} as estado_unidad on estado_unidad.id = ${unidades_fabricacion.estado_id}
+			where estado_unidad.es_final and ${unidadesDeLinea}
+		)
+	when ${pedidoCompletado} then ${lineas_pedido.cantidad}
+	else 0
+end)`;
 
 const descripcionLinea = sql<string>`coalesce(${productos.nombre}, ${lineas_pedido.descripcion_personalizada}, 'Producto')`;
 

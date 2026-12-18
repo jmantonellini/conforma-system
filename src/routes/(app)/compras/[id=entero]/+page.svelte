@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -104,7 +105,7 @@
 	>
 		{#snippet descripcion()}
 			<EstadoBadge class="badge-sm" estado={ESTADO_ORDEN_COMPRA[orden.estado]} />
-			{orden.proveedor.razon_social}
+			<EditarContacto id={orden.proveedor.id}>{orden.proveedor.razon_social}</EditarContacto>
 			{#if orden.proveedor.cuit}· CUIT {orden.proveedor.cuit}{/if}
 		{/snippet}
 		{#snippet acciones()}

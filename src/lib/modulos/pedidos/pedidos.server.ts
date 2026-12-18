@@ -16,7 +16,9 @@ import {
 	cotizaciones,
 	contactos,
 	reservas_stock,
-	ubicaciones_stock
+	ubicaciones_stock,
+	usuarios,
+	empleados
 } from '#lib/server/db/schema/index.ts';
 import {
 	aliasedTable,
@@ -37,6 +39,7 @@ import {
 import { avisarCambioEstadoPedido } from './avisos.server';
 import {
 	PEDIDO_SLUG,
+	type MotivoRetencionEnvio,
 	type FiltroCobroPedidos,
 	type FiltroEntregaPedidos,
 	type OrdenPedidos
@@ -64,7 +67,12 @@ import {
 } from '#lib/modulos/stock/stock.server.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { columnasEntrega } from './entrega.server';
-import { contenidoDeEnvios, describirContenido, enviadoDeLinea } from './envios.server';
+import {
+	contenidoDeEnvios,
+	describirContenido,
+	enviadoDeLinea,
+	listoDeLinea
+} from './envios.server';
 import {
 	ENTREGA_VACIA,
 	TIPOS_TRABAJO,
@@ -183,6 +191,16 @@ export async function obtenerPedidoDetalle(id: number) {
 			tipo_trabajo: pedidos.tipo_trabajo,
 			entrega_propia: columnasEntrega(pedidos),
 			entrega_cliente: columnasEntrega(contactos),
+			retencion: {
+				motivo: pedidos.envio_retenido_motivo,
+				nota: pedidos.envio_retenido_nota,
+				fecha: pedidos.envio_retenido_at,
+				por: sql<string | null>`(
+					select coalesce(${empleados.nombre}, ${usuarios.username}) from ${usuarios}
+					left join ${empleados} on ${empleados.id} = ${usuarios.empleado_id}
+					where ${usuarios.id} = ${pedidos.envio_retenido_por}
+				)`
+			},
 			anticipo: pedidos.anticipo,
 			total: pedidos.precio_total,
 			moneda: pedidos.moneda,
@@ -277,10 +295,13 @@ export async function obtenerPedidoDetalle(id: number) {
 	}));
 	const ordenes = [...new Set(lineas.flatMap((linea) => (linea.orden_id ? [linea.orden_id] : [])))];
 
-	const { entrega_propia, entrega_cliente, ...datosPedido } = pedido;
+	const { entrega_propia, entrega_cliente, retencion, ...datosPedido } = pedido;
 	return {
 		pedido: {
 			...datosPedido,
+			retencion: retencion.motivo
+				? { ...retencion, motivo: retencion.motivo as MotivoRetencionEnvio }
+				: null,
 			entrega: resolverEntrega(entrega_propia ?? ENTREGA_VACIA, entrega_cliente),
 			transiciones,
 			navegacion: {
@@ -316,7 +337,19 @@ const saldoPedido = sql<number>`(coalesce(${pedidos.precio_total}, 0) - ${pagado
 const entregaPedido = sql`coalesce(${pedidos.fecha_entrega_real}, ${pedidos.fecha_entrega_prometida})`;
 const pendienteDeEntrega = sql`${pedidos.fecha_entrega_real} is null and not coalesce(${estados.es_final}, false)`;
 
+const listoParaEnviar = sql<boolean>`(
+	${pedidos.envio_retenido_motivo} is null
+	and coalesce(${estados.slug}, '') not in (${PEDIDO_SLUG.ENTREGADO}, ${PEDIDO_SLUG.CANCELADO})
+	and exists (
+		select 1 from ${lineas_pedido}
+		where ${lineas_pedido.pedido_id} = ${pedidos.id} and not ${lineas_pedido.es_flete_recepcion}
+			and ${listoDeLinea(sql`${estados.slug} = ${PEDIDO_SLUG.COMPLETADO}`)} > ${enviadoDeLinea}
+	)
+)`;
+
 const CONDICION_ENTREGA: Record<FiltroEntregaPedidos, SQL> = {
+	listos: listoParaEnviar,
+	retenidos: sql`${pedidos.envio_retenido_motivo} is not null and ${pendienteDeEntrega}`,
 	atrasados: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} < now()`,
 	proximos: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} between now() and now() + interval '7 days'`,
 	sin_fecha: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} is null`,
@@ -412,6 +445,8 @@ export async function getPedidosListado({
 				tipo_trabajo: pedidos.tipo_trabajo,
 				entrega_propia: columnasEntrega(pedidos),
 				entrega_cliente: columnasEntrega(contactos),
+				envio_retenido: pedidos.envio_retenido_motivo,
+				listo_para_enviar: listoParaEnviar,
 				estado_id: pedidos.estado_id,
 				estado_slug: estados.slug,
 				estado_nombre: estados.nombre,
@@ -754,6 +789,10 @@ async function aplicarEfectosEstado(
 	await procesarReservasPedidoTx(tx, pedido.id, 'consumir', usuarioId);
 	return {
 		fecha_entrega_real: fechaDeEntrega(fechaEntrega, pedido.fecha_pedido),
+		envio_retenido_motivo: null,
+		envio_retenido_nota: null,
+		envio_retenido_por: null,
+		envio_retenido_at: null,
 		...(descuentaComision && { comision_distribuidor_descontada: true })
 	};
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import AtributosResumen from '#lib/modulos/productos/componentes/AtributosResumen.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
@@ -216,7 +217,11 @@
 				<div>
 					<dt>Cliente</dt>
 					<dd>
-						{orden.es_para_stock ? 'Stock interno' : (orden.cliente_nombre ?? '-')}
+						{#if orden.es_para_stock}
+							Stock interno
+						{:else}
+							<EditarContacto id={orden.cliente_id}>{orden.cliente_nombre ?? '-'}</EditarContacto>
+						{/if}
 					</dd>
 				</div>
 				{#if orden.tipo_trabajo && orden.tipo_trabajo !== 'fabricacion'}

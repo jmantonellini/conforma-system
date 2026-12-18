@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -219,7 +220,9 @@
 			<div>
 				<dt>Cliente</dt>
 				<dd>
-					{cliente?.razon_social ?? 'Contacto no disponible'}
+					<EditarContacto id={cliente?.id}>
+						{cliente?.razon_social ?? 'Contacto no disponible'}
+					</EditarContacto>
 					{#if cliente?.nombre || cliente?.apellido}
 						<span class="block text-sm text-suave">
 							{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}

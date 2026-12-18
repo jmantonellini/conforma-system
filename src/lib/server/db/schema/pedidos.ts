@@ -68,6 +68,12 @@ export const pedidos = pgTable(
 		historico: boolean('historico').notNull().default(false),
 		tipo_trabajo: tipoTrabajo(),
 		...datosEntrega(),
+		envio_retenido_motivo: text('envio_retenido_motivo'),
+		envio_retenido_nota: text('envio_retenido_nota'),
+		envio_retenido_por: integer('envio_retenido_por').references(() => usuarios.id, {
+			onDelete: 'set null'
+		}),
+		envio_retenido_at: fecha('envio_retenido_at'),
 		created_at: creado(),
 		updated_at: actualizado()
 	},
