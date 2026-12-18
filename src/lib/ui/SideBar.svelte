@@ -141,7 +141,7 @@
 							<span class="is-drawer-close:hidden">{tab.label}</span>
 						</a>
 						{#if tab.subtabs && abierto && (tabActivo(tab) || expandida === tab.href)}
-							<ul class="submenu" transition:slide={{ duration: 160 }}>
+							<ul class="submenu is-drawer-close:hidden" transition:slide={{ duration: 160 }}>
 								{#each tab.subtabs as subtab (subtab.href)}
 									<li>
 										<a
