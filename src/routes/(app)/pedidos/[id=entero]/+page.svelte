@@ -13,6 +13,7 @@
 		Seccion,
 		Table,
 		CampoFecha,
+		Modal,
 		deRuta
 	} from '#lib/ui/index.ts';
 	import type { Transicion } from '#lib/ui/EncabezadoDetalle.svelte';
@@ -85,6 +86,7 @@
 		tipo: 'fabricacion' as TipoTrabajo,
 		factura: '',
 		entrega: '',
+		entregado: '',
 		observaciones: ''
 	});
 
@@ -93,6 +95,7 @@
 			tipo: pedido.tipo_trabajo,
 			factura: pedido.factura ?? '',
 			entrega: pedido.fecha_entrega_prometida ? fechaInput(pedido.fecha_entrega_prometida) : '',
+			entregado: pedido.fecha_entrega_real ? fechaInput(pedido.fecha_entrega_real) : '',
 			observaciones: pedido.observaciones ?? ''
 		};
 		editando = true;
@@ -108,6 +111,7 @@
 				id: pedido.id,
 				factura: borrador.factura.trim() || null,
 				fecha_entrega_prometida: borrador.entrega || null,
+				...(borrador.entregado && { fecha_entrega_real: borrador.entregado }),
 				observaciones: borrador.observaciones.trim() || null
 			});
 			editando = false;
@@ -127,7 +131,41 @@
 		[ESTADO_RESERVA.LIBERADA]: 'Reserva liberada'
 	} as Record<string, string>;
 
-	async function moverPedido({ estado_destino_id, destino_nombre, destino_slug }: Transicion) {
+	let entregando = $state<{ transicion: Transicion; fecha: string } | null>(null);
+	let marcandoEntrega = $state(false);
+
+	async function confirmarEntrega() {
+		if (!entregando?.fecha) return;
+		marcandoEntrega = true;
+		const { transicion, fecha } = entregando;
+		if (await enviarCambio(transicion, fecha)) entregando = null;
+		marcandoEntrega = false;
+	}
+
+	async function enviarCambio(
+		{ estado_destino_id, destino_nombre }: Transicion,
+		fecha_entrega?: string
+	) {
+		try {
+			await cambiarEstadoPedido({
+				pedido_id: String(pedido.id),
+				estado_destino_id: String(estado_destino_id),
+				fecha_entrega
+			});
+			toast.success(`Pedido ${destino_nombre.toLowerCase()}`);
+			return true;
+		} catch (error) {
+			toast.error(mensajeError(error, 'No se pudo cambiar el estado'));
+			return false;
+		}
+	}
+
+	async function moverPedido(transicion: Transicion) {
+		const { destino_nombre, destino_slug } = transicion;
+		if (destino_slug === PEDIDO_SLUG.ENTREGADO) {
+			entregando = { transicion, fecha: fechaInput() };
+			return;
+		}
 		const confirmar =
 			destino_slug === PEDIDO_SLUG.CANCELADO || destino_slug === PEDIDO_SLUG.DEMORADO;
 		if (
@@ -140,15 +178,7 @@
 			}))
 		)
 			return;
-		try {
-			await cambiarEstadoPedido({
-				pedido_id: String(pedido.id),
-				estado_destino_id: String(estado_destino_id)
-			});
-			toast.success(`Pedido ${destino_nombre.toLowerCase()}`);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar el estado'));
-		}
+		await enviarCambio(transicion);
 	}
 
 	async function eliminar() {
@@ -253,6 +283,18 @@
 				<FormFieldWrapper id="pedido-entrega" label="Entrega prometida">
 					<CampoFecha id="pedido-entrega" class="w-full" bind:value={borrador.entrega} />
 				</FormFieldWrapper>
+				{#if pedido.fecha_entrega_real}
+					<FormFieldWrapper id="pedido-entregado" label="Fecha de entrega">
+						<CampoFecha
+							id="pedido-entregado"
+							class="w-full"
+							required
+							min={fechaInput(pedido.fecha)}
+							max={fechaInput()}
+							bind:value={borrador.entregado}
+						/>
+					</FormFieldWrapper>
+				{/if}
 				<FormFieldWrapper id="pedido-factura" label="Factura">
 					<input
 						id="pedido-factura"
@@ -282,6 +324,12 @@
 							: 'Sin fecha'}
 					</dd>
 				</div>
+				{#if pedido.fecha_entrega_real}
+					<div>
+						<dt>Entregado el</dt>
+						<dd>{formatearFecha(pedido.fecha_entrega_real)}</dd>
+					</div>
+				{/if}
 				<div>
 					<dt>Factura</dt>
 					<dd class={[!pedido.factura && 'text-suave']}>
@@ -491,6 +539,33 @@
 		</div>
 	</div>
 </PageLayout>
+
+<Modal
+	open={!!entregando}
+	titulo="Marcar como entregado"
+	descripcion="Si se entregó otro día, cambiá la fecha para que quede bien registrada."
+	ancho="sm"
+	alCerrar={() => (entregando = null)}
+	accion={{
+		etiqueta: 'Marcar entregado',
+		onclick: confirmarEntrega,
+		pendiente: marcandoEntrega,
+		deshabilitada: !entregando?.fecha
+	}}
+>
+	{#if entregando}
+		<FormFieldWrapper id="fecha-entregado" label="Fecha de entrega" required>
+			<CampoFecha
+				id="fecha-entregado"
+				class="w-full"
+				required
+				min={fechaInput(pedido.fecha)}
+				max={fechaInput()}
+				bind:value={entregando.fecha}
+			/>
+		</FormFieldWrapper>
+	{/if}
+</Modal>
 
 {#if veImportes}
 	<CambiarMonedaDialog

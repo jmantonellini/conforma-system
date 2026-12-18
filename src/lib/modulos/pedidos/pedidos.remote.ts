@@ -26,6 +26,7 @@ import {
 	PedidoSchema,
 	crearPedidoServicio,
 	cambiarEstadoPedidoServicio,
+	fechaDeEntrega,
 	getHistorialPedidoServicio,
 	getLineasPedidoSinOrdenServicio,
 	getPedidosActivosServicio,
@@ -160,7 +161,8 @@ export const cambiarEstadoPedido = command(
 	v.object({
 		pedido_id: idDesdeTexto,
 		estado_destino_id: idDesdeTexto,
-		comentario: v.optional(v.string())
+		comentario: v.optional(v.string()),
+		fecha_entrega: v.optional(v.pipe(v.string(), v.isoDate('Fecha inválida')))
 	}),
 	async (cambio) => {
 		const user = await requirePermission('pedidos', 'edit');
@@ -273,15 +275,18 @@ export const editarDatosPedido = command(
 		id: v.pipe(v.number(), v.integer(), v.minValue(1)),
 		factura: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(100))),
 		fecha_entrega_prometida: v.nullable(v.pipe(v.string(), v.isoDate('Fecha inválida'))),
+		fecha_entrega_real: v.optional(v.pipe(v.string(), v.isoDate('Fecha inválida'))),
 		observaciones: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2000)))
 	}),
-	async ({ id, factura, fecha_entrega_prometida, observaciones }) => {
+	async ({ id, factura, fecha_entrega_prometida, fecha_entrega_real, observaciones }) => {
 		const user = await requirePermission('pedidos', 'edit');
 		await db.transaction(async (tx) => {
 			const [actual] = await tx
 				.select({
 					factura: pedidos.factura,
 					fecha: pedidos.fecha_entrega_prometida,
+					entregado: pedidos.fecha_entrega_real,
+					fecha_pedido: pedidos.fecha_pedido,
 					observaciones: pedidos.observaciones
 				})
 				.from(pedidos)
@@ -291,6 +296,9 @@ export const editarDatosPedido = command(
 			const nuevaFactura = factura || null;
 			const nuevasObservaciones = observaciones || null;
 			const fechaAnterior = actual.fecha ? fechaInput(actual.fecha) : null;
+			const entregaAnterior = actual.entregado ? fechaInput(actual.entregado) : null;
+			const cambiaEntrega =
+				Boolean(entregaAnterior && fecha_entrega_real) && entregaAnterior !== fecha_entrega_real;
 			const textoFecha = (valor: string | null) =>
 				valor ? valor.split('-').reverse().join('/') : 'sin fecha';
 			const cambios = [
@@ -298,6 +306,8 @@ export const editarDatosPedido = command(
 					(nuevaFactura ? `Factura: ${nuevaFactura}` : 'Factura quitada'),
 				fechaAnterior !== fecha_entrega_prometida &&
 					`Entrega prometida: ${textoFecha(fechaAnterior)} → ${textoFecha(fecha_entrega_prometida)}`,
+				cambiaEntrega &&
+					`Fecha de entrega: ${textoFecha(entregaAnterior)} → ${textoFecha(fecha_entrega_real!)}`,
 				(actual.observaciones || null) !== nuevasObservaciones &&
 					(nuevasObservaciones ? 'Observaciones actualizadas' : 'Observaciones quitadas')
 			].filter((cambio): cambio is string => Boolean(cambio));
@@ -310,6 +320,9 @@ export const editarDatosPedido = command(
 						? fechaDesdeInput(fecha_entrega_prometida)
 						: null,
 					observaciones: nuevasObservaciones,
+					...(cambiaEntrega && {
+						fecha_entrega_real: fechaDeEntrega(fecha_entrega_real, actual.fecha_pedido)
+					}),
 					updated_at: new Date()
 				})
 				.where(eq(pedidos.id, id));

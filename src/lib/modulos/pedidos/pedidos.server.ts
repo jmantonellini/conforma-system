@@ -43,6 +43,7 @@ import {
 } from '#lib/modulos/pedidos/tipos.ts';
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
 import {
 	estadoPorSlug,
 	historialEstados,
@@ -175,6 +176,7 @@ export async function obtenerPedidoDetalle(id: number) {
 			},
 			fecha: pedidos.fecha_pedido,
 			fecha_entrega_prometida: pedidos.fecha_entrega_prometida,
+			fecha_entrega_real: pedidos.fecha_entrega_real,
 			observaciones: pedidos.observaciones,
 			factura: pedidos.factura,
 			historico: pedidos.historico,
@@ -710,11 +712,21 @@ export async function crearPedidoServicio(data: NuevoPedido, usuarioId: number) 
 	});
 }
 
+export function fechaDeEntrega(valor: string | undefined, fechaPedido: Date | string) {
+	if (!valor || valor === fechaInput()) return new Date();
+	if (valor > fechaInput()) error(400, 'La fecha de entrega no puede ser futura');
+	if (valor < fechaInput(fechaPedido)) {
+		error(400, 'La fecha de entrega no puede ser anterior a la del pedido');
+	}
+	return fechaDesdeInput(valor);
+}
+
 async function aplicarEfectosEstado(
 	tx: Tx,
 	pedido: typeof pedidos.$inferSelect,
 	destino: { slug: string; es_final: boolean },
-	usuarioId: number
+	usuarioId: number,
+	fechaEntrega?: string
 ) {
 	if (destino.slug !== PEDIDO_SLUG.ENTREGADO) {
 		if (destino.es_final) await procesarReservasPedidoTx(tx, pedido.id, 'liberar', usuarioId);
@@ -741,7 +753,7 @@ async function aplicarEfectosEstado(
 	}
 	await procesarReservasPedidoTx(tx, pedido.id, 'consumir', usuarioId);
 	return {
-		fecha_entrega_real: new Date(),
+		fecha_entrega_real: fechaDeEntrega(fechaEntrega, pedido.fecha_pedido),
 		...(descuentaComision && { comision_distribuidor_descontada: true })
 	};
 }
@@ -750,14 +762,15 @@ export async function cambiarEstadoPedidoServicio(
 	{
 		pedido_id,
 		estado_destino_id,
-		comentario
-	}: { pedido_id: number; estado_destino_id: number; comentario?: string },
+		comentario,
+		fecha_entrega
+	}: { pedido_id: number; estado_destino_id: number; comentario?: string; fecha_entrega?: string },
 	usuarioId: number
 ) {
 	await db.transaction(async (tx) => {
 		const pedido = await bloquearPedido(tx, pedido_id);
 		const destino = await validarTransicion(tx, pedido.estado_id, estado_destino_id);
-		const efectos = await aplicarEfectosEstado(tx, pedido, destino, usuarioId);
+		const efectos = await aplicarEfectosEstado(tx, pedido, destino, usuarioId, fecha_entrega);
 
 		await tx
 			.update(pedidos)

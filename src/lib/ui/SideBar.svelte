@@ -35,18 +35,59 @@
 	let cierre: ReturnType<typeof setTimeout> | undefined;
 	const puedeFlotar = () => matchMedia('(hover: hover) and (min-width: 1024px)').matches;
 
-	function mostrarFlotante(evento: MouseEvent, tab: Tab) {
+	let puntero = { x: 0, y: 0 };
+	let ancla: { x: number; y: number } | null = null;
+	let menuFlotante: HTMLElement | undefined;
+
+	const seguirPuntero = (evento: PointerEvent) => {
+		puntero = { x: evento.clientX, y: evento.clientY };
+	};
+
+	function enCamino() {
+		if (!ancla || !menuFlotante) return false;
+		const { left, top, bottom } = menuFlotante.getBoundingClientRect();
+		const vertices = [ancla, { x: left, y: top - 12 }, { x: left, y: bottom + 12 }];
+		const lados = vertices.map((a, i) => {
+			const b = vertices[(i + 1) % 3];
+			return (puntero.x - b.x) * (a.y - b.y) - (a.x - b.x) * (puntero.y - b.y);
+		});
+		return lados.every((lado) => lado >= 0) || lados.every((lado) => lado <= 0);
+	}
+
+	function cuandoLlegue(accion: () => void, limite = Date.now() + 600) {
 		clearTimeout(cierre);
+		cierre = setTimeout(() => {
+			if (enCamino() && Date.now() < limite) cuandoLlegue(accion, limite);
+			else accion();
+		}, 100);
+	}
+
+	function abrirFlotante(fila: HTMLElement, tab: Tab) {
 		if (!tab.subtabs?.length || !puedeFlotar() || (abierto && tabActivo(tab))) {
 			flotante = null;
 			return;
 		}
-		const fila = evento.currentTarget as HTMLElement;
 		const borde = fila.closest('aside')?.getBoundingClientRect().right ?? 0;
 		flotante = { tab, top: fila.getBoundingClientRect().top, left: borde };
 	}
 
+	function mostrarFlotante(evento: MouseEvent, tab: Tab) {
+		const fila = evento.currentTarget as HTMLElement;
+		if (flotante && flotante.tab !== tab && enCamino()) {
+			cuandoLlegue(() => abrirFlotante(fila, tab));
+			return;
+		}
+		clearTimeout(cierre);
+		abrirFlotante(fila, tab);
+	}
+
+	function salirDeFila() {
+		ancla = { ...puntero };
+		cuandoLlegue(() => (flotante = null));
+	}
+
 	function ocultarFlotante() {
+		ancla = null;
 		clearTimeout(cierre);
 		cierre = setTimeout(() => (flotante = null), 150);
 	}
@@ -54,10 +95,14 @@
 	const mantenerFlotante = () => clearTimeout(cierre);
 
 	function ubicar(menu: HTMLElement) {
+		menuFlotante = menu;
 		menu.showPopover();
 		const { top, height } = menu.getBoundingClientRect();
 		const maximo = innerHeight - height - 8;
 		if (top > maximo) menu.style.top = `${Math.max(8, maximo)}px`;
+		return () => {
+			if (menuFlotante === menu) menuFlotante = undefined;
+		};
 	}
 
 	function puntaje(href: string) {
@@ -89,6 +134,8 @@
 	const tabActivo = (tab: Tab) =>
 		tab.subtabs?.length ? tab.subtabs.some((s) => activo(s.href)) : activo(tab.href);
 </script>
+
+<svelte:window onpointermove={seguirPuntero} />
 
 <div class="drawer grow lg:drawer-open">
 	<input id="menu-lateral" type="checkbox" class="drawer-toggle" bind:checked={abierto} />
@@ -123,10 +170,7 @@
 			</label>
 			<ul class="menu w-full grow gap-1 max-lg:pt-3">
 				{#each tabs as tab (tab.href)}
-					<li
-						onmouseenter={(evento) => mostrarFlotante(evento, tab)}
-						onmouseleave={ocultarFlotante}
-					>
+					<li onmouseenter={(evento) => mostrarFlotante(evento, tab)} onmouseleave={salirDeFila}>
 						<a
 							href={resolve(tab.href.slice(1) as Path as '')}
 							class={[
