@@ -61,9 +61,7 @@
 	}: Props = $props();
 	let incluirIva = $state(untrack(() => incluirIvaInicial));
 	let descuentoGlobal = $state(untrack(() => descuentoGlobalInicial));
-	let condicionesPago = $state(
-		untrack(() => condicionesPagoInicial ?? '50% de anticipo al aprobar, saldo contra entrega.')
-	);
+	let condicionesPago = $state(untrack(() => condicionesPagoInicial ?? ''));
 	let validezDias = $state(untrack(() => validezInicial));
 	let precioTotalIngresado = $state<string | null>(
 		untrack(() => (precioTotalInicial === null ? null : formatearDosDecimales(precioTotalInicial)))

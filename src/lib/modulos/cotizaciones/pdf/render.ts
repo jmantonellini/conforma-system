@@ -228,7 +228,11 @@ export function renderizarCotizacion(d: DatosPdfCotizacion) {
 
 	const condiciones = [
 		`Validez de la oferta: ${d.validezDias} días, hasta el ${fecha(d.validoHasta)}.`,
-		d.condicionesPago && `Forma de pago: ${d.condicionesPago}`,
+		...d.condicionesPago
+			.split('\n')
+			.map((linea) => linea.trim())
+			.filter(Boolean)
+			.map((linea, indice) => (indice ? linea : `Forma de pago: ${linea}`)),
 		d.iva !== null
 			? 'Los precios incluyen IVA (21%), detallado arriba.'
 			: 'Los precios no incluyen IVA.',
@@ -241,7 +245,16 @@ export function renderizarCotizacion(d: DatosPdfCotizacion) {
 				: 'Importes expresados en dólares estadounidenses (USD).',
 		'Plazo de entrega: a confirmar al aprobar la cotización, según disponibilidad de materiales.'
 	].filter(Boolean) as string[];
-	const altoCondiciones = 6.5 + condiciones.length * 4.6 + 10;
+	const tamanoCondiciones = 10;
+	const interlineadoCondiciones = 1.35;
+	const altoRenglon = tamanoCondiciones * 0.3528 * interlineadoCondiciones;
+	const caracteresPorRenglon = Math.floor((ANCHO_UTIL - 6) / (tamanoCondiciones * 0.3528 * 0.5));
+	const renglones = condiciones.reduce(
+		(suma, linea) => suma + Math.max(1, Math.ceil((linea.length + 3) / caracteresPorRenglon)),
+		0
+	);
+	const altoTexto = renglones * altoRenglon + 2;
+	const altoCondiciones = 6.5 + altoTexto + 10;
 	const c = doc.reservar(altoCondiciones);
 	y = doc.y;
 	c.etiqueta(MARGEN, y, 90, 'Condiciones comerciales', COLOR.marca);
@@ -250,12 +263,11 @@ export function renderizarCotizacion(d: DatosPdfCotizacion) {
 		MARGEN,
 		y + 6.5,
 		ANCHO_UTIL,
-		condiciones.length * 4.6 + 2,
+		altoTexto,
 		condiciones.map((linea) => `•  ${linea}`).join('\n'),
 		{
-			tamano: 8.5,
-			color: COLOR.suave,
-			interlineado: 1.35
+			tamano: tamanoCondiciones,
+			interlineado: interlineadoCondiciones
 		}
 	);
 	doc.y = y + altoCondiciones;

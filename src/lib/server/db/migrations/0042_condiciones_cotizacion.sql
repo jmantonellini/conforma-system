@@ -1,0 +1,2 @@
+ALTER TABLE "empresas" ADD COLUMN "condiciones_cotizacion" text;--> statement-breakpoint
+UPDATE "cotizaciones" SET "condiciones_pago" = '50% de anticipo al aprobar, saldo contra entrega.' WHERE "condiciones_pago" IS NULL;

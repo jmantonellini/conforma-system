@@ -1,5 +1,11 @@
 <script lang="ts">
 	import { Can } from '#lib/ui/index.ts';
+	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { mensajeError } from '#lib/utils/errores.ts';
+	import {
+		getCondicionesPorDefecto,
+		guardarCondicionesPorDefecto
+	} from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';
 	import { formatearDosDecimales } from '#lib/utils/precios.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 
@@ -44,6 +50,22 @@
 		onCambiarCondiciones,
 		onGuardar
 	}: Props = $props();
+
+	const porDefecto = $derived(await getCondicionesPorDefecto());
+	const texto = $derived(condicionesPago.trim());
+	let guardandoPorDefecto = $state(false);
+
+	async function guardarPorDefecto() {
+		guardandoPorDefecto = true;
+		try {
+			await guardarCondicionesPorDefecto(texto);
+			toast.success('Las próximas cotizaciones van a usar estas condiciones');
+		} catch (error) {
+			toast.error(mensajeError(error, 'No se pudieron guardar las condiciones'));
+		} finally {
+			guardandoPorDefecto = false;
+		}
+	}
 </script>
 
 <div class="flex flex-wrap items-center justify-end gap-4">
@@ -113,14 +135,40 @@
 		</button>
 	</div>
 </div>
-<label class="fieldset w-full">
-	<span class="fieldset-legend">Condiciones de pago</span>
+<div class="fieldset w-full">
+	<label class="fieldset-legend" for="condiciones-pago">Condiciones de pago</label>
 	<textarea
-		class="textarea w-full resize-none"
-		rows="2"
+		id="condiciones-pago"
+		class="textarea field-sizing-content max-h-80 min-h-24 w-full text-base"
+		rows="3"
 		maxlength="1000"
 		disabled={bloqueada}
 		value={condicionesPago}
 		oninput={(event) => onCambiarCondiciones(event.currentTarget.value)}
-		placeholder="Transferencia, tarjeta de crédito en cuotas, anticipo y saldo..."></textarea>
-</label>
+		placeholder={porDefecto}></textarea>
+	{#if !bloqueada}
+		<div class="flex flex-wrap items-center gap-2 text-xs">
+			{#if texto && texto === porDefecto}
+				<span class="text-suave">Son las condiciones predeterminadas.</span>
+			{:else}
+				{#if texto}
+					<button
+						type="button"
+						class="btn btn-ghost btn-xs"
+						disabled={guardandoPorDefecto}
+						onclick={guardarPorDefecto}
+					>
+						Guardar como predeterminadas
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="btn btn-ghost btn-xs"
+					onclick={() => onCambiarCondiciones(porDefecto)}
+				>
+					Usar predeterminadas
+				</button>
+			{/if}
+		</div>
+	{/if}
+</div>

@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
-import { command, form, requested } from '$app/server';
+import { command, form, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import {
 	cotizaciones,
@@ -36,6 +36,8 @@ import {
 	type Tx
 } from '#lib/server/estados.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
+import { condicionesPorDefecto } from './condiciones.server';
+import { actualizarEmpresa } from '#lib/server/empresa.ts';
 import { CANALES_COTIZACION } from './canales';
 import { CotizacionSchema, LineaCotizacionSchema } from './cotizaciones.schema';
 import {
@@ -175,6 +177,7 @@ export const crearCotizacion = form(CotizacionSchema, async (data) => {
 				asignada_a: asignadaA,
 				estado_id: avanza ? asignada.id : ingresada.id,
 				tipo_cambio: dolar?.venta ?? null,
+				condiciones_pago: await condicionesPorDefecto(),
 				creada_por: user.id
 			})
 			.returning({ id: cotizaciones.id, numero: cotizaciones.numero_cotizacion });
@@ -599,6 +602,26 @@ export const cambiarTipoTrabajoCotizacion = command(
 		});
 		refrescarCotizacion(id);
 		getHistorialCotizacion(id).refresh();
+		return { success: true };
+	}
+);
+
+export const getCondicionesPorDefecto = query(async () => {
+	await requirePermission('cotizaciones', 'view');
+	return condicionesPorDefecto();
+});
+
+export const guardarCondicionesPorDefecto = command(
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty('Escribí las condiciones de pago'),
+		v.maxLength(1000, 'Máximo 1000 caracteres')
+	),
+	async (texto) => {
+		await requirePermission('cotizaciones', 'edit');
+		await actualizarEmpresa({ condiciones_cotizacion: texto });
+		getCondicionesPorDefecto().refresh();
 		return { success: true };
 	}
 );

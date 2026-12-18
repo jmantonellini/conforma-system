@@ -58,6 +58,7 @@ export const empresas = pgTable('empresas', {
 	ingresos_brutos: text('ingresos_brutos'),
 	inicio_actividades: fecha('inicio_actividades'),
 	punto_venta_fe: integer('punto_venta_fe'),
+	condiciones_cotizacion: text('condiciones_cotizacion'),
 	modulos: text('modulos').array().notNull().default(TODOS_LOS_MODULOS),
 	facturacion: text('facturacion', { enum: ['suscripcion', 'exenta'] })
 		.notNull()

@@ -1,3 +1,4 @@
+import { CONDICIONES_PAGO_BASE } from './condiciones.server';
 import { and, eq, isNull } from 'drizzle-orm';
 import logoUrl from '#lib/assets/Logo.png';
 import { db } from '#lib/server/db/index.ts';
@@ -144,7 +145,7 @@ export async function generarPDFCotizacion(
 		total: convertir(totalBase),
 		condicionesPago:
 			cot.condiciones_pago === null
-				? '50% de anticipo al aprobar, saldo contra entrega.'
+				? empresa?.condiciones_cotizacion?.trim() || CONDICIONES_PAGO_BASE
 				: cot.condiciones_pago.trim()
 	});
 
