@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Icono } from '#lib/ui/index.ts';
+	import { Icono, TextoConEnlaces } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { mensajeError } from '#lib/utils/errores.ts';
@@ -63,7 +63,7 @@
 							{/if}
 						</span>
 					</div>
-					<p class="mt-1 text-sm whitespace-pre-line">{comentario.texto}</p>
+					<TextoConEnlaces texto={comentario.texto} class="mt-1 text-sm" />
 				</li>
 			{/each}
 		</ul>

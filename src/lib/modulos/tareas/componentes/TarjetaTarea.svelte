@@ -37,7 +37,7 @@
 				{/if}
 			</span>
 			{#if tarea.descripcion}
-				<span class="mt-1 line-clamp-3 text-xs text-suave">{tarea.descripcion}</span>
+				<span class="mt-1 line-clamp-3 text-xs wrap-anywhere text-suave">{tarea.descripcion}</span>
 			{/if}
 		</button>
 		{@render menu?.(tarea)}

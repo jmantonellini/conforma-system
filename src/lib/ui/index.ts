@@ -31,3 +31,4 @@ export { default as TarjetaImagen } from './TarjetaImagen.svelte';
 export { default as GraficoColumnas } from './GraficoColumnas.svelte';
 export { default as CampoFecha } from './CampoFecha.svelte';
 export { default as EncabezadoPagina } from './EncabezadoPagina.svelte';
+export { default as TextoConEnlaces } from './TextoConEnlaces.svelte';
