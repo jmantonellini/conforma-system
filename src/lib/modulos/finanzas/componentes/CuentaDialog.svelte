@@ -7,6 +7,8 @@
 	import { formatearDosDecimales, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { guardarCuenta } from '../tesoreria.remote';
 	import type { TipoCuenta } from '../tipos';
+	import { getPlanCuentas } from '../contabilidad.remote';
+	import SelectorCuentaContable from './SelectorCuentaContable.svelte';
 
 	type Cuenta = {
 		id: number;
@@ -18,6 +20,7 @@
 		cbu: string | null;
 		alias: string | null;
 		activa: boolean;
+		cuenta_contable_id: number | null;
 		saldo_inicial: number | null;
 		fecha_saldo: Date | string | null;
 	};
@@ -39,6 +42,8 @@
 	let cbu = $state('');
 	let alias = $state('');
 	let activa = $state(true);
+	let contable = $state<number | null>(null);
+	const conPlan = $derived((await getPlanCuentas()).length > 0);
 	let saldoInicial = $state('');
 	let fechaSaldo = $state(fechaInput());
 
@@ -52,6 +57,7 @@
 		cbu = cuenta?.cbu ?? '';
 		alias = cuenta?.alias ?? '';
 		activa = cuenta?.activa ?? true;
+		contable = cuenta?.cuenta_contable_id ?? null;
 		saldoInicial = cuenta?.saldo_inicial ? formatearDosDecimales(cuenta.saldo_inicial) : '';
 		fechaSaldo = fechaInput(cuenta?.fecha_saldo ?? undefined);
 		abierto = true;
@@ -77,6 +83,7 @@
 				cbu,
 				alias,
 				activa,
+				cuenta_contable_id: contable,
 				saldo_inicial: saldo,
 				fecha_saldo: fechaSaldo
 			});
@@ -162,6 +169,9 @@
 				<CampoFecha id="cuenta-fecha-saldo" bind:value={fechaSaldo} />
 			</FormFieldWrapper>
 		</div>
+		{#if conPlan}
+			<SelectorCuentaContable id="cuenta-contable" bind:valor={contable} />
+		{/if}
 		{#if id}
 			<label class="label gap-2 text-sm">
 				<input type="checkbox" class="toggle toggle-sm" bind:checked={activa} />

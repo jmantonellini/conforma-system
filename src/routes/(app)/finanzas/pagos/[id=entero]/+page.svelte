@@ -19,6 +19,7 @@
 		ETIQUETA_CONDICION_IVA,
 		ETIQUETA_MEDIO_PAGO
 	} from '#lib/modulos/finanzas/tipos.ts';
+	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -71,8 +72,9 @@
 				· registrada por {orden.usuario ?? '—'}
 			</p>
 		</div>
-		<div class="flex gap-2">
+		<div class="flex flex-wrap gap-2">
 			{#if !orden.anulado}
+				<VerAsiento libro="pagos" id={orden.id} />
 				<Can modulo="finanzas" accion="delete">
 					<button class="btn btn-ghost text-error btn-sm" onclick={() => (anulando = true)}>
 						Anular

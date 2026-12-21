@@ -8,6 +8,7 @@
 		ETIQUETA_COMPROBANTE,
 		esNotaCredito
 	} from '#lib/modulos/finanzas/tipos.ts';
+	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -61,6 +62,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2">
 			{#if !comprobante.anulado}
+				<VerAsiento libro="compras" id={comprobante.id} />
 				<Can modulo="finanzas" accion="edit">
 					<a class="btn btn-sm" href={resolve(`finanzas/compras/${comprobante.id}/editar`)}>
 						Editar
@@ -119,6 +121,20 @@
 					<dt>Categoría</dt>
 					<dd>{ETIQUETA_CATEGORIA[comprobante.categoria]}</dd>
 				</div>
+				{#if comprobante.imputaciones.length}
+					<div class="col-span-2">
+						<dt>{comprobante.imputaciones.length > 1 ? 'Cuentas contables' : 'Cuenta contable'}</dt>
+						{#each comprobante.imputaciones as cuenta (cuenta.cuenta_id)}
+							<dd>
+								{cuenta.nombre}
+								<span class="font-mono text-xs text-suave">{cuenta.codigo}</span>
+								{#if comprobante.imputaciones.length > 1}
+									· {formatearMoneda(cuenta.importe, comprobante.moneda)}
+								{/if}
+							</dd>
+						{/each}
+					</div>
+				{/if}
 				{#if comprobante.regimen_ganancias}
 					<div>
 						<dt>Régimen Ganancias</dt>

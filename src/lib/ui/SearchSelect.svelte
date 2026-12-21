@@ -133,8 +133,7 @@
 		hasTyped = false;
 		searchTerm = selectedLabel;
 		buscarRemoto('', false);
-		const selectedIndex = options.findIndex((option) => option.value === field?.value?.());
-		activeIndex = selectedIndex >= 0 ? selectedIndex : 0;
+		activeIndex = options.findIndex((option) => option.value === field?.value?.());
 		if (event?.currentTarget instanceof HTMLInputElement) {
 			(event.currentTarget as HTMLInputElement).select();
 		}

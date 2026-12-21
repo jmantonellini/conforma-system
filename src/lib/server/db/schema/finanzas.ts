@@ -9,7 +9,8 @@ import {
 	pgTable,
 	serial,
 	text,
-	uniqueIndex
+	uniqueIndex,
+	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import {
 	actualizado,
@@ -34,11 +35,50 @@ import {
 	TIPOS_MOVIMIENTO,
 	type TramoEscala
 } from '#lib/modulos/finanzas/tipos.ts';
+import { ROLES_CONTABLES, TIPOS_CUENTA_CONTABLE } from '#lib/modulos/finanzas/contabilidad.ts';
 import { usuarios } from './acceso';
 import { contactos, proveedores } from './contactos';
 import { ordenes_compra } from './compras';
 
 const monedaFinanzas = () => text('moneda', { enum: MONEDAS }).notNull().default('ARS');
+
+export const cuentas_contables = pgTable(
+	'cuentas_contables',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		codigo: text('codigo').notNull(),
+		nombre: text('nombre').notNull(),
+		tipo: text('tipo', { enum: TIPOS_CUENTA_CONTABLE }).notNull(),
+		padre_id: integer('padre_id').references((): AnyPgColumn => cuentas_contables.id, {
+			onDelete: 'restrict'
+		}),
+		orden: text('orden').notNull().default(''),
+		imputable: boolean('imputable').notNull().default(true),
+		categoria: text('categoria', { enum: CATEGORIAS_COMPRA }),
+		activa: boolean('activa').notNull().default(true),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_cuentas_contables_codigo').on(t.empresa_id, t.codigo),
+		index('idx_cuentas_contables_padre').on(t.padre_id),
+		aislamiento()
+	]
+);
+
+export const cuentas_automaticas = pgTable(
+	'cuentas_automaticas',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		rol: text('rol', { enum: ROLES_CONTABLES }).notNull(),
+		cuenta_contable_id: integer('cuenta_contable_id')
+			.references(() => cuentas_contables.id, { onDelete: 'restrict' })
+			.notNull()
+	},
+	(t) => [uniqueIndex('idx_cuentas_automaticas_rol').on(t.empresa_id, t.rol), aislamiento()]
+);
 
 export const cuentas_fondos = pgTable(
 	'cuentas_fondos',
@@ -52,6 +92,9 @@ export const cuentas_fondos = pgTable(
 		numero: text('numero'),
 		cbu: text('cbu'),
 		alias: text('alias'),
+		cuenta_contable_id: integer('cuenta_contable_id').references(() => cuentas_contables.id, {
+			onDelete: 'restrict'
+		}),
 		activa: boolean('activa').notNull().default(true),
 		created_at: creado(),
 		updated_at: actualizado()
@@ -207,6 +250,9 @@ export const movimientos_fondos = pgTable(
 		}),
 		cheque_id: integer('cheque_id').references(() => cheques.id, { onDelete: 'restrict' }),
 		contrapartida_id: integer('contrapartida_id'),
+		cuenta_contable_id: integer('cuenta_contable_id').references(() => cuentas_contables.id, {
+			onDelete: 'restrict'
+		}),
 		conciliado: boolean('conciliado').notNull().default(false),
 		fecha_conciliacion: fecha('fecha_conciliacion'),
 		referencia_extracto: text('referencia_extracto'),
@@ -289,6 +335,27 @@ export const comprobantes_compra = pgTable(
 		index('idx_comprobantes_compra_orden').on(t.orden_compra_id),
 		uniqueIndex('idx_comprobantes_compra_origen').on(t.empresa_id, t.origen_externo),
 		check('comprobantes_compra_total_positivo', sql`${t.total} > 0`),
+		aislamiento()
+	]
+);
+
+export const comprobante_compra_cuentas = pgTable(
+	'comprobante_compra_cuentas',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		comprobante_id: integer('comprobante_id')
+			.references(() => comprobantes_compra.id, { onDelete: 'cascade' })
+			.notNull(),
+		cuenta_contable_id: integer('cuenta_contable_id')
+			.references(() => cuentas_contables.id, { onDelete: 'restrict' })
+			.notNull(),
+		importe: importe('importe').notNull()
+	},
+	(t) => [
+		uniqueIndex('idx_comprobante_compra_cuentas_unica').on(t.comprobante_id, t.cuenta_contable_id),
+		index('idx_comprobante_compra_cuentas_cuenta').on(t.cuenta_contable_id),
+		check('comprobante_compra_cuentas_importe_positivo', sql`${t.importe} > 0`),
 		aislamiento()
 	]
 );

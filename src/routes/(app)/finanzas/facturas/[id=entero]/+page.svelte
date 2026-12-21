@@ -19,6 +19,7 @@
 		ETIQUETA_FACTURA,
 		type ConceptoFactura
 	} from '#lib/modulos/finanzas/tipos.ts';
+	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
@@ -103,6 +104,7 @@
 					</button>
 				</Can>
 			{:else}
+				<VerAsiento libro="ventas" id={factura.id} />
 				{#if factura.clase === 'factura'}
 					<Can modulo="finanzas" accion="create">
 						<a

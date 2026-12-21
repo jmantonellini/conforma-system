@@ -60,6 +60,7 @@ export async function registrarMovimientoTx(
 		chequeId?: number;
 		contrapartidaId?: number;
 		conciliado?: boolean;
+		cuentaContableId?: number;
 	}
 ) {
 	const conciliado = movimiento.conciliado ?? movimiento.cuenta.tipo === 'caja';
@@ -75,6 +76,7 @@ export async function registrarMovimientoTx(
 			orden_pago_id: movimiento.ordenPagoId ?? null,
 			cheque_id: movimiento.chequeId ?? null,
 			contrapartida_id: movimiento.contrapartidaId ?? null,
+			cuenta_contable_id: movimiento.cuentaContableId ?? null,
 			conciliado,
 			fecha_conciliacion: conciliado ? movimiento.fecha : null,
 			usuario_id: movimiento.usuarioId

@@ -19,6 +19,7 @@
 		imputarRecibo
 	} from '#lib/modulos/finanzas/cobranzas.remote.ts';
 	import { ESTADO_CHEQUE, ETIQUETA_IMPUESTO, ETIQUETA_MEDIO } from '#lib/modulos/finanzas/tipos.ts';
+	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { convertirEntreMonedas } from '#lib/utils/moneda.ts';
@@ -159,6 +160,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2">
 			{#if !recibo.anulado}
+				<VerAsiento libro="cobranzas" id={recibo.id} />
 				<Can modulo="finanzas" accion="delete">
 					<button class="btn btn-ghost text-error btn-sm" onclick={() => (anulando = true)}>
 						Anular

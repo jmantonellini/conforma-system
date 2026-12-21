@@ -5,7 +5,9 @@
 	import { page } from '$app/state';
 	import { FormFieldWrapper, PageLayout, CampoFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import ImputacionesCompra from '#lib/modulos/finanzas/componentes/ImputacionesCompra.svelte';
 	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
+	import { getPlanCuentas } from '#lib/modulos/finanzas/contabilidad.remote.ts';
 	import {
 		crearComprobante,
 		editarComprobante,
@@ -52,7 +54,7 @@
 	}
 
 	onMount(() => {
-		if (!inicial) void cargarCondiciones(proveedorId);
+		void cargarCondiciones(proveedorId);
 	});
 
 	let tipo = $state<TipoComprobanteCompra>(inicial?.tipo ?? 'FA');
@@ -75,11 +77,13 @@
 	let descripcion = $state(inicial?.descripcion ?? '');
 	let regimen = $state(inicial?.regimen_ganancias ?? '');
 	let guardando = $state(false);
+	let cuentas = $state<ImputacionesCompra>();
 	let ordenId = $state(
 		inicial ? String(inicial.orden_compra_id ?? '') : (page.url.searchParams.get('orden') ?? '')
 	);
 
 	const regimenes = $derived(await getRegimenes());
+	const conPlan = $derived((await getPlanCuentas()).some((c) => c.imputable && c.activa));
 	const ordenes = $derived(
 		proveedorId
 			? await getOrdenesCompraProveedor({
@@ -128,10 +132,14 @@
 	);
 	const valor = (campo: Campo) => parsearNumeroDecimal(importes[campo]) ?? 0;
 	const total = $derived(redondearPrecio(visibles.reduce((s, c) => s + valor(c.clave), 0)));
-	const netoOrden = $derived(
-		(esNotaCredito(tipo) ? -1 : 1) *
-			redondearPrecio(valor('neto_gravado') + valor('no_gravado') + valor('exento'))
+	const neto = $derived(
+		redondearPrecio(
+			visibles
+				.filter((c) => ['neto_gravado', 'no_gravado', 'exento'].includes(c.clave))
+				.reduce((s, c) => s + valor(c.clave), 0)
+		)
 	);
+	const netoOrden = $derived((esNotaCredito(tipo) ? -1 : 1) * neto);
 
 	function calcularIva() {
 		const neto = valor('neto_gravado');
@@ -161,7 +169,8 @@
 				categoria,
 				descripcion,
 				regimen_ganancias: regimen,
-				orden_compra_id: orden ? orden.id : undefined
+				orden_compra_id: orden ? orden.id : undefined,
+				imputaciones: cuentas?.leer() ?? []
 			};
 			if (inicial) {
 				await editarComprobante({ id: inicial.id, ...datos });
@@ -333,18 +342,29 @@
 		<section class="card">
 			<div class="card-body">
 				<h2 class="card-title">Clasificación</h2>
-				<div class="grid gap-4 md:grid-cols-3">
-					<FormFieldWrapper label="Categoría de gasto" id="compra-categoria">
-						<select
-							id="compra-categoria"
-							class="select"
-							bind:value={() => categoria, (valor) => (categoriaElegida = valor)}
-						>
-							{#each CATEGORIAS_COMPRA as opcion (opcion)}
-								<option value={opcion}>{ETIQUETA_CATEGORIA[opcion]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+				{#if conPlan}
+					<ImputacionesCompra
+						bind:this={cuentas}
+						{neto}
+						{moneda}
+						iniciales={inicial?.imputaciones}
+						sugerida={condiciones?.cuenta_sugerida}
+					/>
+				{/if}
+				<div class={['grid gap-4', conPlan ? 'md:grid-cols-2' : 'md:grid-cols-3']}>
+					{#if !conPlan}
+						<FormFieldWrapper label="Categoría de gasto" id="compra-categoria">
+							<select
+								id="compra-categoria"
+								class="select"
+								bind:value={() => categoria, (valor) => (categoriaElegida = valor)}
+							>
+								{#each CATEGORIAS_COMPRA as opcion (opcion)}
+									<option value={opcion}>{ETIQUETA_CATEGORIA[opcion]}</option>
+								{/each}
+							</select>
+						</FormFieldWrapper>
+					{/if}
 					<FormFieldWrapper
 						label="Régimen de Ganancias"
 						id="compra-regimen"

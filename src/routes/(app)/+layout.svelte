@@ -125,7 +125,8 @@
 							{ href: Paths.FINANZAS_PAGOS, label: 'Pagos' },
 							{ href: Paths.FINANZAS_PROVEEDORES, label: 'Saldos de proveedores' },
 							{ href: Paths.FINANZAS_CHEQUES, label: 'Cheques' },
-							{ href: Paths.FINANZAS_IMPUESTOS, label: 'Impuestos' }
+							{ href: Paths.FINANZAS_IMPUESTOS, label: 'Impuestos' },
+							{ href: Paths.FINANZAS_CONTABILIDAD, label: 'Contabilidad' }
 						]
 					}
 				]

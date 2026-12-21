@@ -7,6 +7,8 @@
 	import { getChequesPropios } from '../pagos.remote';
 	import { registrarMovimiento, transferirEntreCuentas } from '../tesoreria.remote';
 	import type { TipoCuenta } from '../tipos';
+	import { getPlanCuentas } from '../contabilidad.remote';
+	import SelectorCuentaContable from './SelectorCuentaContable.svelte';
 	import NumeroChequePropio from './NumeroChequePropio.svelte';
 
 	type Cuenta = {
@@ -42,6 +44,9 @@
 	let numeroCheque = $state('');
 	let fechaPagoCheque = $state(fechaInput());
 	let electronico = $state(false);
+	let contable = $state<number | null>(null);
+	const conPlan = $derived((await getPlanCuentas()).length > 0);
+	const exigeCuenta = $derived(tipo === 'egreso' || tipo === 'ingreso');
 
 	const activas = $derived(cuentas.filter((cuenta) => cuenta.activa));
 	const origen = $derived(activas.find((cuenta) => String(cuenta.id) === cuentaId));
@@ -61,6 +66,7 @@
 		numeroCheque = '';
 		fechaPagoCheque = fechaInput();
 		electronico = false;
+		contable = null;
 		cuentaId = cuenta ? String(cuenta) : '';
 		destinoId = '';
 		sentido = 'salida';
@@ -76,6 +82,7 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
+		if (conPlan && exigeCuenta && !contable) return toast.error('Elegí la cuenta contable');
 		guardando = true;
 		try {
 			if (tipo === 'transferencia') {
@@ -95,6 +102,7 @@
 					fecha,
 					importe: numero(importe),
 					descripcion,
+					cuenta_contable_id: contable ?? undefined,
 					cheque:
 						admiteCheque && conCheque
 							? { numero: numeroCheque, fecha_pago: fechaPagoCheque, electronico }
@@ -226,6 +234,13 @@
 					</label>
 				</div>
 			{/if}
+		{/if}
+		{#if conPlan && tipo !== 'transferencia'}
+			<SelectorCuentaContable
+				id="movimiento-contable"
+				label={exigeCuenta ? 'Cuenta contable' : 'Cuenta contable (vacía = la automática)'}
+				bind:valor={contable}
+			/>
 		{/if}
 		<FormFieldWrapper
 			label="Descripción"

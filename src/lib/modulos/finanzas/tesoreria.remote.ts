@@ -29,6 +29,7 @@ import {
 	saldoInicial
 } from './tesoreria.server';
 import { ESTADOS_CHEQUE, MOVIMIENTOS_MANUALES, TIPOS_CUENTA, formatearRecibo } from './tipos';
+import { cuentasImputables } from './contabilidad.server';
 import { chequePropioLibre } from './chequeras.server';
 import { getChequeras } from './chequeras.remote';
 
@@ -49,6 +50,7 @@ export const getCuentas = query(async () => {
 			cbu: cuentas_fondos.cbu,
 			alias: cuentas_fondos.alias,
 			activa: cuentas_fondos.activa,
+			cuenta_contable_id: cuentas_fondos.cuenta_contable_id,
 			saldo: saldoCuenta,
 			saldo_hoy: saldoHoy,
 			saldo_conciliado: saldoConciliado,
@@ -72,6 +74,7 @@ const CuentaSchema = v.object({
 	cbu: texto(30),
 	alias: texto(40),
 	activa: v.optional(v.boolean(), true),
+	cuenta_contable_id: v.optional(v.nullable(v.number())),
 	saldo_inicial: v.optional(v.number(), 0),
 	fecha_saldo: v.optional(fechaTexto)
 });
@@ -86,9 +89,11 @@ export const guardarCuenta = command(CuentaSchema, async (data) => {
 		numero: data.tipo !== 'caja' ? data.numero || null : null,
 		cbu: data.tipo !== 'caja' ? data.cbu || null : null,
 		alias: data.tipo !== 'caja' ? data.alias || null : null,
-		activa: data.activa
+		activa: data.activa,
+		cuenta_contable_id: data.cuenta_contable_id
 	};
 	await db.transaction(async (tx) => {
+		if (data.cuenta_contable_id) await cuentasImputables(tx, [data.cuenta_contable_id]);
 		const repetida = await tx
 			.select({ id: cuentas_fondos.id })
 			.from(cuentas_fondos)
@@ -156,6 +161,7 @@ export const getMovimientos = query(v.object({ cuenta_id: v.number() }), async (
 			cbu: cuentas_fondos.cbu,
 			alias: cuentas_fondos.alias,
 			activa: cuentas_fondos.activa,
+			cuenta_contable_id: cuentas_fondos.cuenta_contable_id,
 			saldo: saldoCuenta,
 			saldo_hoy: saldoHoy,
 			saldo_conciliado: saldoConciliado,
@@ -212,6 +218,7 @@ const MovimientoManualSchema = v.object({
 	fecha: fechaTexto,
 	importe: importePositivo,
 	descripcion: v.pipe(v.string(), v.trim(), v.nonEmpty('Agregá una descripción'), v.maxLength(200)),
+	cuenta_contable_id: v.optional(v.number()),
 	cheque: v.optional(
 		v.object({
 			numero: v.pipe(
@@ -230,6 +237,7 @@ export const registrarMovimiento = command(MovimientoManualSchema, async (data) 
 	const user = await requirePermission('finanzas', 'create');
 	const entrada = data.tipo === 'ingreso' || (data.tipo === 'ajuste' && data.sentido === 'entrada');
 	await db.transaction(async (tx) => {
+		if (data.cuenta_contable_id) await cuentasImputables(tx, [data.cuenta_contable_id]);
 		if (data.cheque) {
 			if (data.tipo !== 'egreso') error(400, 'Solo un egreso se puede pagar con cheque propio');
 			const cuenta = await cuentaActiva(tx, data.cuenta_id, { tipo: 'banco' });
@@ -261,7 +269,8 @@ export const registrarMovimiento = command(MovimientoManualSchema, async (data) 
 				tipo: 'egreso',
 				descripcion: `${describirCheque(cheque)} · ${data.descripcion}`,
 				usuarioId: user.id,
-				chequeId: cheque.id
+				chequeId: cheque.id,
+				cuentaContableId: data.cuenta_contable_id
 			});
 			return;
 		}
@@ -272,7 +281,8 @@ export const registrarMovimiento = command(MovimientoManualSchema, async (data) 
 			importe: redondearPrecio(entrada ? data.importe : -data.importe),
 			tipo: data.tipo,
 			descripcion: data.descripcion,
-			usuarioId: user.id
+			usuarioId: user.id,
+			cuentaContableId: data.cuenta_contable_id
 		});
 	});
 	await refrescarTesoreria(data.cuenta_id);

@@ -7,8 +7,10 @@ import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
+	comprobante_compra_cuentas,
 	comprobantes_compra,
 	contactos,
+	cuentas_contables,
 	orden_pago_imputaciones,
 	ordenes_compra,
 	ordenes_pago,
@@ -22,7 +24,9 @@ import { fechaDesdeInput, formatearFecha } from '#lib/utils/fechas.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { esCuitValido } from '#lib/utils/cuit.ts';
 import {
+	categoriaDeCuentasTx,
 	esCredito,
+	guardarImputacionesTx,
 	imputadoComprobante,
 	pendienteDeProveedor,
 	saldoComprobante
@@ -121,7 +125,32 @@ export const getCondicionesProveedor = query(v.number(), async (id) => {
 		})
 		.from(proveedores)
 		.where(eq(proveedores.id, id));
-	return condiciones ?? null;
+	if (!condiciones) return null;
+	const [ultima] = await db
+		.select({ cuenta_id: comprobante_compra_cuentas.cuenta_contable_id })
+		.from(comprobante_compra_cuentas)
+		.innerJoin(
+			comprobantes_compra,
+			eq(comprobantes_compra.id, comprobante_compra_cuentas.comprobante_id)
+		)
+		.innerJoin(
+			cuentas_contables,
+			eq(cuentas_contables.id, comprobante_compra_cuentas.cuenta_contable_id)
+		)
+		.where(
+			and(
+				eq(comprobantes_compra.proveedor_id, id),
+				eq(comprobantes_compra.anulado, false),
+				eq(cuentas_contables.activa, true)
+			)
+		)
+		.orderBy(
+			desc(comprobantes_compra.fecha),
+			desc(comprobantes_compra.id),
+			desc(comprobante_compra_cuentas.importe)
+		)
+		.limit(1);
+	return { ...condiciones, cuenta_sugerida: ultima?.cuenta_id ?? null };
 });
 
 export const getRegimenes = query(async () => {
@@ -281,7 +310,19 @@ const ComprobanteSchema = v.object({
 	categoria: v.picklist(CATEGORIAS_COMPRA),
 	descripcion: texto(300),
 	regimen_ganancias: texto(10),
-	orden_compra_id: v.optional(v.number())
+	orden_compra_id: v.optional(v.number()),
+	imputaciones: v.optional(
+		v.pipe(
+			v.array(
+				v.object({
+					cuenta_id: v.number('Elegí la cuenta contable'),
+					importe: v.pipe(v.number(), v.gtValue(0, 'Indicá el importe de cada cuenta contable'))
+				})
+			),
+			v.maxLength(20)
+		),
+		[]
+	)
 });
 
 type DatosComprobante = v.InferOutput<typeof ComprobanteSchema>;
@@ -298,6 +339,9 @@ const totalDe = (data: DatosComprobante) =>
 			data.percepcion_iibb +
 			data.otros_impuestos
 	);
+
+const netoDe = (data: DatosComprobante) =>
+	redondearPrecio(data.neto_gravado + data.no_gravado + data.exento);
 
 async function validarComprobante(data: DatosComprobante, id?: number) {
 	const repetido =
@@ -327,28 +371,35 @@ async function validarComprobante(data: DatosComprobante, id?: number) {
 	}
 }
 
-export const crearComprobante = command(ComprobanteSchema, async (data) => {
+export const crearComprobante = command(ComprobanteSchema, async ({ imputaciones, ...datos }) => {
+	const data = { ...datos, imputaciones };
 	const user = await requirePermission('finanzas', 'create');
 	const total = totalDe(data);
 	if (total <= 0) error(400, 'El comprobante no tiene importes');
 	await validarComprobante(data);
-	const [comprobante] = await db
-		.insert(comprobantes_compra)
-		.values({
-			...data,
-			punto_venta: data.punto_venta ?? 0,
-			numero: data.numero ?? null,
-			fecha: fechaDesdeInput(data.fecha),
-			fecha_vencimiento: data.fecha_vencimiento ? fechaDesdeInput(data.fecha_vencimiento) : null,
-			tipo_cambio: data.moneda === 'USD' ? (data.tipo_cambio ?? null) : null,
-			total,
-			descripcion: data.descripcion || null,
-			regimen_ganancias: data.regimen_ganancias || null,
-			orden_compra_id: data.orden_compra_id ?? null,
-			usuario_id: user.id
-		})
-		.returning({ id: comprobantes_compra.id });
+	const comprobante = await db.transaction(async (tx) => {
+		const [creado] = await tx
+			.insert(comprobantes_compra)
+			.values({
+				...datos,
+				categoria: await categoriaDeCuentasTx(tx, imputaciones, datos.categoria),
+				punto_venta: data.punto_venta ?? 0,
+				numero: data.numero ?? null,
+				fecha: fechaDesdeInput(data.fecha),
+				fecha_vencimiento: data.fecha_vencimiento ? fechaDesdeInput(data.fecha_vencimiento) : null,
+				tipo_cambio: data.moneda === 'USD' ? (data.tipo_cambio ?? null) : null,
+				total,
+				descripcion: data.descripcion || null,
+				regimen_ganancias: data.regimen_ganancias || null,
+				orden_compra_id: data.orden_compra_id ?? null,
+				usuario_id: user.id
+			})
+			.returning({ id: comprobantes_compra.id });
+		await guardarImputacionesTx(tx, creado.id, netoDe(data), imputaciones);
+		return creado;
+	});
 	await Promise.all([
+		getCondicionesProveedor(data.proveedor_id).refresh(),
 		getComprobantesPendientes(data.proveedor_id).refresh(),
 		getCuentaProveedor(data.proveedor_id).refresh()
 	]);
@@ -385,7 +436,7 @@ export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) 
 			numero: data.numero ?? null,
 			fecha: fechaDesdeInput(data.fecha),
 			fecha_vencimiento: data.fecha_vencimiento ? fechaDesdeInput(data.fecha_vencimiento) : null,
-			categoria: data.categoria,
+			categoria: await categoriaDeCuentasTx(tx, data.imputaciones, data.categoria),
 			descripcion: data.descripcion || null,
 			orden_compra_id: data.orden_compra_id ?? null,
 			...(conPagos
@@ -412,6 +463,24 @@ export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) 
 			.set(cambios)
 			.where(eq(comprobantes_compra.id, id))
 			.returning();
+		const anteriores = await tx
+			.select({
+				cuenta_id: comprobante_compra_cuentas.cuenta_contable_id,
+				importe: comprobante_compra_cuentas.importe
+			})
+			.from(comprobante_compra_cuentas)
+			.where(eq(comprobante_compra_cuentas.comprobante_id, id));
+		await guardarImputacionesTx(
+			tx,
+			id,
+			redondearPrecio(nuevo.neto_gravado + nuevo.no_gravado + nuevo.exento),
+			data.imputaciones
+		);
+		const firma = (lista: typeof anteriores) =>
+			lista
+				.map((i) => `${i.cuenta_id}:${i.importe}`)
+				.sort()
+				.join();
 		const codigo = (c: typeof actual) => formatearComprobante(c.tipo, c.punto_venta, c.numero);
 		const detalle = [
 			codigo(actual) !== codigo(nuevo) && `${codigo(actual)} → ${codigo(nuevo)}`,
@@ -423,6 +492,7 @@ export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) 
 				`Total: ${formatearMoneda(actual.total, actual.moneda)} → ${formatearMoneda(nuevo.total, nuevo.moneda)}`,
 			actual.categoria !== nuevo.categoria &&
 				`Categoría: ${ETIQUETA_CATEGORIA[actual.categoria]} → ${ETIQUETA_CATEGORIA[nuevo.categoria]}`,
+			firma(anteriores) !== firma(data.imputaciones) && 'Cuentas contables modificadas',
 			actual.descripcion !== nuevo.descripcion && 'Detalle modificado'
 		].filter(Boolean);
 		if (detalle.length) {
@@ -438,6 +508,7 @@ export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) 
 	});
 	await Promise.all([
 		getComprobante(id).refresh(),
+		getCondicionesProveedor(proveedorId).refresh(),
 		getComprobantesPendientes(proveedorId).refresh(),
 		getCuentaProveedor(proveedorId).refresh()
 	]);
@@ -633,7 +704,22 @@ export const getComprobante = query(v.number(), async (id) => {
 		.innerJoin(ordenes_pago, eq(ordenes_pago.id, orden_pago_imputaciones.orden_pago_id))
 		.where(eq(orden_pago_imputaciones.comprobante_id, id))
 		.orderBy(ordenes_pago.fecha);
+	const imputaciones = await db
+		.select({
+			cuenta_id: comprobante_compra_cuentas.cuenta_contable_id,
+			codigo: cuentas_contables.codigo,
+			nombre: cuentas_contables.nombre,
+			importe: comprobante_compra_cuentas.importe
+		})
+		.from(comprobante_compra_cuentas)
+		.innerJoin(
+			cuentas_contables,
+			eq(cuentas_contables.id, comprobante_compra_cuentas.cuenta_contable_id)
+		)
+		.where(eq(comprobante_compra_cuentas.comprobante_id, id))
+		.orderBy(asc(comprobante_compra_cuentas.id));
 	return {
+		imputaciones,
 		...conCodigo(comprobante),
 		historial: await historialAuditoria('comprobante_compra', [id]),
 		pagos: pagosComprobante.map((p) => ({ ...p, codigo: formatearOrdenPago(p.numero) }))

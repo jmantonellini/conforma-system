@@ -629,6 +629,7 @@ export const reponerCheque = command(DatosChequeSchema, async (data) => {
 			descripcion: anterior?.descripcion?.replace(antes, despues) ?? despues,
 			usuarioId: user.id,
 			chequeId: nuevo.id,
+			cuentaContableId: anterior?.cuenta_contable_id ?? undefined,
 			ordenPagoId: actual.orden_pago_id ?? undefined
 		});
 		if (actual.orden_pago_id) {
