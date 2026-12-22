@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ordenarPlan,
+	ordenNuevaCuenta,
 	ROLES_CONTABLES,
 	armarRenglones,
 	partidasCompra,
@@ -215,5 +217,26 @@ describe('plan básico', () => {
 			if (c.padre) expect(codigos.slice(0, i)).toContain(c.padre);
 			if (grupos.has(c.codigo)) expect(c.roles).toBeUndefined();
 		});
+	});
+});
+
+describe('orden del plan de cuentas', () => {
+	it('arma el árbol y deja las cuentas nuevas al final de su grupo', () => {
+		const plan = ordenarPlan([
+			{ id: 1, padre_id: null, orden: '1100000000', codigo: '000008' },
+			{ id: 4, padre_id: 1, orden: ordenNuevaCuenta('000261'), codigo: '000261' },
+			{ id: 3, padre_id: 1, orden: '1104000000', codigo: '000019' },
+			{ id: 2, padre_id: 1, orden: '1101000000', codigo: '000009' },
+			{ id: 5, padre_id: 2, orden: '1101010000', codigo: '000010' },
+			{ id: 6, padre_id: 99, orden: '9', codigo: '000999' }
+		]);
+		expect(plan.map((c) => [c.codigo, c.nivel])).toEqual([
+			['000008', 0],
+			['000009', 1],
+			['000010', 2],
+			['000019', 1],
+			['000261', 1],
+			['000999', 0]
+		]);
 	});
 });

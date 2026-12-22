@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -16,7 +16,9 @@ import {
 	TIPOS_CUENTA_CONTABLE,
 	sumasYSaldos,
 	type Asiento,
-	type RolContable
+	type RolContable,
+	ordenarPlan,
+	ordenNuevaCuenta
 } from './contabilidad';
 import { asientoDe, asientosDe, cuentasImputables } from './contabilidad.server';
 import { PLAN_BASICO } from './plan-basico';
@@ -36,20 +38,14 @@ export const getPlanCuentas = query(async () => {
 				padre_id: cuentas_contables.padre_id,
 				imputable: cuentas_contables.imputable,
 				categoria: cuentas_contables.categoria,
-				activa: cuentas_contables.activa
+				activa: cuentas_contables.activa,
+				orden: cuentas_contables.orden
 			})
-			.from(cuentas_contables)
-			.orderBy(asc(cuentas_contables.orden), asc(cuentas_contables.codigo)),
+			.from(cuentas_contables),
 		db.select().from(cuentas_automaticas)
 	]);
-	const porId = new Map(cuentas.map((c) => [c.id, c]));
-	const nivel = (id: number | null): number => {
-		const cuenta = id ? porId.get(id) : undefined;
-		return cuenta ? 1 + nivel(cuenta.padre_id) : 0;
-	};
-	return cuentas.map((c) => ({
+	return ordenarPlan(cuentas).map(({ orden: _orden, ...c }) => ({
 		...c,
-		nivel: nivel(c.padre_id),
 		roles: automaticas.filter((a) => a.cuenta_contable_id === c.id).map((a) => a.rol)
 	}));
 });
@@ -86,7 +82,7 @@ export const guardarCuentaContable = command(CuentaContableSchema, async ({ id, 
 		if (!id) {
 			await tx.insert(cuentas_contables).values({
 				...valores,
-				orden: `${padre?.orden ?? ''}~${data.codigo}`
+				orden: ordenNuevaCuenta(data.codigo)
 			});
 			return;
 		}
@@ -99,8 +95,7 @@ export const guardarCuentaContable = command(CuentaContableSchema, async ({ id, 
 			.update(cuentas_contables)
 			.set({
 				...valores,
-				orden:
-					actual.padre_id === data.padre_id ? actual.orden : `${padre?.orden ?? ''}~${data.codigo}`
+				orden: actual.padre_id === data.padre_id ? actual.orden : ordenNuevaCuenta(data.codigo)
 			})
 			.where(eq(cuentas_contables.id, id));
 	});
@@ -160,10 +155,11 @@ const nombresDeCuentas = async () => {
 			codigo: cuentas_contables.codigo,
 			nombre: cuentas_contables.nombre,
 			tipo: cuentas_contables.tipo,
+			padre_id: cuentas_contables.padre_id,
 			orden: cuentas_contables.orden
 		})
 		.from(cuentas_contables);
-	return new Map(filas.map((f) => [f.id, f]));
+	return new Map(ordenarPlan(filas).map((f, posicion) => [f.id, { ...f, posicion }]));
 };
 
 type Nombres = Awaited<ReturnType<typeof nombresDeCuentas>>;
@@ -228,10 +224,10 @@ export const getSumasYSaldos = query(v.string(), async (periodo) => {
 				codigo: cuenta?.codigo ?? null,
 				nombre: cuenta?.nombre ?? 'Sin cuenta',
 				tipo: cuenta?.tipo ?? null,
-				orden: cuenta?.orden ?? '~~'
+				posicion: cuenta?.posicion ?? Infinity
 			};
 		})
-		.sort((a, b) => a.orden.localeCompare(b.orden));
+		.sort((a, b) => a.posicion - b.posicion);
 	return { filas, importados: asientos.filter((a) => a.importado).length };
 });
 

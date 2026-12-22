@@ -332,3 +332,28 @@ export function sumasYSaldos(asientos: Asiento[]): SaldoCuenta[] {
 		saldo: redondearPrecio(debe - haber)
 	}));
 }
+
+export const ordenNuevaCuenta = (codigo: string) => `~${codigo}`;
+
+const comparar = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+type NodoPlan = { id: number; padre_id: number | null; orden: string; codigo: string };
+
+export function ordenarPlan<T extends NodoPlan>(cuentas: T[]) {
+	const ids = new Set(cuentas.map((c) => c.id));
+	const hijos = Map.groupBy(cuentas, (c) =>
+		c.padre_id && ids.has(c.padre_id) ? c.padre_id : null
+	);
+	const resultado: (T & { nivel: number })[] = [];
+	const recorrer = (padre: number | null, nivel: number) => {
+		const grupo = (hijos.get(padre) ?? []).toSorted(
+			(a, b) => comparar(a.orden, b.orden) || comparar(a.codigo, b.codigo)
+		);
+		for (const cuenta of grupo) {
+			resultado.push({ ...cuenta, nivel });
+			recorrer(cuenta.id, nivel + 1);
+		}
+	};
+	recorrer(null, 0);
+	return resultado;
+}
