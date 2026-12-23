@@ -78,6 +78,6 @@ export const empresa = () =>
 export const aislamiento = () =>
 	pgPolicy('aislamiento_empresa', {
 		for: 'all',
-		using: sql`empresa_id = empresa_actual()`,
-		withCheck: sql`empresa_id = empresa_actual()`
+		using: sql`empresa_id = (select empresa_actual())`,
+		withCheck: sql`empresa_id = (select empresa_actual())`
 	});
