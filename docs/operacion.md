@@ -123,3 +123,37 @@ En Dozzle se puede filtrar por usuario (`vaneconforma`), por estado (`500`) o po
    gunzip -c ~/backups/conforma_FECHA.sql.gz | docker compose exec -T postgres psql -U postgres -d conforma_db
    docker compose start app
    ```
+
+## 8. Staging y producción
+
+```
+push a main ──► Staging (automático) ──► probar en staging ──► Producción (un botón)
+```
+
+1. **Push a `main`.** El workflow **Staging** verifica, construye la imagen una sola vez, copia la base de producción a staging, corre las migraciones nuevas sobre esa copia y levanta la app en https://staging.conformainox.com.ar. Si algo falla (también una migración), producción ni se entera.
+2. **Probar en staging.** Usuario y contraseña de nginx en `/root/staging-acceso.txt` del droplet; después se entra con el usuario de siempre.
+3. **Pasar a producción:** GitHub → Actions → **Producción** → Run workflow (o `gh workflow run produccion.yml`). Usa exactamente la imagen que probó staging, sin reconstruir: backup, migraciones, reinicio y healthcheck. Si staging todavía no terminó con el último commit de `main`, se niega.
+
+Cada deploy de staging parte de una copia nueva de producción (≈80 MB, unos segundos): lo que se cargue en staging se pierde en el próximo push, y toda migración se ensaya con datos reales antes de llegar a producción. La copia va directo de una base a la otra, sin archivos intermedios.
+
+Staging nunca toca nada real:
+
+- Los archivos quedan en el disco de staging, nunca en Spaces. Los adjuntos de producción no abren.
+- ARCA y Mercado Pago quedan apagados aunque `.env` tenga claves: `docker-compose.staging.yml` las vacía.
+- Sentry marca sus errores como `staging`.
+- Contenedores propios (`conforma-staging-*`), puerto 3001 y límite de memoria (384 MB la app, 256 MB Postgres).
+
+Comandos útiles en el droplet:
+
+```bash
+cd /var/www/conforma-staging
+docker compose -f docker-compose.staging.yml logs -f --tail 200 app
+docker compose -f docker-compose.staging.yml stop      # liberar memoria; el próximo push la levanta
+IMAGEN_TAG=staging scripts/staging/desplegar.sh       # volver a copiar producción a mano
+```
+
+### Puesta en marcha (ya hecha el 2026-12-23)
+
+- `/var/www/conforma-staging`: clon del repo con su `.env` (mismo `DB_USER` que producción, clave propia, `DB_NAME=conforma_staging`, DSN de Sentry).
+- nginx: `/etc/nginx/sites-available/conforma-staging`, igual al de producción pero al puerto 3001 y con contraseña (`/etc/nginx/.htpasswd-staging`).
+- DNS en Cloudflare: registro `A` `staging` → IP del droplet, con proxy.
