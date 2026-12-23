@@ -49,8 +49,10 @@
 	let subiendo = $state(false);
 	const cantidad = (valor: number) =>
 		new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(valor);
-	const costoBase = $derived(Number(form.fields.costo_unitario.value()) || 0);
-	const flete = $derived(Number(form.fields.flete_porcentaje.value()) || 0);
+	const fleteGuardado = $derived(insumo.flete_porcentaje ?? 0);
+	const costoBaseGuardado = $derived((insumo.costo_unitario ?? 0) / (1 + fleteGuardado / 100));
+	const costoBase = $derived(Number(form.fields.costo_unitario.value() ?? costoBaseGuardado) || 0);
+	const flete = $derived(Number(form.fields.flete_porcentaje.value() ?? fleteGuardado) || 0);
 	const costoFinal = $derived(costoBase * (1 + flete / 100));
 
 	async function imagen(metodo: 'POST' | 'DELETE', archivo?: File) {
@@ -279,10 +281,7 @@
 											class="input"
 											min="0"
 											step="0.01"
-											{...form.fields.costo_unitario.as(
-												'number',
-												(insumo.costo_unitario ?? 0) / (1 + (insumo.flete_porcentaje ?? 0) / 100)
-											)}
+											{...form.fields.costo_unitario.as('number', costoBaseGuardado)}
 										/>
 									</FormFieldWrapper>
 									<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
@@ -291,7 +290,7 @@
 											class="input"
 											min="0"
 											step="0.01"
-											{...form.fields.flete_porcentaje.as('number', insumo.flete_porcentaje ?? 0)}
+											{...form.fields.flete_porcentaje.as('number', fleteGuardado)}
 										/>
 									</FormFieldWrapper>
 									<div class="campo">
