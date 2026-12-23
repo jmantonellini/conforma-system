@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { EstadoBadge, Highlight, Icono, Listado, parametro, deRuta } from '#lib/ui/index.ts';
 	import { getUnidadesFabricadas } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { usaAutopartes } from '#lib/modulos/productos/tipos.ts';
 
+	const escapes = usaAutopartes(page.data.user?.modulos);
 	const busqueda = $derived(parametro('search'));
 	const consulta = deRuta('/(app)/fabricacion/escapes', () => ({
 		search: parametro('search') || undefined,
@@ -13,13 +16,15 @@
 </script>
 
 <Listado
-	titulo="Escapes fabricados"
+	titulo={escapes ? 'Escapes fabricados' : 'Unidades fabricadas'}
 	datos={resultado.unidades}
 	total={resultado.total}
 	pagina={resultado.currentPage}
 	paginas={resultado.totalPages}
 	buscar="N° grabado, OF, cliente, modelo..."
-	vacio="No hay escapes numerados para esta búsqueda"
+	vacio={escapes
+		? 'No hay escapes numerados para esta búsqueda'
+		: 'No hay unidades numeradas para esta búsqueda'}
 >
 	{#snippet acciones()}
 		<a class="btn btn-ghost btn-sm" href={resolve('fabricacion')}>

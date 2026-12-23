@@ -391,7 +391,7 @@ export const getUnidadFabricada = query(v.number(), async (id) => {
 	const {
 		unidades: [unidad]
 	} = await listarUnidades(user, { id, page: 1, limit: 1 });
-	if (!unidad) error(404, 'Escape no encontrado');
+	if (!unidad) error(404, 'Unidad no encontrada');
 	const adjuntos = await listarAdjuntosRelacionados({ unidadIds: [id] });
 	return { ...unidad, adjuntos };
 });

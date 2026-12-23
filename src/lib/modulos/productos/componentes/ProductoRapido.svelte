@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { mensajeError } from '#lib/utils/errores.ts';
@@ -13,11 +14,13 @@
 	} from '#lib/modulos/productos/productos.remote.ts';
 	import AtributosCampos from './AtributosCampos.svelte';
 	import type { ValoresAtributos } from '../atributos';
+	import { usaAutopartes } from '../tipos';
 
 	type Creado = Awaited<ReturnType<typeof crearProductoRapido>>;
 
 	let { onCreado }: { onCreado: (producto: Creado) => void } = $props();
 
+	const autopartes = $derived(usaAutopartes(page.data.user?.modulos));
 	let open = $state(false);
 	let guardando = $state(false);
 	let nombre = $state('');
@@ -29,8 +32,8 @@
 	let atributos = $state<ValoresAtributos>({});
 
 	const categorias = $derived(open ? await getCategorias() : []);
-	const tiposVehiculo = $derived(open ? await getTiposVehiculo() : []);
-	const marcas = $derived(open ? await getMarcas() : []);
+	const tiposVehiculo = $derived(open && autopartes ? await getTiposVehiculo() : []);
+	const marcas = $derived(open && autopartes ? await getMarcas() : []);
 	const modelos = $derived(marcaId ? await getModelos(Number(marcaId)) : []);
 	const definiciones = $derived(
 		categoriaId ? await getAtributosCategoria(Number(categoriaId)) : []
@@ -93,7 +96,7 @@
 				id="rapido-producto-nombre"
 				class="input w-full"
 				autofocus
-				placeholder="Ej.: Escape completo Ford Ranger 3.2"
+				placeholder={autopartes ? 'Ej.: Escape completo Ford Ranger 3.2' : 'Nombre del producto'}
 				bind:value={nombre}
 			/>
 		</FormFieldWrapper>
@@ -114,42 +117,44 @@
 				{/each}
 			</select>
 		</FormFieldWrapper>
-		<div class="grid grid-cols-2 gap-3">
-			<FormFieldWrapper id="rapido-producto-marca" label="Marca">
-				<select
-					id="rapido-producto-marca"
-					class="select w-full"
-					bind:value={marcaId}
-					onchange={() => (modeloId = '')}
-				>
+		{#if autopartes}
+			<div class="grid grid-cols-2 gap-3">
+				<FormFieldWrapper id="rapido-producto-marca" label="Marca">
+					<select
+						id="rapido-producto-marca"
+						class="select w-full"
+						bind:value={marcaId}
+						onchange={() => (modeloId = '')}
+					>
+						<option value="">-</option>
+						{#each marcas as marca (marca.id)}
+							<option value={String(marca.id)}>{marca.nombre}</option>
+						{/each}
+					</select>
+				</FormFieldWrapper>
+				<FormFieldWrapper id="rapido-producto-modelo" label="Modelo">
+					<select
+						id="rapido-producto-modelo"
+						class="select w-full"
+						bind:value={modeloId}
+						disabled={!marcaId}
+					>
+						<option value="">-</option>
+						{#each modelos as modelo (modelo.id)}
+							<option value={String(modelo.id)}>{modelo.nombre}</option>
+						{/each}
+					</select>
+				</FormFieldWrapper>
+			</div>
+			<FormFieldWrapper id="rapido-producto-vehiculo" label="Tipo de vehículo">
+				<select id="rapido-producto-vehiculo" class="select w-full" bind:value={tipoVehiculoId}>
 					<option value="">-</option>
-					{#each marcas as marca (marca.id)}
-						<option value={String(marca.id)}>{marca.nombre}</option>
+					{#each tiposVehiculo as tipo (tipo.id)}
+						<option value={String(tipo.id)}>{tipo.nombre}</option>
 					{/each}
 				</select>
 			</FormFieldWrapper>
-			<FormFieldWrapper id="rapido-producto-modelo" label="Modelo">
-				<select
-					id="rapido-producto-modelo"
-					class="select w-full"
-					bind:value={modeloId}
-					disabled={!marcaId}
-				>
-					<option value="">-</option>
-					{#each modelos as modelo (modelo.id)}
-						<option value={String(modelo.id)}>{modelo.nombre}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
-		</div>
-		<FormFieldWrapper id="rapido-producto-vehiculo" label="Tipo de vehículo">
-			<select id="rapido-producto-vehiculo" class="select w-full" bind:value={tipoVehiculoId}>
-				<option value="">-</option>
-				{#each tiposVehiculo as tipo (tipo.id)}
-					<option value={String(tipo.id)}>{tipo.nombre}</option>
-				{/each}
-			</select>
-		</FormFieldWrapper>
+		{/if}
 		{#if definiciones.length}
 			<div class="mt-2 rounded-box border border-base-300 p-3">
 				<p class="mb-2 text-sm font-semibold">Medidas y construcción</p>

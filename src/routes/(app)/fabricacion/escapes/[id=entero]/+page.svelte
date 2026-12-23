@@ -1,19 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { EncabezadoDetalle, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
 	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import { getUnidadFabricada } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { usaAutopartes } from '#lib/modulos/productos/tipos.ts';
 
+	const escapes = usaAutopartes(page.data.user?.modulos);
 	const id = deRuta('/(app)/fabricacion/escapes/[id=entero]', ({ id }) => id);
 	const unidad = $derived(await getUnidadFabricada(id()));
 </script>
 
 <PageLayout>
 	<EncabezadoDetalle
-		titulo={unidad.numero ? `Escape N° ${unidad.numero}` : unidad.numero_serie}
+		titulo={unidad.numero
+			? `${escapes ? 'Escape' : 'Unidad'} N° ${unidad.numero}`
+			: unidad.numero_serie}
 		subtitulo={unidad.descripcion}
-		volver={{ href: '/fabricacion/escapes', etiqueta: 'Escapes fabricados' }}
+		volver={{
+			href: '/fabricacion/escapes',
+			etiqueta: escapes ? 'Escapes fabricados' : 'Unidades fabricadas'
+		}}
 		estado={unidad.estado ? { id: 0, ...unidad.estado } : null}
 	/>
 
@@ -70,7 +78,9 @@
 			entidadId={unidad.id}
 			adjuntos={unidad.adjuntos}
 			titulo="Fotos y planos"
-			vacio="Este escape no tiene fotos ni planos."
+			vacio={escapes
+				? 'Este escape no tiene fotos ni planos.'
+				: 'Esta unidad no tiene fotos ni planos.'}
 		/>
 	</div>
 </PageLayout>

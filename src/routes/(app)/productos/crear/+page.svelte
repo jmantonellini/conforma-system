@@ -24,7 +24,7 @@
 	import MargenPrecio from '#lib/modulos/productos/componentes/MargenPrecio.svelte';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import {
-		CATEGORIAS_PRODUCTO,
+		esAutoparte,
 		ETIQUETA_TIPO_PIEZA,
 		TIPOS_PIEZA,
 		TIPOS_USO_PRODUCTO
@@ -64,6 +64,7 @@
 			? await getAtributosCategoria(Number(crearProducto.fields.categoria_id.value()))
 			: []
 	);
+	let autoparte = $derived(esAutoparte(page.data.user?.modulos, categoriaSeleccionada?.slug));
 	let tipoUsoSeleccionado = $derived(
 		tiposDeUso.find((tipoUso) => String(tipoUso.id) === crearProducto.fields.tipo_uso_id.value())
 	);
@@ -192,7 +193,7 @@
 							{/each}
 						</select>
 					</FormFieldWrapper>
-					{#if categoriaSeleccionada?.slug === CATEGORIAS_PRODUCTO.ESCAPES}
+					{#if autoparte}
 						<FormFieldWrapper label="Tipo de pieza" id="tipo_pieza">
 							<select
 								{...crearProducto.fields.tipo_pieza.as('select')}
@@ -217,7 +218,7 @@
 				</div>
 			</fieldset>
 
-			{#if categoriaSeleccionada?.slug === CATEGORIAS_PRODUCTO.ESCAPES}
+			{#if autoparte}
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<fieldset class="fieldset space-y-3 rounded-box border border-base-300 bg-base-200 p-4">
 						<legend class="fieldset-legend">Vehículo</legend>

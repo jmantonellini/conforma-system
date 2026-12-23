@@ -1,5 +1,6 @@
 export enum Modulos {
 	PRODUCTOS = 'productos',
+	AUTOPARTES = 'autopartes',
 	CONTACTOS = 'contactos',
 	COTIZACIONES = 'cotizaciones',
 	PEDIDOS = 'pedidos',
@@ -48,6 +49,7 @@ export enum Paths {
 	CONFIGURACION_USUARIOS = '/' + Modulos.CONFIGURACION + '/usuarios',
 	CONFIGURACION_ROLES = '/' + Modulos.CONFIGURACION + '/roles',
 	CONFIGURACION_EMPLEADOS = '/' + Modulos.CONFIGURACION + '/empleados',
+	CONFIGURACION_DEPOSITOS = '/' + Modulos.CONFIGURACION + '/depositos',
 	CONFIGURACION_ESTADOS_FABRICACION = '/' + Modulos.CONFIGURACION + '/estados-fabricacion',
 	CONFIGURACION_CATEGORIAS_PRODUCTOS = '/' + Modulos.CONFIGURACION + '/categorias-productos',
 	CONFIGURACION_TIPOS_MATERIA_PRIMA = '/' + Modulos.CONFIGURACION + '/tipos-materia-prima',

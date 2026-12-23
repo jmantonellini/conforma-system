@@ -8,6 +8,7 @@ import {
 	serial,
 	text,
 	uniqueIndex,
+	uuid,
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import {
@@ -75,6 +76,41 @@ export const categorias_insumos = pgTable(
 	() => [aislamiento()]
 );
 
+export const depositos = pgTable(
+	'depositos',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		codigo: text('codigo').notNull(),
+		nombre: text('nombre').notNull(),
+		direccion: text('direccion'),
+		predeterminado: boolean('predeterminado').notNull().default(false),
+		activo: boolean('activo').notNull().default(true),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_depositos_empresa_codigo').on(t.empresa_id, t.codigo),
+		uniqueIndex('idx_depositos_empresa_nombre').on(t.empresa_id, t.nombre),
+		uniqueIndex('idx_depositos_predeterminado')
+			.on(t.empresa_id)
+			.where(sql`${t.predeterminado}`),
+		check('depositos_predeterminado_activo', sql`NOT ${t.predeterminado} OR ${t.activo}`),
+		aislamiento()
+	]
+);
+
+export const TIPOS_MOVIMIENTO_INSUMO = [
+	'ingreso',
+	'consumo',
+	'ajuste_entrada',
+	'ajuste_salida',
+	'transferencia_entrada',
+	'transferencia_salida'
+] as const;
+
+export const TIPOS_ENTRADA_INSUMO = ['ingreso', 'ajuste_entrada', 'transferencia_entrada'] as const;
+
 export const insumos = pgTable(
 	'insumos',
 	{
@@ -131,9 +167,11 @@ export const movimientos_insumos = pgTable(
 		insumo_id: integer('insumo_id')
 			.references(() => insumos.id, { onDelete: 'restrict' })
 			.notNull(),
-		tipo: text('tipo', {
-			enum: ['ingreso', 'consumo', 'ajuste_entrada', 'ajuste_salida']
-		}).notNull(),
+		tipo: text('tipo', { enum: TIPOS_MOVIMIENTO_INSUMO }).notNull(),
+		deposito_id: integer('deposito_id')
+			.references(() => depositos.id, { onDelete: 'restrict' })
+			.notNull(),
+		transferencia_id: uuid('transferencia_id'),
 		fuente: text('fuente', { enum: ['manual', 'receta'] })
 			.notNull()
 			.default('manual'),
@@ -161,6 +199,12 @@ export const movimientos_insumos = pgTable(
 			.on(t.orden_fabricacion_id, t.insumo_id)
 			.where(sql`${t.fuente} = 'receta'`),
 		index('idx_movimientos_insumos_insumo_fecha').on(t.insumo_id, t.created_at),
+		index('idx_movimientos_insumos_insumo_deposito').on(t.insumo_id, t.deposito_id),
+		index('idx_movimientos_insumos_transferencia').on(t.transferencia_id),
+		check(
+			'movimientos_insumos_transferencia_valida',
+			sql`(${t.tipo} IN ('transferencia_entrada', 'transferencia_salida')) = (${t.transferencia_id} IS NOT NULL)`
+		),
 		index('idx_movimientos_insumos_orden').on(t.orden_fabricacion_id),
 		aislamiento()
 	]

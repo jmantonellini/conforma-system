@@ -36,10 +36,11 @@
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 	import type { PageProps } from './$types';
 	import {
-		CATEGORIAS_PRODUCTO,
+		esAutoparte,
 		ETIQUETA_TIPO_PIEZA,
 		TIPOS_PIEZA,
-		TIPOS_USO_PRODUCTO
+		TIPOS_USO_PRODUCTO,
+		usaAutopartes
 	} from '#lib/modulos/productos/tipos.ts';
 	import { formatearAnios } from '#lib/modulos/productos/anios.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -196,6 +197,9 @@
 		receta = receta.map((linea, i) => (i === indice ? { ...linea, ...cambios } : linea));
 	}
 
+	const autopartes = $derived(usaAutopartes(page.data.user?.modulos));
+	const autoparte = $derived(esAutoparte(page.data.user?.modulos, categoriaSeleccionada?.slug));
+
 	const nombreDe = (lista: { id: number; nombre: string }[], id: number | null) =>
 		lista.find((item) => item.id === id)?.nombre;
 	const vehiculo = $derived(
@@ -276,14 +280,16 @@
 					<dt>Categoría</dt>
 					<dd>{categoriaSeleccionada?.nombre ?? 'Sin categoría'}</dd>
 				</div>
-				<div>
-					<dt>Vehículo</dt>
-					<dd>{vehiculo || '-'}</dd>
-				</div>
-				<div>
-					<dt>Uso</dt>
-					<dd>{tipoUsoSeleccionado?.nombre ?? '-'}</dd>
-				</div>
+				{#if autopartes}
+					<div>
+						<dt>Vehículo</dt>
+						<dd>{vehiculo || '-'}</dd>
+					</div>
+					<div>
+						<dt>Uso</dt>
+						<dd>{tipoUsoSeleccionado?.nombre ?? '-'}</dd>
+					</div>
+				{/if}
 				<div>
 					<dt>Planos</dt>
 					<dd>{planos.length || 'Sin planos'}</dd>
@@ -381,7 +387,7 @@
 								{/each}
 							</select>
 						</FormFieldWrapper>
-						{#if categoriaSeleccionada?.slug === CATEGORIAS_PRODUCTO.ESCAPES}
+						{#if autoparte}
 							<FormFieldWrapper label="Tipo de pieza" id="tipo_pieza">
 								<select
 									id="tipo_pieza"
@@ -398,7 +404,7 @@
 					</div>
 				</Seccion>
 
-				{#if categoriaSeleccionada?.slug === CATEGORIAS_PRODUCTO.ESCAPES}
+				{#if autoparte}
 					<Seccion titulo="Vehículo">
 						<div class="grid gap-4 sm:grid-cols-3">
 							<FormFieldWrapper label="Tipo" id="tipo_vehiculo_id">

@@ -4,12 +4,17 @@ export const MODULOS_CONTRATABLES = [
 	{ modulo: 'fabricacion', requiere: ['pedidos', 'productos'] },
 	{ modulo: 'envios', requiere: ['pedidos'] },
 	{ modulo: 'productos', requiere: [] },
+	{ modulo: 'autopartes', requiere: ['productos'] },
 	{ modulo: 'insumos', requiere: [] },
 	{ modulo: 'compras', requiere: [] },
 	{ modulo: 'stock', requiere: ['productos'] },
 	{ modulo: 'reportes', requiere: [] },
 	{ modulo: 'finanzas', requiere: [] }
 ] as const satisfies readonly { modulo: string; requiere: readonly string[] }[];
+
+export const ETIQUETAS_MODULO: Record<string, string> = {
+	autopartes: 'Autopartes (vehículos y tipos de pieza)'
+};
 
 export type ModuloContratable = (typeof MODULOS_CONTRATABLES)[number]['modulo'];
 
