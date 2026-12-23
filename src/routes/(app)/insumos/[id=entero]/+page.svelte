@@ -31,6 +31,9 @@
 	const veImportes = $derived(tieneImportes(data.user, data.permisos, 'insumos'));
 	const insumo = $derived(data.insumo);
 	let editando = $state(false);
+	let todosLosUsos = $state(false);
+	const USOS_VISIBLES = 8;
+	const usos = $derived(todosLosUsos ? insumo.usos : insumo.usos.slice(0, USOS_VISIBLES));
 	let version = $state(0);
 	const form = $derived(actualizarInsumo.for(`${data.insumo.id}-${version}`));
 	const puedeEditar = $derived(can(data.user, data.permisos, 'insumos', 'edit'));
@@ -174,162 +177,201 @@
 	</section>
 
 	<div class="grid items-start gap-pagina lg:grid-cols-3">
-		<Can modulo="insumos" accion="edit">
-			<form
-				{...form.enhance(async (instancia) => {
-					try {
-						if (await instancia.submit()) {
-							await refreshAll();
-							editando = false;
-							toast.success('Insumo actualizado');
-						} else toast.error('Revisá los datos del insumo');
-					} catch {
-						toast.error('No se pudo actualizar el insumo');
-					}
-				})}
-				id="insumo-form"
-				class="flex min-w-0 flex-col gap-pagina lg:col-span-2"
-			>
-				<fieldset disabled={!editando} class="contents">
-					<input {...form.fields.id.as('hidden', String(insumo.id))} />
-					<Seccion titulo="Datos del insumo">
-						<div class="grid gap-4 sm:grid-cols-2">
-							<FormFieldWrapper label="Descripción" id="nombre" required class="sm:col-span-2">
-								<input
-									id="nombre"
-									class="input"
-									{...form.fields.nombre.as('text', insumo.nombre)}
-								/>
-							</FormFieldWrapper>
-							<FormFieldWrapper label="Código" id="codigo" required>
-								<input
-									id="codigo"
-									class="input font-mono"
-									{...form.fields.codigo.as('text', insumo.codigo)}
-								/>
-							</FormFieldWrapper>
-							<FormFieldWrapper label="Unidad" id="unidad" required>
-								<select
-									id="unidad"
-									class="select"
-									{...form.fields.unidad.as('select', insumo.unidad_id?.toString() ?? '')}
-								>
-									{#each await getUnidadesInsumo() as unidad (unidad.id)}
-										<option value={String(unidad.id)}>{unidad.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-							<FormFieldWrapper label="Tipo" id="tipo">
-								<select
-									id="tipo"
-									class="select"
-									{...form.fields.tipo.as('select', insumo.tipo?.id?.toString() ?? '')}
-								>
-									{#each await getTiposInsumo() as tipo (tipo.id)}
-										<option value={String(tipo.id)}>{tipo.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-							<FormFieldWrapper label="Categoría" id="categoria_id">
-								<select
-									id="categoria_id"
-									class="select"
-									{...form.fields.categoria_id.as('select', insumo.categoria_id?.toString() ?? '')}
-								>
-									<option value="">Sin categoría</option>
-									{#each await getCategoriasInsumo() as categoria (categoria.id)}
-										<option value={String(categoria.id)}>{categoria.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-							<FormFieldWrapper label="Proveedor" id="proveedor_id" class="sm:col-span-2">
-								<select
-									id="proveedor_id"
-									class="select"
-									{...form.fields.proveedor_id.as('select', insumo.proveedor_id?.toString() ?? '')}
-								>
-									<option value="">Sin proveedor</option>
-									{#each await obtenerProveedores() as proveedor (proveedor.id)}
-										<option value={String(proveedor.id)}>{proveedor.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-						</div>
-					</Seccion>
-
-					{#if veImportes}
-						<Seccion
-							titulo="Costo"
-							descripcion="El costo final (con flete) es el que usan las recetas."
-						>
-							<div class="grid gap-4 sm:grid-cols-3">
-								<FormFieldWrapper label="Costo base" id="costo_unitario" required>
+		<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2">
+			<Can modulo="insumos" accion="edit">
+				<form
+					{...form.enhance(async (instancia) => {
+						try {
+							if (await instancia.submit()) {
+								await refreshAll();
+								editando = false;
+								toast.success('Insumo actualizado');
+							} else toast.error('Revisá los datos del insumo');
+						} catch {
+							toast.error('No se pudo actualizar el insumo');
+						}
+					})}
+					id="insumo-form"
+					class="flex min-w-0 flex-col gap-pagina"
+				>
+					<fieldset disabled={!editando} class="contents">
+						<input {...form.fields.id.as('hidden', String(insumo.id))} />
+						<Seccion titulo="Datos del insumo">
+							<div class="grid gap-4 sm:grid-cols-2">
+								<FormFieldWrapper label="Descripción" id="nombre" required class="sm:col-span-2">
 									<input
-										id="costo_unitario"
+										id="nombre"
 										class="input"
-										min="0"
-										step="0.01"
-										{...form.fields.costo_unitario.as(
-											'number',
-											(insumo.costo_unitario ?? 0) / (1 + (insumo.flete_porcentaje ?? 0) / 100)
+										{...form.fields.nombre.as('text', insumo.nombre)}
+									/>
+								</FormFieldWrapper>
+								<FormFieldWrapper label="Código" id="codigo" required>
+									<input
+										id="codigo"
+										class="input font-mono"
+										{...form.fields.codigo.as('text', insumo.codigo)}
+									/>
+								</FormFieldWrapper>
+								<FormFieldWrapper label="Unidad" id="unidad" required>
+									<select
+										id="unidad"
+										class="select"
+										{...form.fields.unidad.as('select', insumo.unidad_id?.toString() ?? '')}
+									>
+										{#each await getUnidadesInsumo() as unidad (unidad.id)}
+											<option value={String(unidad.id)}>{unidad.nombre}</option>
+										{/each}
+									</select>
+								</FormFieldWrapper>
+								<FormFieldWrapper label="Tipo" id="tipo">
+									<select
+										id="tipo"
+										class="select"
+										{...form.fields.tipo.as('select', insumo.tipo?.id?.toString() ?? '')}
+									>
+										{#each await getTiposInsumo() as tipo (tipo.id)}
+											<option value={String(tipo.id)}>{tipo.nombre}</option>
+										{/each}
+									</select>
+								</FormFieldWrapper>
+								<FormFieldWrapper label="Categoría" id="categoria_id">
+									<select
+										id="categoria_id"
+										class="select"
+										{...form.fields.categoria_id.as(
+											'select',
+											insumo.categoria_id?.toString() ?? ''
 										)}
-									/>
+									>
+										<option value="">Sin categoría</option>
+										{#each await getCategoriasInsumo() as categoria (categoria.id)}
+											<option value={String(categoria.id)}>{categoria.nombre}</option>
+										{/each}
+									</select>
 								</FormFieldWrapper>
-								<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
-									<input
-										id="flete_porcentaje"
-										class="input"
-										min="0"
-										step="0.01"
-										{...form.fields.flete_porcentaje.as('number', insumo.flete_porcentaje ?? 0)}
-									/>
+								<FormFieldWrapper label="Proveedor" id="proveedor_id" class="sm:col-span-2">
+									<select
+										id="proveedor_id"
+										class="select"
+										{...form.fields.proveedor_id.as(
+											'select',
+											insumo.proveedor_id?.toString() ?? ''
+										)}
+									>
+										<option value="">Sin proveedor</option>
+										{#each await obtenerProveedores() as proveedor (proveedor.id)}
+											<option value={String(proveedor.id)}>{proveedor.nombre}</option>
+										{/each}
+									</select>
 								</FormFieldWrapper>
-								<div class="campo">
-									<span class="text-sm font-medium text-fuerte">Costo final</span>
-									<p class="flex h-10 items-center text-lg font-semibold tabular-nums">
-										{formatearMoneda(costoFinal)}
-									</p>
-								</div>
 							</div>
 						</Seccion>
+
+						{#if veImportes}
+							<Seccion
+								titulo="Costo"
+								descripcion="El costo final (con flete) es el que usan las recetas."
+							>
+								<div class="grid gap-4 sm:grid-cols-3">
+									<FormFieldWrapper label="Costo base" id="costo_unitario" required>
+										<input
+											id="costo_unitario"
+											class="input"
+											min="0"
+											step="0.01"
+											{...form.fields.costo_unitario.as(
+												'number',
+												(insumo.costo_unitario ?? 0) / (1 + (insumo.flete_porcentaje ?? 0) / 100)
+											)}
+										/>
+									</FormFieldWrapper>
+									<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
+										<input
+											id="flete_porcentaje"
+											class="input"
+											min="0"
+											step="0.01"
+											{...form.fields.flete_porcentaje.as('number', insumo.flete_porcentaje ?? 0)}
+										/>
+									</FormFieldWrapper>
+									<div class="campo">
+										<span class="text-sm font-medium text-fuerte">Costo final</span>
+										<p class="flex h-10 items-center text-lg font-semibold tabular-nums">
+											{formatearMoneda(costoFinal)}
+										</p>
+									</div>
+								</div>
+							</Seccion>
+						{/if}
+					</fieldset>
+					<FormErrors {form} />
+					{#if editando}
+						<FormActions
+							pending={!!form.pending}
+							submitText="Guardar cambios"
+							onCancel={cancelarEdicion}
+						/>
 					{/if}
-				</fieldset>
-				<FormErrors {form} />
-				{#if editando}
-					<FormActions
-						pending={!!form.pending}
-						submitText="Guardar cambios"
-						onCancel={cancelarEdicion}
-					/>
+				</form>
+			</Can>
+
+			<Seccion
+				titulo="Usado en"
+				descripcion={insumo.usos.length
+					? `${insumo.usos.length} producto(s) llevan este insumo en su receta.`
+					: 'Productos cuya receta lleva este insumo.'}
+			>
+				{#if insumo.usos.length}
+					<div class="-mx-4 overflow-x-auto sm:mx-0">
+						<table class="table table-sm">
+							<thead>
+								<tr>
+									<th>Producto</th>
+									<th class="hidden sm:table-cell">Código</th>
+									<th class="text-right">Cantidad</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each usos as uso (uso.id)}
+									<tr class="hover:bg-base-200">
+										<td>
+											<a
+												class="font-medium hover:text-primary"
+												href={resolve(`productos/${uso.id}`)}
+											>
+												{uso.nombre}
+											</a>
+											<p class="secundario font-mono sm:hidden">{uso.codigo}</p>
+										</td>
+										<td class="hidden font-mono text-suave sm:table-cell">{uso.codigo}</td>
+										<td class="text-right whitespace-nowrap text-suave tabular-nums">
+											{cantidad(uso.cantidad)}
+											{insumo.unidad}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+					{#if insumo.usos.length > USOS_VISIBLES}
+						<button
+							type="button"
+							class="btn self-start btn-ghost btn-sm"
+							onclick={() => (todosLosUsos = !todosLosUsos)}
+						>
+							{todosLosUsos ? 'Mostrar menos' : `Ver los ${insumo.usos.length}`}
+						</button>
+					{/if}
+				{:else}
+					<p class="text-sm text-suave">No se usa en ninguna receta.</p>
 				{/if}
-			</form>
-		</Can>
+			</Seccion>
+		</div>
 
 		<aside class="flex min-w-0 flex-col gap-pagina">
 			{#if insumo.controla_stock}
 				<StockPorDeposito insumoId={insumo.id} unidad={insumo.unidad} />
 			{/if}
-			<Seccion titulo="Usado en" descripcion="Productos cuya receta lleva este insumo.">
-				{#if insumo.usos.length}
-					<ul class="-my-1 divide-y divide-base-300">
-						{#each insumo.usos as uso (uso.id)}
-							<li class="flex items-center justify-between gap-3 py-2 text-sm">
-								<a class="min-w-0 hover:text-primary" href={resolve(`productos/${uso.id}`)}>
-									<p class="truncate font-medium">{uso.nombre}</p>
-									<p class="secundario font-mono">{uso.codigo}</p>
-								</a>
-								<span class="shrink-0 text-suave tabular-nums">
-									{cantidad(uso.cantidad)}
-									{insumo.unidad}
-								</span>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="text-sm text-suave">No se usa en ninguna receta.</p>
-				{/if}
-			</Seccion>
-
 			<Seccion titulo="Últimos movimientos">
 				{#snippet acciones()}
 					<a class="link text-sm link-primary" href={resolve('insumos/movimientos')}>Ver todos</a>

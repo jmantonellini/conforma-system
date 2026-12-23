@@ -462,6 +462,57 @@ export const registrarLoteConsumo = command(
 	}
 );
 
+export const registrarLoteIngreso = command(
+	v.object({
+		empleado_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+		deposito_id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
+		motivo: v.pipe(
+			v.string(),
+			v.trim(),
+			v.nonEmpty('Indicá de dónde viene la mercadería'),
+			v.maxLength(500)
+		),
+		items: v.pipe(
+			v.array(
+				v.object({
+					insumo_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+					cantidad: v.pipe(v.number(), v.minValue(0.000001, 'Las cantidades deben ser mayores a 0'))
+				})
+			),
+			v.minLength(1, 'Agregá al menos un insumo')
+		)
+	}),
+	async ({ empleado_id, deposito_id, motivo, items }) => {
+		const user = await requirePermission('insumos', 'edit');
+		const agrupados = new Map<number, number>();
+		for (const item of items) {
+			agrupados.set(item.insumo_id, (agrupados.get(item.insumo_id) ?? 0) + item.cantidad);
+		}
+
+		await db.transaction(async (tx) => {
+			if (!(await verificarEmpleadoActivo(tx, empleado_id))) {
+				error(400, 'Seleccioná un empleado activo');
+			}
+			for (const [insumo_id, cantidad] of agrupados) {
+				await registrarMovimientoInsumoTx(tx, {
+					insumo_id,
+					tipo: 'ingreso',
+					cantidad,
+					empleado_id,
+					deposito_id,
+					usuario_id: user.id,
+					motivo
+				});
+			}
+		});
+
+		requested(getInsumos, 1).refreshAll();
+		getInsumos({ limit: 100 }).refresh();
+		getMovimientosInsumos({ limit: 100 }).refresh();
+		return { success: true, cantidad: agrupados.size };
+	}
+);
+
 export const getInsumoById = query(v.number(), async (id) => {
 	await requirePermission('insumos', 'view');
 	const [resultado] = await db

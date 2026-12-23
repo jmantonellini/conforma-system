@@ -1,17 +1,13 @@
 <script lang="ts">
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import {
-		getInsumos,
-		getMovimientosInsumos,
-		registrarMovimientoInsumo
-	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import { getInsumos, getMovimientosInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
 	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
-	import { EncabezadoPagina, FormFieldWrapper, PageLayout, SearchSelect } from '#lib/ui/index.ts';
+	import { EncabezadoPagina, PageLayout } from '#lib/ui/index.ts';
 	import ConsumoLote from '#lib/modulos/insumos/componentes/ConsumoLote.svelte';
 	import InsumosMovimientosTabla from '#lib/modulos/insumos/componentes/InsumosMovimientosTabla.svelte';
-	import { toast } from '#lib/ui/toast.svelte.ts';
+	import IngresoLote from '#lib/modulos/insumos/componentes/IngresoLote.svelte';
 	import { can } from '#lib/utils/permissions.ts';
 
 	const insumos = $derived(await getInsumos({ limit: 100 }));
@@ -26,12 +22,10 @@
 		puedeVerMovimientos ? await getMovimientosInsumos({ limit: 100 }) : []
 	);
 
-	let vista = $state<'consumo' | 'ingreso'>('consumo');
-	let insumoId = $state('');
-	let cantidad = $state('');
-	let empleadoId = $state('');
-	let motivo = $state('');
-	let guardando = $state(false);
+	let vista = $state<'consumo' | 'ingreso'>(
+		page.url.searchParams.get('vista') === 'ingreso' ? 'ingreso' : 'consumo'
+	);
+	const usaCompras = can(page.data.user, page.data.permisos, 'compras', 'view');
 
 	async function refrescar() {
 		await Promise.all([
@@ -39,35 +33,11 @@
 			getMovimientosInsumos({ limit: 100 }).refresh()
 		]);
 	}
-
-	async function registrarIngreso(event: SubmitEvent) {
-		event.preventDefault();
-		if (guardando) return;
-		guardando = true;
-		try {
-			await registrarMovimientoInsumo({
-				insumo_id: Number(insumoId),
-				tipo: 'ingreso',
-				cantidad: Number(cantidad.replace(',', '.')),
-				empleado_id: Number(empleadoId),
-				motivo: motivo.trim()
-			});
-			insumoId = '';
-			cantidad = '';
-			motivo = '';
-			toast.success('Ingreso registrado');
-			await refrescar();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el ingreso'));
-		} finally {
-			guardando = false;
-		}
-	}
 </script>
 
 <PageLayout>
 	<EncabezadoPagina
-		titulo="Movimientos de insumos"
+		titulo="Ingresos y consumos"
 		volver={{ href: '/insumos', etiqueta: 'Insumos' }}
 	/>
 
@@ -99,60 +69,15 @@
 					onRegistrado={refrescar}
 				/>
 			{:else}
-				<form class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" onsubmit={registrarIngreso}>
-					<SearchSelect
-						label="Insumo"
-						id="ingreso-insumo"
-						placeholder="Buscar insumo..."
-						field={{ value: () => insumoId, set: (valor: string) => (insumoId = valor) }}
-						options={insumos.data
-							.filter((insumo) => insumo.controla_stock)
-							.map((insumo) => ({
-								value: String(insumo.id),
-								label: `${insumo.codigo} - ${insumo.nombre}`
-							}))}
-						onChange={(valor: string) => (insumoId = valor)}
-					/>
-					<FormFieldWrapper label="Cantidad" id="ingreso-cantidad" required>
-						<input
-							id="ingreso-cantidad"
-							class="input w-full"
-							inputmode="decimal"
-							bind:value={cantidad}
-							required
-						/>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Recibido por" id="ingreso-empleado" required>
-						<select id="ingreso-empleado" class="select w-full" bind:value={empleadoId} required>
-							<option value="">Seleccionar...</option>
-							{#each empleados as empleado (empleado.id)}
-								<option value={String(empleado.id)}>{empleado.nombre} {empleado.apellido}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Origen / remito" id="ingreso-motivo" required>
-						<input
-							id="ingreso-motivo"
-							class="input w-full"
-							bind:value={motivo}
-							maxlength="500"
-							placeholder="Ej.: compra a proveedor, remito 0001-123"
-							required
-						/>
-					</FormFieldWrapper>
-					<div class="flex justify-end md:col-span-2 xl:col-span-4">
-						<button
-							class="btn btn-primary btn-sm"
-							type="submit"
-							disabled={guardando ||
-								!insumoId ||
-								!empleadoId ||
-								!Number(cantidad.replace(',', '.'))}
-						>
-							{guardando ? 'Guardando...' : 'Registrar ingreso'}
-						</button>
-					</div>
-				</form>
+				{#if usaCompras}
+					<p class="mb-4 text-sm text-suave">
+						¿Llega de una orden de compra? Registrá la recepción desde la orden, en
+						<a class="link link-primary" href={resolve('compras?estado=enviada,parcial')}>
+							compras por recibir
+						</a>: suma todos los renglones al stock y queda vinculada a la compra.
+					</p>
+				{/if}
+				<IngresoLote insumos={insumos.data} {empleados} onRegistrado={refrescar} />
 			{/if}
 		{:else}
 			<p class="text-sm text-suave">No tenés permiso para registrar movimientos de insumos.</p>

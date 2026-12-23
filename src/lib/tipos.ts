@@ -27,6 +27,7 @@ export enum Paths {
 	FABRICACION_ESCAPES = '/' + Modulos.FABRICACION + '/escapes',
 	INSUMOS = '/' + Modulos.INSUMOS,
 	INSUMOS_PLANTILLAS = '/' + Modulos.INSUMOS + '/plantillas',
+	INSUMOS_MOVIMIENTOS = '/' + Modulos.INSUMOS + '/movimientos',
 	STOCK = '/' + Modulos.STOCK,
 	ENVIOS = '/' + Modulos.ENVIOS,
 	REPORTES = '/' + Modulos.REPORTES,

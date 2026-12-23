@@ -17,7 +17,7 @@
 		Puzzle,
 		Rocket,
 		Settings,
-		Truck,
+		Stock,
 		Users
 	} from '#lib/ui/icons/index.ts';
 	import { usaAutopartes } from '#lib/modulos/productos/tipos.ts';
@@ -72,7 +72,12 @@
 		...area('Ventas', Price, [
 			{ href: Paths.COTIZACIONES, label: 'Cotizaciones', modulo: Modulos.COTIZACIONES },
 			{ href: Paths.PEDIDOS, label: 'Pedidos', modulo: Modulos.PEDIDOS },
-			{ href: `${Paths.CONTACTOS}?rol=cliente`, label: 'Clientes', modulo: Modulos.CONTACTOS }
+			{ href: `${Paths.CONTACTOS}?rol=cliente`, label: 'Clientes', modulo: Modulos.CONTACTOS },
+			{
+				href: Paths.INSUMOS_PLANTILLAS,
+				label: 'Plantillas de insumos',
+				modulo: Modulos.COTIZACIONES
+			}
 		]),
 		...area('Producción', Fabricacion, [
 			{
@@ -85,27 +90,29 @@
 				label: usaAutopartes(data.user?.modulos) ? 'Escapes fabricados' : 'Unidades fabricadas',
 				modulo: Modulos.FABRICACION
 			},
-			{
-				href: Paths.PRODUCTOS,
-				label: 'Productos',
-				modulo: Modulos.PRODUCTOS
-			},
-			{
-				href: Paths.INSUMOS,
-				label: 'Insumos',
-				modulo: Modulos.INSUMOS
-			},
-			{
-				href: Paths.INSUMOS_PLANTILLAS,
-				label: 'Plantillas de insumos',
-				modulo: Modulos.COTIZACIONES
-			}
+			{ href: Paths.PRODUCTOS, label: 'Productos', modulo: Modulos.PRODUCTOS }
 		]),
 		...area('Compras', Carrito, [
-			{ href: Paths.COMPRAS, label: 'Órdenes de compra', modulo: Modulos.COMPRAS }
+			{ href: Paths.COMPRAS, label: 'Órdenes de compra', modulo: Modulos.COMPRAS },
+			{
+				href: `${Paths.COMPRAS}?estado=enviada,parcial`,
+				label: 'Por recibir',
+				modulo: Modulos.COMPRAS
+			},
+			{
+				href: `${Paths.CONTACTOS}?rol=proveedor`,
+				label: 'Proveedores',
+				modulo: Modulos.CONTACTOS
+			}
 		]),
-		...area('Logística', Truck, [
-			{ href: Paths.STOCK, label: 'Stock', modulo: Modulos.STOCK },
+		...area('Inventario', Stock, [
+			{ href: Paths.INSUMOS, label: 'Insumos', modulo: Modulos.INSUMOS },
+			{
+				href: Paths.INSUMOS_MOVIMIENTOS,
+				label: 'Ingresos y consumos',
+				modulo: Modulos.INSUMOS
+			},
+			{ href: Paths.STOCK, label: 'Stock de productos', modulo: Modulos.STOCK },
 			{ href: Paths.ENVIOS, label: 'Envíos', modulo: Modulos.ENVIOS }
 		]),
 		...(puede(Modulos.CONTACTOS)
