@@ -7,7 +7,7 @@ import {
 	getTiposUso,
 	getTiposVehiculo
 } from '#lib/modulos/productos/productos.remote.ts';
-import { getInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+import { getInsumosOpciones } from '#lib/modulos/insumos/insumos.remote.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	const [recetaData, insumos, productos, categorias, marcas, tiposDeUso, tiposVehiculo] =
 		await Promise.all([
 			getProductoConReceta(producto.id),
-			getInsumos({ limit: 100 }),
+			getInsumosOpciones(),
 			getProductos({ limit: 100 }),
 			getCategorias(),
 			getMarcas(),
@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	return {
 		producto,
 		receta: recetaData.recetaDirecta,
-		insumos: insumos.data,
+		insumos,
 		productos: productos.data,
 		categorias,
 		marcas,

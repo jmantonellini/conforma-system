@@ -11,7 +11,7 @@ import {
 	transferirInsumoTx,
 	verificarEmpleadoActivo
 } from './inventario.server';
-import { getInsumoById, getInsumos, getMovimientosInsumos } from './insumos.remote';
+import { getInsumoById, getInsumosOpciones, getMovimientosInsumos } from './insumos.remote';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
 
@@ -190,7 +190,7 @@ export const transferirInsumo = command(
 		getStockPorDeposito(datos.insumo_id).refresh();
 		getInsumoById(datos.insumo_id).refresh();
 		getMovimientosInsumos({ insumo_id: datos.insumo_id, limit: 50 }).refresh();
-		getInsumos({ limit: 100 }).refresh();
+		getInsumosOpciones().refresh();
 		return { success: true };
 	}
 );

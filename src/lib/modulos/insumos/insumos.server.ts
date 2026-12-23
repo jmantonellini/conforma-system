@@ -109,3 +109,30 @@ export async function listarInsumos(
 		currentPage: page
 	};
 }
+
+export async function opcionesInsumos(conImportes: boolean) {
+	const [filas, saldos] = await Promise.all([
+		db
+			.select({
+				id: insumos.id,
+				codigo: insumos.codigo,
+				nombre: insumos.nombre,
+				costo_unitario: insumos.costo_unitario,
+				unidad: unidadInsumo,
+				controla_stock: controlaStockInsumo
+			})
+			.from(insumos)
+			.where(eq(insumos.activo, true))
+			.orderBy(asc(insumos.codigo)),
+		db
+			.select({ insumo_id: movimientos_insumos.insumo_id, saldo: saldoMovimientos })
+			.from(movimientos_insumos)
+			.groupBy(movimientos_insumos.insumo_id)
+	]);
+	const saldoPorInsumo = new Map(saldos.map((fila) => [fila.insumo_id, fila.saldo]));
+	return filas.map((fila) => ({
+		...fila,
+		costo_unitario: conImportes ? fila.costo_unitario : null,
+		stock: saldoPorInsumo.get(fila.id) ?? 0
+	}));
+}

@@ -21,7 +21,7 @@ import {
 	controlaStockInsumo
 } from '#lib/server/db/schema/index.ts';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
-import { listarInsumos } from './insumos.server';
+import { listarInsumos, opcionesInsumos } from './insumos.server';
 import {
 	ocultar,
 	requireImportes,
@@ -259,6 +259,10 @@ export const getInsumos = query(
 	async (filtros) => listarInsumos(filtros, await veImportesSesion('insumos'))
 );
 
+export const getInsumosOpciones = query(async () =>
+	opcionesInsumos(await veImportesSesion('insumos'))
+);
+
 export const getMovimientosInsumos = query(
 	v.object({
 		orden_id: v.optional(v.number()),
@@ -452,7 +456,7 @@ export const registrarLoteConsumo = command(
 		});
 
 		requested(getInsumos, 1).refreshAll();
-		getInsumos({ limit: 100 }).refresh();
+		getInsumosOpciones().refresh();
 		getMovimientosInsumos({ limit: 100 }).refresh();
 		if (orden_fabricacion_id) {
 			getMovimientosInsumos({ orden_id: orden_fabricacion_id, limit: 100 }).refresh();
@@ -507,7 +511,7 @@ export const registrarLoteIngreso = command(
 		});
 
 		requested(getInsumos, 1).refreshAll();
-		getInsumos({ limit: 100 }).refresh();
+		getInsumosOpciones().refresh();
 		getMovimientosInsumos({ limit: 100 }).refresh();
 		return { success: true, cantidad: agrupados.size };
 	}

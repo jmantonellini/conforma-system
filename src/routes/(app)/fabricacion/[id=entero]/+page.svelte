@@ -49,7 +49,7 @@
 	} from '#lib/modulos/fabricacion/tipos.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import {
-		getInsumos,
+		getInsumosOpciones,
 		getMovimientosInsumos,
 		getPendientesReceta
 	} from '#lib/modulos/insumos/insumos.remote.ts';
@@ -76,7 +76,7 @@
 	const pendientes = $derived(puedeVerMovimientos ? await getPendientesReceta(id) : []);
 	const conPendiente = $derived(pendientes.filter((item) => item.pendiente > 0));
 	let preparando = $state(false);
-	const insumosCatalogo = $derived(preparando ? (await getInsumos({ limit: 100 })).data : []);
+	const insumosCatalogo = $derived(preparando ? await getInsumosOpciones() : []);
 	const varios = $derived(orden.trabajos.length > 1);
 	const nombreTrabajo = (trabajo: (typeof orden.trabajos)[number]) =>
 		[trabajo.producto?.codigo, trabajo.producto?.nombre ?? trabajo.descripcion]

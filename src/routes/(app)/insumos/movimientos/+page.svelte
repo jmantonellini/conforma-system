@@ -2,7 +2,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { getInsumos, getMovimientosInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+	import {
+		getInsumosOpciones,
+		getMovimientosInsumos
+	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
 	import { EncabezadoPagina, PageLayout } from '#lib/ui/index.ts';
 	import ConsumoLote from '#lib/modulos/insumos/componentes/ConsumoLote.svelte';
@@ -10,7 +13,7 @@
 	import IngresoLote from '#lib/modulos/insumos/componentes/IngresoLote.svelte';
 	import { can } from '#lib/utils/permissions.ts';
 
-	const insumos = $derived(await getInsumos({ limit: 100 }));
+	const insumos = $derived(await getInsumosOpciones());
 	const empleados = $derived(await getEmpleadosOpciones());
 	const puedeVincularOrden = can(page.data.user, page.data.permisos, 'fabricacion', 'view');
 	const ordenes = $derived(
@@ -29,7 +32,7 @@
 
 	async function refrescar() {
 		await Promise.all([
-			getInsumos({ limit: 100 }).refresh(),
+			getInsumosOpciones().refresh(),
 			getMovimientosInsumos({ limit: 100 }).refresh()
 		]);
 	}
@@ -62,7 +65,7 @@
 
 			{#if vista === 'consumo'}
 				<ConsumoLote
-					insumos={insumos.data}
+					{insumos}
 					{empleados}
 					ordenes={ordenes.ordenes}
 					ordenId={Number(page.url.searchParams.get('orden')) || null}
@@ -77,7 +80,7 @@
 						</a>: suma todos los renglones al stock y queda vinculada a la compra.
 					</p>
 				{/if}
-				<IngresoLote insumos={insumos.data} {empleados} onRegistrado={refrescar} />
+				<IngresoLote {insumos} {empleados} onRegistrado={refrescar} />
 			{/if}
 		{:else}
 			<p class="text-sm text-suave">No tenés permiso para registrar movimientos de insumos.</p>

@@ -6,7 +6,7 @@
 		getProductos,
 		getAtributosCategoria
 	} from '#lib/modulos/productos/productos.remote.ts';
-	import { getInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
+	import { getInsumosOpciones } from '#lib/modulos/insumos/insumos.remote.ts';
 	import {
 		Can,
 		PageLayout,
@@ -41,13 +41,21 @@
 	let planosSeleccionados = $state<File[]>([]);
 	let referenciasSeleccionadas = $state<File[]>([]);
 	let subiendoAdjuntos = $state(false);
-	let insumos = $state((await getInsumos({ limit: 100 })).data);
+	const todosLosInsumos = $derived(await getInsumosOpciones());
+	let filtroInsumos = $state('');
+	const insumos = $derived(
+		filtroInsumos
+			? todosLosInsumos.filter((insumo) =>
+					`${insumo.codigo} ${insumo.nombre}`.toLowerCase().includes(filtroInsumos.toLowerCase())
+				)
+			: todosLosInsumos
+	);
 	let productos = $state((await getProductos({ limit: 100 })).data);
 	let receta = $state([{ insumo_id: '', producto_id: '', cantidad: 1 }]);
 	let costoReceta = $derived(
 		redondearPrecio(
 			receta.reduce((total, linea) => {
-				const insumo = insumos.find((item) => String(item.id) === linea.insumo_id);
+				const insumo = todosLosInsumos.find((item) => String(item.id) === linea.insumo_id);
 				const producto = productos.find((item) => String(item.id) === linea.producto_id);
 				return total + (insumo?.costo_unitario ?? producto?.costo_materiales ?? 0) * linea.cantidad;
 			}, 0)
@@ -68,13 +76,10 @@
 	let tipoUsoSeleccionado = $derived(
 		tiposDeUso.find((tipoUso) => String(tipoUso.id) === crearProducto.fields.tipo_uso_id.value())
 	);
-	let solicitudInsumos = 0;
 	let solicitudProductos = 0;
 
-	async function buscarInsumos(search: string) {
-		const solicitud = ++solicitudInsumos;
-		const resultado = await getInsumos({ search: search || undefined, limit: 100 });
-		if (solicitud === solicitudInsumos) insumos = resultado.data;
+	function buscarInsumos(search: string) {
+		filtroInsumos = search;
 	}
 
 	async function buscarProductos(search: string) {
@@ -400,7 +405,7 @@
 								bind:value={linea.cantidad}
 							/>
 							<span class="label truncate whitespace-nowrap">
-								{insumos.find((insumo) => String(insumo.id) === linea.insumo_id)?.unidad ??
+								{todosLosInsumos.find((insumo) => String(insumo.id) === linea.insumo_id)?.unidad ??
 									(linea.producto_id ? 'Producto' : '-')}
 							</span>
 							<button
