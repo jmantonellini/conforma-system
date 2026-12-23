@@ -1,4 +1,3 @@
-import logoUrl from '#lib/assets/Logo.png';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
 import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
 import { formatearCuit } from '#lib/utils/cuit.ts';
@@ -17,7 +16,7 @@ const cantidad = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
 
 export async function generarPdfOrdenCompra(id: number, conImportes: boolean) {
 	const [orden, empresa] = await Promise.all([obtenerOrdenCompra(id), obtenerEmpresa()]);
-	const logo = await logoEmpresa(empresa?.logo_url, logoUrl).catch(() => null);
+	const logo = await logoEmpresa(empresa?.logo_key);
 	const proveedor = orden.proveedor;
 
 	const pdf = await renderizarOrdenCompra({

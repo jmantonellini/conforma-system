@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+	boolean,
+	check,
+	index,
+	integer,
+	pgTable,
+	serial,
+	text,
+	uniqueIndex
+} from 'drizzle-orm/pg-core';
 import { aislamiento, creado, empresa } from './base';
 import { cotizaciones } from './cotizaciones';
 import { ordenes_fabricacion, unidades_fabricacion } from './fabricacion';
@@ -30,6 +39,7 @@ export const adjuntos = pgTable(
 		mime_type: text('mime_type'),
 		categoria: text('categoria', { enum: CATEGORIAS_ADJUNTO }).notNull().default('general'),
 		tamano_bytes: integer('tamano_bytes'),
+		miniatura: boolean('miniatura').notNull().default(false),
 		created_at: creado()
 	},
 	(t) => [

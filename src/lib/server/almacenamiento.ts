@@ -4,8 +4,10 @@ import {
 	PutObjectCommand,
 	S3Client
 } from '@aws-sdk/client-s3';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { vigenciaEnlace } from '#lib/server/archivos-claves.ts';
 
 import {
 	FILE_STORAGE_PROVIDER,
@@ -86,6 +88,15 @@ function rutaLocalAnterior(key: string) {
 	return directorio ? path.resolve(directorio, nombre) : null;
 }
 
+async function quedoEnDisco(key: string) {
+	const ruta = rutaLocalAnterior(key);
+	if (!ruta) return false;
+	return access(ruta).then(
+		() => true,
+		() => false
+	);
+}
+
 async function leerLocal(key: string) {
 	try {
 		return await readFile(rutaLocalObjeto(key));
@@ -109,7 +120,12 @@ async function borrarLocal(key: string) {
 	}
 }
 
-export async function guardarObjeto(key: string, contenido: Buffer, mimeType: string) {
+export async function guardarObjeto(
+	key: string,
+	contenido: Buffer,
+	mimeType: string,
+	{ reemplazar = false }: { reemplazar?: boolean } = {}
+) {
 	validarClaveObjeto(key);
 	if (provider === 'spaces') {
 		await clienteSpaces().send(
@@ -125,7 +141,7 @@ export async function guardarObjeto(key: string, contenido: Buffer, mimeType: st
 	if (provider !== 'local') throw new Error(`Proveedor de archivos no soportado: ${provider}`);
 	const filePath = rutaLocalObjeto(key);
 	await mkdir(path.dirname(filePath), { recursive: true });
-	await writeFile(filePath, contenido, { flag: 'wx' });
+	await writeFile(filePath, contenido, { flag: reemplazar ? 'w' : 'wx' });
 }
 
 export async function leerObjeto(key: string) {
@@ -155,4 +171,24 @@ export async function eliminarObjeto(key: string) {
 		throw new Error(`Proveedor de archivos no soportado: ${provider}`);
 	}
 	await borrarLocal(key);
+}
+
+export async function enlaceTemporal(
+	key: string,
+	{ tipo, disposicion }: { tipo: string; disposicion: string }
+) {
+	validarClaveObjeto(key);
+	if (provider !== 'spaces' || (await quedoEnDisco(key))) return null;
+	const { inicio, segundos } = vigenciaEnlace(new Date());
+	return getSignedUrl(
+		clienteSpaces(),
+		new GetObjectCommand({
+			Bucket: SPACES_BUCKET,
+			Key: key,
+			ResponseContentType: tipo,
+			ResponseContentDisposition: disposicion,
+			ResponseCacheControl: `private, max-age=${segundos}, immutable`
+		}),
+		{ signingDate: inicio, expiresIn: segundos }
+	);
 }

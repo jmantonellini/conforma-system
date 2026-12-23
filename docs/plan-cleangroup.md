@@ -54,16 +54,23 @@ Shared modules still link to vertical ones (`movimientos_insumos.orden_fabricaci
 
 ## Part A: core groundwork (general, Conforma benefits too)
 
-### A0. Branding and files per company
+### A0. Branding and files per company (groundwork done)
 
-- **Logo per company.** `empresas.logo_url` points into `static/`, which is inside the Docker image, and every PDF falls back to Conforma's logo. Upload the logo to file storage instead, show it in the header and PDFs, and drop the fallback.
-- **Files.** Today every photo is read whole and streamed through Node at its original size, and keys have no company prefix. Before Cleangroup's photos arrive:
-  - Keys `e{empresa_id}/{entidad}/{id}-{uuid}.{ext}`, so each company's files can be measured, exported or deleted.
-  - Resize images on upload with `sharp` (already a dependency): a ~1600 px WebP plus a ~320 px thumbnail. Lists only load thumbnails.
-  - After the permission check, answer with a short-lived signed Spaces URL (302) instead of streaming the bytes through the server.
-  - Phones compress photos before uploading. Delivery photos and signatures are queued offline with an idempotency key.
-  - `adjuntos` keeps one nullable FK column per owner (insumo, empleado, orden de entrega, destino). That keeps real foreign keys and cascades.
-  - Sum `tamano_bytes` per company for a storage quota per plan.
+Done:
+
+- **Logo per company.** Uploaded in Configuración > Datos de la empresa, kept in file storage, shown in the header and every PDF. A company without a logo shows its razón social. Conforma keeps the bundled logo (`incluido/conforma.png`) until another one is uploaded. The key lives in the existing `empresas.logo_url` column (`logo_key` in code).
+- **Keys** `e{empresa_id}/{entidad}/{id}-{uuid}.{ext}` for every new file (`archivos-claves.ts`).
+- **Thumbnails** of 480 px next to the original (`….mini.webp`). Lists, grids and covers only load those. Photos from before are not migrated: the first view creates the thumbnail and sets `adjuntos.miniatura`.
+- **Sizes.** Reception and dispatch photos are stored at 1600 px. The rest stay at 2400 px because they can become planos, which are printed.
+- **Signed links.** After the permission check the app answers 302 to a Spaces URL valid for up to 2 hours, the same URL within each hour so the browser caches it. Files that are still only on the server's disk (old quotes) keep going through the app.
+- **Usage** per company in Configuración > Datos de la empresa. Files shared by several records count once. Thumbnails, insumo photos and logos aren't counted.
+
+Left for when something needs it:
+
+- Offline queue with an idempotency key for delivery photos and signatures: with deliveries.
+- One nullable FK column per new owner in `adjuntos` (empleado, orden de entrega, destino): with each module.
+- Storage quota per plan: with the second paying client.
+- Moving the existing files to the `e1/` prefix: only needed to export or delete Conforma's files as a unit.
 
 Each step is its own commit, migration and deploy. Steps are ordered because each one uses the previous.
 

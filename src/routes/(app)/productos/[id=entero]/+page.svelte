@@ -276,7 +276,7 @@
 		>
 			{#if portada}
 				<img
-					src={resolve(`adjuntos/${portada.id}`)}
+					src={`${resolve(`adjuntos/${portada.id}`)}?miniatura`}
 					alt="Portada de {data.producto.nombre}"
 					class="size-full object-cover"
 				/>

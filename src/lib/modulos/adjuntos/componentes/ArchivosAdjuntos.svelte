@@ -215,7 +215,12 @@
 							aria-label="Ampliar {adjunto.nombre_original}"
 							onclick={() => (ampliada = adjunto)}
 						>
-							<img src={url(adjunto.id)} alt="" class="size-full object-cover" loading="lazy" />
+							<img
+								src={`${url(adjunto.id)}?miniatura`}
+								alt=""
+								class="size-full object-cover"
+								loading="lazy"
+							/>
 						</button>
 					{:else if adjunto.mime_type?.startsWith('audio/')}
 						<div class="grid aspect-4/3 place-items-center bg-base-200 p-2">

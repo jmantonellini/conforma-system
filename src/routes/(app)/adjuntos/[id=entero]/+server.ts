@@ -3,21 +3,15 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { adjuntos, CATEGORIAS_ADJUNTO } from '#lib/server/db/schema/index.ts';
 import type { CategoriaAdjunto } from '#lib/modulos/adjuntos/tipos.ts';
+import { mensajeError } from '#lib/utils/errores.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { leerObjeto } from '#lib/server/almacenamiento.ts';
+import { claveMiniatura } from '#lib/server/archivos-claves.ts';
+import { guardarMiniatura, responderArchivo } from '#lib/server/archivos.ts';
 import {
 	ENTIDADES_ADJUNTO,
 	eliminarArchivos,
 	propietarioAdjunto
 } from '#lib/modulos/adjuntos/adjuntos.server.ts';
-
-function disposicion(nombre: string) {
-	const ascii = nombre
-		.normalize('NFD')
-		.replace(/[^\x20-\x7e]/g, '')
-		.replace(/["\\]/g, '_');
-	return `inline; filename="${ascii || 'archivo'}"; filename*=UTF-8''${encodeURIComponent(nombre).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
-}
 
 async function obtenerAdjunto(id: number) {
 	const [adjunto] = await db.select().from(adjuntos).where(eq(adjuntos.id, id)).limit(1);
@@ -27,7 +21,24 @@ async function obtenerAdjunto(id: number) {
 	return { adjunto, owner };
 }
 
-export async function GET({ params }) {
+async function miniaturaDe(adjunto: typeof adjuntos.$inferSelect) {
+	if (!adjunto.mime_type?.startsWith('image/')) return null;
+	if (!adjunto.miniatura) {
+		try {
+			await guardarMiniatura(adjunto.archivo_key);
+		} catch (cause) {
+			console.warn(`[adjuntos] Sin miniatura para ${adjunto.id}: ${mensajeError(cause, 'error')}`);
+			return null;
+		}
+		await db
+			.update(adjuntos)
+			.set({ miniatura: true })
+			.where(eq(adjuntos.archivo_key, adjunto.archivo_key));
+	}
+	return claveMiniatura(adjunto.archivo_key);
+}
+
+export async function GET({ params, url }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Archivo no encontrado');
 	const { adjunto, owner } = await obtenerAdjunto(id);
@@ -41,20 +52,18 @@ export async function GET({ params }) {
 		await requirePermission(ENTIDADES_ADJUNTO.fabricacion.modulo, 'view');
 	}
 
-	let contenido: Buffer;
-	try {
-		contenido = await leerObjeto(adjunto.archivo_key);
-	} catch {
-		error(404, 'Archivo no encontrado');
+	const miniatura = url.searchParams.has('miniatura') ? await miniaturaDe(adjunto) : null;
+	if (miniatura) {
+		return responderArchivo({
+			clave: miniatura,
+			tipo: 'image/webp',
+			nombre: adjunto.nombre_original
+		});
 	}
-
-	return new Response(new Uint8Array(contenido), {
-		headers: {
-			'Content-Type': adjunto.mime_type || 'application/octet-stream',
-			'Content-Disposition': disposicion(adjunto.nombre_original),
-			'Cache-Control': 'private, max-age=3600',
-			'X-Content-Type-Options': 'nosniff'
-		}
+	return responderArchivo({
+		clave: adjunto.archivo_key,
+		tipo: adjunto.mime_type || 'application/octet-stream',
+		nombre: adjunto.nombre_original
 	});
 }
 

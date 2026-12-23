@@ -1,5 +1,4 @@
 import { and, eq, inArray, or } from 'drizzle-orm';
-import logoUrl from '#lib/assets/Logo.png';
 import { db } from '#lib/server/db/index.ts';
 import { adjuntos } from '#lib/server/db/schema/index.ts';
 import { formatearAtributo } from '#lib/modulos/productos/atributos.ts';
@@ -47,7 +46,7 @@ export async function generarPDFFabricacion(ordenId: number) {
 		),
 		obtenerEmpresa()
 	]);
-	const logo = await logoEmpresa(empresa?.logo_url, logoUrl).catch(() => null);
+	const logo = await logoEmpresa(empresa?.logo_key);
 
 	const material = (m: MaterialSnapshot, adicional: boolean) => ({
 		codigo: m.codigo ?? null,

@@ -136,7 +136,9 @@
 	{#snippet tarjeta(producto: (typeof resultado.data)[number])}
 		<TarjetaImagen
 			href={`/productos/${producto.id}`}
-			imagen={producto.portada_id ? resolve(`adjuntos/${producto.portada_id}`) : null}
+			imagen={producto.portada_id
+				? `${resolve(`adjuntos/${producto.portada_id}`)}?miniatura`
+				: null}
 			titulo={producto.nombre}
 			subtitulo={[producto.codigo, categorias.get(producto.categoria_id ?? 0)]
 				.filter(Boolean)

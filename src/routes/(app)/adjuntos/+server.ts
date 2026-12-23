@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import sharp from 'sharp';
 import { db } from '#lib/server/db/index.ts';
 import {
 	adjuntos,
@@ -11,7 +9,13 @@ import {
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { eliminarObjeto, guardarObjeto } from '#lib/server/almacenamiento.ts';
+import { guardarObjeto } from '#lib/server/almacenamiento.ts';
+import {
+	achicarFoto,
+	eliminarConMiniatura,
+	guardarMiniatura,
+	nuevaClave
+} from '#lib/server/archivos.ts';
 import {
 	ACCION_ADJUNTO,
 	ENTIDAD_ADJUNTO,
@@ -22,19 +26,21 @@ import { ENTIDADES_ADJUNTO, eliminarArchivos } from '#lib/modulos/adjuntos/adjun
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_BATCH_SIZE = 25 * 1024 * 1024;
+const LADO_DETALLE = 2400;
+const LADO_FOTO = 1600;
 const TIPOS_ARCHIVO = {
-	'image/jpeg': '.webp',
-	'image/png': '.webp',
-	'image/webp': '.webp',
-	'audio/ogg': '.ogg',
-	'audio/mpeg': '.mp3',
-	'audio/mp4': '.m4a',
-	'audio/x-m4a': '.m4a',
-	'audio/wav': '.wav',
-	'audio/x-wav': '.wav',
-	'video/mp4': '.mp4',
-	'video/quicktime': '.mov',
-	'application/pdf': '.pdf'
+	'image/jpeg': 'webp',
+	'image/png': 'webp',
+	'image/webp': 'webp',
+	'audio/ogg': 'ogg',
+	'audio/mpeg': 'mp3',
+	'audio/mp4': 'm4a',
+	'audio/x-m4a': 'm4a',
+	'audio/wav': 'wav',
+	'audio/x-wav': 'wav',
+	'video/mp4': 'mp4',
+	'video/quicktime': 'mov',
+	'application/pdf': 'pdf'
 };
 
 async function requirePermiso(
@@ -139,17 +145,14 @@ export async function POST({ request }) {
 
 		const esImagen = archivo.type.startsWith('image/');
 		const mimeType = esImagen ? 'image/webp' : archivo.type;
-		const archivoKey = `${tipo}/${entidadId}-${randomUUID()}${extension}`;
+		const archivoKey = nuevaClave(tipo, entidadId, extension);
 		try {
 			const original = Buffer.from(await archivo.arrayBuffer());
 			const contenido = esImagen
-				? await sharp(original)
-						.rotate()
-						.resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
-						.webp({ quality: 88 })
-						.toBuffer()
+				? await achicarFoto(original, esFoto ? LADO_FOTO : LADO_DETALLE, esFoto ? 82 : 88)
 				: original;
 			await guardarObjeto(archivoKey, contenido, mimeType);
+			if (esImagen) await guardarMiniatura(archivoKey, contenido);
 
 			const anteriores =
 				categoria === 'portada'
@@ -168,12 +171,13 @@ export async function POST({ request }) {
 					archivo_key: archivoKey,
 					mime_type: mimeType,
 					categoria,
+					miniatura: esImagen,
 					tamano_bytes: contenido.length
 				})
 				.returning({ id: adjuntos.id });
 			resultados.push({ nombre: archivo.name, id: adjunto.id });
 		} catch (error) {
-			await eliminarObjeto(archivoKey).catch(() => {});
+			await eliminarConMiniatura(archivoKey).catch(() => {});
 			console.error('Error al guardar un archivo adjunto:', error);
 			resultados.push({ nombre: archivo.name, error: 'No se pudo guardar el archivo' });
 		}

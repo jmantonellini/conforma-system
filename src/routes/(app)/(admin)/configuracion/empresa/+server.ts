@@ -1,23 +1,29 @@
-import { error } from '@sveltejs/kit';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { actualizarEmpresa } from '#lib/server/empresa.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { guardarLogo, quitarLogo } from '#lib/server/logo.ts';
 
-export const POST = async ({ request }) => {
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+const TIPOS_LOGO = ['image/png', 'image/jpeg', 'image/webp'];
+
+export async function POST({ request }) {
 	await requirePermission('configuracion', 'edit');
-	const formData = await request.formData();
-	const file = formData.get('logo');
-	if (!(file instanceof File) || !file.type.startsWith('image/')) throw error(400, 'Logo inválido');
+	const archivo = (await request.formData()).get('logo');
+	if (!(archivo instanceof File) || !TIPOS_LOGO.includes(archivo.type)) {
+		return Response.json({ error: 'Usá una imagen PNG, JPEG o WebP' }, { status: 400 });
+	}
+	if (archivo.size > MAX_LOGO_BYTES) {
+		return Response.json({ error: 'El logo no puede superar 5 MB' }, { status: 413 });
+	}
+	try {
+		await guardarLogo(Buffer.from(await archivo.arrayBuffer()));
+	} catch (cause) {
+		console.error('No se pudo guardar el logo:', cause);
+		return Response.json({ error: 'No se pudo guardar el logo' }, { status: 500 });
+	}
+	return Response.json({ success: true });
+}
 
-	const extension = file.name.split('.').pop()?.toLowerCase() || 'png';
-	const filename = `logo-${Date.now()}.${extension}`;
-	const directory = path.resolve('static/uploads/configuracion');
-	await mkdir(directory, { recursive: true });
-	await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
-
-	const logoUrl = `/uploads/configuracion/${filename}`;
-	await actualizarEmpresa({ logo_url: logoUrl });
-
-	return Response.json({ logoUrl });
-};
+export async function DELETE() {
+	await requirePermission('configuracion', 'edit');
+	await quitarLogo();
+	return new Response(null, { status: 204 });
+}

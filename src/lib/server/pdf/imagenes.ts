@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
+import { leerLogo } from '#lib/server/logo.ts';
 
 export type ImagenPdf = { datos: string; ancho: number; alto: number };
 
@@ -51,25 +50,18 @@ export const imagenEnCache = (
 		prepararImagen(await leer(), opciones)
 	);
 
-export function logoEmpresa(logoUrl: string | null | undefined, logoPorDefecto: string) {
-	return recordar(`logo:${logoUrl ?? ''}`, async () => {
-		const ruta = logoPorDefecto.replace(/^\//, '');
-		const candidatos = [
-			logoUrl ? path.resolve('static', logoUrl.replace(/^\//, '')) : '',
-			path.resolve('src/lib/assets/Logo.png'),
-			path.resolve('.svelte-kit/output/client', ruta),
-			path.resolve('build/client', ruta)
-		].filter(Boolean);
-		for (const candidato of candidatos) {
-			const contenido = await readFile(candidato).catch(() => null);
-			if (!contenido) continue;
-			const { width = 1, height = 1 } = await sharp(contenido).metadata();
-			return {
-				datos: `data:image/png;base64,${contenido.toString('base64')}`,
-				ancho: width,
-				alto: height
-			};
-		}
-		throw new Error('No se encontró el logo de la empresa');
+export function logoEmpresa(clave: string | null | undefined): Promise<ImagenPdf | null> {
+	if (!clave) return Promise.resolve(null);
+	return recordar(`logo:${clave}`, async () => {
+		const contenido = await leerLogo(clave);
+		const { width = 1, height = 1 } = await sharp(contenido).metadata();
+		return {
+			datos: `data:image/png;base64,${contenido.toString('base64')}`,
+			ancho: width,
+			alto: height
+		};
+	}).catch((error) => {
+		console.error('[pdf] No se pudo leer el logo de la empresa', error);
+		return null;
 	});
 }

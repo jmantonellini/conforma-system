@@ -1,6 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import logoUrl from '#lib/assets/Logo.png';
 import { db } from '#lib/server/db/index.ts';
 import { factura_lineas, facturas } from '#lib/server/db/schema/index.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
@@ -38,7 +37,7 @@ export async function generarPdfFactura(id: number) {
 	if (!factura) error(404, 'Factura no encontrada');
 	if (!empresa?.cuit) error(400, 'Falta el CUIT de la empresa');
 	const [logo, asociada] = await Promise.all([
-		logoEmpresa(empresa.logo_url, logoUrl).catch(() => null),
+		logoEmpresa(empresa.logo_key),
 		factura.factura_asociada_id
 			? db
 					.select({

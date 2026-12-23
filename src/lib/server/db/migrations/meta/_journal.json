@@ -330,6 +330,13 @@
       "when": 1798038936035,
       "tag": "0046_depositos_insumos",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798067918470,
+      "tag": "0047_archivos_por_empresa",
+      "breakpoints": true
     }
   ]
 }

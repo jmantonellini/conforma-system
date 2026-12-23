@@ -1,6 +1,5 @@
 import { CONDICIONES_PAGO_BASE } from './condiciones.server';
 import { and, eq, isNull } from 'drizzle-orm';
-import logoUrl from '#lib/assets/Logo.png';
 import { db } from '#lib/server/db/index.ts';
 import {
 	contactos,
@@ -71,7 +70,7 @@ export async function generarPDFCotizacion(
 			)
 			.orderBy(lineas_cotizacion.orden_linea, lineas_cotizacion.id),
 		empresaPromesa,
-		empresaPromesa.then((e) => logoEmpresa(e?.logo_url, logoUrl).catch(() => null))
+		empresaPromesa.then((e) => logoEmpresa(e?.logo_key))
 	]);
 	if (!cot) throw new Error('Cotización no encontrada');
 

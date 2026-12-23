@@ -76,6 +76,8 @@ export function renderizarOrden(d: DatosPdfOrden) {
 	if (d.empresa.logo) {
 		const { ancho, alto } = encajar(d.empresa.logo, 40, 11);
 		p.imagen(MARGEN, MARGEN, ancho, alto, d.empresa.logo.datos);
+	} else {
+		p.texto(MARGEN, MARGEN, 90, 10, d.empresa.razonSocial, { tamano: 16 });
 	}
 	const anchoCabecera = ANCHO_UTIL;
 	p.texto(MARGEN, MARGEN + 13, anchoCabecera, 6, 'ORDEN DE FABRICACIÓN', {

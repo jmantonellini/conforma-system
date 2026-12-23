@@ -3,7 +3,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
-	import Logo from '#lib/assets/Logo.png';
 	import { enviarFeedback, logout } from '#lib/modulos/auth/auth.remote.ts';
 	import type { UsuarioSesion } from '#lib/server/auth/permissions.ts';
 	import { can, veAlgunImporte } from '#lib/utils/permissions.ts';
@@ -24,7 +23,7 @@
 	}: {
 		usuario: UsuarioSesion;
 		permisos: Permiso[];
-		empresa: { razon_social: string } | null;
+		empresa: { razon_social: string; logo: string | null } | null;
 	} = $props();
 
 	const form = enviarFeedback;
@@ -74,15 +73,21 @@
 <header
 	class="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-base-300 bg-base-100/95 px-4 backdrop-blur sm:px-6"
 >
-	<a href={resolve('')} class="flex shrink-0 items-center" aria-label="Inicio">
-		<img src={Logo} alt="Conforma" class="h-7 w-auto" />
+	<a href={resolve('')} class="flex min-w-0 items-center gap-3" aria-label="Inicio">
+		{#if empresa?.logo}
+			<img
+				src={`${resolve('logo')}?v=${encodeURIComponent(empresa.logo)}`}
+				alt={empresa.razon_social}
+				class="h-7 w-auto max-w-40 shrink-0 object-contain"
+			/>
+			<span class="hidden h-6 border-l border-base-300 sm:block"></span>
+		{/if}
+		{#if empresa}
+			<span class={['truncate text-sm font-medium text-suave', empresa.logo && 'hidden sm:block']}>
+				{empresa.razon_social}
+			</span>
+		{/if}
 	</a>
-	{#if empresa}
-		<span class="hidden h-6 border-l border-base-300 sm:block"></span>
-		<span class="hidden truncate text-sm font-medium text-suave sm:block">
-			{empresa.razon_social}
-		</span>
-	{/if}
 
 	<div class="ml-auto flex items-center gap-1">
 		{#if veImportes}

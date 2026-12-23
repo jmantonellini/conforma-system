@@ -6,7 +6,7 @@
 			"runtimeExecutable": "sh",
 			"runtimeArgs": [
 				"-c",
-				"DB_NAME=conforma_migtest DOMINIO_BASE=localhost VITE_CACHE_DIR=node_modules/.vite-pruebas pnpm dev --port 5174 --strictPort"
+				"DB_NAME=conforma_migtest DOMINIO_BASE=localhost FILE_STORAGE_PROVIDER=local VITE_CACHE_DIR=node_modules/.vite-pruebas pnpm dev --port 5174 --strictPort"
 			],
 			"port": 5174
 		},
@@ -15,7 +15,7 @@
 			"runtimeExecutable": "sh",
 			"runtimeArgs": [
 				"-c",
-				"DB_NAME=conforma_importacion DOMINIO_BASE=localhost VITE_CACHE_DIR=node_modules/.vite-importacion pnpm dev --port 5175 --strictPort"
+				"DB_NAME=conforma_importacion DOMINIO_BASE=localhost FILE_STORAGE_PROVIDER=local VITE_CACHE_DIR=node_modules/.vite-importacion pnpm dev --port 5175 --strictPort"
 			],
 			"port": 5175
 		},
@@ -24,7 +24,7 @@
 			"runtimeExecutable": "sh",
 			"runtimeArgs": [
 				"-c",
-				"DB_NAME=conforma_romi DOMINIO_BASE=localhost VITE_CACHE_DIR=node_modules/.vite-romi pnpm dev --port 5176 --strictPort"
+				"DB_NAME=conforma_romi DOMINIO_BASE=localhost FILE_STORAGE_PROVIDER=local VITE_CACHE_DIR=node_modules/.vite-romi pnpm dev --port 5176 --strictPort"
 			],
 			"port": 5176
 		}

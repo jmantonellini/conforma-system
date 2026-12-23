@@ -1,6 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
-import logoUrl from '#lib/assets/Logo.png';
 import { db } from '#lib/server/db/index.ts';
 import {
 	cheques,
@@ -101,7 +100,7 @@ export async function generarPdfRecibo(id: number) {
 	if (!recibo) error(404, 'Recibo no encontrado');
 	if (recibo.ajuste)
 		error(400, 'Un ajuste de saldo no es un cobro y no tiene recibo para el cliente');
-	const logo = await logoEmpresa(empresa?.logo_url, logoUrl).catch(() => null);
+	const logo = await logoEmpresa(empresa?.logo_key);
 	const moneda = recibo.moneda === 'USD' ? 'USD' : 'ARS';
 	const cliente = recibo.cliente;
 	const aplicadoFacturas = imputacionesFacturas.map((f) => ({

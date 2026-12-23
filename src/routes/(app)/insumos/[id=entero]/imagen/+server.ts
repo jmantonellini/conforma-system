@@ -1,11 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import { error } from '@sveltejs/kit';
-import sharp from 'sharp';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { insumos } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { eliminarObjeto, guardarObjeto, leerObjeto } from '#lib/server/almacenamiento.ts';
+import { eliminarObjeto, guardarObjeto } from '#lib/server/almacenamiento.ts';
+import { achicarFoto, nuevaClave, responderArchivo } from '#lib/server/archivos.ts';
 
 const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;
 const MIME_IMAGENES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -44,20 +43,11 @@ export async function GET({ params }) {
 	const insumo = await obtenerInsumo(id);
 	if (!insumo.imagen_key) error(404, 'Imagen no encontrada');
 
-	let contenido: Buffer;
-	try {
-		contenido = await leerObjeto(insumo.imagen_key);
-	} catch {
-		error(404, 'Imagen no encontrada');
-	}
-
-	return new Response(new Uint8Array(contenido), {
-		headers: {
-			'Content-Type': 'image/webp',
-			'Content-Disposition': 'inline',
-			'Cache-Control': 'private, no-store',
-			'X-Content-Type-Options': 'nosniff'
-		}
+	return responderArchivo({
+		clave: insumo.imagen_key,
+		tipo: 'image/webp',
+		nombre: `insumo-${id}.webp`,
+		cache: 'private, no-store'
 	});
 }
 
@@ -78,13 +68,9 @@ export async function POST({ params, request }) {
 		return Response.json({ error: 'La imagen no puede superar 5 MB' }, { status: 413 });
 	}
 
-	const imagenKey = `insumos/${id}-${randomUUID()}.webp`;
+	const imagenKey = nuevaClave('insumo', id, 'webp');
 	try {
-		const imagen = await sharp(Buffer.from(await archivo.arrayBuffer()))
-			.rotate()
-			.resize(480, 480, { fit: 'inside', withoutEnlargement: true })
-			.webp({ quality: 82 })
-			.toBuffer();
+		const imagen = await achicarFoto(Buffer.from(await archivo.arrayBuffer()), 480, 82);
 		await guardarObjeto(imagenKey, imagen, 'image/webp');
 		await db.update(insumos).set({ imagen_key: imagenKey }).where(eq(insumos.id, id));
 	} catch (cause) {

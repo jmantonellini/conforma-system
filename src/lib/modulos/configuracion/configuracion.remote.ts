@@ -13,6 +13,7 @@ import {
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
 import { asc, eq, getTableColumns, inArray } from 'drizzle-orm';
+import { espacioOcupado } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { listarEstados } from '#lib/server/estados.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { toSlug } from '#lib/utils/ids.ts';
@@ -32,7 +33,12 @@ const EmpresaConfigSchema = v.object({
 });
 
 export const getConfiguracionEmpresa = query(async () => {
-	return (await obtenerEmpresa()) ?? { id: 0, razon_social: '', logo_url: null };
+	return (await obtenerEmpresa()) ?? { id: 0, razon_social: '', logo_key: null };
+});
+
+export const getEspacioOcupado = query(async () => {
+	await requirePermission('configuracion', 'view');
+	return espacioOcupado();
 });
 
 export const actualizarConfiguracionEmpresa = form(EmpresaConfigSchema, async (data) => {

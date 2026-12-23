@@ -1,7 +1,7 @@
-import { and, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { adjuntos } from '#lib/server/db/schema/index.ts';
-import { eliminarObjeto } from '#lib/server/almacenamiento.ts';
+import { eliminarConMiniatura } from '#lib/server/archivos.ts';
 import { Modulos } from '#lib/tipos.ts';
 import type { Adjunto, TipoEntidadAdjunto } from '#lib/modulos/adjuntos/tipos.ts';
 
@@ -81,6 +81,23 @@ export async function eliminarArchivos(claves: string[]) {
 		.where(inArray(adjuntos.archivo_key, claves));
 	const usadas = new Set(enUso.map((fila) => fila.clave));
 	await Promise.allSettled(
-		[...new Set(claves)].filter((clave) => !usadas.has(clave)).map((clave) => eliminarObjeto(clave))
+		[...new Set(claves)]
+			.filter((clave) => !usadas.has(clave))
+			.map((clave) => eliminarConMiniatura(clave))
 	);
+}
+
+export async function espacioOcupado() {
+	const unicos = db
+		.selectDistinctOn([adjuntos.archivo_key], { bytes: adjuntos.tamano_bytes })
+		.from(adjuntos)
+		.orderBy(adjuntos.archivo_key)
+		.as('unicos');
+	const [total] = await db
+		.select({
+			archivos: sql<number>`count(*)::int`,
+			bytes: sql<number>`coalesce(sum(${unicos.bytes}), 0)::float8`
+		})
+		.from(unicos);
+	return total;
 }

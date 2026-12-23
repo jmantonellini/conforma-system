@@ -1,24 +1,45 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
 	import {
 		actualizarConfiguracionEmpresa,
-		getConfiguracionEmpresa
+		getConfiguracionEmpresa,
+		getEspacioOcupado
 	} from '#lib/modulos/configuracion/configuracion.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	let config = $derived(await getConfiguracionEmpresa());
-	let logoInput: HTMLInputElement;
+	const espacio = $derived(await getEspacioOcupado());
+	let guardandoLogo = $state(false);
 
-	async function subirLogo() {
-		const file = logoInput?.files?.[0];
-		if (!file) return;
-		const body = new FormData();
-		body.set('logo', file);
-		const response = await fetch('/configuracion/empresa', { method: 'POST', body });
-		if (!response.ok) return toast.error('No se pudo subir el logo');
-		toast.success('Logo actualizado');
-		await refreshAll();
+	const formatearTamano = (bytes: number) => {
+		const enGb = bytes >= 1024 ** 3;
+		const valor = bytes / (enGb ? 1024 ** 3 : 1024 ** 2);
+		return `${valor.toLocaleString('es-AR', { maximumFractionDigits: 1 })} ${enGb ? 'GB' : 'MB'}`;
+	};
+
+	async function cambiarLogo(archivo?: File) {
+		guardandoLogo = true;
+		try {
+			const cuerpo = new FormData();
+			if (archivo) cuerpo.set('logo', archivo);
+			const respuesta = await fetch(resolve('configuracion/empresa'), {
+				method: archivo ? 'POST' : 'DELETE',
+				body: archivo ? cuerpo : undefined
+			});
+			if (!respuesta.ok) {
+				const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
+				toast.error(error || 'No se pudo actualizar el logo');
+				return;
+			}
+			toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
+			await refreshAll();
+		} catch {
+			toast.error('No se pudo actualizar el logo');
+		} finally {
+			guardandoLogo = false;
+		}
 	}
 </script>
 
@@ -88,18 +109,51 @@
 		<div class="card mt-4">
 			<div class="card-body">
 				<h2 class="card-title">Logo</h2>
-				{#if config.logo_url}<img
-						src={config.logo_url}
+				<p class="text-sm text-suave">Aparece en el encabezado y en los PDF.</p>
+				{#if config.logo_key}
+					<img
+						src={`${resolve('logo')}?v=${encodeURIComponent(config.logo_key)}`}
 						alt="Logo de la empresa"
-						class="max-h-24 max-w-xs object-contain"
-					/>{/if}
-				<input
-					bind:this={logoInput}
-					type="file"
-					accept="image/png,image/jpeg,image/webp"
-					class="file-input"
-					onchange={subirLogo}
-				/>
+						class="max-h-24 max-w-xs self-start object-contain"
+					/>
+				{:else}
+					<p class="text-sm text-suave">Sin logo: se muestra la razón social.</p>
+				{/if}
+				<div class="flex flex-wrap items-center gap-2">
+					<input
+						type="file"
+						accept="image/png,image/jpeg,image/webp"
+						aria-label="Elegir logo"
+						class="file-input"
+						disabled={guardandoLogo}
+						onchange={(e) => {
+							const entrada = e.currentTarget;
+							const archivo = entrada.files?.[0];
+							if (archivo) void cambiarLogo(archivo).then(() => (entrada.value = ''));
+						}}
+					/>
+					{#if config.logo_key}
+						<button
+							type="button"
+							class="btn btn-ghost btn-sm"
+							disabled={guardandoLogo}
+							onclick={() => cambiarLogo()}
+						>
+							Quitar
+						</button>
+					{/if}
+				</div>
+			</div>
+		</div>
+
+		<div class="card mt-4">
+			<div class="card-body">
+				<h2 class="card-title">Archivos</h2>
+				<p class="text-sm text-suave">
+					{espacio.archivos.toLocaleString('es-AR')} archivos adjuntos ocupan {formatearTamano(
+						espacio.bytes
+					)}.
+				</p>
 			</div>
 		</div>
 	</div>
