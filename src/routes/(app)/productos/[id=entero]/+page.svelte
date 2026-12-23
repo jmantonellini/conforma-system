@@ -5,7 +5,8 @@
 		actualizarProducto,
 		eliminarProducto,
 		getAtributosCategoria,
-		getProductos
+		getProductos,
+		getProductosOpciones
 	} from '#lib/modulos/productos/productos.remote.ts';
 	import AtributosCampos from '#lib/modulos/productos/componentes/AtributosCampos.svelte';
 	import {
@@ -128,45 +129,71 @@
 			cantidad: linea.cantidad
 		}));
 	let receta = $derived(mapearReceta());
-	let opcionesComponentes = $derived.by(() => {
-		const opciones: Record<string, { value: string; label: string }> = {};
-		for (const insumo of data.insumos) {
-			const value = `insumo:${insumo.id}`;
-			opciones[value] = {
+	let busquedaComponente = $state('');
+	const idsProductosReceta = $derived(
+		receta.map((linea) => Number(linea.producto_id)).filter((id) => id > 0)
+	);
+	const productosOpciones = $derived(
+		await getProductosOpciones({
+			search: busquedaComponente || undefined,
+			ids: idsProductosReceta
+		})
+	);
+	async function buscarComponente(termino: string) {
+		busquedaComponente = termino;
+		await getProductosOpciones({ search: termino || undefined, ids: idsProductosReceta });
+	}
+	const coincide = (codigo: string, nombre: string) =>
+		!busquedaComponente ||
+		`${codigo} ${nombre}`.toLowerCase().includes(busquedaComponente.toLowerCase());
+	const etiquetasComponentes = $derived(
+		new Map([
+			...(data.receta ?? []).map((linea) =>
+				linea.insumo_id
+					? [`insumo:${linea.insumo_id}`, `${linea.codigo ?? ''} - ${linea.nombre ?? 'Insumo'}`]
+					: [
+							`producto:${linea.producto_id}`,
+							`${linea.codigo ?? ''} - ${linea.nombre ?? 'Producto'}`
+						]
+			),
+			...data.insumos.map((insumo) => [
+				`insumo:${insumo.id}`,
+				`${insumo.codigo} - ${insumo.nombre}`
+			]),
+			...productosOpciones.map((producto) => [
+				`producto:${producto.id}`,
+				`${producto.codigo} - ${producto.nombre}`
+			])
+		] as [string, string][])
+	);
+	const opcionesComponentes = $derived([
+		...data.insumos
+			.filter((insumo) => coincide(insumo.codigo, insumo.nombre))
+			.map((insumo) => ({
 				value: `insumo:${insumo.id}`,
 				label: `${insumo.codigo} - ${insumo.nombre}`
-			};
-		}
-		for (const producto of data.productos) {
-			if (producto.id === data.producto.id) continue;
-			const value = `producto:${producto.id}`;
-			opciones[value] = {
+			})),
+		...productosOpciones
+			.filter(
+				(producto) => producto.id !== data.producto.id && coincide(producto.codigo, producto.nombre)
+			)
+			.map((producto) => ({
 				value: `producto:${producto.id}`,
 				label: `${producto.codigo} - ${producto.nombre}`
-			};
+			}))
+	]);
+	function opcionesPara(valor: string) {
+		const etiqueta = etiquetasComponentes.get(valor);
+		if (!valor || !etiqueta || opcionesComponentes.some((opcion) => opcion.value === valor)) {
+			return opcionesComponentes;
 		}
-		for (const linea of data.receta ?? []) {
-			if (linea.insumo_id) {
-				const value = `insumo:${linea.insumo_id}`;
-				opciones[value] = {
-					value,
-					label: `${linea.codigo ?? ''} - ${linea.nombre ?? 'Insumo'}`
-				};
-			} else if (linea.producto_id) {
-				const value = `producto:${linea.producto_id}`;
-				opciones[value] = {
-					value,
-					label: `${linea.codigo ?? ''} - ${linea.nombre ?? 'Producto'}`
-				};
-			}
-		}
-		return Object.values(opciones);
-	});
+		return [...opcionesComponentes, { value: valor, label: etiqueta }];
+	}
 	let costoReceta = $derived(
 		redondearPrecio(
 			receta.reduce((total, linea) => {
 				const insumo = data.insumos.find((item) => item.id === Number(linea.insumo_id));
-				const producto = data.productos.find((item) => item.id === Number(linea.producto_id));
+				const producto = productosOpciones.find((item) => item.id === Number(linea.producto_id));
 				return (
 					total +
 					(insumo?.costo_unitario ?? producto?.costo_materiales ?? 0) * Number(linea.cantidad || 0)
@@ -564,7 +591,14 @@
 											});
 										}
 									}}
-									options={opcionesComponentes}
+									options={opcionesPara(
+										linea.insumo_id
+											? `insumo:${linea.insumo_id}`
+											: linea.producto_id
+												? `producto:${linea.producto_id}`
+												: ''
+									)}
+									onSearch={buscarComponente}
 								/>
 								<input
 									class="input w-full min-w-0 text-right input-sm"

@@ -4,6 +4,7 @@
 		getCategoriasComp,
 		crearProducto,
 		getProductos,
+		getProductosOpciones,
 		getAtributosCategoria
 	} from '#lib/modulos/productos/productos.remote.ts';
 	import { getInsumosOpciones } from '#lib/modulos/insumos/insumos.remote.ts';
@@ -50,8 +51,17 @@
 				)
 			: todosLosInsumos
 	);
-	let productos = $state((await getProductos({ limit: 100 })).data);
 	let receta = $state([{ insumo_id: '', producto_id: '', cantidad: 1 }]);
+	let busquedaProductos = $state('');
+	const idsProductosReceta = $derived(
+		receta.map((linea) => Number(linea.producto_id)).filter((id) => id > 0)
+	);
+	const productos = $derived(
+		await getProductosOpciones({
+			search: busquedaProductos || undefined,
+			ids: idsProductosReceta
+		})
+	);
 	let costoReceta = $derived(
 		redondearPrecio(
 			receta.reduce((total, linea) => {
@@ -76,16 +86,14 @@
 	let tipoUsoSeleccionado = $derived(
 		tiposDeUso.find((tipoUso) => String(tipoUso.id) === crearProducto.fields.tipo_uso_id.value())
 	);
-	let solicitudProductos = 0;
 
 	function buscarInsumos(search: string) {
 		filtroInsumos = search;
 	}
 
 	async function buscarProductos(search: string) {
-		const solicitud = ++solicitudProductos;
-		const resultado = await getProductos({ search: search || undefined, limit: 100 });
-		if (solicitud === solicitudProductos) productos = resultado.data;
+		busquedaProductos = search;
+		await getProductosOpciones({ search: search || undefined, ids: idsProductosReceta });
 	}
 
 	function agregarInsumo() {
@@ -386,10 +394,18 @@
 										value: `insumo:${insumo.id}`,
 										label: `${insumo.codigo} - ${insumo.nombre}`
 									})),
-									...productos.map((producto) => ({
-										value: `producto:${producto.id}`,
-										label: `${producto.codigo} - ${producto.nombre}`
-									}))
+									...productos
+										.filter(
+											(producto) =>
+												!busquedaProductos ||
+												`${producto.codigo} ${producto.nombre}`
+													.toLowerCase()
+													.includes(busquedaProductos.toLowerCase())
+										)
+										.map((producto) => ({
+											value: `producto:${producto.id}`,
+											label: `${producto.codigo} - ${producto.nombre}`
+										}))
 								]}
 								onChange={(value: string) => {
 									const [tipo, id] = value.split(':');

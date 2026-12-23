@@ -11,6 +11,7 @@ import {
 	getProductoInsumosService,
 	getProductosCatalogo as getProductosCatalogoService,
 	getProductosListado,
+	opcionesProductos,
 	getTiposUsoService,
 	getTiposVehiculoService,
 	crearProductoServicio,
@@ -80,6 +81,17 @@ export const getProductos = query(
 			incluirPrecios: incluirPrecios && (await veImportesSesion('productos'))
 		});
 	}
+);
+
+export const getProductosOpciones = query(
+	v.object({
+		search: v.optional(v.pipe(v.string(), v.maxLength(100))),
+		ids: v.optional(
+			v.pipe(v.array(v.pipe(v.number(), v.integer(), v.minValue(1))), v.maxLength(200))
+		)
+	}),
+	async ({ search, ids }) =>
+		opcionesProductos({ search, ids, conCostos: await veImportesSesion('productos') })
 );
 
 export const getProductosCatalogo = query(

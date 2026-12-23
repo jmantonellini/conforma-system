@@ -27,6 +27,7 @@ import {
 	desc,
 	gte,
 	ilike,
+	inArray,
 	isNotNull,
 	isNull,
 	lte,
@@ -624,4 +625,39 @@ export function recetaSinImportes(
 		]),
 		receta: resultado.receta.map((insumo) => ocultar(insumo, ['costo_unitario']))
 	};
+}
+
+export async function opcionesProductos({
+	search,
+	ids = [],
+	conCostos
+}: {
+	search?: string;
+	ids?: number[];
+	conCostos: boolean;
+}) {
+	const termino = search?.trim();
+	const columnas = { id: productos.id, codigo: productos.codigo, nombre: productos.nombre };
+	const [encontrados, elegidos] = await Promise.all([
+		db
+			.select(columnas)
+			.from(productos)
+			.where(
+				termino
+					? or(ilike(productos.codigo, `%${termino}%`), ilike(productos.nombre, `%${termino}%`))
+					: undefined
+			)
+			.orderBy(asc(productos.codigo))
+			.limit(30),
+		ids.length
+			? db.select(columnas).from(productos).where(inArray(productos.id, ids))
+			: Promise.resolve([])
+	]);
+	const unicos = [...new Map([...encontrados, ...elegidos].map((p) => [p.id, p])).values()];
+	return Promise.all(
+		unicos.map(async (producto) => ({
+			...producto,
+			costo_materiales: conCostos ? await calcularCostoMaterialesProducto(producto.id) : null
+		}))
+	);
 }

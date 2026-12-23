@@ -2,9 +2,15 @@
 	import { page } from '$app/state';
 	import { crearOrdenFabricacion } from '#lib/modulos/fabricacion/fabricacion.remote.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { getProductos } from '#lib/modulos/productos/productos.remote.ts';
+	import { getProductosOpciones } from '#lib/modulos/productos/productos.remote.ts';
 	import { getLineasPedidoSinOrden } from '#lib/modulos/pedidos/pedidos.remote.ts';
-	import { PageLayout, FormErrors, FormFieldWrapper, FormActions } from '#lib/ui/index.ts';
+	import {
+		PageLayout,
+		FormErrors,
+		FormFieldWrapper,
+		FormActions,
+		SearchSelect
+	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -13,7 +19,22 @@
 	const form = $derived(crearOrdenFabricacion.for(origenStock ? 'stock' : 'pedido'));
 	const empleados = $derived(await getEmpleadosOpciones());
 	const lineasPendientes = $derived(await getLineasPedidoSinOrden({ limit: 100 }));
-	const productos = $derived(await getProductos({ limit: 100 }));
+	let busquedaProducto = $state('');
+	let productoId = $state('');
+	let nombreProducto = $state('');
+	const productos = $derived(
+		origenStock ? await getProductosOpciones({ search: busquedaProducto || undefined }) : []
+	);
+
+	async function buscarProducto(termino: string) {
+		busquedaProducto = termino;
+		await getProductosOpciones({ search: termino || undefined });
+	}
+
+	function elegirProducto(valor: string) {
+		productoId = valor;
+		nombreProducto = productos.find((item) => String(item.id) === valor)?.nombre ?? '';
+	}
 
 	const lineaUrl = $derived(page.url.searchParams.get('linea') ?? '');
 	const bloqueado = $derived(
@@ -49,7 +70,9 @@
 			? multiple
 				? `${lineaSeleccionada.pedido_numero} · ${adicionales.length + 1} productos`
 				: lineaSeleccionada.producto_nombre || lineaSeleccionada.descripcion || ''
-			: undefined
+			: origenStock && nombreProducto
+				? nombreProducto
+				: undefined
 	);
 	const nombreLinea = (lp: (typeof lineasPendientes)[number]) =>
 		lp.producto_nombre || lp.descripcion || 'Personalizado';
@@ -77,29 +100,21 @@
 				<h3 class="card-title">Qué se fabrica</h3>
 				<div class="grid gap-4 lg:grid-cols-3">
 					{#if origenStock}
-						<FormFieldWrapper
-							class="lg:col-span-2"
-							id="producto_id"
-							label="Producto para stock"
-							required
-						>
-							<select
-								{...form.fields.producto_id.as('select')}
-								class="select"
+						<div class="lg:col-span-2">
+							<input {...form.fields.producto_id.as('hidden', productoId)} />
+							<SearchSelect
+								label="Producto para stock"
+								id="producto_id"
+								placeholder="Buscar por código o nombre..."
 								required
-								onchange={(event) => {
-									const producto = productos.data.find(
-										(item) => String(item.id) === event.currentTarget.value
-									);
-									form.fields.nombre_trabajo.set(producto?.nombre ?? '');
-								}}
-							>
-								<option value="">Seleccionar...</option>
-								{#each productos.data as producto (producto.id)}
-									<option value={String(producto.id)}>{producto.codigo} — {producto.nombre}</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
+								field={{ value: () => productoId, set: elegirProducto }}
+								options={productos.map((producto) => ({
+									value: String(producto.id),
+									label: `${producto.codigo} — ${producto.nombre}`
+								}))}
+								onSearch={buscarProducto}
+							/>
+						</div>
 					{:else}
 						<FormFieldWrapper
 							class="lg:col-span-2"
