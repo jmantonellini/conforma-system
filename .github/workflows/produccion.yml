@@ -15,6 +15,7 @@ jobs:
     name: Promover la imagen probada en staging
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       packages: write
     steps:
       - uses: docker/setup-buildx-action@v4
@@ -23,15 +24,29 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verificar que staging probó este commit
+      - name: Esperar a que staging pruebe este commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
         run: |
-          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest.Digest}}' 2>/dev/null || true; }
-          probada=$(digest "$IMAGEN:staging")
-          actual=$(digest "$IMAGEN:${{ github.sha }}")
-          if [ -z "$actual" ] || [ "$probada" != "$actual" ]; then
-            echo "::error title=Producción::Staging todavía no probó ${{ github.sha }}. Esperá a que termine el workflow Staging de ese commit."
-            exit 1
-          fi
+          for _ in $(seq 1 80); do
+            estado=$(gh run list --workflow staging.yml --commit "$COMMIT" --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || true)
+            case "$estado" in
+              "completed success")
+                echo "Staging probó $COMMIT"
+                exit 0
+                ;;
+              completed*)
+                echo "::error title=Producción::Staging falló con $COMMIT ($estado). Producción no se tocó."
+                exit 1
+                ;;
+            esac
+            echo "Staging todavía está probando $COMMIT"
+            sleep 15
+          done
+          echo "::error title=Producción::Staging no terminó en 20 minutos. Producción no se tocó."
+          exit 1
       - run: docker buildx imagetools create -t "$IMAGEN:latest" "$IMAGEN:${{ github.sha }}"
 
   desplegar:
