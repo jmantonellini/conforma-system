@@ -20,6 +20,7 @@
 		Truck,
 		Users
 	} from '#lib/ui/icons/index.ts';
+	import { usaAutopartes } from '#lib/modulos/productos/tipos.ts';
 	import { seccionesHabilitadas } from '#lib/modulos/reportes/tipos.ts';
 	import { Modulos, Paths } from '#lib/tipos.ts';
 	import { can } from '#lib/utils/permissions.ts';
@@ -81,7 +82,7 @@
 			},
 			{
 				href: Paths.FABRICACION_ESCAPES,
-				label: 'Escapes fabricados',
+				label: usaAutopartes(data.user?.modulos) ? 'Escapes fabricados' : 'Unidades fabricadas',
 				modulo: Modulos.FABRICACION
 			},
 			{
@@ -156,6 +157,9 @@
 							{ href: Paths.CONFIGURACION_EMPRESA, label: 'Datos de la empresa' },
 							{ href: Paths.CONFIGURACION_USUARIOS, label: 'Usuarios' },
 							{ href: Paths.CONFIGURACION_EMPLEADOS, label: 'Empleados' },
+							...(puede(Modulos.INSUMOS)
+								? [{ href: Paths.CONFIGURACION_DEPOSITOS, label: 'Depósitos' }]
+								: []),
 							{ href: Paths.CONFIGURACION_ROLES, label: 'Roles' },
 							{
 								href: Paths.CONFIGURACION_ESTADOS,

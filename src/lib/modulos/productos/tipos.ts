@@ -1,3 +1,5 @@
+import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
+
 export const CATEGORIAS_PRODUCTO = Object.freeze({
 	ESCAPES: 'escapes'
 } as const);
@@ -30,3 +32,11 @@ export const ETIQUETA_TIPO_PIEZA: Record<TipoPieza, string> = {
 	secundario: 'Secundario',
 	otra: 'Otra pieza'
 };
+
+export const usaAutopartes = (modulos: readonly string[] | null | undefined) =>
+	moduloHabilitado(modulos, 'autopartes');
+
+export const esAutoparte = (
+	modulos: readonly string[] | null | undefined,
+	slugCategoria: string | null | undefined
+) => usaAutopartes(modulos) && slugCategoria === CATEGORIAS_PRODUCTO.ESCAPES;

@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { CATALOGO_PERMISOS } from '#lib/modulos/configuracion/permisos.ts';
-	import { MODULOS_CONTRATABLES, modulosActivos } from '#lib/modulos/configuracion/modulos.ts';
+	import {
+		ETIQUETAS_MODULO,
+		MODULOS_CONTRATABLES,
+		modulosActivos
+	} from '#lib/modulos/configuracion/modulos.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	let {
@@ -12,7 +16,9 @@
 	} = $props();
 
 	const etiqueta = (modulo: string) =>
-		CATALOGO_PERMISOS.find((entrada) => entrada.modulo === modulo)?.etiqueta ?? modulo;
+		CATALOGO_PERMISOS.find((entrada) => entrada.modulo === modulo)?.etiqueta ??
+		ETIQUETAS_MODULO[modulo] ??
+		modulo;
 	const faltan = (requiere: readonly string[]) =>
 		requiere.filter((modulo) => !seleccionados.includes(modulo));
 

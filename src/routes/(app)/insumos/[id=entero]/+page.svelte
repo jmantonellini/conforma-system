@@ -20,6 +20,7 @@
 		getUnidadesInsumo
 	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -38,6 +39,8 @@
 		version++;
 		editando = false;
 	}
+
+	const variosDepositos = $derived(new Set(data.movimientos.map((m) => m.deposito)).size > 1);
 
 	const urlImagen = $derived(resolve(`insumos/${insumo.id}/imagen`));
 	let subiendo = $state(false);
@@ -303,6 +306,9 @@
 		</Can>
 
 		<aside class="flex min-w-0 flex-col gap-pagina">
+			{#if insumo.controla_stock}
+				<StockPorDeposito insumoId={insumo.id} unidad={insumo.unidad} />
+			{/if}
 			<Seccion titulo="Usado en" descripcion="Productos cuya receta lleva este insumo.">
 				{#if insumo.usos.length}
 					<ul class="-my-1 divide-y divide-base-300">
@@ -331,7 +337,9 @@
 				{#if data.movimientos.length}
 					<ul class="-my-1 divide-y divide-base-300">
 						{#each data.movimientos as movimiento (movimiento.id)}
-							{@const entra = ['ingreso', 'ajuste_entrada'].includes(movimiento.tipo)}
+							{@const entra = ['ingreso', 'ajuste_entrada', 'transferencia_entrada'].includes(
+								movimiento.tipo
+							)}
 							<li class="flex items-start justify-between gap-3 py-2 text-sm">
 								<div class="min-w-0">
 									<p class="font-medium">
@@ -341,7 +349,8 @@
 										{/if}
 									</p>
 									<p class="secundario truncate">
-										{formatearFecha(movimiento.created_at)} · {movimiento.empleado.nombre} · {movimiento.motivo}
+										{formatearFecha(movimiento.created_at)} · {movimiento.empleado
+											.nombre}{variosDepositos ? ` · ${movimiento.deposito}` : ''} · {movimiento.motivo}
 									</p>
 								</div>
 								<span

@@ -1,9 +1,11 @@
 import { secuencial } from '#lib/server/db/index.ts';
 import { error } from '@sveltejs/kit';
+import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { hayStockSuficiente } from '#lib/modulos/insumos/inventario.ts';
 import {
+	depositos,
 	empleados,
 	controlaStockInsumo,
 	insumos,
@@ -17,18 +19,70 @@ import { trabajosDeOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts'
 export type TipoMovimientoInsumo = 'ingreso' | 'consumo';
 
 export const saldoMovimientos =
-	sql<number>`COALESCE(SUM(CASE WHEN ${movimientos_insumos.tipo} IN ('ingreso', 'ajuste_entrada') THEN ${movimientos_insumos.cantidad} ELSE -${movimientos_insumos.cantidad} END), 0)`.mapWith(
+	sql<number>`COALESCE(SUM(CASE WHEN ${movimientos_insumos.tipo} IN ('ingreso', 'ajuste_entrada', 'transferencia_entrada') THEN ${movimientos_insumos.cantidad} ELSE -${movimientos_insumos.cantidad} END), 0)`.mapWith(
 		Number
 	);
 
-export async function obtenerSaldoInsumoTx(tx: Tx, insumoId: number) {
+export async function obtenerSaldoInsumoTx(tx: Tx, insumoId: number, depositoId?: number) {
 	const [resultado] = await tx
 		.select({
 			saldo: saldoMovimientos
 		})
 		.from(movimientos_insumos)
-		.where(eq(movimientos_insumos.insumo_id, insumoId));
+		.where(
+			and(
+				eq(movimientos_insumos.insumo_id, insumoId),
+				depositoId ? eq(movimientos_insumos.deposito_id, depositoId) : undefined
+			)
+		);
 	return Number(resultado?.saldo ?? 0);
+}
+
+export async function depositoPredeterminadoTx(tx: Tx) {
+	const buscar = async () => {
+		const [deposito] = await tx
+			.select({ id: depositos.id })
+			.from(depositos)
+			.where(eq(depositos.predeterminado, true))
+			.limit(1);
+		return deposito?.id;
+	};
+	const existente = await buscar();
+	if (existente) return existente;
+	await tx
+		.insert(depositos)
+		.values({ codigo: 'CENTRAL', nombre: 'Depósito central', predeterminado: true })
+		.onConflictDoNothing();
+	const creado = await buscar();
+	if (!creado) error(400, 'Elegí un depósito predeterminado en Configuración > Depósitos');
+	return creado;
+}
+
+export async function depositoActivoTx(tx: Tx, depositoId: number | undefined) {
+	if (!depositoId) return depositoPredeterminadoTx(tx);
+	const [deposito] = await tx
+		.select({ id: depositos.id })
+		.from(depositos)
+		.where(and(eq(depositos.id, depositoId), eq(depositos.activo, true)))
+		.limit(1);
+	if (!deposito) error(400, 'Elegí un depósito activo');
+	return deposito.id;
+}
+
+async function bloquearInsumoTx(tx: Tx, insumoId: number) {
+	const [insumo] = await tx
+		.select({
+			id: insumos.id,
+			codigo: insumos.codigo,
+			activo: insumos.activo,
+			controla_stock: controlaStockInsumo
+		})
+		.from(insumos)
+		.where(eq(insumos.id, insumoId))
+		.for('update')
+		.limit(1);
+	if (!insumo || !insumo.activo) error(404, 'Insumo no encontrado o inactivo');
+	return insumo;
 }
 
 export async function registrarMovimientoInsumoTx(
@@ -42,27 +96,18 @@ export async function registrarMovimientoInsumoTx(
 		empleado_id: number;
 		usuario_id: number;
 		lote_id?: number;
+		deposito_id?: number;
 		motivo: string;
 	}
 ) {
-	const [insumo] = await tx
-		.select({
-			id: insumos.id,
-			codigo: insumos.codigo,
-			activo: insumos.activo,
-			controla_stock: controlaStockInsumo
-		})
-		.from(insumos)
-		.where(eq(insumos.id, movimiento.insumo_id))
-		.for('update')
-		.limit(1);
-	if (!insumo || !insumo.activo) error(404, 'Insumo no encontrado o inactivo');
+	const insumo = await bloquearInsumoTx(tx, movimiento.insumo_id);
+	const deposito_id = await depositoActivoTx(tx, movimiento.deposito_id);
 	if (!insumo.controla_stock && movimiento.tipo !== 'consumo') {
 		error(400, `${insumo.codigo} no lleva stock: solo se registran horas o consumos`);
 	}
 
 	if (movimiento.tipo === 'consumo' && insumo.controla_stock) {
-		const saldo = await obtenerSaldoInsumoTx(tx, movimiento.insumo_id);
+		const saldo = await obtenerSaldoInsumoTx(tx, movimiento.insumo_id, deposito_id);
 		if (!hayStockSuficiente(saldo, movimiento.cantidad)) {
 			error(
 				400,
@@ -71,7 +116,7 @@ export async function registrarMovimientoInsumoTx(
 		}
 	}
 
-	const insercion = tx.insert(movimientos_insumos).values(movimiento);
+	const insercion = tx.insert(movimientos_insumos).values({ ...movimiento, deposito_id });
 	const [registrado] =
 		movimiento.fuente === 'receta'
 			? await insercion.onConflictDoNothing().returning({ id: movimientos_insumos.id })
@@ -80,6 +125,48 @@ export async function registrarMovimientoInsumoTx(
 		error(400, 'La receta de esta orden ya fue consumida');
 	}
 	return registrado;
+}
+
+export async function transferirInsumoTx(
+	tx: Tx,
+	transferencia: {
+		insumo_id: number;
+		origen_id: number;
+		destino_id: number;
+		cantidad: number;
+		empleado_id: number;
+		usuario_id: number;
+		motivo: string;
+	}
+) {
+	if (transferencia.origen_id === transferencia.destino_id) {
+		error(400, 'El depósito de origen y el de destino tienen que ser distintos');
+	}
+	const insumo = await bloquearInsumoTx(tx, transferencia.insumo_id);
+	if (!insumo.controla_stock) error(400, `${insumo.codigo} no lleva stock`);
+	const origen = await depositoActivoTx(tx, transferencia.origen_id);
+	const destino = await depositoActivoTx(tx, transferencia.destino_id);
+	const saldo = await obtenerSaldoInsumoTx(tx, insumo.id, origen);
+	if (!hayStockSuficiente(saldo, transferencia.cantidad)) {
+		error(
+			400,
+			`Stock insuficiente de ${insumo.codigo} en el depósito de origen. Disponible: ${saldo}, solicitado: ${transferencia.cantidad}`
+		);
+	}
+	const transferencia_id = randomUUID();
+	const comun = {
+		insumo_id: insumo.id,
+		cantidad: transferencia.cantidad,
+		empleado_id: transferencia.empleado_id,
+		usuario_id: transferencia.usuario_id,
+		motivo: transferencia.motivo,
+		transferencia_id
+	};
+	await tx.insert(movimientos_insumos).values([
+		{ ...comun, tipo: 'transferencia_salida', deposito_id: origen },
+		{ ...comun, tipo: 'transferencia_entrada', deposito_id: destino }
+	]);
+	return transferencia_id;
 }
 
 export async function obtenerInsumosRequeridosOrdenTx(tx: Tx, ordenId: number) {

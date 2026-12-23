@@ -3,6 +3,7 @@
 	import { Table } from '#lib/ui/index.ts';
 	import { getMovimientosInsumos } from '#lib/modulos/insumos/insumos.remote.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
+	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 
 	type Movimiento = Awaited<ReturnType<typeof getMovimientosInsumos>>[number];
 	type Grupo = { clave: string; lote: number | null; movimientos: Movimiento[] };
@@ -37,14 +38,18 @@
 		return resultado;
 	});
 
+	const variosDepositos = $derived(new Set(movimientos.map((m) => m.deposito)).size > 1);
+
 	const formatearCantidad = (valor: number) =>
 		new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(valor);
 
 	function etiqueta(grupo: Grupo) {
 		const [primero] = grupo.movimientos;
 		if (grupo.lote !== null) return 'Consumo por lote';
-		if (primero.tipo === 'ingreso') return 'Ingreso';
-		return primero.fuente === 'receta' ? 'Consumo por receta' : 'Consumo';
+		if (primero.tipo === 'consumo') {
+			return primero.fuente === 'receta' ? 'Consumo por receta' : 'Consumo';
+		}
+		return ETIQUETAS_MOVIMIENTO_INSUMO[primero.tipo] ?? primero.tipo;
 	}
 </script>
 
@@ -67,6 +72,9 @@
 		{etiqueta(grupo)}
 		{#if grupo.lote !== null}
 			<span class="badge badge-ghost badge-sm">#{grupo.lote}</span>
+		{/if}
+		{#if variosDepositos}
+			<p class="secundario">{primero.deposito}</p>
 		{/if}
 	</td>
 	<td class="min-w-56">

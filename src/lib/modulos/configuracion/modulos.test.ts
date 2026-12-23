@@ -22,6 +22,12 @@ describe('módulos por empresa', () => {
 		expect([...activos].sort()).toEqual(['productos', 'stock']);
 	});
 
+	it('autopartes necesita productos', () => {
+		expect(moduloHabilitado(['autopartes'], 'autopartes')).toBe(false);
+		expect(moduloHabilitado(['productos', 'autopartes'], 'autopartes')).toBe(true);
+		expect(moduloHabilitado(['productos'], 'autopartes')).toBe(false);
+	});
+
 	it('todos los módulos juntos quedan activos', () => {
 		expect(modulosActivos(TODOS_LOS_MODULOS).size).toBe(TODOS_LOS_MODULOS.length);
 	});

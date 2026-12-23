@@ -6,6 +6,7 @@
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
+	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 	import { registrarRecepcion } from '../compras.remote';
 
 	type Linea = {
@@ -20,12 +21,14 @@
 	let { ordenId, lineas, moneda }: { ordenId: number; lineas: Linea[]; moneda: string } = $props();
 
 	const empleados = $derived(await getEmpleadosOpciones());
+	const depositos = $derived(await getDepositosOpciones());
 
 	let abierto = $state(false);
 	let fecha = $state(fechaInput());
 	let remito = $state('');
 	let observaciones = $state('');
 	let recibio = $state('');
+	let deposito = $state('');
 	let actualizarCostos = $state(false);
 	let cantidades = $state<Record<number, string>>({});
 	let guardando = $state(false);
@@ -37,6 +40,7 @@
 		remito = '';
 		observaciones = '';
 		recibio = String(page.data.user?.empleado_id ?? '');
+		deposito = String(depositos.find((d) => d.predeterminado)?.id ?? '');
 		actualizarCostos = false;
 		cantidades = Object.fromEntries(lineas.map((l) => [l.id, String(pendiente(l))]));
 		abierto = true;
@@ -54,6 +58,7 @@
 				remito,
 				observaciones,
 				recibio_id: Number(recibio),
+				deposito_id: deposito ? Number(deposito) : undefined,
 				actualizar_costos: actualizarCostos,
 				lineas: lineas.map((l) => ({
 					linea_id: l.id,
@@ -101,6 +106,15 @@
 					{/each}
 				</select>
 			</FormFieldWrapper>
+			{#if depositos.length > 1}
+				<FormFieldWrapper label="Depósito" id="recepcion-deposito">
+					<select id="recepcion-deposito" class="select" bind:value={deposito}>
+						{#each depositos as opcion (opcion.id)}
+							<option value={String(opcion.id)}>{opcion.nombre}</option>
+						{/each}
+					</select>
+				</FormFieldWrapper>
+			{/if}
 		</div>
 
 		<div class="overflow-x-auto">

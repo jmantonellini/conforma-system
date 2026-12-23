@@ -1,0 +1,210 @@
+# Plan: Cleangroup on the shared ERP
+
+Goal: move Cleangroup S.R.L (cleaning services) off its Odoo 18 into this ERP as **another company**, without turning the ERP into an Odoo copy. Conforma (steel manufacturing) and future clients must get the same improvements, or not see them at all.
+
+This replaces `docs/plan-insumos-entregas.md`. That plan was written before looking at Odoo, and its steps 1–4 are included and adjusted below.
+
+---
+
+## Principles
+
+1. **Build only what a paying client uses.** Nothing goes in "just in case".
+2. **Generalize on the second client, not the first.** Cleangroup-only behavior stays simple until a third company needs a variant of it.
+3. **Turn whole modules on or off per company.** This already exists: `empresas.modulos` plus `MODULOS_CONTRATABLES` in `configuracion/modulos.ts`. New features are a new module or part of an existing one, never per-field settings.
+4. **No custom-field or workflow builder.** Each document has one fixed set of states.
+5. **Invisible when unused.** A company with one depósito and no min/max must see exactly today's screens.
+
+## What Cleangroup uses
+
+Cleangroup buys supplies, stores them in four depósitos and delivers them to client sites. Its catalog is **insumos**, not productos: it manufactures and sells nothing.
+
+| Module                                                       | Cleangroup                       | Conforma |
+| ------------------------------------------------------------ | -------------------------------- | -------- |
+| insumos (with the groundwork below)                          | yes                              | yes      |
+| compras                                                      | yes                              | yes      |
+| finanzas                                                     | later (Odoo accounting is empty) | yes      |
+| entregas (new)                                               | yes                              | no       |
+| personal (new)                                               | yes                              | optional |
+| productos, stock, fabricacion, cotizaciones, pedidos, envios | no                               | yes      |
+
+### Conforma-specific features (done)
+
+Exhaust and vehicle features are now their own switchable module, `autopartes` (requires `productos`). Migration `0046` turns it on for every company that already had productos, so Conforma sees no change. With it off:
+
+- Products hide vehicle, brand/model, years, use type, competition category and part type (list, filters, detail, create, quick create).
+- "Escapes fabricados" reads "Unidades fabricadas".
+
+The columns stay in `productos`; they're simply empty for other companies.
+
+Shared modules still link to vertical ones (`movimientos_insumos.orden_fabricacion_id`, `ordenes_compra.pedido_id`, `facturas.pedido_id`). Those links are optional, and permission checks hide them when the module is off, so they stay.
+
+## What Odoo has (read on 2026-12-21)
+
+- Odoo 18 Community in Docker on the `cleangroup-odoo` droplet, DB `cleangroup_prod`, custom addon `cleangroup_operations` (repo `jmantonellini/cleangroup-system`).
+- 4 Odoo companies, each with one warehouse: CLEANGROUP S.R.L (WH), Sede Córdoba (CBA), Sede Tucumán (NOA), Sede Venado Tuerto (VTO).
+- 202 product templates / 257 variants. 184 templates have a single variant. 55 brands (OCA `product_brand`). 11 attributes: Talle, Contenido, Color, Material, Calidad, Medida, Cantidad, Pack, and a MARCA attribute that duplicates brands. Units: Unidad (149), lt (52), cm (1).
+- 60 min/max rules (`stock.warehouse.orderpoint`), 765 quants, 16,854 stock moves, 7 purchase orders.
+- 6 substitution groups (2 interchangeable products each, with their own min/max per warehouse). 1,255 of 9,770 order lines are ordered by group.
+- 371 client sites (`cleangroup.location`): 368 belong to a client contact, each is supplied by one warehouse (206 CBA, 164 VTO, 1 NOA), with address and coordinates.
+- 905 supply orders since 2026-09-28, 10 supervisors. About 886 have signatures and 295 have a delivery photo (≈104 MB of files).
+- 63 employees, 13 departments, 6 job titles. Extra fields: zona, horas semanales, convenio, categoría, fecha de ingreso, fecha de reclutamiento, fecha y motivo de baja, notas. 13 weekday schedule rows per site.
+- Sales and invoicing installed but empty: nothing to import.
+
+---
+
+## Part A: core groundwork (general, Conforma benefits too)
+
+### A0. Branding and files per company
+
+- **Logo per company.** `empresas.logo_url` points into `static/`, which is inside the Docker image, and every PDF falls back to Conforma's logo. Upload the logo to file storage instead, show it in the header and PDFs, and drop the fallback.
+- **Files.** Today every photo is read whole and streamed through Node at its original size, and keys have no company prefix. Before Cleangroup's photos arrive:
+  - Keys `e{empresa_id}/{entidad}/{id}-{uuid}.{ext}`, so each company's files can be measured, exported or deleted.
+  - Resize images on upload with `sharp` (already a dependency): a ~1600 px WebP plus a ~320 px thumbnail. Lists only load thumbnails.
+  - After the permission check, answer with a short-lived signed Spaces URL (302) instead of streaming the bytes through the server.
+  - Phones compress photos before uploading. Delivery photos and signatures are queued offline with an idempotency key.
+  - `adjuntos` keeps one nullable FK column per owner (insumo, empleado, orden de entrega, destino). That keeps real foreign keys and cascades.
+  - Sum `tamano_bytes` per company for a storage quota per plan.
+
+Each step is its own commit, migration and deploy. Steps are ordered because each one uses the previous.
+
+### A1. Depósitos de insumos (done)
+
+**Today:** insumo stock is one number per insumo: the sum of `movimientos_insumos` (`inventario.server.ts`). There's no location.
+
+**Change:**
+
+- New table `depositos`: `nombre`, `codigo`, `direccion`, `predeterminado`, `activo`. Unique `(empresa_id, codigo)`, and exactly one predeterminado per company.
+- `movimientos_insumos.deposito_id`. The migration creates one "Depósito" per company and assigns every existing movement to it, then makes the column `NOT NULL`.
+- New tipo `transferencia`: two linked movements (salida in origin, entrada in destination) sharing a `transferencia_id`, created together in one transaction.
+- Stock becomes per `(insumo, depósito)`. The insumo list shows the total, with a per-depósito breakdown in the detail.
+- Compras: the reception picks the depósito (default: the predeterminado), so `ordenes_compra` needs no new column.
+- Fabricación consumption uses the default depósito, so Conforma's flow doesn't change.
+- With a single active depósito, every selector is hidden.
+- Depósitos are managed in Configuración > Depósitos. A company without one gets "Depósito central" created on first use.
+
+**Not unified with `ubicaciones_stock`** (stock of finished products, with distributors). Merging both stocks is a bigger change with no client asking for it now.
+
+**Conforma benefit:** a second warehouse or a workshop store later, at no extra cost.
+
+### A2. Presentaciones (buy by package, use by unit)
+
+As in the previous plan:
+
+- `insumo_presentaciones`: `insumo_id`, `nombre` ("Caja x 100", "Bidón 5 L"), `factor`, `activo`.
+- Stock and `costo_unitario` always stay in the base unit. Purchase lines and delivery lines store `presentacion_id` and a copied `factor`, and convert once when saved.
+- The presentación selector appears only for insumos that have presentaciones.
+
+### A3. Several suppliers per insumo
+
+As in the previous plan:
+
+- `insumo_proveedores`: `insumo_id`, `proveedor_id`, `codigo_proveedor`, `presentacion_id`, `ultimo_precio`, `ultima_compra`, `preferido`.
+- Migrate `insumos.proveedor_id` into rows with `preferido = true`, then drop the column. Check FKs in migtest first, since production skipped `0000_base`.
+- Receiving a purchase updates or creates the row. Compras suggests insumos with that supplier's code, presentación and last price.
+
+### A4. Marca y variante
+
+**Decision kept:** every brand/size combination is **its own insumo**, with its own code, stock and cost. Odoo confirms it: 184 of 202 products have no variants at all.
+
+- `insumos.marca` (text with autocomplete) and `insumos.variante` (free text: "Talle M", "5 L", "60×90").
+- One helper builds the display name `nombre · marca · variante`, used everywhere.
+- The list gets marca and variante filters. A "Duplicar como variante" action copies everything except code, marca, variante and stock.
+- The Excel import accepts both columns.
+
+### A5. Reposición: mínimo/máximo and grupos
+
+**Change:**
+
+- `grupos_reposicion`: `nombre`, `unidad_id`, `activo`. `insumos.grupo_reposicion_id` (optional). A group is a set of interchangeable insumos ("Franela", "Desinfectante en aerosol").
+- `reglas_reposicion`: `deposito_id`, exactly one of `insumo_id` or `grupo_reposicion_id`, `minimo`, `maximo`, `multiplo`. Unique per depósito and target. A group's stock is the sum of its insumos' stock.
+- "A reponer" screen (in insumos, with list filters per the style guide): per depósito, every rule below its mínimo, with stock, mínimo, máximo and the suggested quantity `maximo − stock`, rounded up to the `multiplo`.
+- "Crear orden de compra" from selected rows: one draft order per preferred supplier (from A3), delivered to that depósito. A group suggests its insumo with the preferred supplier.
+- Alerts through the existing `notificaciones` module when a rule drops below its mínimo (once until it recovers), plus an optional weekly summary email.
+
+**Conforma benefit:** minimum stock for raw materials and consumables, and purchases suggested from it.
+
+---
+
+## Part B: Cleangroup modules (new contratable modules)
+
+### B1. Destinos (client sites)
+
+- `destinos`: `nombre`, `contacto_id` (the client), `direccion`, `localidad`, `provincia`, `latitud`, `longitud`, `deposito_id` (who supplies it), `activo`.
+- `destino_responsables`: `destino_id`, `usuario_id`. The supervisors of a site.
+- Lives inside the `entregas` module. A site, branch, building or job site are all the same thing.
+
+### B2. Órdenes de entrega
+
+Odoo's flow, which they already use daily:
+
+| State          | Meaning                                     | Stock                                 |
+| -------------- | ------------------------------------------- | ------------------------------------- |
+| `por_preparar` | Created by a supervisor or the depósito     | none                                  |
+| `preparada`    | Depósito prepared it, shortage check passes | none                                  |
+| `en_vehiculo`  | Loaded for delivery                         | subtracted from the site's depósito   |
+| `entregada`    | Received and signed                         | none                                  |
+| `anulada`      | Cancelled                                   | reversed if it was already subtracted |
+
+- `ordenes_entrega`: `numero` (correlative per company), `destino_id`, `deposito_id` (copied from the destino, editable), `supervisor_id`, `estado`, `fecha`, `observaciones`, `recibio` (name), `entregado_por`, `entregada_at`.
+- `orden_entrega_lineas`: either `insumo_id` or `grupo_reposicion_id`, plus `presentacion_id`, `factor`, `cantidad`, `cantidad_entregada`. A group line is ordered generically and resolved to one or more real insumos when the order is prepared, which is what Odoo's substitution groups do today.
+- `movimientos_insumos.orden_entrega_id`.
+- **Shortage check** on preparar and en_vehiculo: if the depósito lacks stock, the transition fails and lists what's missing (same as Odoo).
+- **Delivery on the phone:** signature of the receiver and of the supervisor (drawn on screen), optional photo, receiver's name. Files go to `almacenamiento`/`adjuntos`. The delivery screen must keep working without signal and sync when the connection returns, because Odoo already does that. This is the largest single piece of work in the plan.
+- **Remito PDF** in the style of `compras/pdf/orden.ts`, with the signatures printed. It's a non-fiscal remito X, with an optional field for the number of a pre-printed fiscal remito.
+- Permissions: `entregas.ver`, `entregas.solicitar`, `entregas.preparar`, `entregas.entregar`. Someone with only `solicitar` sees only their own sites.
+- Reports: consumption per site and per client by period (quantity and cost), consumption per insumo across sites.
+
+### B3. Personal
+
+- Extend `empleados`: `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja`, `notas`. `fecha_ingreso` already exists.
+- `departamentos`, `puestos`: name and active only.
+- New contratable module `personal`: employee list with filters, employee file, and an altas/bajas report by period.
+- Weekday schedules per site (`empleado_horarios`: `empleado_id`, `destino_id`, `dia`, `desde`, `hasta`) only if Cleangroup confirms they use them. Odoo has just 13 rows.
+- Payroll, leave and attendance are out of scope.
+
+---
+
+## Part C: import and cut-over
+
+- Script `scripts/importar-odoo-cleangroup.mjs`, like the `importar-manager-*.mjs` ones. It reads a `pg_dump` of `cleangroup_prod` restored locally. The dump has personal data of employees, so making and downloading it needs the user's OK each time.
+- Mapping:
+
+| Odoo                                                      | ERP                                                                                             |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `res_company` (4 sedes)                                   | one empresa, four `depositos`                                                                   |
+| `product_product` + brand + attribute values              | `insumos` with `marca` and `variante` (the MARCA attribute goes to `marca`)                     |
+| `product_category`                                        | `categorias_insumos` (keeps the tree)                                                           |
+| `uom_uom`                                                 | `unidades_medida`                                                                               |
+| `product_supplierinfo`                                    | `insumo_proveedores`                                                                            |
+| `stock_quant`                                             | opening `ajuste_entrada` per insumo and depósito                                                |
+| `stock_warehouse_orderpoint`, `cleangroup_substitution_*` | `reglas_reposicion`, `grupos_reposicion`                                                        |
+| `res_partner`                                             | `contactos`                                                                                     |
+| `cleangroup_location` + supervisors                       | `destinos`, `destino_responsables`                                                              |
+| `cleangroup_supply_order(_line)`                          | historical `ordenes_entrega`, without stock movements (the opening stock already includes them) |
+| signatures and photos                                     | `adjuntos` (≈104 MB)                                                                            |
+| `hr_employee`, `hr_department`, `hr_job`                  | `empleados`, `departamentos`, `puestos`                                                         |
+| `res_users`                                               | `usuarios` with new passwords; nobody's Odoo password is migrated                               |
+| `purchase_order` (7)                                      | skip unless they want them                                                                      |
+
+- **Validation in migtest:** stock per insumo and depósito equals Odoo's quants; order counts per state match; consumption per site per month matches Odoo's consumption report.
+- **Cut-over:** pick a date, freeze Odoo, run the import in production, and keep Odoo running read-only for a few months.
+
+---
+
+## Not included
+
+- Merging insumo stock with product stock (`ubicaciones_stock`).
+- Stock per site, or transfers to sites.
+- Moving the vehicle columns out of `productos` (only when a non-vehicle client uses productos).
+- Accounting for Cleangroup until they ask (Odoo's is empty).
+- Payroll, attendance, leave.
+- Electronic remito / COT.
+
+## Questions for Cleangroup before Part B
+
+1. Is a signed remito X enough, or do they need a fiscal remito (talonario with CAI, or electronic)?
+2. Do they use the weekday schedules per site, or can they be dropped?
+3. Odoo lets a product take its stock from another one (`derived_component_id`), maybe for diluted chemicals. What is it used for, and does it need to exist here?
+4. Do supervisors order from the phone themselves, or does the depósito load the orders?
+5. Do they want a monthly limit or budget per site?
+6. Should consumption be reported per client for invoicing?

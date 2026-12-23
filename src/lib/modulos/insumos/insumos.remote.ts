@@ -6,6 +6,7 @@ import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
+	depositos,
 	empleados,
 	insumos,
 	lotes_consumo,
@@ -275,6 +276,7 @@ export const getMovimientosInsumos = query(
 				cantidad: movimientos_insumos.cantidad,
 				motivo: movimientos_insumos.motivo,
 				created_at: movimientos_insumos.created_at,
+				deposito: depositos.nombre,
 				insumo: {
 					id: insumos.id,
 					codigo: insumos.codigo,
@@ -287,6 +289,7 @@ export const getMovimientosInsumos = query(
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(movimientos_insumos.insumo_id, insumos.id))
 			.innerJoin(empleados, eq(movimientos_insumos.empleado_id, empleados.id))
+			.innerJoin(depositos, eq(movimientos_insumos.deposito_id, depositos.id))
 			.where(
 				and(
 					orden_id ? eq(movimientos_insumos.orden_fabricacion_id, orden_id) : undefined,

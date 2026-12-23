@@ -21,10 +21,11 @@
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { formatearAnios } from '#lib/modulos/productos/anios.ts';
-	import { ETIQUETA_TIPO_PIEZA, TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
+	import { ETIQUETA_TIPO_PIEZA, TIPOS_PIEZA, usaAutopartes } from '#lib/modulos/productos/tipos.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const autopartes = usaAutopartes(page.data.user?.modulos);
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	const busqueda = $derived(parametro('search'));
 	const filtros = deRuta('/(app)/productos', () => data.filtros);
@@ -40,7 +41,7 @@
 	total={resultado.total}
 	pagina={resultado.currentPage}
 	paginas={resultado.totalPages}
-	buscar="Código, nombre, marca, modelo, año..."
+	buscar={autopartes ? 'Código, nombre, marca, modelo, año...' : 'Código o nombre...'}
 	vacio="No hay productos para estos filtros"
 >
 	{#snippet acciones()}
@@ -60,17 +61,21 @@
 				etiqueta: categoria.nombre
 			}))}
 		/>
-		<FiltroOpciones
-			etiqueta="Tipo"
-			clave="tipo"
-			multiple={false}
-			opciones={TIPOS_PIEZA.map((tipo) => ({ valor: tipo, etiqueta: ETIQUETA_TIPO_PIEZA[tipo] }))}
-		/>
+		{#if autopartes}
+			<FiltroOpciones
+				etiqueta="Tipo"
+				clave="tipo"
+				multiple={false}
+				opciones={TIPOS_PIEZA.map((tipo) => ({ valor: tipo, etiqueta: ETIQUETA_TIPO_PIEZA[tipo] }))}
+			/>
+		{/if}
 	{/snippet}
 	{#snippet header()}
 		<ColumnaOrden clave="nombre" porDefecto="nombre">Producto</ColumnaOrden>
 		<th>Categoría</th>
-		<th>Vehículo</th>
+		{#if autopartes}
+			<th>Vehículo</th>
+		{/if}
 		{#if veImportes}
 			<th class="text-right">Costo receta</th>
 			<th class="text-right">Precio lista</th>
@@ -89,22 +94,24 @@
 		</td>
 		<td class="text-suave">
 			{categorias.get(producto.categoria_id ?? 0) ?? '-'}
-			{#if producto.tipo_pieza}
+			{#if autopartes && producto.tipo_pieza}
 				<p class="secundario">{ETIQUETA_TIPO_PIEZA[producto.tipo_pieza]}</p>
 			{/if}
 		</td>
-		<td>
-			<Highlight
-				text={[
-					producto.marca?.nombre,
-					producto.modelo?.nombre,
-					formatearAnios(producto.anio_desde, producto.anio_hasta)
-				]
-					.filter(Boolean)
-					.join(' · ') || '-'}
-				query={busqueda}
-			/>
-		</td>
+		{#if autopartes}
+			<td>
+				<Highlight
+					text={[
+						producto.marca?.nombre,
+						producto.modelo?.nombre,
+						formatearAnios(producto.anio_desde, producto.anio_hasta)
+					]
+						.filter(Boolean)
+						.join(' · ') || '-'}
+					query={busqueda}
+				/>
+			</td>
+		{/if}
 		{#if veImportes}
 			<td class="numero text-suave">{formatearMoneda(producto.costo_materiales)}</td>
 			<td class="numero font-medium">{formatearMoneda(producto.precio_venta)}</td>

@@ -141,7 +141,7 @@ export const buscarInsumosCompra = query(
 				),
 				codigo_proveedor: sql<string | null>`(select u.codigo_proveedor from ${ultima} u)`,
 				stock:
-					sql<number>`(select coalesce(sum(case when m.tipo in ('ingreso', 'ajuste_entrada') then m.cantidad else -m.cantidad end), 0) from ${movimientos_insumos} m where m.insumo_id = ${insumos.id})`.mapWith(
+					sql<number>`(select coalesce(sum(case when m.tipo in ('ingreso', 'ajuste_entrada', 'transferencia_entrada') then m.cantidad else -m.cantidad end), 0) from ${movimientos_insumos} m where m.insumo_id = ${insumos.id})`.mapWith(
 						Number
 					)
 			})
@@ -344,6 +344,7 @@ export const registrarRecepcion = command(
 		remito: texto(60),
 		observaciones: texto(500),
 		recibio_id: v.number('Indicá quién recibió la mercadería'),
+		deposito_id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
 		actualizar_costos: v.optional(v.boolean(), false),
 		lineas: v.array(v.object({ linea_id: id, cantidad: v.pipe(v.number(), v.minValue(0)) }))
 	}),
@@ -404,6 +405,7 @@ export const registrarRecepcion = command(
 								cantidad: recibida.cantidad,
 								empleado_id: data.recibio_id,
 								usuario_id: user.id,
+								deposito_id: data.deposito_id,
 								motivo
 							})
 						: null;
