@@ -102,13 +102,12 @@ Each step is its own commit, migration and deploy. Steps are ordered because eac
 - Purchases in pesos are converted to dollars with the exchange rate of the reception before updating insumo costs, and the insumo's freight is applied.
 - Delivery lines get `presentacion_id` and `factor` with B2.
 
-### A3. Several suppliers per insumo
+### A3. Several suppliers per insumo (done)
 
-As in the previous plan:
-
-- `insumo_proveedores`: `insumo_id`, `proveedor_id`, `codigo_proveedor`, `presentacion_id`, `ultimo_precio`, `ultima_compra`, `preferido`.
-- Migrate `insumos.proveedor_id` into rows with `preferido = true`, then drop the column. Check FKs in migtest first, since production skipped `0000_base`.
-- Receiving a purchase updates or creates the row. Compras suggests insumos with that supplier's code, presentación and last price.
+- `insumo_proveedores`: `insumo_id`, `proveedor_id`, `codigo_proveedor`, `presentacion_id`, `ultimo_precio` (per base unit), `moneda`, `ultima_compra`, `preferido`. At most one preferred supplier per insumo. Managed on the insumo page.
+- Receiving a purchase creates or updates the supplier's row. A reception dated before the last purchase doesn't overwrite it.
+- Compras lists the chosen supplier's insumos first, also searches by that supplier's code, and suggests its code, presentación and last price.
+- `insumos.proveedor_id` was copied to rows with `preferido = true` and is no longer read or written. **Pending:** drop the column in a later release, since migrations run while the previous version is still serving.
 
 ### A4. Marca y variante
 

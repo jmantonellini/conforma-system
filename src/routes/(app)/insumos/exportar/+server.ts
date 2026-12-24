@@ -6,11 +6,13 @@ import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
+	insumo_proveedores,
 	insumos,
 	proveedores,
 	unidadInsumo,
 	tipoInsumo
 } from '#lib/server/db/schema/index.ts';
+import { esProveedorHabitual } from '#lib/modulos/insumos/proveedores.server.ts';
 
 export async function GET() {
 	try {
@@ -47,7 +49,8 @@ export async function GET() {
 		})
 		.from(insumos)
 		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-		.leftJoin(proveedores, eq(insumos.proveedor_id, proveedores.id))
+		.leftJoin(insumo_proveedores, esProveedorHabitual)
+		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
 		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
 		.orderBy(asc(insumos.codigo));
 

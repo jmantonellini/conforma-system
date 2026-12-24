@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -8,6 +8,7 @@ import {
 	contactos,
 	controlaStockInsumo,
 	insumo_presentaciones,
+	insumo_proveedores,
 	insumos,
 	movimientos_insumos,
 	orden_compra_lineas,
@@ -39,6 +40,7 @@ import {
 	enUnidadBase,
 	textoPresentacion
 } from '#lib/modulos/insumos/presentaciones.ts';
+import { registrarCompraProveedorTx } from '#lib/modulos/insumos/proveedores.server.ts';
 import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import {
 	registrarMovimientoInsumoTx,
@@ -152,35 +154,46 @@ export const buscarInsumosCompra = query(
 						Number
 					),
 				controla_stock: controlaStockInsumo,
-				de_este_proveedor: sql<boolean>`${insumos.proveedor_id} is not distinct from ${proveedor_id ?? null}`,
 				ultimo_precio: sql<
 					number | null
-				>`(select u.precio_unitario / u.factor from ${ultima} u)`.mapWith((valor) =>
-					valor === null ? null : Number(valor)
+				>`coalesce(${insumo_proveedores.ultimo_precio}, (select u.precio_unitario / u.factor from ${ultima} u))`.mapWith(
+					(valor) => (valor === null ? null : Number(valor))
 				),
-				ultima_moneda: sql<Moneda | null>`(select u.moneda from ${ultima} u)`,
-				ultima_presentacion_id: sql<number | null>`(select u.presentacion_id from ${ultima} u)`,
-				codigo_proveedor: sql<string | null>`(select u.codigo_proveedor from ${ultima} u)`,
+				ultima_moneda: sql<Moneda | null>`case when ${insumo_proveedores.ultimo_precio} is not null then ${insumo_proveedores.moneda} else (select u.moneda from ${ultima} u) end`,
+				ultima_presentacion_id: sql<
+					number | null
+				>`case when ${insumo_proveedores.presentacion_id} is not null or ${insumo_proveedores.ultima_compra} is not null then ${insumo_proveedores.presentacion_id} else (select u.presentacion_id from ${ultima} u) end`,
+				codigo_proveedor: sql<
+					string | null
+				>`coalesce(${insumo_proveedores.codigo_proveedor}, (select u.codigo_proveedor from ${ultima} u))`,
 				stock:
 					sql<number>`(select coalesce(sum(case when m.tipo in ('ingreso', 'ajuste_entrada', 'transferencia_entrada') then m.cantidad else -m.cantidad end), 0) from ${movimientos_insumos} m where m.insumo_id = ${insumos}.id)`.mapWith(
 						Number
 					)
 			})
 			.from(insumos)
+			.leftJoin(
+				insumo_proveedores,
+				and(
+					eq(insumo_proveedores.insumo_id, insumos.id),
+					eq(insumo_proveedores.proveedor_id, proveedor_id ?? 0)
+				)
+			)
 			.where(
 				and(
 					eq(insumos.activo, true),
 					termino
-						? or(ilike(insumos.codigo, termino), ilike(insumos.nombre, termino))
+						? or(
+								ilike(insumos.codigo, termino),
+								ilike(insumos.nombre, termino),
+								ilike(insumo_proveedores.codigo_proveedor, termino)
+							)
 						: proveedor_id
-							? eq(insumos.proveedor_id, proveedor_id)
+							? isNotNull(insumo_proveedores.id)
 							: undefined
 				)
 			)
-			.orderBy(
-				sql`${insumos.proveedor_id} is not distinct from ${proveedor_id ?? null} desc`,
-				asc(insumos.nombre)
-			)
+			.orderBy(sql`${insumo_proveedores.id} is not null desc`, asc(insumos.nombre))
 			.limit(30);
 		return veImportes
 			? filas
@@ -421,7 +434,8 @@ export const registrarRecepcion = command(
 				.select({
 					numero: ordenes_compra.numero,
 					estado: ordenes_compra.estado,
-					moneda: ordenes_compra.moneda
+					moneda: ordenes_compra.moneda,
+					proveedor_id: ordenes_compra.proveedor_id
 				})
 				.from(ordenes_compra)
 				.where(eq(ordenes_compra.id, data.orden_id))
@@ -442,6 +456,7 @@ export const registrarRecepcion = command(
 					insumo_id: orden_compra_lineas.insumo_id,
 					presentacion_id: orden_compra_lineas.presentacion_id,
 					unidad: orden_compra_lineas.unidad,
+					codigo_proveedor: orden_compra_lineas.codigo_proveedor,
 					factor: orden_compra_lineas.factor,
 					flete: insumos.flete_porcentaje,
 					precio_unitario: orden_compra_lineas.precio_unitario,
@@ -494,6 +509,17 @@ export const registrarRecepcion = command(
 						cantidad_recibida: sql`${orden_compra_lineas.cantidad_recibida} + ${recibida.cantidad}`
 					})
 					.where(eq(orden_compra_lineas.id, linea.id));
+				if (linea.insumo_id) {
+					await registrarCompraProveedorTx(tx, {
+						insumo_id: linea.insumo_id,
+						proveedor_id: orden.proveedor_id,
+						codigo_proveedor: linea.codigo_proveedor,
+						presentacion_id: linea.presentacion_id,
+						precio_base: linea.precio_unitario / linea.factor,
+						moneda: orden.moneda,
+						fecha: fechaDesdeInput(data.fecha)
+					});
+				}
 				if (data.actualizar_costos && linea.insumo_id && linea.precio_unitario > 0) {
 					const costo = costoDesdeCompra({
 						precio: linea.precio_unitario,

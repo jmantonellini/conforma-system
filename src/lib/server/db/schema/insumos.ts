@@ -11,12 +11,14 @@ import {
 	uuid,
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import {
 	actualizado,
 	aislamiento,
 	cantidad,
 	creado,
 	empresa,
+	fecha,
 	porcentaje,
 	precioUnitario
 } from './base';
@@ -155,6 +157,40 @@ export const insumo_presentaciones = pgTable(
 		uniqueIndex('idx_insumo_presentaciones_nombre').on(t.empresa_id, t.insumo_id, t.nombre),
 		index('idx_insumo_presentaciones_insumo').on(t.insumo_id),
 		check('insumo_presentaciones_factor_positivo', sql`${t.factor} > 0`),
+		aislamiento()
+	]
+);
+
+export const insumo_proveedores = pgTable(
+	'insumo_proveedores',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		insumo_id: integer('insumo_id')
+			.references(() => insumos.id, { onDelete: 'cascade' })
+			.notNull(),
+		proveedor_id: integer('proveedor_id')
+			.references(() => proveedores.id, { onDelete: 'cascade' })
+			.notNull(),
+		codigo_proveedor: text('codigo_proveedor'),
+		presentacion_id: integer('presentacion_id').references(() => insumo_presentaciones.id, {
+			onDelete: 'set null'
+		}),
+		ultimo_precio: precioUnitario('ultimo_precio'),
+		moneda: text('moneda', { enum: MONEDAS }).notNull().default('ARS'),
+		ultima_compra: fecha('ultima_compra'),
+		preferido: boolean('preferido').notNull().default(false),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_insumo_proveedores_unico').on(t.empresa_id, t.insumo_id, t.proveedor_id),
+		uniqueIndex('idx_insumo_proveedores_preferido')
+			.on(t.insumo_id)
+			.where(sql`${t.preferido}`),
+		index('idx_insumo_proveedores_proveedor').on(t.proveedor_id),
+		index('idx_insumo_proveedores_presentacion').on(t.presentacion_id),
+		check('insumo_proveedores_precio_valido', sql`${t.ultimo_precio} >= 0`),
 		aislamiento()
 	]
 );

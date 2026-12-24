@@ -13,7 +13,7 @@ export const InsumoSchema = v.object({
 });
 
 export const InsumoSchemaUpdate = v.object({
-	...InsumoSchema.entries,
+	...v.omit(InsumoSchema, ['proveedor_id']).entries,
 	id: v.string()
 });
 

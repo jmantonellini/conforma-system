@@ -15,12 +15,12 @@
 		eliminarInsumo,
 		getCategoriasInsumo,
 		getInsumos,
-		obtenerProveedores,
 		getTiposInsumo,
 		getUnidadesInsumo
 	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import PresentacionesInsumo from '#lib/modulos/insumos/componentes/PresentacionesInsumo.svelte';
+	import ProveedoresInsumo from '#lib/modulos/insumos/componentes/ProveedoresInsumo.svelte';
 	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -51,7 +51,9 @@
 	const cantidad = (valor: number) =>
 		new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(valor);
 	const fleteGuardado = $derived(insumo.flete_porcentaje ?? 0);
-	const costoBaseGuardado = $derived((insumo.costo_unitario ?? 0) / (1 + fleteGuardado / 100));
+	const costoBaseGuardado = $derived(
+		Number(((insumo.costo_unitario ?? 0) / (1 + fleteGuardado / 100)).toFixed(4))
+	);
 	const costoBase = $derived(Number(form.fields.costo_unitario.value() ?? costoBaseGuardado) || 0);
 	const flete = $derived(Number(form.fields.flete_porcentaje.value() ?? fleteGuardado) || 0);
 	const costoFinal = $derived(costoBase * (1 + flete / 100));
@@ -169,7 +171,7 @@
 				</div>
 			{/if}
 			<div>
-				<dt>Proveedor</dt>
+				<dt>Proveedor habitual</dt>
 				<dd>{insumo.proveedor?.nombre ?? 'Sin proveedor'}</dd>
 			</div>
 			<div>
@@ -252,21 +254,6 @@
 										{/each}
 									</select>
 								</FormFieldWrapper>
-								<FormFieldWrapper label="Proveedor" id="proveedor_id" class="sm:col-span-2">
-									<select
-										id="proveedor_id"
-										class="select"
-										{...form.fields.proveedor_id.as(
-											'select',
-											insumo.proveedor_id?.toString() ?? ''
-										)}
-									>
-										<option value="">Sin proveedor</option>
-										{#each await obtenerProveedores() as proveedor (proveedor.id)}
-											<option value={String(proveedor.id)}>{proveedor.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
 							</div>
 						</Seccion>
 
@@ -281,7 +268,7 @@
 											id="costo_unitario"
 											class="input"
 											min="0"
-											step="0.01"
+											step="any"
 											{...form.fields.costo_unitario.as('number', costoBaseGuardado)}
 										/>
 									</FormFieldWrapper>
@@ -290,7 +277,7 @@
 											id="flete_porcentaje"
 											class="input"
 											min="0"
-											step="0.01"
+											step="any"
 											{...form.fields.flete_porcentaje.as('number', fleteGuardado)}
 										/>
 									</FormFieldWrapper>
@@ -373,6 +360,7 @@
 				<StockPorDeposito insumoId={insumo.id} unidad={insumo.unidad} />
 				<PresentacionesInsumo insumoId={insumo.id} unidad={insumo.unidad} />
 			{/if}
+			<ProveedoresInsumo insumoId={insumo.id} unidad={insumo.unidad} />
 			<Seccion titulo="Últimos movimientos">
 				{#snippet acciones()}
 					<a class="link text-sm link-primary" href={resolve('insumos/movimientos')}>Ver todos</a>

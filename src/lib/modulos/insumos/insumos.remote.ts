@@ -9,6 +9,7 @@ import {
 	depositos,
 	empleados,
 	insumo_presentaciones,
+	insumo_proveedores,
 	insumos,
 	lotes_consumo,
 	movimientos_insumos,
@@ -38,6 +39,7 @@ import {
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
 } from '#lib/modulos/insumos/inventario.server.ts';
+import { asignarProveedorHabitualTx, esProveedorHabitual } from './proveedores.server';
 
 function normalizarCodigoCatalogo(valor: string, prefijo: string) {
 	const base = valor
@@ -227,7 +229,6 @@ type DatosInsumo = {
 	flete_porcentaje?: number;
 	observaciones?: string;
 	categoria_id?: number;
-	proveedor_id?: number;
 };
 
 function normalizarOpcionales(data: DatosInsumo) {
@@ -236,8 +237,7 @@ function normalizarOpcionales(data: DatosInsumo) {
 		nombre: data.nombre,
 		flete_porcentaje: data.flete_porcentaje ?? 0,
 		observaciones: data.observaciones,
-		categoria_id: data.categoria_id || undefined,
-		proveedor_id: data.proveedor_id || undefined
+		categoria_id: data.categoria_id || undefined
 	};
 }
 
@@ -547,7 +547,8 @@ export const getInsumoById = query(v.number(), async (id) => {
 		.from(insumos)
 		.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
 		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-		.leftJoin(proveedores, eq(insumos.proveedor_id, proveedores.id))
+		.leftJoin(insumo_proveedores, esProveedorHabitual)
+		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
 		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
 		.where(eq(insumos.id, id))
 		.limit(1);
@@ -591,17 +592,21 @@ export const crearInsumo = form(InsumoSchema, async (data) => {
 	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
 	const datos = normalizarOpcionales(data);
-	const [insumo] = await db
-		.insert(insumos)
-		.values({
-			...datos,
-			flete_porcentaje: conImportes ? data.flete_porcentaje : 0,
-			costo_unitario: conImportes ? costoConFlete(data.costo_unitario, data.flete_porcentaje) : 0,
-			...catalogo,
-			created_at: new Date(),
-			updated_at: new Date()
-		})
-		.returning();
+	const insumo = await db.transaction(async (tx) => {
+		const [creado] = await tx
+			.insert(insumos)
+			.values({
+				...datos,
+				flete_porcentaje: conImportes ? data.flete_porcentaje : 0,
+				costo_unitario: conImportes ? costoConFlete(data.costo_unitario, data.flete_porcentaje) : 0,
+				...catalogo,
+				created_at: new Date(),
+				updated_at: new Date()
+			})
+			.returning();
+		if (data.proveedor_id) await asignarProveedorHabitualTx(tx, creado.id, data.proveedor_id);
+		return creado;
+	});
 	getInsumos({}).refresh();
 	return { success: true, insumo };
 });
@@ -641,32 +646,35 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requirePermission('insumos', 'create');
 	await requireImportes('insumos');
 	for (const fila of filas) {
-		const catalogo = await resolverImportacion(fila);
+		const { proveedor_id, ...catalogo } = await resolverImportacion(fila);
 		const costoConFlete = fila.costo_unitario * (1 + (fila.flete_porcentaje ?? 0) / 100);
-		await db
-			.insert(insumos)
-			.values({
-				...normalizarOpcionales(fila),
-				costo_unitario: costoConFlete,
-				...catalogo,
-				created_at: new Date(),
-				updated_at: new Date()
-			})
-			.onConflictDoUpdate({
-				target: [insumos.empresa_id, insumos.codigo],
-				set: {
-					nombre: fila.nombre,
-					tipo_id: catalogo.tipo_id,
-					unidad_id: catalogo.unidad_id,
+		await db.transaction(async (tx) => {
+			const [insumo] = await tx
+				.insert(insumos)
+				.values({
+					...normalizarOpcionales(fila),
 					costo_unitario: costoConFlete,
-					flete_porcentaje: fila.flete_porcentaje ?? 0,
-					categoria_id: catalogo.categoria_id,
-					proveedor_id: catalogo.proveedor_id,
-					observaciones: fila.observaciones,
-					activo: true,
+					...catalogo,
+					created_at: new Date(),
 					updated_at: new Date()
-				}
-			});
+				})
+				.onConflictDoUpdate({
+					target: [insumos.empresa_id, insumos.codigo],
+					set: {
+						nombre: fila.nombre,
+						tipo_id: catalogo.tipo_id,
+						unidad_id: catalogo.unidad_id,
+						costo_unitario: costoConFlete,
+						flete_porcentaje: fila.flete_porcentaje ?? 0,
+						categoria_id: catalogo.categoria_id,
+						observaciones: fila.observaciones,
+						activo: true,
+						updated_at: new Date()
+					}
+				})
+				.returning({ id: insumos.id });
+			if (proveedor_id) await asignarProveedorHabitualTx(tx, insumo.id, proveedor_id);
+		});
 	}
 	getInsumos({}).refresh();
 	return { success: true, cantidad: filas.length };

@@ -4,6 +4,7 @@ import {
 	categorias_insumos,
 	contactos,
 	controlaStockInsumo,
+	insumo_proveedores,
 	insumos,
 	movimientos_insumos,
 	proveedores,
@@ -13,6 +14,7 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { ocultar } from '#lib/server/auth/permissions.ts';
 import { saldoMovimientos } from '#lib/modulos/insumos/inventario.server.ts';
+import { esProveedorHabitual } from './proveedores.server';
 
 export type FiltrosInsumos = {
 	search?: string;
@@ -75,7 +77,8 @@ export async function listarInsumos(
 		.from(insumos)
 		.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
 		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-		.leftJoin(proveedores, eq(insumos.proveedor_id, proveedores.id))
+		.leftJoin(insumo_proveedores, esProveedorHabitual)
+		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
 		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
 		.where(where)
 		.orderBy(orden)

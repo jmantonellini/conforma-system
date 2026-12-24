@@ -1,349 +1,356 @@
 {
-  "version": "7",
-  "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1794434365170,
-      "tag": "0000_base",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1794448684639,
-      "tag": "0001_multiempresa",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1794452985877,
-      "tag": "0002_notificaciones",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1794455082569,
-      "tag": "0003_permisos_estandar",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1794458288541,
-      "tag": "0004_medidas_escapes",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1794598385044,
-      "tag": "0005_monedas_lotes",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1794610431075,
-      "tag": "0006_mano_de_obra",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1794628606381,
-      "tag": "0007_anios_producto",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1794858914718,
-      "tag": "0008_pagos_en_pesos",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1795116837116,
-      "tag": "0009_reparaciones_y_entregas",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1795129419295,
-      "tag": "0010_entregas_flete_y_dni",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1795552847793,
-      "tag": "0011_especificaciones_escapes",
-      "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1795640408365,
-      "tag": "0012_numero_escape",
-      "breakpoints": true
-    },
-    {
-      "idx": 13,
-      "version": "7",
-      "when": 1795644720106,
-      "tag": "0013_historico_fabricacion",
-      "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "7",
-      "when": 1795646370330,
-      "tag": "0014_productos_historicos",
-      "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "7",
-      "when": 1795705051495,
-      "tag": "0015_unidades_pedido",
-      "breakpoints": true
-    },
-    {
-      "idx": 16,
-      "version": "7",
-      "when": 1795733101639,
-      "tag": "0016_adjuntos_unidades",
-      "breakpoints": true
-    },
-    {
-      "idx": 17,
-      "version": "7",
-      "when": 1796069159437,
-      "tag": "0017_pedidos_preparando_material",
-      "breakpoints": true
-    },
-    {
-      "idx": 18,
-      "version": "7",
-      "when": 1796070065600,
-      "tag": "0018_posicion_ordenes",
-      "breakpoints": true
-    },
-    {
-      "idx": 19,
-      "version": "7",
-      "when": 1796238722968,
-      "tag": "0019_unidades_linea_pedido",
-      "breakpoints": true
-    },
-    {
-      "idx": 20,
-      "version": "7",
-      "when": 1796337293144,
-      "tag": "0020_finanzas_tesoreria",
-      "breakpoints": true
-    },
-    {
-      "idx": 21,
-      "version": "7",
-      "when": 1796338607437,
-      "tag": "0021_finanzas_compras_pagos",
-      "breakpoints": true
-    },
-    {
-      "idx": 22,
-      "version": "7",
-      "when": 1796352099304,
-      "tag": "0022_finanzas_facturacion",
-      "breakpoints": true
-    },
-    {
-      "idx": 23,
-      "version": "7",
-      "when": 1796405668598,
-      "tag": "0023_usuario_log_opcional",
-      "breakpoints": true
-    },
-    {
-      "idx": 24,
-      "version": "7",
-      "when": 1796410076772,
-      "tag": "0024_saldos_iniciales_compras",
-      "breakpoints": true
-    },
-    {
-      "idx": 25,
-      "version": "7",
-      "when": 1796824373201,
-      "tag": "0025_importes_por_modulo",
-      "breakpoints": true
-    },
-    {
-      "idx": 26,
-      "version": "7",
-      "when": 1796854748277,
-      "tag": "0026_aislamiento_real",
-      "breakpoints": true
-    },
-    {
-      "idx": 27,
-      "version": "7",
-      "when": 1796857715101,
-      "tag": "0027_modulos_por_empresa",
-      "breakpoints": true
-    },
-    {
-      "idx": 28,
-      "version": "7",
-      "when": 1796863873864,
-      "tag": "0028_plataforma",
-      "breakpoints": true
-    },
-    {
-      "idx": 29,
-      "version": "7",
-      "when": 1796931788077,
-      "tag": "0029_subdominios",
-      "breakpoints": true
-    },
-    {
-      "idx": 30,
-      "version": "7",
-      "when": 1796932746303,
-      "tag": "0030_suscripciones",
-      "breakpoints": true
-    },
-    {
-      "idx": 31,
-      "version": "7",
-      "when": 1797018575780,
-      "tag": "0031_ordenes_compra",
-      "breakpoints": true
-    },
-    {
-      "idx": 32,
-      "version": "7",
-      "when": 1797026826351,
-      "tag": "0032_origen_externo",
-      "breakpoints": true
-    },
-    {
-      "idx": 33,
-      "version": "7",
-      "when": 1797030933246,
-      "tag": "0033_facturas_cobrables",
-      "breakpoints": true
-    },
-    {
-      "idx": 34,
-      "version": "7",
-      "when": 1797256239155,
-      "tag": "0034_plantillas_insumos",
-      "breakpoints": true
-    },
-    {
-      "idx": 35,
-      "version": "7",
-      "when": 1797262439318,
-      "tag": "0035_mejoras_finanzas",
-      "breakpoints": true
-    },
-    {
-      "idx": 36,
-      "version": "7",
-      "when": 1797364071522,
-      "tag": "0036_chequeras",
-      "breakpoints": true
-    },
-    {
-      "idx": 37,
-      "version": "7",
-      "when": 1797367029227,
-      "tag": "0037_precio_lista_productos",
-      "breakpoints": true
-    },
-    {
-      "idx": 38,
-      "version": "7",
-      "when": 1797428027394,
-      "tag": "0038_indice_archivo_adjuntos",
-      "breakpoints": true
-    },
-    {
-      "idx": 39,
-      "version": "7",
-      "when": 1797454496351,
-      "tag": "0039_extractos_bancarios",
-      "breakpoints": true
-    },
-    {
-      "idx": 40,
-      "version": "7",
-      "when": 1797512178076,
-      "tag": "0040_tareas_comentarios_privadas",
-      "breakpoints": true
-    },
-    {
-      "idx": 41,
-      "version": "7",
-      "when": 1797533859007,
-      "tag": "0041_envios_parciales",
-      "breakpoints": true
-    },
-    {
-      "idx": 42,
-      "version": "7",
-      "when": 1797603107245,
-      "tag": "0042_condiciones_cotizacion",
-      "breakpoints": true
-    },
-    {
-      "idx": 43,
-      "version": "7",
-      "when": 1797617849581,
-      "tag": "0043_retencion_envio",
-      "breakpoints": true
-    },
-    {
-      "idx": 44,
-      "version": "7",
-      "when": 1797883814049,
-      "tag": "0044_contabilidad",
-      "breakpoints": true
-    },
-    {
-      "idx": 45,
-      "version": "7",
-      "when": 1797969329318,
-      "tag": "0045_aislamiento_una_vez",
-      "breakpoints": true
-    },
-    {
-      "idx": 46,
-      "version": "7",
-      "when": 1798038936035,
-      "tag": "0046_depositos_insumos",
-      "breakpoints": true
-    },
-    {
-      "idx": 47,
-      "version": "7",
-      "when": 1798067918470,
-      "tag": "0047_archivos_por_empresa",
-      "breakpoints": true
-    },
-    {
-      "idx": 48,
-      "version": "7",
-      "when": 1798071335241,
-      "tag": "0048_presentaciones_insumos",
-      "breakpoints": true
-    }
-  ]
+	"version": "7",
+	"dialect": "postgresql",
+	"entries": [
+		{
+			"idx": 0,
+			"version": "7",
+			"when": 1794434365170,
+			"tag": "0000_base",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1794448684639,
+			"tag": "0001_multiempresa",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1794452985877,
+			"tag": "0002_notificaciones",
+			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "7",
+			"when": 1794455082569,
+			"tag": "0003_permisos_estandar",
+			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "7",
+			"when": 1794458288541,
+			"tag": "0004_medidas_escapes",
+			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "7",
+			"when": 1794598385044,
+			"tag": "0005_monedas_lotes",
+			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1794610431075,
+			"tag": "0006_mano_de_obra",
+			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "7",
+			"when": 1794628606381,
+			"tag": "0007_anios_producto",
+			"breakpoints": true
+		},
+		{
+			"idx": 8,
+			"version": "7",
+			"when": 1794858914718,
+			"tag": "0008_pagos_en_pesos",
+			"breakpoints": true
+		},
+		{
+			"idx": 9,
+			"version": "7",
+			"when": 1795116837116,
+			"tag": "0009_reparaciones_y_entregas",
+			"breakpoints": true
+		},
+		{
+			"idx": 10,
+			"version": "7",
+			"when": 1795129419295,
+			"tag": "0010_entregas_flete_y_dni",
+			"breakpoints": true
+		},
+		{
+			"idx": 11,
+			"version": "7",
+			"when": 1795552847793,
+			"tag": "0011_especificaciones_escapes",
+			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "7",
+			"when": 1795640408365,
+			"tag": "0012_numero_escape",
+			"breakpoints": true
+		},
+		{
+			"idx": 13,
+			"version": "7",
+			"when": 1795644720106,
+			"tag": "0013_historico_fabricacion",
+			"breakpoints": true
+		},
+		{
+			"idx": 14,
+			"version": "7",
+			"when": 1795646370330,
+			"tag": "0014_productos_historicos",
+			"breakpoints": true
+		},
+		{
+			"idx": 15,
+			"version": "7",
+			"when": 1795705051495,
+			"tag": "0015_unidades_pedido",
+			"breakpoints": true
+		},
+		{
+			"idx": 16,
+			"version": "7",
+			"when": 1795733101639,
+			"tag": "0016_adjuntos_unidades",
+			"breakpoints": true
+		},
+		{
+			"idx": 17,
+			"version": "7",
+			"when": 1796069159437,
+			"tag": "0017_pedidos_preparando_material",
+			"breakpoints": true
+		},
+		{
+			"idx": 18,
+			"version": "7",
+			"when": 1796070065600,
+			"tag": "0018_posicion_ordenes",
+			"breakpoints": true
+		},
+		{
+			"idx": 19,
+			"version": "7",
+			"when": 1796238722968,
+			"tag": "0019_unidades_linea_pedido",
+			"breakpoints": true
+		},
+		{
+			"idx": 20,
+			"version": "7",
+			"when": 1796337293144,
+			"tag": "0020_finanzas_tesoreria",
+			"breakpoints": true
+		},
+		{
+			"idx": 21,
+			"version": "7",
+			"when": 1796338607437,
+			"tag": "0021_finanzas_compras_pagos",
+			"breakpoints": true
+		},
+		{
+			"idx": 22,
+			"version": "7",
+			"when": 1796352099304,
+			"tag": "0022_finanzas_facturacion",
+			"breakpoints": true
+		},
+		{
+			"idx": 23,
+			"version": "7",
+			"when": 1796405668598,
+			"tag": "0023_usuario_log_opcional",
+			"breakpoints": true
+		},
+		{
+			"idx": 24,
+			"version": "7",
+			"when": 1796410076772,
+			"tag": "0024_saldos_iniciales_compras",
+			"breakpoints": true
+		},
+		{
+			"idx": 25,
+			"version": "7",
+			"when": 1796824373201,
+			"tag": "0025_importes_por_modulo",
+			"breakpoints": true
+		},
+		{
+			"idx": 26,
+			"version": "7",
+			"when": 1796854748277,
+			"tag": "0026_aislamiento_real",
+			"breakpoints": true
+		},
+		{
+			"idx": 27,
+			"version": "7",
+			"when": 1796857715101,
+			"tag": "0027_modulos_por_empresa",
+			"breakpoints": true
+		},
+		{
+			"idx": 28,
+			"version": "7",
+			"when": 1796863873864,
+			"tag": "0028_plataforma",
+			"breakpoints": true
+		},
+		{
+			"idx": 29,
+			"version": "7",
+			"when": 1796931788077,
+			"tag": "0029_subdominios",
+			"breakpoints": true
+		},
+		{
+			"idx": 30,
+			"version": "7",
+			"when": 1796932746303,
+			"tag": "0030_suscripciones",
+			"breakpoints": true
+		},
+		{
+			"idx": 31,
+			"version": "7",
+			"when": 1797018575780,
+			"tag": "0031_ordenes_compra",
+			"breakpoints": true
+		},
+		{
+			"idx": 32,
+			"version": "7",
+			"when": 1797026826351,
+			"tag": "0032_origen_externo",
+			"breakpoints": true
+		},
+		{
+			"idx": 33,
+			"version": "7",
+			"when": 1797030933246,
+			"tag": "0033_facturas_cobrables",
+			"breakpoints": true
+		},
+		{
+			"idx": 34,
+			"version": "7",
+			"when": 1797256239155,
+			"tag": "0034_plantillas_insumos",
+			"breakpoints": true
+		},
+		{
+			"idx": 35,
+			"version": "7",
+			"when": 1797262439318,
+			"tag": "0035_mejoras_finanzas",
+			"breakpoints": true
+		},
+		{
+			"idx": 36,
+			"version": "7",
+			"when": 1797364071522,
+			"tag": "0036_chequeras",
+			"breakpoints": true
+		},
+		{
+			"idx": 37,
+			"version": "7",
+			"when": 1797367029227,
+			"tag": "0037_precio_lista_productos",
+			"breakpoints": true
+		},
+		{
+			"idx": 38,
+			"version": "7",
+			"when": 1797428027394,
+			"tag": "0038_indice_archivo_adjuntos",
+			"breakpoints": true
+		},
+		{
+			"idx": 39,
+			"version": "7",
+			"when": 1797454496351,
+			"tag": "0039_extractos_bancarios",
+			"breakpoints": true
+		},
+		{
+			"idx": 40,
+			"version": "7",
+			"when": 1797512178076,
+			"tag": "0040_tareas_comentarios_privadas",
+			"breakpoints": true
+		},
+		{
+			"idx": 41,
+			"version": "7",
+			"when": 1797533859007,
+			"tag": "0041_envios_parciales",
+			"breakpoints": true
+		},
+		{
+			"idx": 42,
+			"version": "7",
+			"when": 1797603107245,
+			"tag": "0042_condiciones_cotizacion",
+			"breakpoints": true
+		},
+		{
+			"idx": 43,
+			"version": "7",
+			"when": 1797617849581,
+			"tag": "0043_retencion_envio",
+			"breakpoints": true
+		},
+		{
+			"idx": 44,
+			"version": "7",
+			"when": 1797883814049,
+			"tag": "0044_contabilidad",
+			"breakpoints": true
+		},
+		{
+			"idx": 45,
+			"version": "7",
+			"when": 1797969329318,
+			"tag": "0045_aislamiento_una_vez",
+			"breakpoints": true
+		},
+		{
+			"idx": 46,
+			"version": "7",
+			"when": 1798038936035,
+			"tag": "0046_depositos_insumos",
+			"breakpoints": true
+		},
+		{
+			"idx": 47,
+			"version": "7",
+			"when": 1798067918470,
+			"tag": "0047_archivos_por_empresa",
+			"breakpoints": true
+		},
+		{
+			"idx": 48,
+			"version": "7",
+			"when": 1798071335241,
+			"tag": "0048_presentaciones_insumos",
+			"breakpoints": true
+		},
+		{
+			"idx": 49,
+			"version": "7",
+			"when": 1798072981275,
+			"tag": "0049_insumo_proveedores",
+			"breakpoints": true
+		}
+	]
 }

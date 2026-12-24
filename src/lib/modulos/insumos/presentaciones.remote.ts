@@ -9,6 +9,7 @@ import {
 	orden_compra_lineas
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { getProveedoresInsumo } from './proveedores.remote';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
 
@@ -86,7 +87,11 @@ export const eliminarPresentacion = command(id, async (presentacionId) => {
 		.where(eq(orden_compra_lineas.presentacion_id, presentacionId))
 		.limit(1);
 	if (usada) error(400, 'Hay compras con esta presentación: desactivala en lugar de eliminarla');
-	await db.delete(insumo_presentaciones).where(eq(insumo_presentaciones.id, presentacionId));
+	const [eliminada] = await db
+		.delete(insumo_presentaciones)
+		.where(eq(insumo_presentaciones.id, presentacionId))
+		.returning({ insumo_id: insumo_presentaciones.insumo_id });
 	getPresentaciones().refresh();
+	if (eliminada) getProveedoresInsumo(eliminada.insumo_id).refresh();
 	return { success: true };
 });

@@ -140,7 +140,7 @@
 							<input
 								class="input"
 								min="0"
-								step="0.01"
+								step="any"
 								required
 								{...form.fields.costo_unitario.as('number')}
 							/>
@@ -149,7 +149,7 @@
 							<input
 								class="input"
 								min="0"
-								step="0.01"
+								step="any"
 								{...form.fields.flete_porcentaje.as('number')}
 							/>
 						</FormFieldWrapper>
