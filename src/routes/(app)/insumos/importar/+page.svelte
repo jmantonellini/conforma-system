@@ -17,6 +17,7 @@
 		categoria?: string;
 		proveedor?: string;
 		observaciones?: string;
+		activo?: boolean;
 	};
 
 	let archivo = $state<File | undefined>();
@@ -71,7 +72,8 @@
 			<div class="card-body gap-4">
 				<p class="text-sm text-suave">
 					Columnas requeridas: código, descripción, tipo, unidad y costo unitario. Categoría,
-					proveedor y flete (%) son opcionales. Usá códigos o nombres; no necesitás conocer IDs.
+					proveedor y flete (%) son opcionales. El costo va sin flete: se suma al importar. Usá
+					códigos o nombres; no necesitás conocer IDs.
 				</p>
 				<div class="flex flex-wrap items-end gap-3">
 					<input

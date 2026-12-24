@@ -647,13 +647,14 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requireImportes('insumos');
 	for (const fila of filas) {
 		const { proveedor_id, ...catalogo } = await resolverImportacion(fila);
-		const costoConFlete = fila.costo_unitario * (1 + (fila.flete_porcentaje ?? 0) / 100);
+		const costo_unitario = costoConFlete(fila.costo_unitario, fila.flete_porcentaje);
 		await db.transaction(async (tx) => {
 			const [insumo] = await tx
 				.insert(insumos)
 				.values({
 					...normalizarOpcionales(fila),
-					costo_unitario: costoConFlete,
+					costo_unitario,
+					activo: fila.activo,
 					...catalogo,
 					created_at: new Date(),
 					updated_at: new Date()
@@ -664,11 +665,11 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 						nombre: fila.nombre,
 						tipo_id: catalogo.tipo_id,
 						unidad_id: catalogo.unidad_id,
-						costo_unitario: costoConFlete,
+						costo_unitario,
 						flete_porcentaje: fila.flete_porcentaje ?? 0,
 						categoria_id: catalogo.categoria_id,
 						observaciones: fila.observaciones,
-						activo: true,
+						activo: fila.activo,
 						updated_at: new Date()
 					}
 				})

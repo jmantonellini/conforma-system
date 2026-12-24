@@ -29,7 +29,8 @@ const encabezado = (valor: unknown) => {
 		categoria_insumo: 'categoria',
 		proveedor: 'proveedor',
 		observaciones: 'observaciones',
-		notas: 'observaciones'
+		notas: 'observaciones',
+		activo: 'activo'
 	};
 	return aliases[nombre];
 };
@@ -44,6 +45,8 @@ const numero = (valor: unknown) => {
 		: textoOriginal;
 	return Number(texto);
 };
+
+const INACTIVO = ['false', 'falso', 'no', '0', 'inactivo'];
 
 const unidadCanonica = (valor: unknown) => {
 	const texto = normalizar(valor);
@@ -97,7 +100,17 @@ export async function POST({ request }) {
 			raw: true,
 			defval: ''
 		});
-		const cabeceras = (filas.shift() ?? []).map(encabezado);
+		const titulos = filas.shift() ?? [];
+		const originales = titulos.map(normalizar);
+		if (originales.includes('created_at') && !originales.includes('costo_final'))
+			return Response.json(
+				{
+					error:
+						'Este archivo se exportó con una versión anterior y trae el costo con el flete incluido. Volvé a exportar los insumos y usá ese archivo'
+				},
+				{ status: 400 }
+			);
+		const cabeceras = titulos.map(encabezado);
 		const requeridas = ['codigo', 'nombre', 'tipo', 'unidad', 'costo_unitario'];
 		const faltantes = requeridas.filter((nombre) => !cabeceras.includes(nombre));
 		if (faltantes.length)
@@ -131,7 +144,8 @@ export async function POST({ request }) {
 					flete_porcentaje: flete,
 					categoria: String(valor('categoria') ?? '').trim() || undefined,
 					proveedor: String(valor('proveedor') ?? '').trim() || undefined,
-					observaciones: String(valor('observaciones') ?? '').trim() || undefined
+					observaciones: String(valor('observaciones') ?? '').trim() || undefined,
+					activo: !INACTIVO.includes(normalizar(valor('activo')))
 				};
 			});
 		if (errores.length)

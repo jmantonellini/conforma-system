@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
 import { requireImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -36,11 +36,15 @@ export async function GET() {
 			tipo_id: insumos.tipo_id,
 			unidad: unidadInsumo,
 			unidad_id: insumos.unidad_id,
-			costo_unitario: insumos.costo_unitario,
+			costo_unitario:
+				sql<number>`round(${insumos.costo_unitario} / (1 + ${insumos.flete_porcentaje} / 100), 6)`.mapWith(
+					Number
+				),
 			flete_porcentaje: insumos.flete_porcentaje,
+			costo_final: insumos.costo_unitario,
 			categoria: categorias_insumos.nombre,
 			categoria_id: insumos.categoria_id,
-			proveedor: proveedores.codigo,
+			proveedor: sql<string | null>`coalesce(${proveedores.codigo}, ${contactos.razon_social})`,
 			proveedor_nombre: contactos.razon_social,
 			activo: insumos.activo,
 			observaciones: insumos.observaciones,

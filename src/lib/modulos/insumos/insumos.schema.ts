@@ -30,7 +30,8 @@ export const ImportarInsumosSchema = v.pipe(
 			categoria_id: v.optional(v.number()),
 			proveedor_id: v.optional(v.number()),
 			categoria: v.optional(v.string()),
-			proveedor: v.optional(v.string())
+			proveedor: v.optional(v.string()),
+			activo: v.optional(v.boolean(), true)
 		})
 	),
 	v.maxLength(1000, 'El archivo no puede superar 1000 filas')
