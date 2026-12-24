@@ -18,6 +18,7 @@
 		eliminarOrdenCompra,
 		getOrdenCompra
 	} from '#lib/modulos/compras/compras.remote.ts';
+	import { textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
 	import RecepcionDialog from '#lib/modulos/compras/componentes/RecepcionDialog.svelte';
 	import { ESTADOS_EDITABLES, ESTADO_ORDEN_COMPRA } from '#lib/modulos/compras/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -193,7 +194,15 @@
 												.join(' · ')}
 										</p>
 									</td>
-									<td class="numero whitespace-nowrap">{linea.cantidad} {linea.unidad ?? ''}</td>
+									<td class="numero whitespace-nowrap">
+										{linea.cantidad}
+										{linea.unidad ?? ''}
+										{#if linea.presentacion_id}
+											<p class="secundario">
+												{textoEquivalencia(linea.cantidad, linea.factor, linea.unidad_base)}
+											</p>
+										{/if}
+									</td>
 									<td
 										class={[
 											'numero whitespace-nowrap',

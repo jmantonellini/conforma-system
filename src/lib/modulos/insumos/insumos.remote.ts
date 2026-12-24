@@ -8,6 +8,7 @@ import {
 	contactos,
 	depositos,
 	empleados,
+	insumo_presentaciones,
 	insumos,
 	lotes_consumo,
 	movimientos_insumos,
@@ -20,6 +21,7 @@ import {
 	unidadInsumo,
 	controlaStockInsumo
 } from '#lib/server/db/schema/index.ts';
+import { costoConFlete, enUnidadBase, textoPresentacion } from './presentaciones';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
 import { listarInsumos, opcionesInsumos } from './insumos.server';
 import {
@@ -237,10 +239,6 @@ function normalizarOpcionales(data: DatosInsumo) {
 		categoria_id: data.categoria_id || undefined,
 		proveedor_id: data.proveedor_id || undefined
 	};
-}
-
-function costoConFlete(costo: number, flete = 0) {
-	return costo * (1 + flete / 100);
 }
 
 export const getInsumos = query(
@@ -480,6 +478,7 @@ export const registrarLoteIngreso = command(
 			v.array(
 				v.object({
 					insumo_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+					presentacion_id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
 					cantidad: v.pipe(v.number(), v.minValue(0.000001, 'Las cantidades deben ser mayores a 0'))
 				})
 			),
@@ -488,16 +487,33 @@ export const registrarLoteIngreso = command(
 	}),
 	async ({ empleado_id, deposito_id, motivo, items }) => {
 		const user = await requirePermission('insumos', 'edit');
-		const agrupados = new Map<number, number>();
+		const presentacionIds = items.flatMap((item) => item.presentacion_id ?? []);
+		const presentaciones = presentacionIds.length
+			? await db
+					.select()
+					.from(insumo_presentaciones)
+					.where(inArray(insumo_presentaciones.id, presentacionIds))
+			: [];
+		const agrupados = new Map<number, { cantidad: number; detalle: string[] }>();
 		for (const item of items) {
-			agrupados.set(item.insumo_id, (agrupados.get(item.insumo_id) ?? 0) + item.cantidad);
+			const presentacion = presentaciones.find((p) => p.id === item.presentacion_id);
+			if (
+				item.presentacion_id &&
+				(!presentacion?.activo || presentacion.insumo_id !== item.insumo_id)
+			) {
+				error(400, 'Hay una presentación que ya no está disponible');
+			}
+			const grupo = agrupados.get(item.insumo_id) ?? { cantidad: 0, detalle: [] };
+			grupo.cantidad += enUnidadBase(item.cantidad, presentacion?.factor ?? 1);
+			if (presentacion) grupo.detalle.push(textoPresentacion(item.cantidad, presentacion.nombre));
+			agrupados.set(item.insumo_id, grupo);
 		}
 
 		await db.transaction(async (tx) => {
 			if (!(await verificarEmpleadoActivo(tx, empleado_id))) {
 				error(400, 'Seleccioná un empleado activo');
 			}
-			for (const [insumo_id, cantidad] of agrupados) {
+			for (const [insumo_id, { cantidad, detalle }] of agrupados) {
 				await registrarMovimientoInsumoTx(tx, {
 					insumo_id,
 					tipo: 'ingreso',
@@ -505,7 +521,7 @@ export const registrarLoteIngreso = command(
 					empleado_id,
 					deposito_id,
 					usuario_id: user.id,
-					motivo
+					motivo: [motivo, ...detalle].join(' · ')
 				});
 			}
 		});

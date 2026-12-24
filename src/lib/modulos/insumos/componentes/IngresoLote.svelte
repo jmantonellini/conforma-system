@@ -5,6 +5,8 @@
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { registrarLoteIngreso } from '#lib/modulos/insumos/insumos.remote.ts';
+	import { getPresentaciones } from '#lib/modulos/insumos/presentaciones.remote.ts';
+	import { textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
 	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 
 	type InsumoOpcion = {
@@ -15,7 +17,7 @@
 		stock: number;
 		controla_stock?: boolean;
 	};
-	type Fila = { clave: number; insumo_id: string; cantidad: string };
+	type Fila = { clave: number; insumo_id: string; presentacion_id: string; cantidad: string };
 
 	let {
 		insumos,
@@ -28,9 +30,15 @@
 	} = $props();
 
 	const depositos = $derived(await getDepositosOpciones());
+	const presentaciones = $derived((await getPresentaciones()).filter((p) => p.activo));
 
 	let siguiente = 0;
-	const filaVacia = (): Fila => ({ clave: siguiente++, insumo_id: '', cantidad: '' });
+	const filaVacia = (): Fila => ({
+		clave: siguiente++,
+		insumo_id: '',
+		presentacion_id: '',
+		cantidad: ''
+	});
 
 	let filas = $state<Fila[]>([filaVacia()]);
 	let empleadoId = $state(untrack(() => String(page.data.user?.empleado_id ?? '')));
@@ -66,6 +74,7 @@
 	}
 
 	function elegir(fila: Fila, valor: string) {
+		if (fila.insumo_id !== valor) fila.presentacion_id = '';
 		fila.insumo_id = valor;
 		if (valor && filas.at(-1) === fila) filas = [...filas, filaVacia()];
 	}
@@ -85,6 +94,7 @@
 				motivo: motivo.trim(),
 				items: validas.map((fila) => ({
 					insumo_id: Number(fila.insumo_id),
+					presentacion_id: Number(fila.presentacion_id) || undefined,
 					cantidad: numero(fila.cantidad)
 				}))
 			});
@@ -143,13 +153,15 @@
 				<tr>
 					<th>Insumo</th>
 					<th class="text-right">Stock actual</th>
-					<th class="w-40 text-right">Cantidad</th>
+					<th class="w-56 text-right">Cantidad</th>
 					<th class="w-10"></th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each filas as fila (fila.clave)}
 					{@const insumo = insumoPorId.get(fila.insumo_id)}
+					{@const suyas = presentaciones.filter((p) => String(p.insumo_id) === fila.insumo_id)}
+					{@const presentacion = suyas.find((p) => String(p.id) === fila.presentacion_id)}
 					<tr class="relative focus-within:z-50">
 						<td class="min-w-48 sm:min-w-72">
 							<SearchSelect
@@ -178,8 +190,27 @@
 									disabled={guardando}
 									bind:value={fila.cantidad}
 								/>
-								{#if insumo}<span class="text-xs text-suave">{insumo.unidad}</span>{/if}
+								{#if insumo && suyas.length}
+									<select
+										class="select w-32 select-sm"
+										aria-label="Presentación"
+										disabled={guardando}
+										bind:value={fila.presentacion_id}
+									>
+										<option value="">{insumo.unidad}</option>
+										{#each suyas as opcion (opcion.id)}
+											<option value={String(opcion.id)}>{opcion.nombre}</option>
+										{/each}
+									</select>
+								{:else if insumo}
+									<span class="text-xs text-suave">{insumo.unidad}</span>
+								{/if}
 							</div>
+							{#if insumo && presentacion && numero(fila.cantidad) > 0}
+								<p class="secundario mt-1 text-right tabular-nums">
+									{textoEquivalencia(numero(fila.cantidad), presentacion.factor, insumo.unidad)}
+								</p>
+							{/if}
 						</td>
 						<td>
 							<button

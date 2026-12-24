@@ -14,7 +14,7 @@ import {
 } from './base';
 import { empleados, usuarios } from './acceso';
 import { proveedores } from './contactos';
-import { insumos, movimientos_insumos } from './insumos';
+import { insumo_presentaciones, insumos, movimientos_insumos } from './insumos';
 import { pedidos } from './pedidos';
 
 export const ordenes_compra = pgTable(
@@ -64,6 +64,10 @@ export const orden_compra_lineas = pgTable(
 		descripcion: text('descripcion').notNull(),
 		codigo_proveedor: text('codigo_proveedor'),
 		unidad: text('unidad'),
+		presentacion_id: integer('presentacion_id').references(() => insumo_presentaciones.id, {
+			onDelete: 'restrict'
+		}),
+		factor: cantidad('factor').notNull().default(1),
 		cantidad: cantidad('cantidad').notNull(),
 		precio_unitario: precioUnitario('precio_unitario').notNull().default(0),
 		cantidad_recibida: cantidad('cantidad_recibida').notNull().default(0)
@@ -71,6 +75,8 @@ export const orden_compra_lineas = pgTable(
 	(t) => [
 		index('idx_orden_compra_lineas_orden').on(t.orden_compra_id, t.posicion),
 		index('idx_orden_compra_lineas_insumo').on(t.insumo_id),
+		index('idx_orden_compra_lineas_presentacion').on(t.presentacion_id),
+		check('orden_compra_lineas_factor_positivo', sql`${t.factor} > 0`),
 		check('orden_compra_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
 		check('orden_compra_lineas_recibida_valida', sql`${t.cantidad_recibida} >= 0`),
 		aislamiento()

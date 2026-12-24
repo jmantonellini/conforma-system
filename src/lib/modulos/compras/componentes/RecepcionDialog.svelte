@@ -5,14 +5,21 @@
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
-	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
+	import { MENSAJE_TIPO_CAMBIO, parsearTipoCambio } from '#lib/utils/moneda.ts';
+	import { tieneImportes } from '#lib/utils/permissions.ts';
+	import { formatearDosDecimales, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
+	import { textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
 	import { registrarRecepcion } from '../compras.remote';
 
 	type Linea = {
 		id: number;
 		descripcion: string;
 		unidad: string | null;
+		unidad_base: string;
+		presentacion_id: number | null;
+		factor: number;
 		cantidad: number;
 		cantidad_recibida: number;
 		insumo_id: number | null;
@@ -30,6 +37,9 @@
 	let recibio = $state('');
 	let deposito = $state('');
 	let actualizarCostos = $state(false);
+	let tipoCambio = $state('');
+	const veImportes = $derived(tieneImportes(page.data.user, page.data.permisos, 'compras'));
+	const enPesos = $derived(moneda === 'ARS');
 	let cantidades = $state<Record<number, string>>({});
 	let guardando = $state(false);
 
@@ -43,13 +53,23 @@
 		deposito = String(depositos.find((d) => d.predeterminado)?.id ?? '');
 		actualizarCostos = false;
 		cantidades = Object.fromEntries(lineas.map((l) => [l.id, String(pendiente(l))]));
+		tipoCambio = '';
 		abierto = true;
+	}
+
+	async function alternarCostos(activar: boolean) {
+		actualizarCostos = activar;
+		if (!activar || !enPesos || tipoCambio) return;
+		const dolar = await getDolarBNA().catch(() => null);
+		if (dolar && !tipoCambio) tipoCambio = formatearDosDecimales(dolar.venta);
 	}
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
 		if (!recibio) return toast.error('Indicá quién recibió la mercadería');
+		const cambio = parsearTipoCambio(tipoCambio);
+		if (actualizarCostos && enPesos && !cambio) return toast.error(MENSAJE_TIPO_CAMBIO);
 		guardando = true;
 		try {
 			await registrarRecepcion({
@@ -60,6 +80,7 @@
 				recibio_id: Number(recibio),
 				deposito_id: deposito ? Number(deposito) : undefined,
 				actualizar_costos: actualizarCostos,
+				tipo_cambio: actualizarCostos && enPesos ? (cambio ?? undefined) : undefined,
 				lineas: lineas.map((l) => ({
 					linea_id: l.id,
 					cantidad: parsearNumeroDecimal(cantidades[l.id] ?? '') ?? 0
@@ -143,6 +164,15 @@
 									inputmode="decimal"
 									bind:value={cantidades[linea.id]}
 								/>
+								{#if linea.presentacion_id}
+									<p class="secundario mt-1 text-right whitespace-nowrap tabular-nums">
+										{textoEquivalencia(
+											parsearNumeroDecimal(cantidades[linea.id] ?? '') ?? 0,
+											linea.factor,
+											linea.unidad_base
+										)}
+									</p>
+								{/if}
 							</td>
 						</tr>
 					{/each}
@@ -160,11 +190,31 @@
 			/>
 		</FormFieldWrapper>
 
-		{#if moneda === 'ARS'}
+		{#if veImportes}
 			<label class="flex items-center gap-grupo text-sm">
-				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={actualizarCostos} />
+				<input
+					type="checkbox"
+					class="checkbox checkbox-sm"
+					checked={actualizarCostos}
+					onchange={(event) => alternarCostos(event.currentTarget.checked)}
+				/>
 				Actualizar el costo de los insumos con el precio de esta orden
 			</label>
+			{#if actualizarCostos && enPesos}
+				<FormFieldWrapper
+					label="Tipo de cambio"
+					id="recepcion-tipo-cambio"
+					ayuda="Los costos se guardan en dólares, con el flete de cada insumo."
+				>
+					<input
+						id="recepcion-tipo-cambio"
+						class="input"
+						inputmode="decimal"
+						required
+						bind:value={tipoCambio}
+					/>
+				</FormFieldWrapper>
+			{/if}
 		{/if}
 	</form>
 </Modal>

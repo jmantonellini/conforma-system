@@ -14,6 +14,9 @@
 		parsearNumeroDecimal,
 		redondearPrecio
 	} from '#lib/utils/precios.ts';
+	import { getPresentaciones } from '#lib/modulos/insumos/presentaciones.remote.ts';
+	import { convertirPrecio, textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
+	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
 	import { buscarInsumosCompra, guardarOrdenCompra } from '../compras.remote';
 	import SelectorProveedorCompra from './SelectorProveedorCompra.svelte';
@@ -35,6 +38,9 @@
 			descripcion: string;
 			codigo_proveedor: string | null;
 			unidad: string | null;
+			unidad_base: string;
+			presentacion_id: number | null;
+			factor: number;
 			cantidad: number;
 			precio_unitario: number | null;
 		}[];
@@ -47,14 +53,19 @@
 		descripcion: string;
 		codigo_proveedor: string;
 		unidad: string;
+		unidad_base: string;
+		presentacion_id: string;
 		cantidad: string;
 		precio: string;
+		precioBase: number;
 	};
 
 	let { inicial }: { inicial?: Inicial } = $props();
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'compras');
 	const empleados = $derived(await getEmpleadosOpciones());
+	const presentaciones = $derived(await getPresentaciones());
+	const dolar = $derived(await getDolarBNA());
 	let claves = 0;
 
 	const datos = (() => {
@@ -78,8 +89,11 @@
 				descripcion: l.descripcion,
 				codigo_proveedor: l.codigo_proveedor ?? '',
 				unidad: l.unidad ?? '',
+				unidad_base: l.unidad_base,
+				presentacion_id: l.presentacion_id ? String(l.presentacion_id) : '',
 				cantidad: String(l.cantidad),
-				precio: l.precio_unitario ? formatearDosDecimales(l.precio_unitario) : ''
+				precio: l.precio_unitario ? formatearDosDecimales(l.precio_unitario) : '',
+				precioBase: (l.precio_unitario ?? 0) / l.factor
 			}))
 		};
 	})();
@@ -102,14 +116,43 @@
 	const importe = (linea: Linea) => redondearPrecio(numero(linea.cantidad) * numero(linea.precio));
 	const total = $derived(redondearPrecio(lineas.reduce((s, l) => s + importe(l), 0)));
 
+	type Sugerido = (typeof sugeridos)[number];
+
+	const opcionesPresentacion = (linea: Linea) =>
+		presentaciones.filter(
+			(p) => p.insumo_id === linea.insumo_id && (p.activo || String(p.id) === linea.presentacion_id)
+		);
+	const factorDe = (linea: Linea) =>
+		presentaciones.find((p) => String(p.id) === linea.presentacion_id)?.factor ?? 1;
+
+	function precioSugerido(insumo: Sugerido) {
+		const [precio, origen] =
+			insumo.ultimo_precio !== null
+				? [insumo.ultimo_precio, insumo.ultima_moneda ?? moneda]
+				: [insumo.costo_base, 'USD' as const];
+		return convertirPrecio(precio, origen, moneda, dolar?.venta) ?? 0;
+	}
+
+	const textoPrecio = (precio: number) => (precio ? formatearDosDecimales(precio) : '');
+
+	function cambiarPresentacion(linea: Linea, valor: string) {
+		linea.presentacion_id = valor;
+		linea.precio = textoPrecio(linea.precioBase * factorDe(linea));
+	}
+
+	function cambiarPrecio(linea: Linea, valor: string) {
+		linea.precio = valor;
+		linea.precioBase = numero(valor) / factorDe(linea);
+	}
+
 	const opcionesInsumo = $derived(
 		sugeridos.map((insumo) => ({
 			value: String(insumo.id),
 			label: `${insumo.codigo} · ${insumo.nombre}`,
 			detalle: [
 				insumo.controla_stock ? `Stock ${insumo.stock} ${insumo.unidad}` : null,
-				veImportes && (insumo.ultimo_precio ?? insumo.costo_unitario)
-					? `${insumo.ultimo_precio !== null ? 'Último' : 'Costo'} ${formatearMoneda(insumo.ultimo_precio ?? insumo.costo_unitario, moneda)}`
+				veImportes && precioSugerido(insumo)
+					? `${insumo.ultimo_precio !== null ? 'Último' : 'Costo'} ${formatearMoneda(precioSugerido(insumo), moneda)}`
 					: null
 			]
 				.filter(Boolean)
@@ -133,7 +176,10 @@
 			repetida.cantidad = String(numero(repetida.cantidad) + 1);
 			return;
 		}
-		const precio = insumo.ultimo_precio ?? insumo.costo_unitario;
+		const precioBase = precioSugerido(insumo);
+		const habitual = presentaciones.find(
+			(p) => p.id === insumo.ultima_presentacion_id && p.insumo_id === insumo.id && p.activo
+		);
 		lineas.push({
 			clave: ++claves,
 			insumo_id: insumo.id,
@@ -141,8 +187,11 @@
 			descripcion: insumo.nombre,
 			codigo_proveedor: insumo.codigo_proveedor ?? '',
 			unidad: insumo.unidad,
+			unidad_base: insumo.unidad,
+			presentacion_id: habitual ? String(habitual.id) : '',
 			cantidad: '1',
-			precio: precio ? formatearDosDecimales(precio) : ''
+			precio: textoPrecio(precioBase * (habitual?.factor ?? 1)),
+			precioBase
 		});
 	}
 
@@ -154,8 +203,11 @@
 			descripcion: '',
 			codigo_proveedor: '',
 			unidad: '',
+			unidad_base: '',
+			presentacion_id: '',
 			cantidad: '1',
-			precio: ''
+			precio: '',
+			precioBase: 0
 		});
 	}
 
@@ -181,7 +233,8 @@
 					insumo_id: l.insumo_id,
 					descripcion: l.descripcion,
 					codigo_proveedor: l.codigo_proveedor,
-					unidad: l.unidad,
+					presentacion_id: Number(l.presentacion_id) || null,
+					unidad: l.insumo_id && !l.presentacion_id ? l.unidad_base : l.unidad,
 					cantidad: numero(l.cantidad),
 					precio_unitario: numero(l.precio)
 				}))
@@ -279,12 +332,12 @@
 				<table class="table table-sm">
 					<thead>
 						<tr>
-							<th class="w-32">Cód. proveedor</th>
+							<th class="min-w-28">Cód. proveedor</th>
 							<th class="min-w-64">Descripción</th>
-							<th class="w-24 text-right">Cantidad</th>
-							<th class="w-24">Unidad</th>
+							<th class="min-w-24 text-right">Cantidad</th>
+							<th class="min-w-32">Unidad</th>
 							{#if veImportes}
-								<th class="w-36 text-right">Precio unit.</th>
+								<th class="min-w-36 text-right">Precio unit.</th>
 								<th class="w-36 text-right">Importe</th>
 							{/if}
 							<th class="w-10"></th>
@@ -292,6 +345,7 @@
 					</thead>
 					<tbody>
 						{#each lineas as linea, i (linea.clave)}
+							{@const suyas = opcionesPresentacion(linea)}
 							<tr>
 								<td>
 									<input
@@ -324,13 +378,36 @@
 									/>
 								</td>
 								<td>
-									<input
-										class="input w-full input-sm"
-										aria-label="Unidad"
-										maxlength="20"
-										disabled={!!linea.insumo_id}
-										bind:value={linea.unidad}
-									/>
+									{#if suyas.length}
+										<select
+											class="select w-full select-sm"
+											aria-label="Presentación"
+											value={linea.presentacion_id}
+											onchange={(event) => cambiarPresentacion(linea, event.currentTarget.value)}
+										>
+											<option value="">{linea.unidad_base}</option>
+											{#each suyas as opcion (opcion.id)}
+												<option value={String(opcion.id)}>{opcion.nombre}</option>
+											{/each}
+										</select>
+										{#if linea.presentacion_id}
+											<p class="secundario mt-1 whitespace-nowrap tabular-nums">
+												{textoEquivalencia(
+													numero(linea.cantidad),
+													factorDe(linea),
+													linea.unidad_base
+												)}
+											</p>
+										{/if}
+									{:else}
+										<input
+											class="input w-full input-sm"
+											aria-label="Unidad"
+											maxlength="20"
+											disabled={!!linea.insumo_id}
+											bind:value={linea.unidad}
+										/>
+									{/if}
 								</td>
 								{#if veImportes}
 									<td>
@@ -339,7 +416,8 @@
 											aria-label="Precio unitario"
 											inputmode="decimal"
 											placeholder="0"
-											bind:value={linea.precio}
+											value={linea.precio}
+											oninput={(event) => cambiarPrecio(linea, event.currentTarget.value)}
 										/>
 									</td>
 									<td class="numero">{formatearMoneda(importe(linea), moneda)}</td>

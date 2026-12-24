@@ -7,6 +7,7 @@ import {
 	comprobantes_compra,
 	contactos,
 	controlaStockInsumo,
+	insumo_presentaciones,
 	insumos,
 	movimientos_insumos,
 	orden_compra_lineas,
@@ -19,13 +20,26 @@ import {
 import {
 	ocultar,
 	puedeVerImportes,
+	requireImportes,
 	requirePermission,
 	tienePermiso
 } from '#lib/server/auth/permissions.ts';
 import { direction } from '#lib/server/listados.ts';
-import { MONEDAS } from '#lib/utils/moneda.ts';
+import {
+	MENSAJE_TIPO_CAMBIO,
+	MONEDAS,
+	TIPO_CAMBIO_MINIMO,
+	type Moneda
+} from '#lib/utils/moneda.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { redondearPrecio } from '#lib/utils/precios.ts';
+import {
+	convertirPrecio,
+	costoDesdeCompra,
+	enUnidadBase,
+	textoPresentacion
+} from '#lib/modulos/insumos/presentaciones.ts';
+import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import {
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
@@ -126,22 +140,29 @@ export const buscarInsumosCompra = query(
 		const user = await requirePermission('compras', 'view');
 		const veImportes = await puedeVerImportes(user, 'compras');
 		const termino = busqueda.trim() ? `%${busqueda.trim()}%` : null;
-		const ultima = sql`(select l.* from ${orden_compra_lineas} l join ${ordenes_compra} o on o.id = l.orden_compra_id where l.insumo_id = ${insumos.id} and o.estado <> 'cancelada' ${proveedor_id ? sql`and o.proveedor_id = ${proveedor_id}` : sql``} order by o.fecha desc, l.id desc limit 1)`;
+		const ultima = sql`(select l.*, o.moneda from ${orden_compra_lineas} l join ${ordenes_compra} o on o.id = l.orden_compra_id where l.insumo_id = ${insumos}.id and o.estado <> 'cancelada' ${proveedor_id ? sql`and o.proveedor_id = ${proveedor_id}` : sql``} order by o.fecha desc, l.id desc limit 1)`;
 		const filas = await db
 			.select({
 				id: insumos.id,
 				codigo: insumos.codigo,
 				nombre: insumos.nombre,
 				unidad: unidadInsumo,
-				costo_unitario: insumos.costo_unitario,
+				costo_base:
+					sql<number>`${insumos.costo_unitario} / (1 + ${insumos.flete_porcentaje} / 100)`.mapWith(
+						Number
+					),
 				controla_stock: controlaStockInsumo,
 				de_este_proveedor: sql<boolean>`${insumos.proveedor_id} is not distinct from ${proveedor_id ?? null}`,
-				ultimo_precio: sql<number | null>`(select u.precio_unitario from ${ultima} u)`.mapWith(
-					(valor) => (valor === null ? null : Number(valor))
+				ultimo_precio: sql<
+					number | null
+				>`(select u.precio_unitario / u.factor from ${ultima} u)`.mapWith((valor) =>
+					valor === null ? null : Number(valor)
 				),
+				ultima_moneda: sql<Moneda | null>`(select u.moneda from ${ultima} u)`,
+				ultima_presentacion_id: sql<number | null>`(select u.presentacion_id from ${ultima} u)`,
 				codigo_proveedor: sql<string | null>`(select u.codigo_proveedor from ${ultima} u)`,
 				stock:
-					sql<number>`(select coalesce(sum(case when m.tipo in ('ingreso', 'ajuste_entrada', 'transferencia_entrada') then m.cantidad else -m.cantidad end), 0) from ${movimientos_insumos} m where m.insumo_id = ${insumos.id})`.mapWith(
+					sql<number>`(select coalesce(sum(case when m.tipo in ('ingreso', 'ajuste_entrada', 'transferencia_entrada') then m.cantidad else -m.cantidad end), 0) from ${movimientos_insumos} m where m.insumo_id = ${insumos}.id)`.mapWith(
 						Number
 					)
 			})
@@ -163,13 +184,14 @@ export const buscarInsumosCompra = query(
 			.limit(30);
 		return veImportes
 			? filas
-			: filas.map((fila) => ({ ...fila, costo_unitario: 0, ultimo_precio: null }));
+			: filas.map((fila) => ({ ...fila, costo_base: 0, ultimo_precio: null }));
 	}
 );
 
 const LineaSchema = v.object({
 	id: v.optional(id),
 	insumo_id: v.optional(v.nullable(id)),
+	presentacion_id: v.optional(v.nullable(id)),
 	descripcion: v.pipe(
 		v.string(),
 		v.trim(),
@@ -201,12 +223,15 @@ const OrdenSchema = v.object({
 export const guardarOrdenCompra = command(OrdenSchema, async (data) => {
 	const user = await requirePermission('compras', data.id ? 'edit' : 'create');
 	const veImportes = await puedeVerImportes(user, 'compras');
+	const dolar = veImportes || data.moneda === 'USD' ? null : await dolarBNA();
 
 	const ordenId = await db.transaction(async (tx) => {
 		const anteriores = data.id
 			? await tx
 					.select({
 						id: orden_compra_lineas.id,
+						presentacion_id: orden_compra_lineas.presentacion_id,
+						factor: orden_compra_lineas.factor,
 						precio_unitario: orden_compra_lineas.precio_unitario
 					})
 					.from(orden_compra_lineas)
@@ -226,27 +251,61 @@ export const guardarOrdenCompra = command(OrdenSchema, async (data) => {
 		const insumosUsados = data.lineas.flatMap((l) => (l.insumo_id ? [l.insumo_id] : []));
 		const costos = insumosUsados.length
 			? await tx
-					.select({ id: insumos.id, costo: insumos.costo_unitario })
+					.select({
+						id: insumos.id,
+						costo: insumos.costo_unitario,
+						flete: insumos.flete_porcentaje
+					})
 					.from(insumos)
 					.where(inArray(insumos.id, insumosUsados))
 			: [];
 		if (costos.length !== new Set(insumosUsados).size) error(400, 'Hay un insumo que ya no existe');
 
-		const precio = (linea: (typeof data.lineas)[number]) => {
+		const presentacionIds = data.lineas.flatMap((l) => l.presentacion_id ?? []);
+		const presentaciones = presentacionIds.length
+			? await tx
+					.select()
+					.from(insumo_presentaciones)
+					.where(inArray(insumo_presentaciones.id, presentacionIds))
+			: [];
+		const presentacionDe = (linea: (typeof data.lineas)[number]) => {
+			if (!linea.presentacion_id) return null;
+			const presentacion = presentaciones.find((p) => p.id === linea.presentacion_id);
+			const yaEstaba = anteriores.some((a) => a.presentacion_id === linea.presentacion_id);
+			if (
+				!presentacion ||
+				presentacion.insumo_id !== linea.insumo_id ||
+				!(presentacion.activo || yaEstaba)
+			) {
+				error(400, `Elegí otra presentación para ${linea.descripcion}`);
+			}
+			return presentacion;
+		};
+
+		const precio = (linea: (typeof data.lineas)[number], factor: number) => {
 			if (veImportes) return linea.precio_unitario;
 			const previo = anteriores.find((a) => a.id === linea.id);
-			if (previo) return previo.precio_unitario;
-			return costos.find((c) => c.id === linea.insumo_id)?.costo ?? 0;
+			if (previo) return (previo.precio_unitario / previo.factor) * factor;
+			const insumo = costos.find((c) => c.id === linea.insumo_id);
+			if (!insumo) return 0;
+			const base = insumo.costo / (1 + insumo.flete / 100);
+			return (convertirPrecio(base, 'USD', data.moneda, dolar?.venta) ?? 0) * factor;
 		};
-		const lineas = data.lineas.map((linea, posicion) => ({
-			posicion,
-			insumo_id: linea.insumo_id ?? null,
-			descripcion: linea.descripcion,
-			codigo_proveedor: linea.codigo_proveedor || null,
-			unidad: linea.unidad || null,
-			cantidad: linea.cantidad,
-			precio_unitario: precio(linea)
-		}));
+		const lineas = data.lineas.map((linea, posicion) => {
+			const presentacion = presentacionDe(linea);
+			const factor = presentacion?.factor ?? 1;
+			return {
+				posicion,
+				insumo_id: linea.insumo_id ?? null,
+				presentacion_id: presentacion?.id ?? null,
+				factor,
+				descripcion: linea.descripcion,
+				codigo_proveedor: linea.codigo_proveedor || null,
+				unidad: presentacion?.nombre ?? (linea.unidad || null),
+				cantidad: linea.cantidad,
+				precio_unitario: precio(linea, factor)
+			};
+		});
 		const total = redondearPrecio(lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0));
 		const cabecera = {
 			proveedor_id: data.proveedor_id,
@@ -346,10 +405,14 @@ export const registrarRecepcion = command(
 		recibio_id: v.number('Indicá quién recibió la mercadería'),
 		deposito_id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
 		actualizar_costos: v.optional(v.boolean(), false),
+		tipo_cambio: v.optional(
+			v.pipe(v.number(), v.minValue(TIPO_CAMBIO_MINIMO, MENSAJE_TIPO_CAMBIO))
+		),
 		lineas: v.array(v.object({ linea_id: id, cantidad: v.pipe(v.number(), v.minValue(0)) }))
 	}),
 	async (data) => {
 		const user = await requirePermission('compras', 'edit');
+		if (data.actualizar_costos) await requireImportes('compras');
 		const recibidas = data.lineas.filter((linea) => linea.cantidad > 0);
 		if (!recibidas.length) error(400, 'Indicá cuánto llegó de al menos un renglón');
 
@@ -370,10 +433,17 @@ export const registrarRecepcion = command(
 			if (!(await verificarEmpleadoActivo(tx, data.recibio_id))) {
 				error(400, 'Elegí un empleado activo');
 			}
+			if (data.actualizar_costos && orden.moneda === 'ARS' && !data.tipo_cambio) {
+				error(400, 'Indicá el tipo de cambio para pasar los costos a dólares');
+			}
 			const lineas = await tx
 				.select({
 					id: orden_compra_lineas.id,
 					insumo_id: orden_compra_lineas.insumo_id,
+					presentacion_id: orden_compra_lineas.presentacion_id,
+					unidad: orden_compra_lineas.unidad,
+					factor: orden_compra_lineas.factor,
+					flete: insumos.flete_porcentaje,
 					precio_unitario: orden_compra_lineas.precio_unitario,
 					controla_stock: sql<boolean>`coalesce(${controlaStockInsumo}, false)`
 				})
@@ -402,11 +472,14 @@ export const registrarRecepcion = command(
 						? await registrarMovimientoInsumoTx(tx, {
 								insumo_id: linea.insumo_id,
 								tipo: 'ingreso',
-								cantidad: recibida.cantidad,
+								cantidad: enUnidadBase(recibida.cantidad, linea.factor),
 								empleado_id: data.recibio_id,
 								usuario_id: user.id,
 								deposito_id: data.deposito_id,
-								motivo
+								motivo:
+									linea.presentacion_id && linea.unidad
+										? `${motivo} · ${textoPresentacion(recibida.cantidad, linea.unidad)}`
+										: motivo
 							})
 						: null;
 				await tx.insert(recepcion_compra_lineas).values({
@@ -421,16 +494,20 @@ export const registrarRecepcion = command(
 						cantidad_recibida: sql`${orden_compra_lineas.cantidad_recibida} + ${recibida.cantidad}`
 					})
 					.where(eq(orden_compra_lineas.id, linea.id));
-				if (
-					data.actualizar_costos &&
-					orden.moneda === 'ARS' &&
-					linea.insumo_id &&
-					linea.precio_unitario > 0
-				) {
-					await tx
-						.update(insumos)
-						.set({ costo_unitario: linea.precio_unitario })
-						.where(eq(insumos.id, linea.insumo_id));
+				if (data.actualizar_costos && linea.insumo_id && linea.precio_unitario > 0) {
+					const costo = costoDesdeCompra({
+						precio: linea.precio_unitario,
+						factor: linea.factor,
+						moneda: orden.moneda,
+						tipoCambio: data.tipo_cambio,
+						flete: linea.flete ?? 0
+					});
+					if (costo !== null) {
+						await tx
+							.update(insumos)
+							.set({ costo_unitario: costo })
+							.where(eq(insumos.id, linea.insumo_id));
+					}
 				}
 			}
 			await actualizarEstadoPorRecepcionTx(tx, data.orden_id);
@@ -452,7 +529,7 @@ export const getOrdenesCompraProveedor = query(
 				total: ordenes_compra.total,
 				estado: ordenes_compra.estado,
 				facturado:
-					sql<number>`coalesce((select sum((case when c.tipo like 'NC%' then -1 else 1 end) * (c.neto_gravado + c.no_gravado + c.exento)) from ${comprobantes_compra} c where c.orden_compra_id = ${ordenes_compra.id} and not c.anulado), 0)`.mapWith(
+					sql<number>`coalesce((select sum((case when c.tipo like 'NC%' then -1 else 1 end) * (c.neto_gravado + c.no_gravado + c.exento)) from ${comprobantes_compra} c where c.orden_compra_id = ${ordenes_compra}.id and not c.anulado), 0)`.mapWith(
 						Number
 					)
 			})

@@ -137,6 +137,28 @@ export const insumos = pgTable(
 	(t) => [uniqueIndex('idx_insumos_empresa_codigo').on(t.empresa_id, t.codigo), aislamiento()]
 );
 
+export const insumo_presentaciones = pgTable(
+	'insumo_presentaciones',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		insumo_id: integer('insumo_id')
+			.references(() => insumos.id, { onDelete: 'cascade' })
+			.notNull(),
+		nombre: text('nombre').notNull(),
+		factor: cantidad('factor').notNull(),
+		activo: boolean('activo').notNull().default(true),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_insumo_presentaciones_nombre').on(t.empresa_id, t.insumo_id, t.nombre),
+		index('idx_insumo_presentaciones_insumo').on(t.insumo_id),
+		check('insumo_presentaciones_factor_positivo', sql`${t.factor} > 0`),
+		aislamiento()
+	]
+);
+
 export const lotes_consumo = pgTable(
 	'lotes_consumo',
 	{

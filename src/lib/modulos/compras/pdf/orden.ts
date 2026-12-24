@@ -150,11 +150,11 @@ export function renderizarOrdenCompra(d: DatosPdfOrdenCompra) {
 
 	const columnas = d.conImportes
 		? [
-				{ titulo: 'Código', ancho: 26 },
-				{ titulo: 'Descripción', ancho: 84 },
-				{ titulo: 'Cantidad', ancho: 22, alinear: 'right' as const },
-				{ titulo: 'Precio unit.', ancho: 24, alinear: 'right' as const },
-				{ titulo: 'Importe', ancho: 24, alinear: 'right' as const }
+				{ titulo: 'Código', ancho: 24 },
+				{ titulo: 'Descripción', ancho: 72 },
+				{ titulo: 'Cantidad', ancho: 26, alinear: 'right' as const },
+				{ titulo: 'Precio unit.', ancho: 28, alinear: 'right' as const },
+				{ titulo: 'Importe', ancho: 30, alinear: 'right' as const }
 			]
 		: [
 				{ titulo: 'Código', ancho: 30 },

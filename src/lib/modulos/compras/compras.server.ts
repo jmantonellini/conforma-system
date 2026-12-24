@@ -24,6 +24,7 @@ import {
 	proveedores,
 	recepcion_compra_lineas,
 	recepciones_compra,
+	unidadInsumo,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
@@ -198,6 +199,9 @@ export async function obtenerOrdenCompra(id: number) {
 				descripcion: orden_compra_lineas.descripcion,
 				codigo_proveedor: orden_compra_lineas.codigo_proveedor,
 				unidad: orden_compra_lineas.unidad,
+				unidad_base: unidadInsumo,
+				presentacion_id: orden_compra_lineas.presentacion_id,
+				factor: orden_compra_lineas.factor,
 				cantidad: orden_compra_lineas.cantidad,
 				precio_unitario: orden_compra_lineas.precio_unitario,
 				cantidad_recibida: orden_compra_lineas.cantidad_recibida

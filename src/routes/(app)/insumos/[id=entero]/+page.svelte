@@ -20,6 +20,7 @@
 		getUnidadesInsumo
 	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import PresentacionesInsumo from '#lib/modulos/insumos/componentes/PresentacionesInsumo.svelte';
 	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -370,6 +371,7 @@
 		<aside class="flex min-w-0 flex-col gap-pagina">
 			{#if insumo.controla_stock}
 				<StockPorDeposito insumoId={insumo.id} unidad={insumo.unidad} />
+				<PresentacionesInsumo insumoId={insumo.id} unidad={insumo.unidad} />
 			{/if}
 			<Seccion titulo="Últimos movimientos">
 				{#snippet acciones()}

@@ -93,13 +93,14 @@ Each step is its own commit, migration and deploy. Steps are ordered because eac
 
 **Conforma benefit:** a second warehouse or a workshop store later, at no extra cost.
 
-### A2. Presentaciones (buy by package, use by unit)
+### A2. Presentaciones (buy by package, use by unit) (done)
 
-As in the previous plan:
-
-- `insumo_presentaciones`: `insumo_id`, `nombre` ("Caja x 100", "Bidón 5 L"), `factor`, `activo`.
-- Stock and `costo_unitario` always stay in the base unit. Purchase lines and delivery lines store `presentacion_id` and a copied `factor`, and convert once when saved.
-- The presentación selector appears only for insumos that have presentaciones.
+- `insumo_presentaciones`: `insumo_id`, `nombre` ("Caja x 100", "Bidón 5 L"), `factor`, `activo`. Managed on the insumo page. One used in a purchase can't be deleted, only deactivated.
+- Stock and `costo_unitario` always stay in the base unit. Purchase lines store `presentacion_id`, a copied `factor`, and quantity and price per package. They convert once, on reception. Saving an order takes the current factor. After that, changing the factor doesn't alter it.
+- Direct stock entry converts on save and keeps the package in the movement's motivo ("3 × Caja x 100").
+- The selector appears only for insumos that have presentaciones. A new purchase line starts with the last presentación used.
+- Purchases in pesos are converted to dollars with the exchange rate of the reception before updating insumo costs, and the insumo's freight is applied.
+- Delivery lines get `presentacion_id` and `factor` with B2.
 
 ### A3. Several suppliers per insumo
 
