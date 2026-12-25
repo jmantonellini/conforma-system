@@ -16,16 +16,21 @@ This replaces `docs/plan-insumos-entregas.md`. That plan was written before look
 
 ## What Cleangroup uses
 
-Cleangroup buys supplies, stores them in four depósitos and delivers them to client sites. Its catalog is **insumos**, not productos: it manufactures and sells nothing.
+Cleangroup buys supplies, stores them in four depósitos and delivers them to client sites. It manufactures nothing, but what it delivers is of two kinds:
 
-| Module                                                       | Cleangroup                       | Conforma |
-| ------------------------------------------------------------ | -------------------------------- | -------- |
-| insumos (with the groundwork below)                          | yes                              | yes      |
-| compras                                                      | yes                              | yes      |
-| finanzas                                                     | later (Odoo accounting is empty) | yes      |
-| entregas (new)                                               | yes                              | no       |
-| personal (new)                                               | yes                              | optional |
-| productos, stock, fabricacion, cotizaciones, pedidos, envios | no                               | yes      |
+- **Consumo:** supplies its own staff uses to clean. Included in the client's service budget, never invoiced.
+- **Venta:** consumables left for the client (toilet paper, hand towels, soap). Invoiced separately.
+
+Both live in **one catalog, insumos**: they share suppliers, presentaciones, depósitos and restocking, and the same item can be consumo in one delivery and venta in another. Productos stays off.
+
+| Module                                                       | Cleangroup                    | Conforma |
+| ------------------------------------------------------------ | ----------------------------- | -------- |
+| insumos (with the groundwork below)                          | yes                           | yes      |
+| compras                                                      | yes                           | yes      |
+| finanzas                                                     | yes, for sales invoices (B2b) | yes      |
+| entregas (new)                                               | yes                           | no       |
+| personal (new)                                               | yes                           | optional |
+| productos, stock, fabricacion, cotizaciones, pedidos, envios | no                            | yes      |
 
 ### Conforma-specific features (done)
 
@@ -153,13 +158,30 @@ Odoo's flow, which they already use daily:
 | `anulada`      | Cancelled                                   | reversed if it was already subtracted |
 
 - `ordenes_entrega`: `numero` (correlative per company), `destino_id`, `deposito_id` (copied from the destino, editable), `supervisor_id`, `estado`, `fecha`, `observaciones`, `recibio` (name), `entregado_por`, `entregada_at`.
-- `orden_entrega_lineas`: either `insumo_id` or `grupo_reposicion_id`, plus `presentacion_id`, `factor`, `cantidad`, `cantidad_entregada`. A group line is ordered generically and resolved to one or more real insumos when the order is prepared, which is what Odoo's substitution groups do today.
+- `orden_entrega_lineas`: either `insumo_id` or `grupo_reposicion_id`, plus `presentacion_id`, `factor`, `cantidad`, `cantidad_entregada`, `tipo` (`consumo` or `venta`). `tipo` starts from the insumo's setting and can be changed on the line. A group line is ordered generically and resolved to one or more real insumos when the order is prepared, which is what Odoo's substitution groups do today.
 - `movimientos_insumos.orden_entrega_id`.
 - **Shortage check** on preparar and en_vehiculo: if the depósito lacks stock, the transition fails and lists what's missing (same as Odoo).
 - **Delivery on the phone:** signature of the receiver and of the supervisor (drawn on screen), optional photo, receiver's name. Files go to `almacenamiento`/`adjuntos`. The delivery screen must keep working without signal and sync when the connection returns, because Odoo already does that. This is the largest single piece of work in the plan.
 - **Remito PDF** in the style of `compras/pdf/orden.ts`, with the signatures printed. It's a non-fiscal remito X, with an optional field for the number of a pre-printed fiscal remito.
 - Permissions: `entregas.ver`, `entregas.solicitar`, `entregas.preparar`, `entregas.entregar`. Someone with only `solicitar` sees only their own sites.
-- Reports: consumption per site and per client by period (quantity and cost), consumption per insumo across sites.
+- Reports: consumption per site and per client by period (quantity and cost), consumption per insumo across sites. Consumo and venta are always shown apart.
+
+### B2b. Venta de consumibles
+
+Odoo doesn't record which deliveries are sales, so today someone has to work that out outside the system.
+
+- `insumos.se_vende` and a sale price. Whether it's a fixed price or cost plus a margin is question 7.
+- Venta lines store the unit price at the moment of delivery. Later price changes don't alter them.
+- **"Por facturar" screen:** per client and period, delivered venta lines not yet invoiced, with a subtotal per site. One action creates the invoice in `finanzas`, adding up equal items at the same price. Nothing is typed again.
+- `orden_entrega_lineas.factura_linea_id` prevents invoicing a line twice. A full credit note makes its lines available again.
+- Only `cantidad_entregada` on orders in `entregada` is invoiced, so the signed remito backs every invoice.
+- Prices are hidden from people with only `entregas.solicitar`, `preparar` or `entregar`. Invoicing uses the existing finanzas permissions.
+- Report: sales, cost and margin per client.
+
+**Proposed, to confirm with Cleangroup:**
+
+- **Usual order per site:** a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
+- **Monthly consumo budget per site** (question 5): a warning when exceeded, never a block. It shows contracts whose supplies cost more than what was quoted.
 
 ### B3. Personal
 
@@ -176,22 +198,22 @@ Odoo's flow, which they already use daily:
 - Script `scripts/importar-odoo-cleangroup.mjs`, like the `importar-manager-*.mjs` ones. It reads a `pg_dump` of `cleangroup_prod` restored locally. The dump has personal data of employees, so making and downloading it needs the user's OK each time.
 - Mapping:
 
-| Odoo                                                      | ERP                                                                                             |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `res_company` (4 sedes)                                   | one empresa, four `depositos`                                                                   |
-| `product_product` + brand + attribute values              | `insumos` with `marca` and `variante` (the MARCA attribute goes to `marca`)                     |
-| `product_category`                                        | `categorias_insumos` (keeps the tree)                                                           |
-| `uom_uom`                                                 | `unidades_medida`                                                                               |
-| `product_supplierinfo`                                    | `insumo_proveedores`                                                                            |
-| `stock_quant`                                             | opening `ajuste_entrada` per insumo and depósito                                                |
-| `stock_warehouse_orderpoint`, `cleangroup_substitution_*` | `reglas_reposicion`, `grupos_reposicion`                                                        |
-| `res_partner`                                             | `contactos`                                                                                     |
-| `cleangroup_location` + supervisors                       | `destinos`, `destino_responsables`                                                              |
-| `cleangroup_supply_order(_line)`                          | historical `ordenes_entrega`, without stock movements (the opening stock already includes them) |
-| signatures and photos                                     | `adjuntos` (≈104 MB)                                                                            |
-| `hr_employee`, `hr_department`, `hr_job`                  | `empleados`, `departamentos`, `puestos`                                                         |
-| `res_users`                                               | `usuarios` with new passwords; nobody's Odoo password is migrated                               |
-| `purchase_order` (7)                                      | skip unless they want them                                                                      |
+| Odoo                                                      | ERP                                                                                                                                                                                                 |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `res_company` (4 sedes)                                   | one empresa, four `depositos`                                                                                                                                                                       |
+| `product_product` + brand + attribute values              | `insumos` with `marca` and `variante` (the MARCA attribute goes to `marca`)                                                                                                                         |
+| `product_category`                                        | `categorias_insumos` (keeps the tree)                                                                                                                                                               |
+| `uom_uom`                                                 | `unidades_medida`                                                                                                                                                                                   |
+| `product_supplierinfo`                                    | `insumo_proveedores`                                                                                                                                                                                |
+| `stock_quant`                                             | opening `ajuste_entrada` per insumo and depósito                                                                                                                                                    |
+| `stock_warehouse_orderpoint`, `cleangroup_substitution_*` | `reglas_reposicion`, `grupos_reposicion`                                                                                                                                                            |
+| `res_partner`                                             | `contactos`                                                                                                                                                                                         |
+| `cleangroup_location` + supervisors                       | `destinos`, `destino_responsables`                                                                                                                                                                  |
+| `cleangroup_supply_order(_line)`                          | historical `ordenes_entrega`, without stock movements (the opening stock already includes them). All lines as `consumo` and never listed in "Por facturar", since Odoo doesn't say which were sales |
+| signatures and photos                                     | `adjuntos` (≈104 MB)                                                                                                                                                                                |
+| `hr_employee`, `hr_department`, `hr_job`                  | `empleados`, `departamentos`, `puestos`                                                                                                                                                             |
+| `res_users`                                               | `usuarios` with new passwords; nobody's Odoo password is migrated                                                                                                                                   |
+| `purchase_order` (7)                                      | skip unless they want them                                                                                                                                                                          |
 
 - **Validation in migtest:** stock per insumo and depósito equals Odoo's quants; order counts per state match; consumption per site per month matches Odoo's consumption report.
 - **Cut-over:** pick a date, freeze Odoo, run the import in production, and keep Odoo running read-only for a few months.
@@ -203,7 +225,7 @@ Odoo's flow, which they already use daily:
 - Merging insumo stock with product stock (`ubicaciones_stock`).
 - Stock per site, or transfers to sites.
 - Moving the vehicle columns out of `productos` (only when a non-vehicle client uses productos).
-- Accounting for Cleangroup until they ask (Odoo's is empty).
+- Accounting for Cleangroup beyond sales invoices until they ask (Odoo's is empty).
 - Payroll, attendance, leave.
 - Electronic remito / COT.
 
@@ -214,4 +236,7 @@ Odoo's flow, which they already use daily:
 3. Odoo lets a product take its stock from another one (`derived_component_id`), maybe for diluted chemicals. What is it used for, and does it need to exist here?
 4. Do supervisors order from the phone themselves, or does the depósito load the orders?
 5. Do they want a monthly limit or budget per site?
-6. Should consumption be reported per client for invoicing?
+6. How are sold consumables invoiced: once a month or per delivery, one invoice per client or per site, and together with the service or apart?
+7. Is the sale price fixed per item, cost plus a margin, or agreed with each client?
+8. Which items are sold? Is any of them included in the budget for some clients?
+9. Which system issues their invoices today, and would they move to issuing them from here?
