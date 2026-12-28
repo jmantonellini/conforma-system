@@ -318,7 +318,6 @@
 						: 'Buscar por código o nombre...'}
 					options={opcionesInsumo}
 					field={{ value: () => elegido, set: agregarInsumo }}
-					onChange={agregarInsumo}
 					onSearch={buscarInsumos}
 				/>
 			</div>
