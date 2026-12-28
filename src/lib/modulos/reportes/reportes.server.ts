@@ -29,6 +29,7 @@ import {
 	pedido_insumos,
 	productos,
 	recibos,
+	nombreInsumo,
 	unidadInsumo,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
@@ -961,7 +962,7 @@ async function insumosReporte(
 		db
 			.select({
 				codigo: insumos.codigo,
-				insumo: insumos.nombre,
+				insumo: nombreInsumo,
 				unidad: unidadInsumo,
 				cantidad: sum(movimientos_insumos.cantidad),
 				valor: valorMovimiento
@@ -969,7 +970,7 @@ async function insumosReporte(
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(insumos.id, movimientos_insumos.insumo_id))
 			.where(consumos(contexto.rango))
-			.groupBy(insumos.id, insumos.codigo, insumos.nombre)
+			.groupBy(insumos.id)
 			.orderBy(desc(importes ? valorMovimiento : sum(movimientos_insumos.cantidad)))
 			.limit(15),
 		db

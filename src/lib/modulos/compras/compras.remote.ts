@@ -3,6 +3,7 @@ import { command, query } from '$app/server';
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
+import { coincideInsumo } from '#lib/modulos/insumos/insumos.server.ts';
 import {
 	comprobantes_compra,
 	contactos,
@@ -16,6 +17,7 @@ import {
 	proveedores,
 	recepcion_compra_lineas,
 	recepciones_compra,
+	nombreInsumo,
 	unidadInsumo
 } from '#lib/server/db/schema/index.ts';
 import {
@@ -147,7 +149,7 @@ export const buscarInsumosCompra = query(
 			.select({
 				id: insumos.id,
 				codigo: insumos.codigo,
-				nombre: insumos.nombre,
+				nombre: nombreInsumo,
 				unidad: unidadInsumo,
 				costo_base:
 					sql<number>`${insumos.costo_unitario} / (1 + ${insumos.flete_porcentaje} / 100)`.mapWith(
@@ -183,17 +185,13 @@ export const buscarInsumosCompra = query(
 				and(
 					eq(insumos.activo, true),
 					termino
-						? or(
-								ilike(insumos.codigo, termino),
-								ilike(insumos.nombre, termino),
-								ilike(insumo_proveedores.codigo_proveedor, termino)
-							)
+						? or(coincideInsumo(busqueda), ilike(insumo_proveedores.codigo_proveedor, termino))
 						: proveedor_id
 							? isNotNull(insumo_proveedores.id)
 							: undefined
 				)
 			)
-			.orderBy(sql`${insumo_proveedores.id} is not null desc`, asc(insumos.nombre))
+			.orderBy(sql`${insumo_proveedores.id} is not null desc`, asc(nombreInsumo))
 			.limit(30);
 		return veImportes
 			? filas

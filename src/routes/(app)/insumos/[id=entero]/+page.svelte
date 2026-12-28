@@ -19,6 +19,7 @@
 		getUnidadesInsumo
 	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import CamposMarcaVariante from '#lib/modulos/insumos/componentes/CamposMarcaVariante.svelte';
 	import PresentacionesInsumo from '#lib/modulos/insumos/componentes/PresentacionesInsumo.svelte';
 	import ProveedoresInsumo from '#lib/modulos/insumos/componentes/ProveedoresInsumo.svelte';
 	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
@@ -83,13 +84,13 @@
 
 <PageLayout>
 	<EncabezadoDetalle
-		titulo={insumo.nombre}
+		titulo={insumo.nombre_completo}
 		subtitulo={[insumo.codigo, insumo.tipo?.nombre].filter(Boolean).join(' · ')}
 		volver={{ href: '/insumos', etiqueta: 'Insumos' }}
 		{editando}
 		eliminar={{
 			modulo: 'insumos',
-			mensaje: `¿Eliminar el insumo ${insumo.nombre}? Deja de aparecer en el catálogo.`,
+			mensaje: `¿Eliminar el insumo ${insumo.nombre_completo}? Deja de aparecer en el catálogo.`,
 			onConfirmar: async () => {
 				await eliminarInsumo(insumo.id).updates(getInsumos);
 				toast.success('Insumo eliminado');
@@ -105,7 +106,14 @@
 					submitText="Guardar cambios"
 					onCancel={cancelarEdicion}
 				/>
-			{:else if puedeEditar}
+			{:else}
+				<Can modulo="insumos" accion="create">
+					<a class="btn btn-ghost btn-sm" href={resolve(`insumos/crear?desde=${insumo.id}`)}>
+						Duplicar como variante
+					</a>
+				</Can>
+			{/if}
+			{#if !editando && puedeEditar}
 				<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
 			{/if}
 		{/snippet}
@@ -114,7 +122,11 @@
 	<section class="flex flex-col gap-5 seccion sm:flex-row sm:items-center">
 		<div class="group relative size-28 shrink-0 overflow-hidden rounded-box border border-base-300">
 			{#if insumo.imagen_key}
-				<img src={urlImagen} alt="Imagen de {insumo.nombre}" class="size-full object-cover" />
+				<img
+					src={urlImagen}
+					alt="Imagen de {insumo.nombre_completo}"
+					class="size-full object-cover"
+				/>
 			{:else}
 				<div class="grid size-full place-items-center bg-base-200 text-xs text-tenue">
 					Sin imagen
@@ -210,6 +222,10 @@
 										{...form.fields.nombre.as('text', insumo.nombre)}
 									/>
 								</FormFieldWrapper>
+								<CamposMarcaVariante
+									campoMarca={form.fields.marca.as('text', insumo.marca ?? '')}
+									campoVariante={form.fields.variante.as('text', insumo.variante ?? '')}
+								/>
 								<FormFieldWrapper label="Código" id="codigo" required>
 									<input
 										id="codigo"

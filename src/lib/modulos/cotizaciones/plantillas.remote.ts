@@ -7,6 +7,7 @@ import {
 	insumos,
 	plantilla_insumos_items,
 	plantillas_insumos,
+	nombreInsumo,
 	unidadInsumo
 } from '#lib/server/db/schema/index.ts';
 import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
@@ -28,7 +29,7 @@ export const getPlantillasInsumos = query(async () => {
 			plantilla_id: plantilla_insumos_items.plantilla_id,
 			id: insumos.id,
 			codigo: insumos.codigo,
-			nombre: insumos.nombre,
+			nombre: nombreInsumo,
 			unidad: unidadInsumo,
 			costo_unitario: insumos.costo_unitario,
 			activo: insumos.activo,

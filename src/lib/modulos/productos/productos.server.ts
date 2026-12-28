@@ -13,6 +13,7 @@ import {
 	producto_insumos,
 	producto_componentes,
 	atributos_categoria,
+	nombreInsumo,
 	unidadInsumo,
 	tipoInsumo,
 	estados,
@@ -339,7 +340,7 @@ export async function getProductoInsumosService(productoId: number) {
 			cantidad: producto_insumos.cantidad,
 			orden: producto_insumos.orden,
 			codigo: insumos.codigo,
-			nombre: insumos.nombre,
+			nombre: nombreInsumo,
 			unidad: unidadInsumo,
 			costo_unitario: insumos.costo_unitario,
 			tipo: tipoInsumo
@@ -363,7 +364,7 @@ export async function getProductoConRecetaService(productoId: number) {
 				cantidad: producto_insumos.cantidad,
 				orden: producto_insumos.orden,
 				codigo: insumos.codigo,
-				nombre: insumos.nombre,
+				nombre: nombreInsumo,
 				unidad: unidadInsumo,
 				costo_unitario: insumos.costo_unitario,
 				tipo: tipoInsumo
@@ -402,7 +403,7 @@ export async function getProductoConRecetaService(productoId: number) {
 					cantidad: producto_insumos.cantidad,
 					orden: producto_insumos.orden,
 					codigo: insumos.codigo,
-					nombre: insumos.nombre,
+					nombre: nombreInsumo,
 					unidad: unidadInsumo,
 					costo_unitario: insumos.costo_unitario,
 					tipo: tipoInsumo

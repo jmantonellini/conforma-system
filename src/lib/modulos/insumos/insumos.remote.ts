@@ -19,12 +19,13 @@ import {
 	proveedores,
 	tipos_insumo,
 	unidades_medida,
+	nombreInsumo,
 	unidadInsumo,
 	controlaStockInsumo
 } from '#lib/server/db/schema/index.ts';
 import { costoConFlete, enUnidadBase, textoPresentacion } from './presentaciones';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
-import { listarInsumos, opcionesInsumos } from './insumos.server';
+import { listarInsumos, marcaCanonica, marcasYVariantes, opcionesInsumos } from './insumos.server';
 import {
 	ocultar,
 	requireImportes,
@@ -226,6 +227,8 @@ async function resolverImportacion(fila: {
 type DatosInsumo = {
 	codigo: string;
 	nombre: string;
+	marca?: string | null;
+	variante?: string | null;
 	flete_porcentaje?: number;
 	observaciones?: string;
 	categoria_id?: number;
@@ -235,6 +238,8 @@ function normalizarOpcionales(data: DatosInsumo) {
 	return {
 		codigo: data.codigo,
 		nombre: data.nombre,
+		marca: data.marca,
+		variante: data.variante,
 		flete_porcentaje: data.flete_porcentaje ?? 0,
 		observaciones: data.observaciones,
 		categoria_id: data.categoria_id || undefined
@@ -247,6 +252,8 @@ export const getInsumos = query(
 			search: v.optional(v.string()),
 			tipo: v.optional(v.string()),
 			categoriaId: v.optional(v.number()),
+			marca: v.optional(v.string()),
+			variante: v.optional(v.string()),
 			sort: v.optional(v.picklist(['nombre', 'codigo', 'costo_unitario']), 'nombre'),
 			direction: v.optional(v.picklist(['asc', 'desc']), 'asc'),
 			page: v.optional(v.pipe(v.number(), v.toMinValue(1)), 1),
@@ -282,7 +289,7 @@ export const getMovimientosInsumos = query(
 				insumo: {
 					id: insumos.id,
 					codigo: insumos.codigo,
-					nombre: insumos.nombre,
+					nombre: nombreInsumo,
 					unidad: unidadInsumo
 				},
 				empleado: { id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido },
@@ -358,7 +365,7 @@ export const getPendientesReceta = query(
 				.select({
 					id: insumos.id,
 					codigo: insumos.codigo,
-					nombre: insumos.nombre,
+					nombre: nombreInsumo,
 					unidad: unidadInsumo,
 					controla_stock: controlaStockInsumo
 				})
@@ -538,6 +545,7 @@ export const getInsumoById = query(v.number(), async (id) => {
 	const [resultado] = await db
 		.select({
 			insumo: insumos,
+			nombre_completo: nombreInsumo,
 			unidad: unidadInsumo,
 			tipo: { id: tipos_insumo.id, nombre: tipos_insumo.nombre },
 			controla_stock: controlaStockInsumo,
@@ -577,6 +585,7 @@ export const getInsumoById = query(v.number(), async (id) => {
 		...(conImportes
 			? resultado.insumo
 			: ocultar(resultado.insumo, ['costo_unitario', 'flete_porcentaje'])),
+		nombre_completo: resultado.nombre_completo,
 		unidad: resultado.unidad,
 		tipo: resultado.tipo,
 		categoria: resultado.categoria,
@@ -587,11 +596,11 @@ export const getInsumoById = query(v.number(), async (id) => {
 	};
 });
 
-export const crearInsumo = form(InsumoSchema, async (data) => {
+export const crearInsumo = form(InsumoSchema, async ({ copiar_de, ...data }) => {
 	await requirePermission('insumos', 'create');
 	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
-	const datos = normalizarOpcionales(data);
+	const datos = { ...normalizarOpcionales(data), marca: await marcaCanonica(data.marca) };
 	const insumo = await db.transaction(async (tx) => {
 		const [creado] = await tx
 			.insert(insumos)
@@ -605,9 +614,26 @@ export const crearInsumo = form(InsumoSchema, async (data) => {
 			})
 			.returning();
 		if (data.proveedor_id) await asignarProveedorHabitualTx(tx, creado.id, data.proveedor_id);
+		if (copiar_de) {
+			const presentaciones = await tx
+				.select({ nombre: insumo_presentaciones.nombre, factor: insumo_presentaciones.factor })
+				.from(insumo_presentaciones)
+				.where(
+					and(
+						eq(insumo_presentaciones.insumo_id, copiar_de),
+						eq(insumo_presentaciones.activo, true)
+					)
+				);
+			if (presentaciones.length) {
+				await tx
+					.insert(insumo_presentaciones)
+					.values(presentaciones.map((p) => ({ ...p, insumo_id: creado.id })));
+			}
+		}
 		return creado;
 	});
 	getInsumos({}).refresh();
+	getMarcasYVariantes().refresh();
 	return { success: true, insumo };
 });
 
@@ -632,6 +658,7 @@ export const actualizarInsumo = form(InsumoSchemaUpdate, async ({ id, ...data })
 		.where(eq(insumos.id, Number(id)))
 		.returning();
 	getInsumos({}).refresh();
+	getMarcasYVariantes().refresh();
 	return { success: true, insumo };
 });
 
@@ -647,12 +674,14 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requireImportes('insumos');
 	for (const fila of filas) {
 		const { proveedor_id, ...catalogo } = await resolverImportacion(fila);
+		const marca = await marcaCanonica(fila.marca);
 		const costo_unitario = costoConFlete(fila.costo_unitario, fila.flete_porcentaje);
 		await db.transaction(async (tx) => {
 			const [insumo] = await tx
 				.insert(insumos)
 				.values({
 					...normalizarOpcionales(fila),
+					marca,
 					costo_unitario,
 					activo: fila.activo,
 					...catalogo,
@@ -663,6 +692,8 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 					target: [insumos.empresa_id, insumos.codigo],
 					set: {
 						nombre: fila.nombre,
+						marca,
+						variante: fila.variante,
 						tipo_id: catalogo.tipo_id,
 						unidad_id: catalogo.unidad_id,
 						costo_unitario,
@@ -678,7 +709,13 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 		});
 	}
 	getInsumos({}).refresh();
+	getMarcasYVariantes().refresh();
 	return { success: true, cantidad: filas.length };
+});
+
+export const getMarcasYVariantes = query(async () => {
+	await requirePermission('insumos', 'view');
+	return marcasYVariantes();
 });
 
 export const getTiposInsumo = query(async () => {

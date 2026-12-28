@@ -32,6 +32,8 @@ export async function GET() {
 		.select({
 			codigo: insumos.codigo,
 			nombre: insumos.nombre,
+			marca: insumos.marca,
+			variante: insumos.variante,
 			tipo: tipoInsumo,
 			tipo_id: insumos.tipo_id,
 			unidad: unidadInsumo,

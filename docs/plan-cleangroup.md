@@ -114,14 +114,17 @@ Each step is its own commit, migration and deploy. Steps are ordered because eac
 - Compras lists the chosen supplier's insumos first, also searches by that supplier's code, and suggests its code, presentación and last price.
 - `insumos.proveedor_id` was copied to rows with `preferido = true` and is no longer read or written. **Pending:** drop the column in a later release, since migrations run while the previous version is still serving.
 
-### A4. Marca y variante
+### A4. Marca y variante (done)
 
-**Decision kept:** every brand/size combination is **its own insumo**, with its own code, stock and cost. Odoo confirms it: 184 of 202 products have no variants at all.
+Every brand/size combination is **its own insumo**, with its own code, stock and cost. Odoo confirms it: 184 of 202 products have no variants at all.
 
-- `insumos.marca` (text with autocomplete) and `insumos.variante` (free text: "Talle M", "5 L", "60×90").
-- One helper builds the display name `nombre · marca · variante`, used everywhere.
-- The list gets marca and variante filters. A "Duplicar como variante" action copies everything except code, marca, variante and stock.
-- The Excel import accepts both columns.
+- `insumos.marca` (text with autocomplete) and `insumos.variante` (free text: "Talle M", "5 L", "60×90"). Both optional.
+- `nombreInsumo` in `db/schema/insumos.ts` builds the display name `nombre · marca · variante` in SQL. Every list, picker, purchase order and report uses it. Only the insumo form and the Excel use the bare `nombre`.
+- The list has marca and variante filters, hidden until some insumo has one.
+- Searching an insumo matches every word in any order across code, name, marca and variante.
+- "Duplicar como variante" copies the data, the preferred supplier and the active presentaciones. Code, marca and variante start empty, stock starts at zero, and the photo isn't copied.
+- Creating or importing with a marca that already exists in another capitalization uses the existing one. Editing an insumo keeps what was typed.
+- The Excel exports and imports both columns. An empty cell clears the value. A file without the column leaves the saved value as it is.
 
 ### A5. Reposición: mínimo/máximo and grupos
 

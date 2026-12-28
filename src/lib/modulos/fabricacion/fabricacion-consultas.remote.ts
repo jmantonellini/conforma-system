@@ -12,6 +12,7 @@ import {
 	pedidos,
 	productos,
 	insumos,
+	nombreInsumo,
 	pedido_insumos,
 	transiciones_estado
 } from '#lib/server/db/schema/index.ts';
@@ -170,7 +171,7 @@ export const getOrdenFabricacion = query(v.number(), async (id) => {
 						id: pedido_insumos.id,
 						insumo_id: pedido_insumos.insumo_id,
 						codigo: insumos.codigo,
-						nombre: insumos.nombre,
+						nombre: nombreInsumo,
 						cantidad: pedido_insumos.cantidad,
 						unidad: pedido_insumos.unidad,
 						costo_unitario: pedido_insumos.costo_unitario

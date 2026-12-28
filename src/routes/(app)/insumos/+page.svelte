@@ -15,7 +15,8 @@
 	import {
 		eliminarInsumo,
 		getCategoriasInsumo,
-		getInsumos
+		getInsumos,
+		getMarcasYVariantes
 	} from '#lib/modulos/insumos/insumos.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
@@ -29,6 +30,8 @@
 	const listado = $derived(getInsumos(filtros()));
 	const resultado = $derived(await listado);
 	const categorias = $derived(await getCategoriasInsumo());
+	const { marcas, variantes } = $derived(await getMarcasYVariantes());
+	const comoOpciones = (valores: string[]) => valores.map((valor) => ({ valor, etiqueta: valor }));
 	const TIPOS = [
 		['material', 'Material'],
 		['mano_obra', 'Mano de obra'],
@@ -44,7 +47,7 @@
 	total={resultado.total}
 	pagina={resultado.currentPage}
 	paginas={resultado.totalPages}
-	buscar="Código, descripción, categoría..."
+	buscar="Código, descripción, marca, variante..."
 	vacio="No hay insumos para estos filtros"
 >
 	{#snippet acciones()}
@@ -73,6 +76,22 @@
 				etiqueta: categoria.nombre
 			}))}
 		/>
+		{#if marcas.length}
+			<FiltroOpciones
+				etiqueta="Marca"
+				clave="marca"
+				multiple={false}
+				opciones={comoOpciones(marcas)}
+			/>
+		{/if}
+		{#if variantes.length}
+			<FiltroOpciones
+				etiqueta="Variante"
+				clave="variante"
+				multiple={false}
+				opciones={comoOpciones(variantes)}
+			/>
+		{/if}
 	{/snippet}
 	{#snippet herramientas()}
 		<ExcelMenu

@@ -351,6 +351,13 @@
 			"when": 1798072981275,
 			"tag": "0049_insumo_proveedores",
 			"breakpoints": true
+		},
+		{
+			"idx": 50,
+			"version": "7",
+			"when": 1798474366055,
+			"tag": "0050_marca_variante_insumos",
+			"breakpoints": true
 		}
 	]
 }

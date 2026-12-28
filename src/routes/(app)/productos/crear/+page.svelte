@@ -17,6 +17,7 @@
 		Seccion
 	} from '#lib/ui/index.ts';
 	import { Delete } from '#lib/ui/icons/index.ts';
+	import { contienePalabras } from '#lib/utils/busqueda.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { page } from '$app/state';
 	import { afterNavigate, goto, refreshAll } from '$app/navigation';
@@ -47,7 +48,7 @@
 	const insumos = $derived(
 		filtroInsumos
 			? todosLosInsumos.filter((insumo) =>
-					`${insumo.codigo} ${insumo.nombre}`.toLowerCase().includes(filtroInsumos.toLowerCase())
+					contienePalabras(`${insumo.codigo} ${insumo.nombre}`, filtroInsumos)
 				)
 			: todosLosInsumos
 	);

@@ -12,18 +12,26 @@
 	} from '#lib/ui/index.ts';
 	import {
 		crearInsumo,
+		getInsumoById,
 		getCategoriasInsumo,
 		obtenerProveedores,
 		getTiposInsumo,
 		getUnidadesInsumo
 	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import CamposMarcaVariante from '#lib/modulos/insumos/componentes/CamposMarcaVariante.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { page } from '$app/state';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'insumos');
 
-	const form = crearInsumo;
+	const desde = Number(page.url.searchParams.get('desde')) || 0;
+	const origen = desde ? await getInsumoById(desde) : null;
+	const fleteOrigen = origen?.flete_porcentaje ?? 0;
+	const costoOrigen = origen
+		? Number(((origen.costo_unitario ?? 0) / (1 + fleteOrigen / 100)).toFixed(4))
+		: undefined;
+	const form = crearInsumo.for(`nuevo-${desde}`);
 	let imagen = $state<File | null>(null);
 	let imagenPreview = $state('');
 
@@ -53,7 +61,13 @@
 </script>
 
 <PageLayout>
-	<EncabezadoDetalle titulo="Nuevo insumo" volver={{ href: '/insumos', etiqueta: 'Insumos' }} />
+	<EncabezadoDetalle
+		titulo={origen ? 'Nueva variante' : 'Nuevo insumo'}
+		subtitulo={origen ? `Copia de ${origen.nombre_completo}` : undefined}
+		volver={origen
+			? { href: `/insumos/${origen.id}`, etiqueta: origen.nombre_completo }
+			: { href: '/insumos', etiqueta: 'Insumos' }}
+	/>
 	<Can modulo="insumos" accion="create">
 		<form
 			{...form.enhance(async (instance) => {
@@ -73,7 +87,7 @@
 							}
 						}
 						if (!imagen || !insumoId) toast.success('Insumo creado');
-						goto(resolve('insumos'));
+						goto(resolve(origen && insumoId ? `insumos/${insumoId}` : 'insumos'));
 					}
 				} catch {
 					toast.error('No se pudo crear el insumo');
@@ -81,6 +95,14 @@
 			})}
 			class="space-y-6"
 		>
+			{#if origen}
+				<div role="alert" class="alert alert-soft alert-info">
+					Se copian los datos, el proveedor habitual y las presentaciones. Completá el código, la
+					marca y la variante. El stock empieza en cero.
+				</div>
+				<input {...form.fields.copiar_de.as('hidden', String(origen.id))} />
+				<input {...form.fields.observaciones.as('hidden', origen.observaciones ?? '')} />
+			{/if}
 			<fieldset class="fieldset seccion">
 				<legend class="fieldset-legend">Datos del insumo</legend>
 				<div class="grid gap-4 md:grid-cols-2">
@@ -88,8 +110,12 @@
 						<input class="input" {...form.fields.codigo.as('text')} />
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Descripción" id="nombre" required>
-						<input class="input" {...form.fields.nombre.as('text')} />
+						<input class="input" {...form.fields.nombre.as('text', origen?.nombre ?? '')} />
 					</FormFieldWrapper>
+					<CamposMarcaVariante
+						campoMarca={form.fields.marca.as('text')}
+						campoVariante={form.fields.variante.as('text')}
+					/>
 					<FormFieldWrapper label="Imagen (opcional)" id="imagen">
 						<input
 							class="file-input w-full"
@@ -106,14 +132,20 @@
 						{/if}
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Tipo" id="tipo" required>
-						<select class="select" {...form.fields.tipo.as('select')}>
+						<select
+							class="select"
+							{...form.fields.tipo.as('select', origen?.tipo?.id?.toString() ?? '')}
+						>
 							{#each await getTiposInsumo() as tipo (tipo.id)}
 								<option value={String(tipo.id)}>{tipo.nombre}</option>
 							{/each}
 						</select>
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Categoría" id="categoria_id">
-						<select class="select" {...form.fields.categoria_id.as('select')}>
+						<select
+							class="select"
+							{...form.fields.categoria_id.as('select', origen?.categoria_id?.toString() ?? '')}
+						>
 							<option value="">Sin categoría</option>
 							{#each await getCategoriasInsumo() as categoria (categoria.id)}
 								<option value={String(categoria.id)}>{categoria.nombre}</option>
@@ -121,7 +153,10 @@
 						</select>
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Proveedor" id="proveedor_id">
-						<select class="select" {...form.fields.proveedor_id.as('select')}>
+						<select
+							class="select"
+							{...form.fields.proveedor_id.as('select', origen?.proveedor?.id?.toString() ?? '')}
+						>
 							<option value="">Sin proveedor</option>
 							{#each await obtenerProveedores() as proveedor (proveedor.id)}
 								<option value={String(proveedor.id)}>{proveedor.nombre}</option>
@@ -129,7 +164,10 @@
 						</select>
 					</FormFieldWrapper>
 					<FormFieldWrapper label="Unidad" id="unidad" required>
-						<select class="select" {...form.fields.unidad.as('select')}>
+						<select
+							class="select"
+							{...form.fields.unidad.as('select', origen?.unidad_id?.toString() ?? '')}
+						>
 							{#each await getUnidadesInsumo() as unidad (unidad.id)}
 								<option value={String(unidad.id)}>{unidad.nombre}</option>
 							{/each}
@@ -142,7 +180,7 @@
 								min="0"
 								step="any"
 								required
-								{...form.fields.costo_unitario.as('number')}
+								{...form.fields.costo_unitario.as('number', costoOrigen)}
 							/>
 						</FormFieldWrapper>
 						<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
@@ -150,7 +188,7 @@
 								class="input"
 								min="0"
 								step="any"
-								{...form.fields.flete_porcentaje.as('number')}
+								{...form.fields.flete_porcentaje.as('number', origen ? fleteOrigen : undefined)}
 							/>
 						</FormFieldWrapper>
 					{/if}

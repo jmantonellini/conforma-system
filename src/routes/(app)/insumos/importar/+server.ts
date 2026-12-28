@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { LARGO_MARCA_VARIANTE } from '#lib/modulos/insumos/insumos.schema.ts';
 
 const normalizar = (valor: unknown) =>
 	String(valor ?? '')
@@ -17,6 +18,8 @@ const encabezado = (valor: unknown) => {
 		nombre: 'nombre',
 		descripcion: 'nombre',
 		descripcion_del_insumo: 'nombre',
+		marca: 'marca',
+		variante: 'variante',
 		tipo: 'tipo',
 		unidad: 'unidad',
 		uom: 'unidad',
@@ -121,6 +124,8 @@ export async function POST({ request }) {
 			.filter((fila) => fila.some((celda) => String(celda).trim() !== ''))
 			.map((fila, indice) => {
 				const valor = (campo: string) => fila[cabeceras.indexOf(campo)];
+				const opcional = (campo: string) =>
+					cabeceras.includes(campo) ? String(valor(campo) ?? '').trim() : undefined;
 				const unidad = unidadCanonica(valor('unidad'));
 				const tipo = normalizar(valor('tipo'));
 				const costo = numero(valor('costo_unitario'));
@@ -129,6 +134,11 @@ export async function POST({ request }) {
 				const nombre = String(valor('nombre')).trim();
 				if (!codigo) errores.push(`Fila ${indice + 2}: código vacío`);
 				if (!nombre) errores.push(`Fila ${indice + 2}: descripción vacía`);
+				for (const campo of ['marca', 'variante'])
+					if ((opcional(campo)?.length ?? 0) > LARGO_MARCA_VARIANTE)
+						errores.push(
+							`Fila ${indice + 2}: ${campo} tiene más de ${LARGO_MARCA_VARIANTE} caracteres`
+						);
 				if (!unidad) errores.push(`Fila ${indice + 2}: unidad vacía`);
 				if (!tipo) errores.push(`Fila ${indice + 2}: tipo vacío`);
 				if (!Number.isFinite(costo) || costo < 0)
@@ -138,6 +148,8 @@ export async function POST({ request }) {
 				return {
 					codigo,
 					nombre,
+					marca: opcional('marca'),
+					variante: opcional('variante'),
 					tipo,
 					unidad,
 					costo_unitario: costo,

@@ -7,6 +7,7 @@ import {
 	insumos,
 	tipos_insumo,
 	unidades_medida,
+	nombreInsumo,
 	unidadInsumo
 } from '#lib/server/db/schema/index.ts';
 import {
@@ -64,7 +65,7 @@ async function componerDesdeInsumos(
 		.select({
 			id: insumos.id,
 			codigo: insumos.codigo,
-			nombre: insumos.nombre,
+			nombre: nombreInsumo,
 			unidad: unidadInsumo,
 			costo_unitario: insumos.costo_unitario
 		})
@@ -222,7 +223,7 @@ export async function resolverLineaComercial(
 			.select({
 				id: insumos.id,
 				codigo: insumos.codigo,
-				nombre: insumos.nombre,
+				nombre: nombreInsumo,
 				costo_unitario: insumos.costo_unitario,
 				unidad: unidadInsumo
 			})

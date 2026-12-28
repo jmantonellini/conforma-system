@@ -10,6 +10,8 @@
 	type ImportacionFila = {
 		codigo: string;
 		nombre: string;
+		marca?: string;
+		variante?: string;
 		tipo: string;
 		unidad: string;
 		costo_unitario: number;
@@ -71,9 +73,9 @@
 		<div class="card">
 			<div class="card-body gap-4">
 				<p class="text-sm text-suave">
-					Columnas requeridas: código, descripción, tipo, unidad y costo unitario. Categoría,
-					proveedor y flete (%) son opcionales. El costo va sin flete: se suma al importar. Usá
-					códigos o nombres; no necesitás conocer IDs.
+					Columnas requeridas: código, descripción, tipo, unidad y costo unitario. Marca, variante,
+					categoría, proveedor y flete (%) son opcionales. El costo va sin flete: se suma al
+					importar. Usá códigos o nombres; no necesitás conocer IDs.
 				</p>
 				<div class="flex flex-wrap items-end gap-3">
 					<input
@@ -98,15 +100,19 @@
 						<table class="table table-sm">
 							<thead>
 								<tr>
-									<th>Código</th><th>Descripción</th><th>Tipo</th><th>Unidad</th><th>
-										Costo base
-									</th><th>Flete</th><th>Costo final</th><th>Categoría</th><th>Proveedor</th>
+									<th>Código</th><th>Descripción</th><th>Marca</th><th>Variante</th><th>
+										Tipo
+									</th><th>Unidad</th><th> Costo base </th><th>Flete</th><th>Costo final</th><th>
+										Categoría
+									</th><th>Proveedor</th>
 								</tr>
 							</thead>
 							<tbody>
 								{#each filas.slice(0, 10) as fila (fila.codigo)}
 									<tr>
-										<td>{fila.codigo}</td><td>{fila.nombre}</td><td>{fila.tipo}</td><td>
+										<td>{fila.codigo}</td><td>{fila.nombre}</td><td>{fila.marca || '-'}</td><td>
+											{fila.variante || '-'}
+										</td><td>{fila.tipo}</td><td>
 											{fila.unidad}
 										</td><td>{formatearMoneda(fila.costo_unitario)}</td><td>
 											{formatearDosDecimales(fila.flete_porcentaje)}%

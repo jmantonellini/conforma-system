@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { FormFieldWrapper } from './';
+	import { contienePalabras } from '#lib/utils/busqueda.ts';
 	import Icono from './Icono.svelte';
 
 	let {
@@ -82,7 +83,7 @@
 		!onSearch && hasTyped && searchTerm
 			? options.filter(
 					(opt) =>
-						opt.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
+						contienePalabras(opt.label, searchTerm) ||
 						opt.value.toLowerCase().includes(searchTerm.toLowerCase())
 				)
 			: options

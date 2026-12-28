@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
@@ -7,6 +7,7 @@ import {
 	insumo_proveedores,
 	insumos,
 	movimientos_insumos,
+	nombreInsumo,
 	proveedores,
 	tipoInsumo,
 	tipos_insumo,
@@ -14,23 +15,65 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { ocultar } from '#lib/server/auth/permissions.ts';
 import { saldoMovimientos } from '#lib/modulos/insumos/inventario.server.ts';
+import { palabrasBusqueda } from '#lib/utils/busqueda.ts';
 import { esProveedorHabitual } from './proveedores.server';
 
 export type FiltrosInsumos = {
 	search?: string;
 	tipo?: string;
 	categoriaId?: number;
+	marca?: string;
+	variante?: string;
 	sort?: 'nombre' | 'codigo' | 'costo_unitario';
 	direction?: 'asc' | 'desc';
 	page?: number;
 	limit?: number;
 };
 
+export const coincideInsumo = (busqueda: string) =>
+	and(
+		...palabrasBusqueda(busqueda).map((palabra) =>
+			ilike(sql`concat_ws(' ', ${insumos.codigo}, ${nombreInsumo})`, `%${palabra}%`)
+		)
+	);
+
+export async function marcasYVariantes() {
+	const [marcas, variantes] = await Promise.all([
+		db
+			.selectDistinct({ valor: insumos.marca })
+			.from(insumos)
+			.where(and(eq(insumos.activo, true), isNotNull(insumos.marca)))
+			.orderBy(asc(insumos.marca)),
+		db
+			.selectDistinct({ valor: insumos.variante })
+			.from(insumos)
+			.where(and(eq(insumos.activo, true), isNotNull(insumos.variante)))
+			.orderBy(asc(insumos.variante))
+	]);
+	return {
+		marcas: marcas.flatMap(({ valor }) => valor ?? []),
+		variantes: variantes.flatMap(({ valor }) => valor ?? [])
+	};
+}
+
+export async function marcaCanonica(marca: string | null | undefined) {
+	if (!marca) return marca;
+	const [existente] = await db
+		.select({ marca: insumos.marca })
+		.from(insumos)
+		.where(eq(sql`lower(${insumos.marca})`, marca.toLowerCase()))
+		.orderBy(asc(insumos.id))
+		.limit(1);
+	return existente?.marca ?? marca;
+}
+
 export async function listarInsumos(
 	{
 		search,
 		tipo,
 		categoriaId,
+		marca,
+		variante,
 		sort = 'nombre',
 		direction = 'asc',
 		page = 1,
@@ -40,18 +83,17 @@ export async function listarInsumos(
 ) {
 	if (!conImportes && sort === 'costo_unitario') sort = 'nombre';
 	const conditions: (SQL | undefined)[] = [eq(insumos.activo, true)];
-	if (search) {
-		const term = `%${search}%`;
-		conditions.push(or(ilike(insumos.codigo, term), ilike(insumos.nombre, term)));
-	}
+	if (search) conditions.push(coincideInsumo(search));
 	if (tipo) {
 		const tipoId = Number(tipo);
 		conditions.push(Number.isInteger(tipoId) ? eq(insumos.tipo_id, tipoId) : eq(tipoInsumo, tipo));
 	}
 	if (categoriaId) conditions.push(eq(insumos.categoria_id, categoriaId));
+	if (marca) conditions.push(eq(insumos.marca, marca));
+	if (variante) conditions.push(eq(insumos.variante, variante));
 	const where = and(...conditions);
 	const columnaOrden = {
-		nombre: insumos.nombre,
+		nombre: nombreInsumo,
 		codigo: insumos.codigo,
 		costo_unitario: insumos.costo_unitario
 	}[sort];
@@ -59,6 +101,7 @@ export async function listarInsumos(
 	const data = await db
 		.select({
 			insumo: insumos,
+			nombre: nombreInsumo,
 			unidad: unidadInsumo,
 			tipo: {
 				id: tipos_insumo.id,
@@ -81,7 +124,7 @@ export async function listarInsumos(
 		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
 		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
 		.where(where)
-		.orderBy(orden)
+		.orderBy(orden, asc(insumos.id))
 		.limit(limit)
 		.offset((page - 1) * limit);
 	const [total] = await db.select({ count: count() }).from(insumos).where(where);
@@ -98,8 +141,9 @@ export async function listarInsumos(
 		: [];
 	const saldosPorInsumo = new Map(saldos.map((item) => [item.insumo_id, Number(item.saldo)]));
 	return {
-		data: data.map(({ insumo, unidad, tipo, categoria, proveedor, controla_stock }) => ({
+		data: data.map(({ insumo, nombre, unidad, tipo, categoria, proveedor, controla_stock }) => ({
 			...(conImportes ? insumo : ocultar(insumo, ['costo_unitario', 'flete_porcentaje'])),
+			nombre,
 			unidad,
 			tipo,
 			categoria,
@@ -119,7 +163,7 @@ export async function opcionesInsumos(conImportes: boolean) {
 			.select({
 				id: insumos.id,
 				codigo: insumos.codigo,
-				nombre: insumos.nombre,
+				nombre: nombreInsumo,
 				costo_unitario: insumos.costo_unitario,
 				unidad: unidadInsumo,
 				controla_stock: controlaStockInsumo

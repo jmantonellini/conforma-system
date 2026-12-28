@@ -22,6 +22,7 @@
 	} from '#lib/ui/index.ts';
 	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import FabricadosProducto from '#lib/modulos/fabricacion/componentes/FabricadosProducto.svelte';
+	import { contienePalabras } from '#lib/utils/busqueda.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -144,8 +145,7 @@
 		await getProductosOpciones({ search: termino || undefined, ids: idsProductosReceta });
 	}
 	const coincide = (codigo: string, nombre: string) =>
-		!busquedaComponente ||
-		`${codigo} ${nombre}`.toLowerCase().includes(busquedaComponente.toLowerCase());
+		contienePalabras(`${codigo} ${nombre}`, busquedaComponente);
 	const etiquetasComponentes = $derived(
 		new Map([
 			...(data.receta ?? []).map((linea) =>

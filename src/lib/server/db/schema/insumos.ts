@@ -120,6 +120,8 @@ export const insumos = pgTable(
 		empresa_id: empresa(),
 		codigo: text('codigo').notNull(),
 		nombre: text('nombre').notNull(),
+		marca: text('marca'),
+		variante: text('variante'),
 		proveedor_id: integer('proveedor_id').references(() => proveedores.id, {
 			onDelete: 'set null'
 		}),
@@ -268,6 +270,7 @@ export const movimientos_insumos = pgTable(
 	]
 );
 
+export const nombreInsumo = sql<string>`concat_ws(' · ', ${insumos.nombre}, ${insumos.marca}, ${insumos.variante})`;
 export const unidadInsumo = sql<string>`coalesce((select ${unidades_medida.codigo} from ${unidades_medida} where ${unidades_medida.id} = ${insumos.unidad_id}), 'unidad')`;
 export const tipoInsumo = sql<string>`coalesce((select ${tipos_insumo.codigo} from ${tipos_insumo} where ${tipos_insumo.id} = ${insumos.tipo_id}), 'material')`;
 export const controlaStockInsumo = sql<boolean>`coalesce((select ${tipos_insumo.controla_stock} from ${tipos_insumo} where ${tipos_insumo.id} = ${insumos.tipo_id}), true)`;
