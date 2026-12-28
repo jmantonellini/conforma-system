@@ -13,8 +13,10 @@ import {
 	roles,
 	roles_permisos,
 	suscripciones,
+	tipos_insumo,
 	transiciones_estado,
 	ubicaciones_stock,
+	unidades_medida,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import {
@@ -24,7 +26,13 @@ import {
 } from '#lib/modulos/configuracion/modulos.ts';
 import { cambiarPrecio } from '#lib/modulos/suscripcion/suscripcion.server.ts';
 import { DIAS_PRUEBA, sumarDias } from '#lib/modulos/suscripcion/reglas.ts';
-import { ESTADOS_INICIALES, ROLES_INICIALES, TRANSICIONES_INICIALES } from './plantilla';
+import {
+	ESTADOS_INICIALES,
+	ROLES_INICIALES,
+	TIPOS_INSUMO_INICIALES,
+	TRANSICIONES_INICIALES,
+	UNIDADES_INICIALES
+} from './plantilla';
 import type { NuevaEmpresa } from './plataforma.schema';
 
 const finDelDia = (fecha: string) => new Date(`${fecha}T23:59:59-03:00`);
@@ -138,6 +146,13 @@ export function crearEmpresa(datos: NuevaEmpresa) {
 			await tx
 				.insert(ubicaciones_stock)
 				.values({ empresa_id, tipo: 'deposito', nombre: 'Depósito central' });
+
+			await tx
+				.insert(tipos_insumo)
+				.values(TIPOS_INSUMO_INICIALES.map((tipo) => ({ ...tipo, empresa_id })));
+			await tx
+				.insert(unidades_medida)
+				.values(UNIDADES_INICIALES.map((unidad) => ({ ...unidad, empresa_id })));
 
 			const referencia = await tx
 				.select()

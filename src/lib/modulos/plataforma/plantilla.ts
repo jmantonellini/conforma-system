@@ -135,3 +135,14 @@ export const TRANSICIONES_INICIALES: Readonly<Record<FlujoEstado, readonly [stri
 		['terminado', 'limpieza']
 	]
 };
+
+export const TIPOS_INSUMO_INICIALES = [{ codigo: 'general', nombre: 'General' }] as const;
+
+export const UNIDADES_INICIALES = [
+	{ codigo: 'unidad', nombre: 'Unidad', dimension: 'general' },
+	{ codigo: 'par', nombre: 'Par', dimension: 'general' },
+	{ codigo: 'rollo', nombre: 'Rollo', dimension: 'general' },
+	{ codigo: 'kg', nombre: 'Kilo', dimension: 'general' },
+	{ codigo: 'litro', nombre: 'Litro', dimension: 'general' },
+	{ codigo: 'metro', nombre: 'Metro', dimension: 'general' }
+] as const;
