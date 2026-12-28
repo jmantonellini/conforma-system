@@ -365,6 +365,13 @@
 			"when": 1798479979025,
 			"tag": "0051_reposicion_insumos",
 			"breakpoints": true
+		},
+		{
+			"idx": 52,
+			"version": "7",
+			"when": 1798491006718,
+			"tag": "0052_catalogos_iniciales_insumos",
+			"breakpoints": true
 		}
 	]
 }
