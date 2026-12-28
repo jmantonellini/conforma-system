@@ -18,6 +18,7 @@
 		getInsumos,
 		getMarcasYVariantes
 	} from '#lib/modulos/insumos/insumos.remote.ts';
+	import { getResumenReposicion } from '#lib/modulos/insumos/reposicion.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -30,6 +31,7 @@
 	const listado = $derived(getInsumos(filtros()));
 	const resultado = $derived(await listado);
 	const categorias = $derived(await getCategoriasInsumo());
+	const reposicion = $derived(await getResumenReposicion());
 	const { marcas, variantes } = $derived(await getMarcasYVariantes());
 	const comoOpciones = (valores: string[]) => valores.map((valor) => ({ valor, etiqueta: valor }));
 	const TIPOS = [
@@ -51,6 +53,14 @@
 	vacio="No hay insumos para estos filtros"
 >
 	{#snippet acciones()}
+		{#if reposicion.reglas}
+			<a class="btn btn-sm" href={resolve('insumos/reponer')}>
+				A reponer
+				{#if reposicion.pendientes}
+					<span class="badge badge-sm badge-error">{reposicion.pendientes}</span>
+				{/if}
+			</a>
+		{/if}
 		<Can modulo="insumos" accion="edit">
 			<a class="btn btn-sm" href={resolve('insumos/movimientos')}>Movimientos</a>
 		</Can>

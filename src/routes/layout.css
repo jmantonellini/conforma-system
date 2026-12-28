@@ -106,13 +106,15 @@ html {
 		@apply py-celda align-middle;
 	}
 
-	.table tr:has(.enlace-fila) {
+	.table tr:has(.enlace-fila),
+	li:has(.enlace-fila) {
 		@apply relative cursor-pointer;
 	}
 	.enlace-fila {
 		@apply font-medium text-base-content after:absolute after:inset-0 after:content-[''] hover:text-primary;
 	}
-	.table tr:has(.enlace-fila) :where(button, input, select, a:not(.enlace-fila), label) {
+	.table tr:has(.enlace-fila) :where(button, input, select, a:not(.enlace-fila), label),
+	li:has(.enlace-fila) :where(button:not(.enlace-fila), input, select, a:not(.enlace-fila), label) {
 		@apply relative z-10;
 	}
 

@@ -14,6 +14,7 @@
 		parsearNumeroDecimal,
 		redondearPrecio
 	} from '#lib/utils/precios.ts';
+	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 	import { getPresentaciones } from '#lib/modulos/insumos/presentaciones.remote.ts';
 	import { convertirPrecio, textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
 	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
@@ -30,6 +31,7 @@
 		responsable_id: number | null;
 		condiciones: string | null;
 		lugar_entrega: string | null;
+		deposito_id: number | null;
 		observaciones: string | null;
 		lineas: {
 			id: number;
@@ -66,6 +68,7 @@
 	const empleados = $derived(await getEmpleadosOpciones());
 	const presentaciones = $derived(await getPresentaciones());
 	const dolar = $derived(await getDolarBNA());
+	const depositos = $derived(await getDepositosOpciones());
 	let claves = 0;
 
 	const datos = (() => {
@@ -80,6 +83,7 @@
 				: String(page.data.user?.empleado_id ?? ''),
 			condiciones: orden?.condiciones ?? '',
 			lugar: orden?.lugar_entrega ?? '',
+			deposito: orden?.deposito_id ? String(orden.deposito_id) : '',
 			observaciones: orden?.observaciones ?? '',
 			lineas: (orden?.lineas ?? []).map<Linea>((l) => ({
 				clave: ++claves,
@@ -105,6 +109,9 @@
 	let responsable = $state(datos.responsable);
 	let condiciones = $state(datos.condiciones);
 	let lugar = $state(datos.lugar);
+	let deposito = $derived(
+		datos.deposito || String(depositos.find((d) => d.predeterminado)?.id ?? '')
+	);
 	let observaciones = $state(datos.observaciones);
 	let lineas = $state<Linea[]>(datos.lineas);
 	let guardando = $state(false);
@@ -227,6 +234,7 @@
 				responsable_id: Number(responsable) || null,
 				condiciones,
 				lugar_entrega: lugar,
+				deposito_id: depositos.length > 1 ? Number(deposito) || undefined : undefined,
 				observaciones,
 				lineas: lineas.map((l) => ({
 					id: l.id,
@@ -304,6 +312,15 @@
 					bind:value={lugar}
 				/>
 			</FormFieldWrapper>
+			{#if depositos.length > 1}
+				<FormFieldWrapper label="Depósito" id="orden-deposito">
+					<select id="orden-deposito" class="select" bind:value={deposito}>
+						{#each depositos as opcion (opcion.id)}
+							<option value={String(opcion.id)}>{opcion.nombre}</option>
+						{/each}
+					</select>
+				</FormFieldWrapper>
+			{/if}
 		</div>
 	</Seccion>
 

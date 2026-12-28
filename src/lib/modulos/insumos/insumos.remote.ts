@@ -40,6 +40,7 @@ import {
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
 } from '#lib/modulos/insumos/inventario.server.ts';
+import { verificarUnidadDeGrupo } from './reposicion.server';
 import { asignarProveedorHabitualTx, esProveedorHabitual } from './proveedores.server';
 
 function normalizarCodigoCatalogo(valor: string, prefijo: string) {
@@ -641,6 +642,7 @@ export const actualizarInsumo = form(InsumoSchemaUpdate, async ({ id, ...data })
 	await requirePermission('insumos', 'edit');
 	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
+	await verificarUnidadDeGrupo({ id: Number(id) }, catalogo.unidad_id);
 	const { flete_porcentaje: _flete, ...datos } = normalizarOpcionales(data);
 	const [insumo] = await db
 		.update(insumos)
@@ -674,6 +676,7 @@ export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requireImportes('insumos');
 	for (const fila of filas) {
 		const { proveedor_id, ...catalogo } = await resolverImportacion(fila);
+		await verificarUnidadDeGrupo({ codigo: fila.codigo }, catalogo.unidad_id);
 		const marca = await marcaCanonica(fila.marca);
 		const costo_unitario = costoConFlete(fila.costo_unitario, fila.flete_porcentaje);
 		await db.transaction(async (tx) => {

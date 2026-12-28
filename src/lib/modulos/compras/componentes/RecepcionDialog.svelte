@@ -25,7 +25,12 @@
 		insumo_id: number | null;
 	};
 
-	let { ordenId, lineas, moneda }: { ordenId: number; lineas: Linea[]; moneda: string } = $props();
+	let {
+		ordenId,
+		lineas,
+		moneda,
+		depositoId = null
+	}: { ordenId: number; lineas: Linea[]; moneda: string; depositoId?: number | null } = $props();
 
 	const empleados = $derived(await getEmpleadosOpciones());
 	const depositos = $derived(await getDepositosOpciones());
@@ -50,7 +55,10 @@
 		remito = '';
 		observaciones = '';
 		recibio = String(page.data.user?.empleado_id ?? '');
-		deposito = String(depositos.find((d) => d.predeterminado)?.id ?? '');
+		deposito = String(
+			(depositos.find((d) => d.id === depositoId) ?? depositos.find((d) => d.predeterminado))?.id ??
+				''
+		);
 		actualizarCostos = false;
 		cantidades = Object.fromEntries(lineas.map((l) => [l.id, String(pendiente(l))]));
 		tipoCambio = '';

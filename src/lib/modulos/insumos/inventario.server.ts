@@ -14,14 +14,13 @@ import {
 	producto_insumos
 } from '#lib/server/db/schema/index.ts';
 import type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
+import { avisarReposicionTx } from './reposicion.server';
+import { saldoMovimientos } from './saldo.server';
 import { trabajosDeOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 
 export type TipoMovimientoInsumo = 'ingreso' | 'consumo';
 
-export const saldoMovimientos =
-	sql<number>`COALESCE(SUM(CASE WHEN ${movimientos_insumos.tipo} IN ('ingreso', 'ajuste_entrada', 'transferencia_entrada') THEN ${movimientos_insumos.cantidad} ELSE -${movimientos_insumos.cantidad} END), 0)`.mapWith(
-		Number
-	);
+export { saldoMovimientos };
 
 export async function obtenerSaldoInsumoTx(tx: Tx, insumoId: number, depositoId?: number) {
 	const [resultado] = await tx
@@ -124,6 +123,7 @@ export async function registrarMovimientoInsumoTx(
 	if (!registrado && movimiento.fuente === 'receta') {
 		error(400, 'La receta de esta orden ya fue consumida');
 	}
+	if (insumo.controla_stock) await avisarReposicionTx(tx, insumo.id, [deposito_id]);
 	return registrado;
 }
 
@@ -166,6 +166,7 @@ export async function transferirInsumoTx(
 		{ ...comun, tipo: 'transferencia_salida', deposito_id: origen },
 		{ ...comun, tipo: 'transferencia_entrada', deposito_id: destino }
 	]);
+	await avisarReposicionTx(tx, insumo.id, [origen, destino]);
 	return transferencia_id;
 }
 

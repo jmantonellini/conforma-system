@@ -377,4 +377,5 @@
 	ordenId={orden.id}
 	lineas={orden.lineas}
 	moneda={orden.moneda}
+	depositoId={orden.deposito_id}
 />

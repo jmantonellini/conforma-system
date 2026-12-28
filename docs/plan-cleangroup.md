@@ -126,15 +126,15 @@ Every brand/size combination is **its own insumo**, with its own code, stock and
 - Creating or importing with a marca that already exists in another capitalization uses the existing one. Editing an insumo keeps what was typed.
 - The Excel exports and imports both columns. An empty cell clears the value. A file without the column leaves the saved value as it is.
 
-### A5. Reposición: mínimo/máximo and grupos
+### A5. Reposición: mínimo/máximo and grupos (done)
 
-**Change:**
-
-- `grupos_reposicion`: `nombre`, `unidad_id`, `activo`. `insumos.grupo_reposicion_id` (optional). A group is a set of interchangeable insumos ("Franela", "Desinfectante en aerosol").
-- `reglas_reposicion`: `deposito_id`, exactly one of `insumo_id` or `grupo_reposicion_id`, `minimo`, `maximo`, `multiplo`. Unique per depósito and target. A group's stock is the sum of its insumos' stock.
-- "A reponer" screen (in insumos, with list filters per the style guide): per depósito, every rule below its mínimo, with stock, mínimo, máximo and the suggested quantity `maximo − stock`, rounded up to the `multiplo`.
-- "Crear orden de compra" from selected rows: one draft order per preferred supplier (from A3), delivered to that depósito. A group suggests its insumo with the preferred supplier.
-- Alerts through the existing `notificaciones` module when a rule drops below its mínimo (once until it recovers), plus an optional weekly summary email.
+- `grupos_reposicion` (`nombre`, `unidad_id`) and `insumos.grupo_reposicion_id`: a group is a set of interchangeable insumos ("Franela", "Desinfectante en aerosol"), all measured in the same unit. The unit of an insumo can't change while it is in a group. When its last insumo leaves, the group is deleted with its rules.
+- `reglas_reposicion`: `deposito_id`, exactly one of `insumo_id` or `grupo_id`, `minimo`, `maximo`, `multiplo`. Unique per depósito and target. A group's stock is the sum of its active insumos. Rules and groups are edited from the insumo's page ("Mínimo y máximo").
+- "A reponer" (`/insumos/reponer`, linked from Insumos once there is a rule): rules below their mínimo, with stock, what is already on open purchase orders and the suggested quantity `maximo − stock − en camino`, rounded up to the `multiplo`. If what is on order already covers the mínimo, the rule shows as "Ya pedido" and suggests nothing.
+- "Crear órdenes de compra" from the selected rows: one draft per preferred supplier, depósito and currency, in whole packages of the supplier's presentación, at its last price. A group suggests its insumo with the most recently bought preferred supplier, and another one can be chosen. Insumos without a preferred supplier can't be ordered from here.
+- `ordenes_compra.deposito_id`: where the order is delivered. The reception starts with that depósito. Orders without it count towards the default depósito.
+- Alert through `notificaciones` to administrators and whoever can create purchase orders, once until the stock recovers. Saving a rule that is already below its mínimo doesn't alert.
+- Not done: the optional weekly summary email, because the app has no email provider yet.
 
 **Conforma benefit:** minimum stock for raw materials and consumables, and purchases suggested from it.
 

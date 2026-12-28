@@ -8,7 +8,8 @@ export const MODULOS_NOTIFICACION = [
 	'pedido',
 	'fabricacion',
 	'tarea',
-	'envio'
+	'envio',
+	'insumo'
 ] as const;
 
 export const tareas = pgTable(

@@ -113,6 +113,19 @@ export const TIPOS_MOVIMIENTO_INSUMO = [
 
 export const TIPOS_ENTRADA_INSUMO = ['ingreso', 'ajuste_entrada', 'transferencia_entrada'] as const;
 
+export const grupos_reposicion = pgTable(
+	'grupos_reposicion',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		nombre: text('nombre').notNull(),
+		unidad_id: integer('unidad_id').references(() => unidades_medida.id, { onDelete: 'restrict' }),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [uniqueIndex('idx_grupos_reposicion_nombre').on(t.empresa_id, t.nombre), aislamiento()]
+);
+
 export const insumos = pgTable(
 	'insumos',
 	{
@@ -130,6 +143,9 @@ export const insumos = pgTable(
 			onDelete: 'set null'
 		}),
 		unidad_id: integer('unidad_id').references(() => unidades_medida.id, { onDelete: 'restrict' }),
+		grupo_reposicion_id: integer('grupo_reposicion_id').references(() => grupos_reposicion.id, {
+			onDelete: 'set null'
+		}),
 		costo_unitario: precioUnitario('costo_unitario').notNull().default(0),
 		flete_porcentaje: porcentaje('flete_porcentaje').notNull().default(0),
 		imagen_key: text('imagen_key'),
@@ -138,7 +154,41 @@ export const insumos = pgTable(
 		created_at: creado(),
 		updated_at: actualizado()
 	},
-	(t) => [uniqueIndex('idx_insumos_empresa_codigo').on(t.empresa_id, t.codigo), aislamiento()]
+	(t) => [
+		uniqueIndex('idx_insumos_empresa_codigo').on(t.empresa_id, t.codigo),
+		index('idx_insumos_grupo_reposicion').on(t.grupo_reposicion_id),
+		aislamiento()
+	]
+);
+
+export const reglas_reposicion = pgTable(
+	'reglas_reposicion',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		deposito_id: integer('deposito_id')
+			.references(() => depositos.id, { onDelete: 'cascade' })
+			.notNull(),
+		insumo_id: integer('insumo_id').references(() => insumos.id, { onDelete: 'cascade' }),
+		grupo_id: integer('grupo_id').references(() => grupos_reposicion.id, { onDelete: 'cascade' }),
+		minimo: cantidad('minimo').notNull(),
+		maximo: cantidad('maximo').notNull(),
+		multiplo: cantidad('multiplo').notNull().default(1),
+		avisada_at: fecha('avisada_at'),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_reglas_reposicion_insumo').on(t.insumo_id, t.deposito_id),
+		uniqueIndex('idx_reglas_reposicion_grupo').on(t.grupo_id, t.deposito_id),
+		index('idx_reglas_reposicion_deposito').on(t.deposito_id),
+		check('reglas_reposicion_un_destino', sql`num_nonnulls(${t.insumo_id}, ${t.grupo_id}) = 1`),
+		check(
+			'reglas_reposicion_limites',
+			sql`${t.minimo} > 0 AND ${t.maximo} >= ${t.minimo} AND ${t.multiplo} > 0`
+		),
+		aislamiento()
+	]
 );
 
 export const insumo_presentaciones = pgTable(

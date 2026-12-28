@@ -14,7 +14,7 @@ import {
 } from './base';
 import { empleados, usuarios } from './acceso';
 import { proveedores } from './contactos';
-import { insumo_presentaciones, insumos, movimientos_insumos } from './insumos';
+import { depositos, insumo_presentaciones, insumos, movimientos_insumos } from './insumos';
 import { pedidos } from './pedidos';
 
 export const ordenes_compra = pgTable(
@@ -33,6 +33,7 @@ export const ordenes_compra = pgTable(
 		total: importe('total').notNull().default(0),
 		condiciones: text('condiciones'),
 		lugar_entrega: text('lugar_entrega'),
+		deposito_id: integer('deposito_id').references(() => depositos.id, { onDelete: 'set null' }),
 		observaciones: text('observaciones'),
 		pedido_id: integer('pedido_id').references(() => pedidos.id, { onDelete: 'set null' }),
 		creada_por: integer('creada_por').references(() => usuarios.id, { onDelete: 'set null' }),
@@ -47,6 +48,7 @@ export const ordenes_compra = pgTable(
 		uniqueIndex('idx_ordenes_compra_numero').on(t.empresa_id, t.numero),
 		index('idx_ordenes_compra_proveedor').on(t.proveedor_id, t.fecha),
 		index('idx_ordenes_compra_pedido').on(t.pedido_id),
+		index('idx_ordenes_compra_deposito').on(t.deposito_id),
 		aislamiento()
 	]
 );

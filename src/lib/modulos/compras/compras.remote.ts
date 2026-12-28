@@ -8,6 +8,7 @@ import {
 	comprobantes_compra,
 	contactos,
 	controlaStockInsumo,
+	depositos,
 	insumo_presentaciones,
 	insumo_proveedores,
 	insumos,
@@ -227,6 +228,7 @@ const OrdenSchema = v.object({
 	responsable_id: v.optional(v.nullable(id)),
 	condiciones: texto(300),
 	lugar_entrega: texto(300),
+	deposito_id: v.optional(id),
 	observaciones: texto(1000),
 	lineas: v.pipe(v.array(LineaSchema), v.minLength(1, 'Agregá al menos un renglón'))
 });
@@ -258,6 +260,14 @@ export const guardarOrdenCompra = command(OrdenSchema, async (data) => {
 			if (!ESTADOS_EDITABLES.includes(actual.estado)) {
 				error(400, 'Solo se editan órdenes en borrador o enviadas sin recepciones');
 			}
+		}
+		if (data.deposito_id) {
+			const [deposito] = await tx
+				.select({ id: depositos.id })
+				.from(depositos)
+				.where(eq(depositos.id, data.deposito_id))
+				.limit(1);
+			if (!deposito) error(400, 'Elegí otro depósito');
 		}
 		const insumosUsados = data.lineas.flatMap((l) => (l.insumo_id ? [l.insumo_id] : []));
 		const costos = insumosUsados.length
@@ -326,6 +336,7 @@ export const guardarOrdenCompra = command(OrdenSchema, async (data) => {
 			responsable_id: data.responsable_id ?? null,
 			condiciones: data.condiciones || null,
 			lugar_entrega: data.lugar_entrega || null,
+			...(data.deposito_id ? { deposito_id: data.deposito_id } : {}),
 			observaciones: data.observaciones || null,
 			total
 		};

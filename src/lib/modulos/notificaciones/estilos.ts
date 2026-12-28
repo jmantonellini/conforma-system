@@ -7,7 +7,8 @@ const ESTILOS: Record<string, EstiloNotificacion> = {
 	pedido: { icono: 'archivo', clase: 'bg-primary/15 text-primary', etiqueta: 'Pedido' },
 	fabricacion: { icono: 'ajustes', clase: 'bg-warning/15 text-warning', etiqueta: 'Fabricación' },
 	tarea: { icono: 'check', clase: 'bg-success/15 text-success', etiqueta: 'Tarea' },
-	envio: { icono: 'flecha', clase: 'bg-secondary/15 text-secondary', etiqueta: 'Envío' }
+	envio: { icono: 'flecha', clase: 'bg-secondary/15 text-secondary', etiqueta: 'Envío' },
+	insumo: { icono: 'bandeja', clase: 'bg-error/15 text-error', etiqueta: 'Insumo' }
 };
 
 const GENERICO: EstiloNotificacion = {

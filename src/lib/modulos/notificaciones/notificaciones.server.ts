@@ -1,5 +1,6 @@
 import { and, eq, inArray, lt, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
+import { ROLES } from '#lib/utils/permissions.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	MODULOS_NOTIFICACION,
@@ -9,6 +10,7 @@ import {
 	ordenes_fabricacion,
 	pedidos,
 	permisos,
+	roles,
 	roles_permisos,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
@@ -22,6 +24,7 @@ export type Destinatarios = {
 	usuarios?: Id[];
 	empleados?: Id[];
 	permisos?: PermisoDestino[];
+	administradores?: boolean;
 };
 
 export type Aviso = {
@@ -37,7 +40,8 @@ export function combinar(...grupos: Destinatarios[]): Destinatarios {
 	return {
 		usuarios: grupos.flatMap((g) => g.usuarios ?? []),
 		empleados: grupos.flatMap((g) => g.empleados ?? []),
-		permisos: grupos.flatMap((g) => g.permisos ?? [])
+		permisos: grupos.flatMap((g) => g.permisos ?? []),
+		...(grupos.some((g) => g.administradores) ? { administradores: true } : {})
 	};
 }
 
@@ -65,6 +69,14 @@ async function resolver(ejecutor: Ejecutor, destinatarios: Destinatarios) {
 				)
 			)
 			.where(eq(usuarios.activo, true));
+		for (const { id } of filas) resultado.add(id);
+	}
+	if (destinatarios.administradores) {
+		const filas = await ejecutor
+			.select({ id: usuarios.id })
+			.from(usuarios)
+			.innerJoin(roles, eq(roles.id, usuarios.rol_id))
+			.where(and(eq(usuarios.activo, true), eq(roles.nombre, ROLES.ADMIN)));
 		for (const { id } of filas) resultado.add(id);
 	}
 	return resultado;

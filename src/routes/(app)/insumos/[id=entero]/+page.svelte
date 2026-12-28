@@ -22,6 +22,8 @@
 	import CamposMarcaVariante from '#lib/modulos/insumos/componentes/CamposMarcaVariante.svelte';
 	import PresentacionesInsumo from '#lib/modulos/insumos/componentes/PresentacionesInsumo.svelte';
 	import ProveedoresInsumo from '#lib/modulos/insumos/componentes/ProveedoresInsumo.svelte';
+	import ReposicionInsumo from '#lib/modulos/insumos/componentes/ReposicionInsumo.svelte';
+	import { mensajeError } from '#lib/utils/errores.ts';
 	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -204,8 +206,8 @@
 								editando = false;
 								toast.success('Insumo actualizado');
 							} else toast.error('Revisá los datos del insumo');
-						} catch {
-							toast.error('No se pudo actualizar el insumo');
+						} catch (error) {
+							toast.error(mensajeError(error, 'No se pudo actualizar el insumo'));
 						}
 					})}
 					id="insumo-form"
@@ -374,6 +376,7 @@
 		<aside class="flex min-w-0 flex-col gap-pagina">
 			{#if insumo.controla_stock}
 				<StockPorDeposito insumoId={insumo.id} unidad={insumo.unidad} />
+				<ReposicionInsumo insumoId={insumo.id} unidad={insumo.unidad} />
 				<PresentacionesInsumo insumoId={insumo.id} unidad={insumo.unidad} />
 			{/if}
 			<ProveedoresInsumo insumoId={insumo.id} unidad={insumo.unidad} />

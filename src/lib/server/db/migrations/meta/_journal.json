@@ -358,6 +358,13 @@
 			"when": 1798474366055,
 			"tag": "0050_marca_variante_insumos",
 			"breakpoints": true
+		},
+		{
+			"idx": 51,
+			"version": "7",
+			"when": 1798479979025,
+			"tag": "0051_reposicion_insumos",
+			"breakpoints": true
 		}
 	]
 }
