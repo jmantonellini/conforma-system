@@ -2,8 +2,15 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { Tx } from '#lib/server/db/index.ts';
 import { conBaseDePrueba, crearInsumoDePrueba } from '#lib/server/db/prueba.ts';
+import { comoEmpresa } from '#lib/server/db/prueba-datos.ts';
 import { grupos_reposicion, insumos, reglas_reposicion } from '#lib/server/db/schema/index.ts';
-import { guardarGrupoTx, guardarReglaTx } from './reposicion-reglas.server';
+import {
+	eliminarReglaTx,
+	guardarGrupoTx,
+	guardarReglaTx,
+	gruposReposicion,
+	reposicionDeInsumo
+} from './reposicion-reglas.server';
 
 const limites = { minimo: 10, maximo: 30, multiplo: 1 };
 const reglas = (tx: Tx) => tx.select().from(reglas_reposicion);
@@ -83,5 +90,31 @@ describe('grupos de reemplazo', () => {
 			await expect(
 				guardarGrupoTx(tx, { insumo_id: otro.id, grupo_id: null, nombre: 'FRANELAS' })
 			).rejects.toMatchObject({ status: 400 });
+		}));
+});
+
+describe('consulta y borrado', () => {
+	it('muestra la regla propia y no lee ni borra las de otra empresa', () =>
+		conBaseDePrueba(async ({ tx, empresa, ajena }) => {
+			const otro = await comoEmpresa(tx, ajena, empresa, async () => {
+				const insumo = await crearInsumoDePrueba(tx);
+				await guardarGrupoTx(tx, { insumo_id: insumo.id, grupo_id: null, nombre: 'Ajeno' });
+				await guardarReglaTx(tx, { insumo_id: insumo.id, para_grupo: false, ...limites });
+				const [regla] = await reglas(tx);
+				return { insumo, regla };
+			});
+			const insumo = await crearInsumoDePrueba(tx);
+			await guardarReglaTx(tx, { insumo_id: insumo.id, para_grupo: false, ...limites });
+			expect(await reposicionDeInsumo(tx, insumo.id)).toMatchObject({
+				grupo: null,
+				reglas: [{ deposito: 'Central', ...limites }],
+				companeros: []
+			});
+			await expect(reposicionDeInsumo(tx, otro.insumo.id)).rejects.toMatchObject({ status: 404 });
+			expect(await gruposReposicion(tx)).toEqual([]);
+			await eliminarReglaTx(tx, otro.regla.id);
+			await comoEmpresa(tx, ajena, empresa, async () => {
+				expect(await reglas(tx)).toHaveLength(1);
+			});
 		}));
 });

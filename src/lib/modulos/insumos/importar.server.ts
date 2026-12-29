@@ -2,10 +2,13 @@ import { eq, inArray } from 'drizzle-orm';
 import type * as v from 'valibot';
 import { db, type Tx } from '#lib/server/db/index.ts';
 import { insumos } from '#lib/server/db/schema/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
+import { resolverImportacion } from './catalogos.server';
 import type { ImportarInsumosSchema } from './insumos.schema';
 import { marcaCanonica } from './insumos.server';
 import { costoConFlete } from './presentaciones';
 import { asignarProveedorHabitualTx } from './proveedores.server';
+import { verificarUnidadDeGrupo } from './reposicion.server';
 
 export type FilaImportada = v.InferOutput<typeof ImportarInsumosSchema>[number] & {
 	tipo_id?: number;
@@ -19,6 +22,19 @@ export async function hayInsumosConCodigo(codigos: string[], ejecutor: Tx | type
 		.where(inArray(insumos.codigo, codigos))
 		.limit(1);
 	return Boolean(existente);
+}
+
+export async function resolverFilas(
+	ejecutor: Ejecutor,
+	filas: v.InferOutput<typeof ImportarInsumosSchema>
+) {
+	const resueltas: FilaImportada[] = [];
+	for (const fila of filas) {
+		const catalogo = await resolverImportacion(ejecutor, fila);
+		await verificarUnidadDeGrupo({ codigo: fila.codigo }, catalogo.unidad_id, ejecutor);
+		resueltas.push({ ...fila, ...catalogo });
+	}
+	return resueltas;
 }
 
 export async function importarInsumosTx(tx: Tx, filas: FilaImportada[]) {

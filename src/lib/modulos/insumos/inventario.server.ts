@@ -258,6 +258,12 @@ export async function verificarEmpleadoActivo(tx: Tx, empleadoId: number) {
 	return empleado;
 }
 
+export async function exigirEmpleadoActivoTx(tx: Tx, empleadoId: number) {
+	if (!(await verificarEmpleadoActivo(tx, empleadoId))) {
+		error(400, 'Seleccioná un empleado activo');
+	}
+}
+
 export async function consumidoPorInsumoOrdenTx(tx: Tx, ordenId: number) {
 	const filas = await tx
 		.select({

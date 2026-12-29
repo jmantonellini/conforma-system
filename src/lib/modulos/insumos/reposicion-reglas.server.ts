@@ -1,14 +1,22 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	controlaStockInsumo,
+	depositos,
 	grupos_reposicion,
 	insumos,
+	nombreInsumo,
 	reglas_reposicion
 } from '#lib/server/db/schema/index.ts';
 import { depositoActivoTx } from './inventario.server';
 import { revisarReglasTx } from './reposicion.server';
+
+const reglasDelInsumo = (insumoId: number, grupoId: number | null) =>
+	grupoId
+		? sql`(${reglas_reposicion.insumo_id} = ${insumoId} or ${reglas_reposicion.grupo_id} = ${grupoId})`
+		: eq(reglas_reposicion.insumo_id, insumoId);
 
 async function insumoConStockTx(tx: Tx, insumoId: number) {
 	const [insumo] = await tx
@@ -71,14 +79,7 @@ export async function guardarReglaTx(
 		? await tx
 				.update(reglas_reposicion)
 				.set(valores)
-				.where(
-					and(
-						eq(reglas_reposicion.id, reglaId),
-						insumo.grupo_id
-							? sql`(${reglas_reposicion.insumo_id} = ${insumo_id} or ${reglas_reposicion.grupo_id} = ${insumo.grupo_id})`
-							: eq(reglas_reposicion.insumo_id, insumo_id)
-					)
-				)
+				.where(and(eq(reglas_reposicion.id, reglaId), reglasDelInsumo(insumo_id, insumo.grupo_id)))
 				.returning({ id: reglas_reposicion.id })
 		: await tx.insert(reglas_reposicion).values(valores).returning({ id: reglas_reposicion.id });
 	if (!guardada) error(404, 'No se encontró el mínimo y máximo');
@@ -143,4 +144,67 @@ export async function guardarGrupoTx(
 	if (destino) {
 		await revisarReglasTx(tx, eq(reglas_reposicion.grupo_id, destino), { avisar: false });
 	}
+}
+
+export const gruposReposicion = (ejecutor: Ejecutor) =>
+	ejecutor
+		.select({
+			id: grupos_reposicion.id,
+			nombre: grupos_reposicion.nombre,
+			unidad_id: grupos_reposicion.unidad_id
+		})
+		.from(grupos_reposicion)
+		.orderBy(asc(grupos_reposicion.nombre));
+
+export async function reposicionDeInsumo(ejecutor: Ejecutor, insumoId: number) {
+	const [insumo] = await ejecutor
+		.select({
+			unidad_id: insumos.unidad_id,
+			grupo_id: grupos_reposicion.id,
+			grupo: grupos_reposicion.nombre
+		})
+		.from(insumos)
+		.leftJoin(grupos_reposicion, eq(grupos_reposicion.id, insumos.grupo_reposicion_id))
+		.where(eq(insumos.id, insumoId))
+		.limit(1);
+	if (!insumo) error(404, 'Insumo no encontrado');
+	const [reglas, companeros] = await Promise.all([
+		ejecutor
+			.select({
+				id: reglas_reposicion.id,
+				grupo_id: reglas_reposicion.grupo_id,
+				deposito_id: depositos.id,
+				deposito: depositos.nombre,
+				minimo: reglas_reposicion.minimo,
+				maximo: reglas_reposicion.maximo,
+				multiplo: reglas_reposicion.multiplo
+			})
+			.from(reglas_reposicion)
+			.innerJoin(depositos, eq(depositos.id, reglas_reposicion.deposito_id))
+			.where(and(eq(depositos.activo, true), reglasDelInsumo(insumoId, insumo.grupo_id)))
+			.orderBy(asc(depositos.nombre), asc(reglas_reposicion.id)),
+		insumo.grupo_id
+			? ejecutor
+					.select({ id: insumos.id, nombre: nombreInsumo })
+					.from(insumos)
+					.where(
+						and(
+							eq(insumos.grupo_reposicion_id, insumo.grupo_id),
+							eq(insumos.activo, true),
+							ne(insumos.id, insumoId)
+						)
+					)
+					.orderBy(asc(insumos.codigo))
+			: []
+	]);
+	return {
+		unidad_id: insumo.unidad_id,
+		grupo: insumo.grupo_id ? { id: insumo.grupo_id, nombre: insumo.grupo ?? '' } : null,
+		reglas,
+		companeros
+	};
+}
+
+export async function eliminarReglaTx(tx: Tx, reglaId: number) {
+	await tx.delete(reglas_reposicion).where(eq(reglas_reposicion.id, reglaId));
 }

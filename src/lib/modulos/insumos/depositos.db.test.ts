@@ -4,7 +4,15 @@ import type { Tx } from '#lib/server/db/index.ts';
 import { crearInsumoDePrueba } from '#lib/server/db/prueba.ts';
 import { conDb } from '#lib/server/db/prueba-datos.ts';
 import { depositos } from '#lib/server/db/schema/index.ts';
-import { eliminarDepositoTx, guardarDepositoTx, marcarPredeterminadoTx } from './depositos.server';
+import {
+	depositosActivos,
+	eliminarDepositoTx,
+	guardarDepositoTx,
+	listarDepositosTx,
+	marcarPredeterminadoTx,
+	stockPorDeposito,
+	transferirEntreDepositosTx
+} from './depositos.server';
 import { registrarMovimientoInsumoTx } from './inventario.server';
 
 const norte = async (tx: Tx, activo = true) =>
@@ -52,5 +60,48 @@ describe('depósitos de insumos', () => {
 			await expect(guardarDepositoTx(tx, id, valores)).rejects.toMatchObject({ status: 404 });
 			await expect(marcarPredeterminadoTx(tx, id)).rejects.toMatchObject({ status: 404 });
 			await expect(eliminarDepositoTx(tx, id)).rejects.toMatchObject({ status: 404 });
+		}));
+});
+
+describe('consultas y transferencias', () => {
+	it('no repite código ni nombre y transfiere con un empleado activo propio', () =>
+		conDb(async ({ tx, empresa, ajena }) => {
+			const deposito = await norte(tx);
+			await expect(
+				guardarDepositoTx(tx, undefined, { ...valores, nombre: 'Otro', activo: true })
+			).rejects.toMatchObject({ status: 400 });
+			await expect(
+				guardarDepositoTx(tx, undefined, { ...valores, codigo: 'OTR', activo: true })
+			).rejects.toMatchObject({ status: 400 });
+			const insumo = await crearInsumoDePrueba(tx);
+			await registrarMovimientoInsumoTx(tx, {
+				insumo_id: insumo.id,
+				tipo: 'ingreso',
+				cantidad: 5,
+				empleado_id: empresa.empleado.id,
+				usuario_id: empresa.usuario.id,
+				motivo: 'Prueba'
+			});
+			const datos = {
+				insumo_id: insumo.id,
+				origen_id: empresa.deposito.id,
+				destino_id: deposito.id,
+				cantidad: 2,
+				empleado_id: empresa.empleado.id,
+				usuario_id: empresa.usuario.id
+			};
+			await expect(
+				transferirEntreDepositosTx(tx, { ...datos, empleado_id: ajena.empleado.id })
+			).rejects.toMatchObject({ status: 400 });
+			await expect(
+				transferirEntreDepositosTx(tx, { ...datos, destino_id: ajena.deposito.id })
+			).rejects.toMatchObject({ status: 400 });
+			await transferirEntreDepositosTx(tx, datos);
+			expect((await stockPorDeposito(tx, insumo.id)).map((f) => f.stock)).toEqual([3, 2]);
+			expect((await listarDepositosTx(tx)).map((d) => d.id)).toEqual([
+				empresa.deposito.id,
+				deposito.id
+			]);
+			expect(await depositosActivos(tx)).toHaveLength(2);
 		}));
 });

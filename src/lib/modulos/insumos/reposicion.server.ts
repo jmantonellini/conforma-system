@@ -253,9 +253,10 @@ export async function situacionReposicion(ejecutor: Ejecutor = db) {
 
 export async function verificarUnidadDeGrupo(
 	insumo: { id: number } | { codigo: string },
-	unidadId: number | undefined
+	unidadId: number | undefined,
+	ejecutor: Ejecutor = db
 ) {
-	const [actual] = await db
+	const [actual] = await ejecutor
 		.select({ codigo: insumos.codigo, grupo: grupos_reposicion.nombre })
 		.from(insumos)
 		.innerJoin(grupos_reposicion, eq(grupos_reposicion.id, insumos.grupo_reposicion_id))

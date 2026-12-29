@@ -1,7 +1,86 @@
 import { error } from '@sveltejs/kit';
-import { and, count, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ne, or } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
 import { depositos, lugares, movimientos_insumos } from '#lib/server/db/schema/index.ts';
+import {
+	depositoPredeterminadoTx,
+	exigirEmpleadoActivoTx,
+	saldoMovimientos,
+	transferirInsumoTx
+} from './inventario.server';
+
+export async function listarDepositosTx(tx: Tx) {
+	await depositoPredeterminadoTx(tx);
+	return tx
+		.select({
+			id: depositos.id,
+			codigo: depositos.codigo,
+			nombre: depositos.nombre,
+			direccion: depositos.direccion,
+			predeterminado: depositos.predeterminado,
+			activo: depositos.activo
+		})
+		.from(depositos)
+		.orderBy(desc(depositos.predeterminado), desc(depositos.activo), asc(depositos.nombre));
+}
+
+export const depositosActivos = (ejecutor: Ejecutor) =>
+	ejecutor
+		.select({
+			id: depositos.id,
+			nombre: depositos.nombre,
+			predeterminado: depositos.predeterminado
+		})
+		.from(depositos)
+		.where(eq(depositos.activo, true))
+		.orderBy(desc(depositos.predeterminado), asc(depositos.nombre));
+
+export const stockPorDeposito = (ejecutor: Ejecutor, insumoId: number) =>
+	ejecutor
+		.select({
+			deposito_id: depositos.id,
+			nombre: depositos.nombre,
+			predeterminado: depositos.predeterminado,
+			stock: saldoMovimientos
+		})
+		.from(movimientos_insumos)
+		.innerJoin(depositos, eq(depositos.id, movimientos_insumos.deposito_id))
+		.where(eq(movimientos_insumos.insumo_id, insumoId))
+		.groupBy(depositos.id)
+		.orderBy(desc(depositos.predeterminado), asc(depositos.nombre));
+
+async function exigirDepositoUnicoTx(
+	tx: Tx,
+	id: number | undefined,
+	{ codigo, nombre }: { codigo: string; nombre: string }
+) {
+	const repetidos = await tx
+		.select({ codigo: depositos.codigo })
+		.from(depositos)
+		.where(
+			and(
+				id ? ne(depositos.id, id) : undefined,
+				or(eq(depositos.codigo, codigo), eq(depositos.nombre, nombre))
+			)
+		)
+		.limit(2);
+	if (repetidos.some((fila) => fila.codigo === codigo)) {
+		error(400, `Ya hay un depósito con el código ${codigo}`);
+	}
+	if (repetidos.length) error(400, `Ya hay un depósito llamado ${nombre}`);
+}
+
+export async function transferirEntreDepositosTx(
+	tx: Tx,
+	{
+		motivo,
+		...datos
+	}: Omit<Parameters<typeof transferirInsumoTx>[1], 'motivo'> & { motivo?: string }
+) {
+	await exigirEmpleadoActivoTx(tx, datos.empleado_id);
+	await transferirInsumoTx(tx, { ...datos, motivo: motivo || 'Transferencia entre depósitos' });
+}
 
 export async function verificarDepositoSinLugaresTx(
 	tx: Tx,
@@ -27,6 +106,7 @@ export async function guardarDepositoTx(
 	id: number | undefined,
 	valores: { codigo: string; nombre: string; direccion: string | null; activo: boolean }
 ) {
+	await exigirDepositoUnicoTx(tx, id, valores);
 	if (!id) {
 		await tx.insert(depositos).values(valores);
 		return;

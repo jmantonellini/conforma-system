@@ -1,13 +1,21 @@
+import { error } from '@sveltejs/kit';
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
+import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	categorias_insumos,
 	contactos,
 	controlaStockInsumo,
+	depositos,
+	empleados,
+	insumo_presentaciones,
 	insumo_proveedores,
 	insumos,
 	movimientos_insumos,
 	nombreInsumo,
+	producto_insumos,
+	productos,
 	proveedores,
 	tipoInsumo,
 	tipos_insumo,
@@ -16,7 +24,11 @@ import {
 import { ocultar } from '#lib/server/auth/permissions.ts';
 import { saldoMovimientos } from '#lib/modulos/insumos/inventario.server.ts';
 import { palabrasBusqueda } from '#lib/utils/busqueda.ts';
-import { esProveedorHabitual } from './proveedores.server';
+import { asignarProveedorHabitualTx, esProveedorHabitual } from './proveedores.server';
+import type * as v from 'valibot';
+import type { InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
+import { costoConFlete } from './presentaciones';
+import { verificarUnidadDeGrupo } from './reposicion.server';
 
 export type FiltrosInsumos = {
 	search?: string;
@@ -70,8 +82,18 @@ export async function marcaCanonica(
 	return existente?.marca ?? marca;
 }
 
-export const consultaInsumos = () =>
-	db
+export async function saldosPorInsumo(ejecutor: Ejecutor, ids?: number[]) {
+	if (ids && !ids.length) return new Map<number, number>();
+	const saldos = await ejecutor
+		.select({ insumo_id: movimientos_insumos.insumo_id, saldo: saldoMovimientos })
+		.from(movimientos_insumos)
+		.where(ids ? inArray(movimientos_insumos.insumo_id, ids) : undefined)
+		.groupBy(movimientos_insumos.insumo_id);
+	return new Map(saldos.map((fila) => [fila.insumo_id, fila.saldo]));
+}
+
+export const consultaInsumos = (ejecutor: Ejecutor = db) =>
+	ejecutor
 		.select({
 			insumo: insumos,
 			nombre: nombreInsumo,
@@ -134,18 +156,10 @@ export async function listarInsumos(
 		.limit(limit)
 		.offset((page - 1) * limit);
 	const [total] = await db.select({ count: count() }).from(insumos).where(where);
-	const insumoIds = data.map((item) => item.insumo.id);
-	const saldos = insumoIds.length
-		? await db
-				.select({
-					insumo_id: movimientos_insumos.insumo_id,
-					saldo: saldoMovimientos
-				})
-				.from(movimientos_insumos)
-				.where(inArray(movimientos_insumos.insumo_id, insumoIds))
-				.groupBy(movimientos_insumos.insumo_id)
-		: [];
-	const saldosPorInsumo = new Map(saldos.map((item) => [item.insumo_id, Number(item.saldo)]));
+	const saldos = await saldosPorInsumo(
+		db,
+		data.map((item) => item.insumo.id)
+	);
 	return {
 		data: data.map(({ insumo, nombre, unidad, tipo, categoria, proveedor, controla_stock }) => ({
 			...(conImportes ? insumo : ocultar(insumo, ['costo_unitario', 'flete_porcentaje'])),
@@ -155,7 +169,7 @@ export async function listarInsumos(
 			categoria,
 			proveedor,
 			controla_stock,
-			stock: saldosPorInsumo.get(insumo.id) ?? 0
+			stock: saldos.get(insumo.id) ?? 0
 		})),
 		total: total?.count ?? 0,
 		totalPages: Math.ceil((total?.count ?? 0) / limit),
@@ -177,15 +191,177 @@ export async function opcionesInsumos(conImportes: boolean) {
 			.from(insumos)
 			.where(eq(insumos.activo, true))
 			.orderBy(asc(insumos.codigo)),
-		db
-			.select({ insumo_id: movimientos_insumos.insumo_id, saldo: saldoMovimientos })
-			.from(movimientos_insumos)
-			.groupBy(movimientos_insumos.insumo_id)
+		saldosPorInsumo(db)
 	]);
-	const saldoPorInsumo = new Map(saldos.map((fila) => [fila.insumo_id, fila.saldo]));
 	return filas.map((fila) => ({
 		...fila,
 		costo_unitario: conImportes ? fila.costo_unitario : null,
-		stock: saldoPorInsumo.get(fila.id) ?? 0
+		stock: saldos.get(fila.id) ?? 0
 	}));
+}
+
+export function movimientosInsumos(
+	ejecutor: Ejecutor,
+	{ orden_id, insumo_id, limit = 50 }: { orden_id?: number; insumo_id?: number; limit?: number }
+) {
+	return ejecutor
+		.select({
+			id: movimientos_insumos.id,
+			tipo: movimientos_insumos.tipo,
+			fuente: movimientos_insumos.fuente,
+			lote_id: movimientos_insumos.lote_id,
+			cantidad: movimientos_insumos.cantidad,
+			motivo: movimientos_insumos.motivo,
+			created_at: movimientos_insumos.created_at,
+			deposito: depositos.nombre,
+			insumo: {
+				id: insumos.id,
+				codigo: insumos.codigo,
+				nombre: nombreInsumo,
+				unidad: unidadInsumo
+			},
+			empleado: { id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido },
+			orden_fabricacion_id: movimientos_insumos.orden_fabricacion_id
+		})
+		.from(movimientos_insumos)
+		.innerJoin(insumos, eq(movimientos_insumos.insumo_id, insumos.id))
+		.innerJoin(empleados, eq(movimientos_insumos.empleado_id, empleados.id))
+		.innerJoin(depositos, eq(movimientos_insumos.deposito_id, depositos.id))
+		.where(
+			and(
+				orden_id ? eq(movimientos_insumos.orden_fabricacion_id, orden_id) : undefined,
+				insumo_id ? eq(movimientos_insumos.insumo_id, insumo_id) : undefined
+			)
+		)
+		.orderBy(desc(movimientos_insumos.created_at), desc(movimientos_insumos.id))
+		.limit(limit);
+}
+
+export async function insumoPorId(ejecutor: Ejecutor, id: number, conImportes: boolean) {
+	const [resultado] = await consultaInsumos(ejecutor).where(eq(insumos.id, id)).limit(1);
+	if (!resultado) error(404, 'Insumo no encontrado');
+
+	const [saldos, usos] = await Promise.all([
+		saldosPorInsumo(ejecutor, [id]),
+		ejecutor
+			.select({
+				id: productos.id,
+				codigo: productos.codigo,
+				nombre: productos.nombre,
+				cantidad: producto_insumos.cantidad
+			})
+			.from(producto_insumos)
+			.innerJoin(productos, eq(productos.id, producto_insumos.producto_id))
+			.where(eq(producto_insumos.insumo_id, id))
+			.orderBy(productos.nombre)
+	]);
+
+	const { insumo, nombre, ...resto } = resultado;
+	return {
+		...(conImportes ? insumo : ocultar(insumo, ['costo_unitario', 'flete_porcentaje'])),
+		nombre_completo: nombre,
+		...resto,
+		stock: saldos.get(id) ?? 0,
+		usos
+	};
+}
+
+async function exigirReferenciasInsumo(
+	tx: Tx,
+	data: { proveedor_id?: number | null; categoria_id?: number | null }
+) {
+	await exigirExistentes(tx, proveedores, data.proveedor_id || null, 'Proveedor no encontrado');
+	await exigirExistentes(
+		tx,
+		categorias_insumos,
+		data.categoria_id || null,
+		'Categoría no encontrada'
+	);
+}
+
+type Catalogo = { tipo_id?: number; unidad_id?: number };
+
+function valoresInsumo(
+	data: v.InferOutput<typeof InsumoSchema> | v.InferOutput<typeof InsumoSchemaUpdate>
+) {
+	return {
+		codigo: data.codigo,
+		nombre: data.nombre,
+		marca: data.marca,
+		variante: data.variante,
+		observaciones: data.observaciones,
+		categoria_id: data.categoria_id || undefined
+	};
+}
+
+export async function crearInsumoTx(
+	tx: Tx,
+	data: v.InferOutput<typeof InsumoSchema>,
+	catalogo: Catalogo,
+	conImportes: boolean
+) {
+	await exigirReferenciasInsumo(tx, data);
+	const [creado] = await tx
+		.insert(insumos)
+		.values({
+			...valoresInsumo(data),
+			flete_porcentaje: conImportes ? data.flete_porcentaje : 0,
+			costo_unitario: conImportes ? costoConFlete(data.costo_unitario, data.flete_porcentaje) : 0,
+			...catalogo,
+			created_at: new Date(),
+			updated_at: new Date()
+		})
+		.returning();
+	if (data.proveedor_id) await asignarProveedorHabitualTx(tx, creado.id, data.proveedor_id);
+	if (data.copiar_de) {
+		const presentaciones = await tx
+			.select({ nombre: insumo_presentaciones.nombre, factor: insumo_presentaciones.factor })
+			.from(insumo_presentaciones)
+			.where(
+				and(
+					eq(insumo_presentaciones.insumo_id, data.copiar_de),
+					eq(insumo_presentaciones.activo, true)
+				)
+			);
+		if (presentaciones.length) {
+			await tx
+				.insert(insumo_presentaciones)
+				.values(presentaciones.map((p) => ({ ...p, insumo_id: creado.id })));
+		}
+	}
+	return creado;
+}
+
+export async function actualizarInsumoTx(
+	tx: Tx,
+	data: v.InferOutput<typeof InsumoSchemaUpdate>,
+	catalogo: Catalogo,
+	conImportes: boolean
+) {
+	const id = Number(data.id);
+	await exigirReferenciasInsumo(tx, data);
+	await verificarUnidadDeGrupo({ id }, catalogo.unidad_id, tx);
+	const [insumo] = await tx
+		.update(insumos)
+		.set({
+			...valoresInsumo(data),
+			...(conImportes
+				? {
+						flete_porcentaje: data.flete_porcentaje,
+						costo_unitario: costoConFlete(data.costo_unitario, data.flete_porcentaje)
+					}
+				: {}),
+			...catalogo,
+			updated_at: new Date()
+		})
+		.where(eq(insumos.id, id))
+		.returning();
+	return insumo;
+}
+
+export async function desactivarInsumo(ejecutor: Ejecutor, id: number) {
+	await ejecutor
+		.update(insumos)
+		.set({ activo: false, updated_at: new Date() })
+		.where(eq(insumos.id, id));
 }

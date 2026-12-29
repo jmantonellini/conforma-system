@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Tx } from '#lib/server/db/index.ts';
 import { crearInsumoDePrueba, type EmpresaDePrueba } from '#lib/server/db/prueba.ts';
-import { comoEmpresa, conDb } from '#lib/server/db/prueba-datos.ts';
+import { comoEmpresa, conDb, crearProductoDePrueba } from '#lib/server/db/prueba-datos.ts';
 import {
 	lotes_consumo,
 	movimientos_insumos,
-	ordenes_fabricacion
+	ordenes_fabricacion,
+	producto_insumos
 } from '#lib/server/db/schema/index.ts';
-import { registrarLoteConsumoTx } from './consumo.server';
+import { pendientesRecetaTx, registrarLoteConsumoTx } from './consumo.server';
 import { obtenerSaldoInsumoTx, registrarMovimientoInsumoTx } from './inventario.server';
 
 const conStock = async (tx: Tx, empresa: EmpresaDePrueba, cantidad: number) => {
@@ -74,5 +75,40 @@ describe('lote de consumo', () => {
 			await expect(
 				registrarLoteConsumoTx(tx, lote(empresa, [{ insumo_id: otra.insumo, cantidad: 1 }]))
 			).rejects.toMatchObject({ status: 404 });
+		}));
+});
+
+describe('pendientes de la receta', () => {
+	it('descuenta lo consumido y no lee órdenes de otra empresa', () =>
+		conDb(async ({ tx, empresa, ajena }) => {
+			const crearOrden = async (insumo_id: number) => {
+				const producto = await crearProductoDePrueba(tx);
+				await tx
+					.insert(producto_insumos)
+					.values({ producto_id: producto.id, insumo_id, cantidad: 5 });
+				const [orden] = await tx
+					.insert(ordenes_fabricacion)
+					.values({
+						nombre_trabajo: 'Stock',
+						cantidad_total: 1,
+						es_para_stock: true,
+						producto_id: producto.id
+					})
+					.returning();
+				return orden.id;
+			};
+			const otra = await comoEmpresa(tx, ajena, empresa, async () =>
+				crearOrden((await conStock(tx, ajena, 1)).id)
+			);
+			const insumo = await conStock(tx, empresa, 10);
+			const orden = await crearOrden(insumo.id);
+			await registrarLoteConsumoTx(
+				tx,
+				lote(empresa, [{ insumo_id: insumo.id, cantidad: 2 }], { orden_fabricacion_id: orden })
+			);
+			expect(await pendientesRecetaTx(tx, orden)).toMatchObject([
+				{ insumo_id: insumo.id, requerido: 5, consumido: 2, pendiente: 3, stock: 8 }
+			]);
+			expect(await pendientesRecetaTx(tx, otra)).toEqual([]);
 		}));
 });
