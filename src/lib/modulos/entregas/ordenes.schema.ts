@@ -40,6 +40,13 @@ export const PrepararSchema = v.object({
 
 export const EntregarSchema = v.object({
 	id: idSchema,
+	clave: v.pipe(v.string(), v.uuid()),
+	usuario_id: idSchema,
+	entregada_at: v.pipe(
+		v.string(),
+		v.isoTimestamp(),
+		v.transform((valor) => new Date(valor))
+	),
 	recibio: v.pipe(v.string(), v.trim(), v.nonEmpty('Indicá quién recibió'), v.maxLength(120)),
 	lineas: v.pipe(
 		v.array(v.object({ linea_id: idSchema, cantidad: cantidadHasta })),

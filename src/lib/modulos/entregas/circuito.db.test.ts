@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { and, count, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { Tx } from '#lib/server/db/index.ts';
@@ -26,8 +27,10 @@ import {
 	prepararOrdenTx,
 	reabrirOrdenTx
 } from './circuito.server';
+import { comprobantesEntrega } from './comprobantes.server';
 import { obtenerOrdenEntrega } from './consultas.server';
 import { guardarOrdenEntregaTx, lineasDeOrdenTx } from './ordenes.server';
+import { ordenesEnReparto } from './reparto.server';
 
 const crearLugar = async (tx: Tx, { cliente, deposito }: EmpresaDePrueba) =>
 	(
@@ -71,6 +74,15 @@ async function preparar(
 	return { id, actor, lineas: guardadas };
 }
 
+const entrega = (id: number, lineas: { linea_id: number; cantidad: number }[]) => ({
+	id,
+	clave: randomUUID(),
+	usuario_id: 1,
+	entregada_at: new Date(),
+	recibio: 'Eva',
+	lineas
+});
+
 const estadoDe = async (tx: Tx, id: number) =>
 	(await tx.select().from(ordenes_entrega).where(eq(ordenes_entrega.id, id)))[0].estado;
 
@@ -90,9 +102,9 @@ describe('circuito de una entrega', () => {
 			expect(await saldo()).toBe(4);
 
 			await expect(
-				entregarOrdenTx(tx, { id, recibio: 'Eva', lineas: cantidades(lineas, 7) }, actor)
+				entregarOrdenTx(tx, entrega(id, cantidades(lineas, 7)), actor)
 			).rejects.toMatchObject({ status: 400 });
-			await entregarOrdenTx(tx, { id, recibio: 'Eva', lineas: cantidades(lineas, 5) }, actor);
+			await entregarOrdenTx(tx, entrega(id, cantidades(lineas, 5)), actor);
 			expect(await saldo()).toBe(5);
 			expect(await obtenerOrdenEntrega(id, actor.acceso, tx)).toMatchObject({
 				estado: 'entregada',
@@ -109,7 +121,7 @@ describe('circuito de una entrega', () => {
 				{ insumo_id: insumo.id, cantidad: 4 }
 			]);
 			await prepararOrdenTx(tx, { id, lineas: cantidades(lineas, 4) }, actor);
-			await entregarOrdenTx(tx, { id, recibio: 'Eva', lineas: cantidades(lineas, 3) }, actor);
+			await entregarOrdenTx(tx, entrega(id, cantidades(lineas, 3)), actor);
 			expect(await obtenerSaldoInsumoTx(tx, insumo.id)).toBe(7);
 
 			await tx.update(insumos).set({ activo: false }).where(eq(insumos.id, insumo.id));
@@ -243,6 +255,60 @@ describe('circuito de una entrega', () => {
 			});
 		}));
 
+	it('repetir el mismo envío no entrega dos veces y otro distinto se rechaza', () =>
+		conBaseDePrueba(async ({ tx, empresa }) => {
+			const insumo = await crearInsumoDePrueba(tx);
+			await ingresar(tx, empresa, insumo.id, 10);
+			const { id, actor, lineas } = await preparar(tx, empresa, [
+				{ insumo_id: insumo.id, cantidad: 4 }
+			]);
+			await prepararOrdenTx(tx, { id, lineas: cantidades(lineas, 4) }, actor);
+			const datos = entrega(id, cantidades(lineas, 4));
+			const firma = {
+				categoria: 'firma_recibe' as const,
+				nombre_original: 'firma.webp',
+				archivo_key: 'e1/entrega/1-a.webp',
+				tamano_bytes: 10,
+				miniatura: false
+			};
+			expect(await entregarOrdenTx(tx, datos, actor, [firma])).toBe(true);
+			expect(await entregarOrdenTx(tx, datos, actor, [firma])).toBe(false);
+			expect(await obtenerSaldoInsumoTx(tx, insumo.id)).toBe(6);
+			expect(await comprobantesEntrega(id, tx)).toMatchObject([
+				{ categoria: 'firma_recibe', clave: firma.archivo_key }
+			]);
+			await expect(
+				entregarOrdenTx(tx, entrega(id, cantidades(lineas, 4)), actor)
+			).rejects.toMatchObject({ status: 409 });
+			expect(await obtenerOrdenEntrega(id, actor.acceso, tx)).toMatchObject({
+				entrego: 'Ana Paz'
+			});
+		}));
+
+	it('en reparto quedan las preparadas y cargadas de los lugares propios', () =>
+		conBaseDePrueba(async ({ tx, empresa }) => {
+			const insumo = await crearInsumoDePrueba(tx, { nombre: 'Papel' });
+			await ingresar(tx, empresa, insumo.id, 10);
+			const { id, actor, lineas } = await preparar(tx, empresa, [
+				{ insumo_id: insumo.id, cantidad: 4 }
+			]);
+			expect(await ordenesEnReparto(actor.acceso, tx)).toEqual([]);
+			await prepararOrdenTx(tx, { id, lineas: cantidades(lineas, 3) }, actor);
+			await cargarOrdenTx(tx, id, actor);
+			expect(await ordenesEnReparto(actor.acceso, tx)).toMatchObject([
+				{
+					id,
+					codigo: 'OE-00001',
+					estado: 'en_vehiculo',
+					lugar: 'Centro',
+					lineas: [{ id: lineas[0].id, nombre: 'Papel', preparada: 3 }]
+				}
+			]);
+			expect(await ordenesEnReparto({ ...actor.acceso, todos: false }, tx)).toEqual([]);
+			await entregarOrdenTx(tx, entrega(id, cantidades(lineas, 3)), actor);
+			expect(await ordenesEnReparto(actor.acceso, tx)).toEqual([]);
+		}));
+
 	it('un supervisor solo entrega en sus lugares', () =>
 		conBaseDePrueba(async ({ tx, empresa }) => {
 			const insumo = await crearInsumoDePrueba(tx);
@@ -252,11 +318,11 @@ describe('circuito de una entrega', () => {
 			]);
 			await prepararOrdenTx(tx, { id, lineas: cantidades(lineas, 1) }, actor);
 			const supervisor = { ...actor, acceso: { ...actor.acceso, todos: false } };
-			const entrega = { id, recibio: 'Eva', lineas: cantidades(lineas, 1) };
-			await expect(entregarOrdenTx(tx, entrega, supervisor)).rejects.toMatchObject({ status: 404 });
+			const datos = entrega(id, cantidades(lineas, 1));
+			await expect(entregarOrdenTx(tx, datos, supervisor)).rejects.toMatchObject({ status: 404 });
 			const [{ lugar_id }] = await tx.select().from(ordenes_entrega);
 			await tx.insert(lugar_responsables).values({ lugar_id, usuario_id: empresa.usuario.id });
-			await entregarOrdenTx(tx, entrega, supervisor);
+			await entregarOrdenTx(tx, datos, supervisor);
 			expect(await estadoDe(tx, id)).toBe('entregada');
 		}));
 });

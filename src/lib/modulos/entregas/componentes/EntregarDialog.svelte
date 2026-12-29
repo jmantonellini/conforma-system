@@ -1,34 +1,41 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormTexto, Modal } from '#lib/ui/index.ts';
-	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
+	import { Modal } from '#lib/ui/index.ts';
 	import type { OrdenEntregaCompleta } from '../consultas.server';
-	import { entregarOrden } from '../ordenes.remote';
+	import { getOrdenEntrega } from '../ordenes.remote';
+	import { crearEntrega, enviarEntrega } from '../reparto/envio';
+	import type { CargaEntrega, EntregaPendiente } from '../reparto/tipos';
+	import FormEntrega from './FormEntrega.svelte';
 
 	let { orden }: { orden: OrdenEntregaCompleta } = $props();
 
-	const formato = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
-	const lineas = $derived(orden.lineas.filter((linea) => linea.cantidad_preparada));
 	let abierto = $state(false);
 	let guardando = $state(false);
-	let recibio = $state('');
-	let cantidades = $state<Record<number, string>>({});
+	let completa = $state(false);
+	let intento: EntregaPendiente | null = null;
 
-	const numero = (texto: string | undefined) => parsearNumeroDecimal(texto ?? '') ?? 0;
-	const excedida = $derived(
-		lineas.some((linea) => numero(cantidades[linea.id]) > (linea.cantidad_preparada ?? 0))
+	const lineas = $derived(
+		orden.lineas.map(({ id, nombre, unidad, cantidad_preparada }) => ({
+			id,
+			nombre,
+			unidad,
+			preparada: cantidad_preparada ?? 0
+		}))
 	);
+	const ESPERA = {
+		conexion:
+			'No hay conexión con el servidor. Volvé a intentar o usá Reparto, que guarda sin señal.',
+		sesion: 'La sesión venció: volvé a ingresar',
+		permiso: 'No tenés permiso para entregar'
+	};
 
 	export function abrir() {
-		recibio = '';
-		cantidades = Object.fromEntries(
-			orden.lineas.map((linea) => [linea.id, String(linea.cantidad_preparada ?? 0)])
-		);
+		intento = null;
 		abierto = true;
 	}
 
-	async function guardar(evento: SubmitEvent) {
-		evento.preventDefault();
+	async function entregar(carga: CargaEntrega) {
 		if (guardando) return;
 		await intentar(
 			{
@@ -37,14 +44,16 @@
 				pendiente: (activo) => (guardando = activo)
 			},
 			async () => {
-				await entregarOrden({
-					id: orden.id,
-					recibio,
-					lineas: orden.lineas.map((linea) => ({
-						linea_id: linea.id,
-						cantidad: numero(cantidades[linea.id])
-					}))
-				});
+				const nueva = crearEntrega(
+					page.data.user.id,
+					{ id: orden.id, codigo: orden.codigo, lugar: orden.lugar.nombre },
+					carga
+				);
+				intento = { ...nueva, clave: intento?.clave ?? nueva.clave };
+				const resultado = await enviarEntrega(intento);
+				if (resultado.tipo === 'espera') throw new Error(ESPERA[resultado.motivo]);
+				if (resultado.tipo === 'rechazada') throw new Error(resultado.mensaje);
+				await getOrdenEntrega(orden.id).refresh();
 				abierto = false;
 			}
 		);
@@ -60,39 +69,8 @@
 		etiqueta: 'Registrar entrega',
 		form: 'entregar-orden',
 		pendiente: guardando,
-		deshabilitada: !recibio.trim() || excedida
+		deshabilitada: !completa
 	}}
 >
-	<form id="entregar-orden" class="flex flex-col gap-bloque" onsubmit={guardar}>
-		<FormTexto
-			label="Recibió"
-			id="entrega-recibio"
-			maxlength={120}
-			placeholder="Nombre y apellido"
-			required
-			bind:value={recibio}
-		/>
-		<ul class="divide-y divide-base-300">
-			{#each lineas as linea (linea.id)}
-				<li class="flex items-center gap-grupo py-celda">
-					<div class="min-w-0 flex-1">
-						<p>{linea.nombre}</p>
-						<p class="secundario">
-							Preparado: {formato.format(linea.cantidad_preparada ?? 0)}
-							{linea.unidad}
-						</p>
-					</div>
-					<input
-						class={[
-							'numero input w-28',
-							numero(cantidades[linea.id]) > (linea.cantidad_preparada ?? 0) && 'input-error'
-						]}
-						aria-label={`Cantidad entregada de ${linea.nombre}`}
-						inputmode="decimal"
-						bind:value={cantidades[linea.id]}
-					/>
-				</li>
-			{/each}
-		</ul>
-	</form>
+	<FormEntrega id="entregar-orden" {lineas} bind:completa alEntregar={entregar} />
 </Modal>

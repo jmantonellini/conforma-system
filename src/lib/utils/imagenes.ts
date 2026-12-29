@@ -3,10 +3,10 @@ const CALIDAD = 0.85;
 const LIVIANA = 1.5 * 1024 * 1024;
 const FORMATOS_DIRECTOS = ['image/jpeg', 'image/png', 'image/webp'];
 
-const escalaPara = (ancho: number, alto: number) =>
-	Math.min(1, LADO_MAXIMO / Math.max(ancho, alto));
+const escalaPara = (ancho: number, alto: number, lado: number) =>
+	Math.min(1, lado / Math.max(ancho, alto));
 
-export async function achicarImagen(archivo: File): Promise<File> {
+export async function achicarImagen(archivo: File, lado = LADO_MAXIMO): Promise<File> {
 	if (!archivo.type.startsWith('image/') || archivo.type === 'image/gif') return archivo;
 	let imagen: ImageBitmap;
 	try {
@@ -15,7 +15,7 @@ export async function achicarImagen(archivo: File): Promise<File> {
 		return archivo;
 	}
 	try {
-		const escala = escalaPara(imagen.width, imagen.height);
+		const escala = escalaPara(imagen.width, imagen.height, lado);
 		if (escala === 1 && archivo.size <= LIVIANA && FORMATOS_DIRECTOS.includes(archivo.type))
 			return archivo;
 		const lienzo = document.createElement('canvas');

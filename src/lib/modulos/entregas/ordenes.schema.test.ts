@@ -26,6 +26,16 @@ describe('esquemas de entregas', () => {
 	});
 
 	it('no se entrega sin decir quién recibió', () => {
-		expect(valida(EntregarSchema, { id: 1, recibio: '  ', lineas: [] })).toBe(false);
+		const entrega = {
+			id: 1,
+			clave: '7c1f6a52-5d0e-4c1b-9d8e-2f4b8a6c1d3e',
+			usuario_id: 1,
+			entregada_at: '2026-12-29T12:00:00.000Z',
+			recibio: 'Eva',
+			lineas: []
+		};
+		expect(valida(EntregarSchema, entrega)).toBe(true);
+		expect(valida(EntregarSchema, { ...entrega, recibio: '  ' })).toBe(false);
+		expect(valida(EntregarSchema, { ...entrega, clave: 'x' })).toBe(false);
 	});
 });

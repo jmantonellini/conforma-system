@@ -31,6 +31,11 @@ export type AccionEntrega = keyof typeof DESDE;
 export const admiteAccion = (estado: EstadoEntrega, accion: AccionEntrega) =>
 	(DESDE[accion] as readonly EstadoEntrega[]).includes(estado);
 
+export const fechaDeEntrega = (informada: Date, creada: Date, ahora = new Date()) =>
+	new Date(Math.min(Math.max(informada.getTime(), creada.getTime()), ahora.getTime()));
+
+export const FOTOS_POR_ENTREGA = 4;
+
 export const formatearOrdenEntrega = (numero: number) => `OE-${String(numero).padStart(5, '0')}`;
 
 export const ORDEN_ORDENES_ENTREGA = [

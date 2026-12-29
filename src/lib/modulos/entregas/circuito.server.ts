@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { registrarAuditoria, type AccionAuditada } from '#lib/server/auditoria.ts';
 import type { Tx } from '#lib/server/db/index.ts';
 import {
+	adjuntos,
 	controlaStockInsumo,
 	insumos,
 	lugares,
@@ -18,10 +19,11 @@ import {
 } from '#lib/modulos/insumos/inventario.server.ts';
 import { hayStockSuficiente } from '#lib/modulos/insumos/inventario.ts';
 import { enUnidadBase } from '#lib/modulos/insumos/presentaciones.ts';
-import type { AccesoEntregas } from './acceso.server';
+import type { Ejecutor } from '#lib/server/estados.ts';
+import { lugarAccesible, type AccesoEntregas } from './acceso.server';
 import type { DatosEntregar, DatosPreparar } from './ordenes.schema';
 import { bloquearOrdenTx, lineasDeOrdenTx } from './ordenes.server';
-import { formatearOrdenEntrega } from './tipos';
+import { fechaDeEntrega, formatearOrdenEntrega } from './tipos';
 
 export type Actor = { acceso: AccesoEntregas; empleadoId: number | null };
 type Orden = Awaited<ReturnType<typeof bloquearOrdenTx>>;
@@ -225,7 +227,32 @@ export async function reabrirOrdenTx(tx: Tx, id: number, actor: Actor) {
 	await cambiarEstadoTx(tx, orden, { estado: 'por_preparar' }, 'reapertura', '', actor);
 }
 
-export async function entregarOrdenTx(tx: Tx, datos: DatosEntregar, actor: Actor) {
+export type Comprobante = Pick<
+	typeof adjuntos.$inferInsert,
+	'categoria' | 'nombre_original' | 'archivo_key' | 'tamano_bytes' | 'miniatura'
+>;
+
+export async function entregaRegistrada(
+	ejecutor: Ejecutor,
+	{ id, clave }: Pick<DatosEntregar, 'id' | 'clave'>,
+	acceso: AccesoEntregas
+) {
+	const [orden] = await ejecutor
+		.select({ clave: ordenes_entrega.entrega_clave })
+		.from(ordenes_entrega)
+		.where(and(eq(ordenes_entrega.id, id), lugarAccesible(ordenes_entrega.lugar_id, acceso)))
+		.for('update');
+	if (!orden) error(404, 'Orden de entrega no encontrada');
+	return orden.clave === clave;
+}
+
+export async function entregarOrdenTx(
+	tx: Tx,
+	datos: DatosEntregar,
+	actor: Actor,
+	comprobantes: Comprobante[] = []
+) {
+	if (await entregaRegistrada(tx, datos, actor.acceso)) return false;
 	const orden = await bloquearOrdenTx(tx, datos.id, 'entregar', actor.acceso);
 	const pares = await emparejarLineasTx(tx, orden.id, datos.lineas);
 	const lineas = pares.map(({ linea, datos: { cantidad } }) => {
@@ -256,13 +283,29 @@ export async function entregarOrdenTx(tx: Tx, datos: DatosEntregar, actor: Actor
 	await cambiarEstadoTx(
 		tx,
 		orden,
-		{ estado: 'entregada', recibio: datos.recibio, entregada_at: new Date() },
+		{
+			estado: 'entregada',
+			recibio: datos.recibio,
+			entregada_at: fechaDeEntrega(datos.entregada_at, orden.created_at ?? orden.fecha),
+			entregada_por: actor.acceso.usuarioId,
+			entrega_clave: datos.clave
+		},
 		'entrega_hecha',
 		[`Recibió ${datos.recibio}`, resumenFaltantes(incompletas, 'con menos de lo preparado')]
 			.filter(Boolean)
 			.join('. '),
 		actor
 	);
+	if (comprobantes.length) {
+		await tx.insert(adjuntos).values(
+			comprobantes.map((comprobante) => ({
+				...comprobante,
+				orden_entrega_id: orden.id,
+				mime_type: 'image/webp'
+			}))
+		);
+	}
+	return true;
 }
 
 export async function anularOrdenTx(

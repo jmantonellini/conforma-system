@@ -2,17 +2,12 @@ import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { historialAuditoria } from '#lib/server/auditoria.ts';
-import { requireAlguno, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { tienePermiso } from '#lib/server/auth/permissions.ts';
 import { direction } from '#lib/server/listados.ts';
 import { depositosActivos } from '#lib/modulos/insumos/depositos.server.ts';
 import { requireEntregas } from './acceso.server';
-import {
-	anularOrdenTx,
-	cargarOrdenTx,
-	entregarOrdenTx,
-	prepararOrdenTx,
-	reabrirOrdenTx
-} from './circuito.server';
+import { anularOrdenTx, cargarOrdenTx, prepararOrdenTx, reabrirOrdenTx } from './circuito.server';
+import { comprobantesEntrega } from './comprobantes.server';
 import {
 	insumosEntrega,
 	listarOrdenesEntrega,
@@ -21,13 +16,7 @@ import {
 } from './consultas.server';
 import { NOTAS_ENTREGA } from './filtros-ordenes';
 import { listarLugares } from './lugares.server';
-import {
-	AnularSchema,
-	EntregarSchema,
-	OrdenEntregaSchema,
-	PrepararSchema,
-	idSchema
-} from './ordenes.schema';
+import { AnularSchema, OrdenEntregaSchema, PrepararSchema, idSchema } from './ordenes.schema';
 import { eliminarOrdenEntregaTx, guardarOrdenEntregaTx } from './ordenes.server';
 import { ESTADOS_ENTREGA, ORDEN_ORDENES_ENTREGA } from './tipos';
 
@@ -52,7 +41,15 @@ export const getOrdenesEntrega = query(
 export const getOrdenEntrega = query(idSchema, async (id) => {
 	const { acceso } = await requireEntregas('view');
 	const orden = await obtenerOrdenEntrega(id, acceso);
-	return { ...orden, historial: await historialAuditoria('orden_entrega', [id]) };
+	const [historial, comprobantes] = await Promise.all([
+		historialAuditoria('orden_entrega', [id]),
+		comprobantesEntrega(id)
+	]);
+	return {
+		...orden,
+		historial,
+		comprobantes: comprobantes.map(({ id, categoria, nombre }) => ({ id, categoria, nombre }))
+	};
 });
 
 export const getDepositosEntrega = query(async () => {
@@ -109,18 +106,6 @@ export const reabrirOrden = command(idSchema, async (id) => {
 	const actor = await actorPreparacion();
 	await db.transaction((tx) => reabrirOrdenTx(tx, id, actor));
 	await getOrdenEntrega(id).refresh();
-});
-
-export const entregarOrden = command(EntregarSchema, async (datos) => {
-	const user = await requireAlguno([
-		['entregas', 'edit'],
-		['entregas', 'preparar']
-	]);
-	const { acceso } = await requireEntregas('view');
-	await db.transaction((tx) =>
-		entregarOrdenTx(tx, datos, { acceso, empleadoId: user.empleado_id })
-	);
-	await getOrdenEntrega(datos.id).refresh();
 });
 
 export const anularOrden = command(AnularSchema, async (datos) => {

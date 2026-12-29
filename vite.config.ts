@@ -33,6 +33,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			serviceWorker: { register: false },
 			outDir: pruebaConBase ? '.svelte-kit/pruebas' : '.svelte-kit',
 			experimental: { remoteFunctions: true }
 		})

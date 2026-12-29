@@ -14,11 +14,13 @@
 		parametro
 	} from '#lib/ui/index.ts';
 	import IndicadorNotas from '#lib/modulos/entregas/componentes/IndicadorNotas.svelte';
+	import AvisoSinEnviar from '#lib/modulos/entregas/componentes/AvisoSinEnviar.svelte';
 	import { leerFiltrosOrdenesEntrega } from '#lib/modulos/entregas/filtros-ordenes.ts';
 	import { getSupervisores } from '#lib/modulos/entregas/lugares.remote.ts';
 	import { getDepositosEntrega, getOrdenesEntrega } from '#lib/modulos/entregas/ordenes.remote.ts';
 	import { ESTADOS_ENTREGA, ESTADO_ENTREGA, admiteAccion } from '#lib/modulos/entregas/tipos.ts';
 	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
+	import { can } from '#lib/utils/permissions.ts';
 
 	const busqueda = $derived(parametro('search'));
 	const consulta = deRuta('/(app)/entregas', () =>
@@ -34,6 +36,7 @@
 		estaVencido(orden.fecha_entrega);
 </script>
 
+<AvisoSinEnviar />
 <Listado
 	titulo="Órdenes de entrega"
 	datos={ordenes.data}
@@ -44,6 +47,11 @@
 	vacio="No hay órdenes de entrega para estos filtros"
 >
 	{#snippet acciones()}
+		{#if ['edit', 'preparar'].some( (accion) => can(page.data.user, page.data.permisos, 'entregas', accion) )}
+			<a class="btn btn-sm" href={resolve('reparto')} data-sveltekit-reload>
+				<Icono nombre="camion" /> Reparto
+			</a>
+		{/if}
 		<Can modulo="entregas" accion="create">
 			<a class="btn btn-primary btn-sm" href={resolve('entregas/nueva')}>
 				<Icono nombre="mas_simple" /> Nueva orden

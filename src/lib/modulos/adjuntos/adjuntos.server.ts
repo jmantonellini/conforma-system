@@ -10,12 +10,18 @@ export const ENTIDADES_ADJUNTO = {
 	pedido: { columna: adjuntos.pedido_id, modulo: Modulos.PEDIDOS },
 	fabricacion: { columna: adjuntos.orden_fabricacion_id, modulo: Modulos.FABRICACION },
 	producto: { columna: adjuntos.producto_id, modulo: Modulos.PRODUCTOS },
-	unidad: { columna: adjuntos.unidad_fabricacion_id, modulo: Modulos.FABRICACION }
+	unidad: { columna: adjuntos.unidad_fabricacion_id, modulo: Modulos.FABRICACION },
+	entrega: { columna: adjuntos.orden_entrega_id, modulo: Modulos.ENTREGAS }
 } as const satisfies Record<TipoEntidadAdjunto, unknown>;
 
 type FilaPropietario = Pick<
 	typeof adjuntos.$inferSelect,
-	'cotizacion_id' | 'pedido_id' | 'orden_fabricacion_id' | 'producto_id' | 'unidad_fabricacion_id'
+	| 'cotizacion_id'
+	| 'pedido_id'
+	| 'orden_fabricacion_id'
+	| 'producto_id'
+	| 'unidad_fabricacion_id'
+	| 'orden_entrega_id'
 >;
 
 export function propietarioAdjunto(fila: FilaPropietario): Adjunto['propietario'] | null {
@@ -24,6 +30,7 @@ export function propietarioAdjunto(fila: FilaPropietario): Adjunto['propietario'
 	if (fila.orden_fabricacion_id) return { tipo: 'fabricacion', id: fila.orden_fabricacion_id };
 	if (fila.producto_id) return { tipo: 'producto', id: fila.producto_id };
 	if (fila.unidad_fabricacion_id) return { tipo: 'unidad', id: fila.unidad_fabricacion_id };
+	if (fila.orden_entrega_id) return { tipo: 'entrega', id: fila.orden_entrega_id };
 	return null;
 }
 

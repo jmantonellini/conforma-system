@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
+	import { almacenReparto } from '#lib/modulos/entregas/reparto/almacen.ts';
 	import { enviarFeedback, logout } from '#lib/modulos/auth/auth.remote.ts';
 	import type { UsuarioSesion } from '#lib/server/auth/permissions.ts';
 	import { can, veAlgunImporte } from '#lib/utils/permissions.ts';
@@ -66,6 +67,7 @@
 
 	async function salir() {
 		await logout();
+		await almacenReparto.olvidarDatos().catch(() => {});
 		await goto(resolve('login'));
 	}
 </script>

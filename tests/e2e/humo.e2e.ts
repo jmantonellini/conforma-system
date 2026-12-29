@@ -58,6 +58,7 @@ const grupos: Record<string, Pantalla[]> = {
 		[`/entregas/${ID}`, 'Preparar'],
 		[`/entregas/${ID}/editar`],
 		[`/entregas/${ID + 1}`, 'Entregar', 'Cargar en vehículo'],
+		['/reparto', 'Entregar'],
 		['/entregas/lugares', 'Nuevo lugar', 'Editar']
 	],
 	finanzas: [

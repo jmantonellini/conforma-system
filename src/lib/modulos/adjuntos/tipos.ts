@@ -8,11 +8,20 @@ export const ENTIDAD_ADJUNTO = Object.freeze({
 	PEDIDO: 'pedido',
 	FABRICACION: 'fabricacion',
 	PRODUCTO: 'producto',
-	UNIDAD: 'unidad'
+	UNIDAD: 'unidad',
+	ENTREGA: 'entrega'
 } as const);
 export type TipoEntidadAdjunto = (typeof ENTIDAD_ADJUNTO)[keyof typeof ENTIDAD_ADJUNTO];
 
-export type CategoriaAdjunto = 'general' | 'plano' | 'portada' | 'recepcion' | 'despacho';
+export type CategoriaAdjunto =
+	| 'general'
+	| 'plano'
+	| 'portada'
+	| 'recepcion'
+	| 'despacho'
+	| 'entrega'
+	| 'firma_recibe'
+	| 'firma_entrega';
 
 export type Adjunto = {
 	id: number;

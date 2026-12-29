@@ -8,7 +8,8 @@ import {
 	pgTable,
 	serial,
 	text,
-	uniqueIndex
+	uniqueIndex,
+	uuid
 } from 'drizzle-orm/pg-core';
 import { usuarios } from './acceso';
 import { ESTADOS_ENTREGA } from '#lib/modulos/entregas/tipos.ts';
@@ -88,6 +89,10 @@ export const ordenes_entrega = pgTable(
 		notas: text('notas'),
 		recibio: text('recibio'),
 		entregada_at: fecha('entregada_at'),
+		entregada_por: integer('entregada_por').references(() => usuarios.id, {
+			onDelete: 'set null'
+		}),
+		entrega_clave: uuid('entrega_clave'),
 		creada_por: integer('creada_por').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado(),
 		updated_at: actualizado()

@@ -400,6 +400,13 @@
 			"when": 1798566631915,
 			"tag": "0056_ordenes_entrega",
 			"breakpoints": true
+		},
+		{
+			"idx": 57,
+			"version": "7",
+			"when": 1798578228018,
+			"tag": "0057_entrega_comprobantes",
+			"breakpoints": true
 		}
 	]
 }

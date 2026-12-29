@@ -45,6 +45,12 @@
 	const conStock = $derived(orden.lineas.some((linea) => linea.stock !== null));
 	const cantidad = (valor: number | null) => (valor === null ? '—' : formato.format(valor));
 
+	const ETIQUETAS_COMPROBANTE: Record<string, string> = {
+		entrega: 'Foto',
+		firma_recibe: 'Recibió',
+		firma_entrega: 'Entregó'
+	};
+
 	const cargar = () =>
 		confirmarYEjecutar({
 			titulo: 'Cargar en el vehículo',
@@ -261,6 +267,31 @@
 					{/if}
 				</dl>
 			</Seccion>
+			{#if orden.comprobantes.length}
+				<Seccion titulo="Comprobantes">
+					<ul class="grid grid-cols-2 gap-grupo">
+						{#each orden.comprobantes as comprobante (comprobante.id)}
+							{@const esFoto = comprobante.categoria === 'entrega'}
+							{@const archivo = resolve(`adjuntos/${comprobante.id}`)}
+							<li>
+								<a href={archivo} target="_blank" title={comprobante.nombre}>
+									<img
+										src={esFoto ? `${archivo}?miniatura` : archivo}
+										alt={comprobante.nombre}
+										data-theme="light"
+										class={[
+											'aspect-5/2 w-full rounded-box border border-base-300 bg-base-100',
+											esFoto ? 'object-cover' : 'object-contain'
+										]}
+										loading="lazy"
+									/>
+								</a>
+								<p class="secundario mt-1">{ETIQUETAS_COMPROBANTE[comprobante.categoria]}</p>
+							</li>
+						{/each}
+					</ul>
+				</Seccion>
+			{/if}
 			<Seccion titulo="Historial">
 				<Historial eventos={orden.historial} />
 			</Seccion>

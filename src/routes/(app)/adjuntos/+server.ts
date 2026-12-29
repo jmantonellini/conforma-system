@@ -72,7 +72,7 @@ function categoriaPermitida(tipo: TipoEntidadAdjunto, pedida: FormDataEntryValue
 	return permitidas[tipo]?.includes(categoria) ? categoria : 'general';
 }
 
-async function entidadExiste(tipo: TipoEntidadAdjunto, id: number) {
+async function entidadExiste(tipo: Exclude<TipoEntidadAdjunto, 'entrega'>, id: number) {
 	const tablas = {
 		[ENTIDAD_ADJUNTO.COTIZACION]: cotizaciones,
 		[ENTIDAD_ADJUNTO.PEDIDO]: pedidos,
@@ -99,6 +99,9 @@ export async function POST({ request }) {
 		return Response.json({ error: 'Entidad no encontrada' }, { status: 404 });
 	}
 	const tipo = tipoValor as TipoEntidadAdjunto;
+	if (tipo === ENTIDAD_ADJUNTO.ENTREGA) {
+		return Response.json({ error: 'Los comprobantes se cargan al entregar' }, { status: 400 });
+	}
 	const accion =
 		formData.get('accion') === ACCION_ADJUNTO.EDITAR ? ACCION_ADJUNTO.EDITAR : ACCION_ADJUNTO.CREAR;
 	await requirePermiso(tipo, accion);

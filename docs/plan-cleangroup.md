@@ -72,8 +72,7 @@ Done:
 
 Left for when something needs it:
 
-- Offline queue with an idempotency key for delivery photos and signatures: with deliveries.
-- One nullable FK column per new owner in `adjuntos` (empleado, orden de entrega): with each module.
+- One nullable FK column per new owner in `adjuntos` (empleado): with each module.
 - Storage quota per plan: with the second paying client.
 - Moving the existing files to the `e1/` prefix: only needed to export or delete Conforma's files as a unit.
 
@@ -150,7 +149,7 @@ Every brand/size combination is **its own insumo**, with its own code, stock and
 - New contratable module `entregas`, which needs `insumos`. Only new companies get it by default: existing ones turn it on in Plataforma.
 - A depósito that supplies active sites can't be deactivated, and one with any site can't be deleted.
 
-### B2. Órdenes de entrega (first part done)
+### B2. Órdenes de entrega (done, except reports)
 
 Odoo's flow, which they already use daily:
 
@@ -175,9 +174,18 @@ Done:
 - **Permissions:** `entregas` has two extra actions. Without `todos` or `preparar`, a user only sees and loads orders of the lugares where they are supervisor. `preparar` prepares, loads and delivers. Managing lugares needs `todos`.
 - Whoever moves stock needs an employee linked to their user.
 
+**Reparto (`/reparto`), delivery on the tablet without signal:**
+
+- Lists the `preparada` and `en_vehiculo` orders of the user's lugares. Each delivery takes who received it, the quantities, their signature, an optional signature of who delivers and up to 4 photos. It needs a signature or a photo. The dialog in the order asks for the same data, but nothing beyond the name is required.
+- It lives outside the `(app)` layout because it can't depend on server data. A service worker with scope `/reparto` keeps that screen and the app's files on the device. The rest of the system never goes through it, and it is only installed by opening Reparto.
+- Every delivery is first saved in the device (IndexedDB) and then sent. It retries on opening the screen, when the signal returns and every minute. There is no sending with the screen closed: Safari doesn't support it.
+- `ordenes_entrega.entrega_clave` identifies each delivery, so sending it twice registers it once. The delivery time is the device's, within possible limits.
+- What the system rejects (for example, the order was cancelled) stays on the device with the reason, to retry or discard. A delivery is only sent with the session of the user who made it.
+- Signatures and photos are `adjuntos` of the order: they print on the remito, only people who can see the order can open them, and they can't be edited or deleted.
+- The format of the delivery request has to stay compatible: a tablet can send deliveries saved with an older version.
+
 Next:
 
-- **B2.2 Delivery on the tablet:** drawn signatures of the receiver and the supervisor, optional photo, both printed on the remito. It must keep working without signal and sync later, because Odoo already does that. This is the largest single piece of work in the plan.
 - **B2.3 Reports and monthly limit:** consumption per site and per client by period (quantity and cost), consumption per insumo across sites, and an optional monthly limit per lugar that warns and never blocks.
 
 ### B2b. Venta de consumibles

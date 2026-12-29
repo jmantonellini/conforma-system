@@ -166,7 +166,14 @@ export async function obtenerOrdenEntrega(
 			},
 			cliente: { razon_social: contactos.razon_social, cuit: contactos.cuit },
 			deposito: depositos.nombre,
-			supervisor: sql<string | null>`case when ${usuarios.id} is not null then ${nombreUsuario} end`
+			supervisor: sql<
+				string | null
+			>`case when ${usuarios.id} is not null then ${nombreUsuario} end`,
+			entrego: sql<string | null>`(
+				select coalesce(nullif(concat_ws(' ', e.nombre, e.apellido), ''), u.username)
+				from ${usuarios} u left join ${empleados} e on e.id = u.empleado_id
+				where u.id = ${ordenes_entrega.entregada_por}
+			)`
 		})
 		.from(ordenes_entrega)
 		.innerJoin(lugares, eq(lugares.id, ordenes_entrega.lugar_id))
@@ -226,6 +233,7 @@ export async function obtenerOrdenEntrega(
 		cliente: fila.cliente,
 		deposito: fila.deposito,
 		supervisor: fila.supervisor,
+		entrego: fila.entrego,
 		lineas: lineas.map(({ grupo_id, ...linea }) => ({
 			...linea,
 			stock: stock && linea.controla_stock ? (stock.get(linea.insumo_id) ?? 0) : null,

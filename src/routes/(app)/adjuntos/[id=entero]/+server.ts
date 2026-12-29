@@ -5,6 +5,7 @@ import { adjuntos, CATEGORIAS_ADJUNTO } from '#lib/server/db/schema/index.ts';
 import type { CategoriaAdjunto } from '#lib/modulos/adjuntos/tipos.ts';
 import { mensajeError } from '#lib/utils/errores.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { exigirVerEntrega } from '#lib/modulos/entregas/acceso.server.ts';
 import { claveMiniatura } from '#lib/server/archivos-claves.ts';
 import { guardarMiniatura, responderArchivo } from '#lib/server/archivos.ts';
 import {
@@ -38,12 +39,18 @@ async function miniaturaDe(adjunto: typeof adjuntos.$inferSelect) {
 	return claveMiniatura(adjunto.archivo_key);
 }
 
+async function exigirEditable(owner: Awaited<ReturnType<typeof obtenerAdjunto>>['owner']) {
+	await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'edit');
+	if (owner.tipo === 'entrega') error(400, 'Los comprobantes de una entrega no se modifican');
+}
+
 export async function GET({ params, url }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Archivo no encontrado');
 	const { adjunto, owner } = await obtenerAdjunto(id);
 	try {
-		await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'view');
+		if (owner.tipo === 'entrega') await exigirVerEntrega(owner.id);
+		else await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'view');
 	} catch (cause) {
 		const visibleEnTaller =
 			adjunto.categoria === 'recepcion' ||
@@ -71,7 +78,7 @@ export async function DELETE({ params }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Archivo no encontrado');
 	const { adjunto, owner } = await obtenerAdjunto(id);
-	await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'edit');
+	await exigirEditable(owner);
 
 	await db.delete(adjuntos).where(eq(adjuntos.id, id));
 	await eliminarArchivos([adjunto.archivo_key]);
@@ -82,7 +89,7 @@ export async function PATCH({ params, request }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Archivo no encontrado');
 	const { adjunto, owner } = await obtenerAdjunto(id);
-	await requirePermission(ENTIDADES_ADJUNTO[owner.tipo].modulo, 'edit');
+	await exigirEditable(owner);
 
 	const { categoria } = (await request.json().catch(() => ({}))) as { categoria?: unknown };
 	if (!CATEGORIAS_ADJUNTO.includes(categoria as CategoriaAdjunto))

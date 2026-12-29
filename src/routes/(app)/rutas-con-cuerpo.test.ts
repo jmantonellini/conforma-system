@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as subirAdjuntos } from './adjuntos/+server';
+import { POST as entregar } from './entregas/[id=entero]/entrega/+server';
 import { POST as importarContactos } from './contactos/importar/+server';
 import { POST as importarInsumos } from './insumos/importar/+server';
 
@@ -15,6 +16,9 @@ vi.mock('#lib/server/auth/permissions.ts', () => {
 	};
 	return {
 		requireUsuario: async () => pedir('usuario', () => true),
+		requireAlguno: async (opciones: [string, string][]) =>
+			pedir(opciones.map((opcion) => opcion.join('.')).join(' | '), () => true),
+		tienePermiso: async () => true,
 		requirePermission: async (modulo: string, accion: string) =>
 			pedir(`${modulo}.${accion}`, () => true),
 		requireImportes: async (modulo: string) => pedir(`${modulo}.importes`, () => acceso.importes)
@@ -34,7 +38,8 @@ describe('rutas que reciben archivos', () => {
 	it.each([
 		['insumos.create', importarInsumos],
 		['contactos.create', importarContactos],
-		['usuario', subirAdjuntos]
+		['usuario', subirAdjuntos],
+		['entregas.edit | entregas.preparar', entregar]
 	])('sin sesión no leen el cuerpo (%s)', async (permiso, ruta) => {
 		await expect(llamar(ruta)).rejects.toMatchObject({ status: 401 });
 		expect(acceso.pedidos).toEqual([permiso]);

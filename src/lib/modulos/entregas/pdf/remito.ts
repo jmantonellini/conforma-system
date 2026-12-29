@@ -2,10 +2,12 @@ import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '#lib/serve
 import {
 	bandaAnulado,
 	cuadroTercero,
+	encajar,
 	encabezado,
 	fecha,
 	type EmpresaPdf
 } from '#lib/server/pdf/comercial.ts';
+import type { ImagenPdf } from '#lib/server/pdf/imagenes.ts';
 
 export type DatosRemito = {
 	codigo: string;
@@ -14,6 +16,9 @@ export type DatosRemito = {
 	ordenCompra: string | null;
 	supervisor: string | null;
 	recibio: string | null;
+	entrego: string | null;
+	firmaRecibe: ImagenPdf | null;
+	firmaEntrega: ImagenPdf | null;
 	empresa: EmpresaPdf;
 	cliente: { razonSocial: string; cuit: string | null };
 	lugar: { nombre: string; direccion: string | null };
@@ -61,10 +66,18 @@ export function renderizarRemito(d: DatosRemito) {
 	const f = doc.reservar(40);
 	const firma = Math.max(doc.y + 24, A4.alto - 44);
 	const firmas = [
-		[MARGEN, 'Entregó'],
-		[A4.ancho - MARGEN - 75, d.recibio ? `Recibió: ${d.recibio}` : 'Recibió: firma y aclaración']
+		[MARGEN, d.entrego ? `Entregó: ${d.entrego}` : 'Entregó', d.firmaEntrega],
+		[
+			A4.ancho - MARGEN - 75,
+			d.recibio ? `Recibió: ${d.recibio}` : 'Recibió: firma y aclaración',
+			d.firmaRecibe
+		]
 	] as const;
-	for (const [x, texto] of firmas) {
+	for (const [x, texto, imagen] of firmas) {
+		if (imagen) {
+			const { ancho, alto } = encajar(imagen, 60, 22);
+			f.imagen(x + (75 - ancho) / 2, firma - alto - 1, ancho, alto, imagen.datos);
+		}
 		f.linea(x, firma, 75, COLOR.tinta);
 		f.texto(x, firma + 1.5, 75, 5, texto, { tamano: 8, color: COLOR.suave, alinear: 'center' });
 	}
