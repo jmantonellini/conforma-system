@@ -1,14 +1,18 @@
 import * as v from 'valibot';
 import { command, query, requested } from '$app/server';
-import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { lugares } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { direction } from '#lib/server/listados.ts';
 import { listarContactosCliente } from '#lib/modulos/contactos/contactos.server.ts';
+import { requireEntregas } from './acceso.server';
 import { ESTADOS_LUGAR, ORDEN_LUGARES } from './filtros';
 import { LugarSchema } from './lugares.schema';
-import { guardarLugarTx, listarLugares, listarSupervisores } from './lugares.server';
+import {
+	eliminarLugarTx,
+	guardarLugarTx,
+	listarLugares,
+	listarSupervisores
+} from './lugares.server';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
 
@@ -23,8 +27,8 @@ export const getLugares = query(
 		page: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 	}),
 	async (filtros) => {
-		await requirePermission('entregas', 'view');
-		return listarLugares(filtros);
+		const { acceso } = await requireEntregas('view');
+		return listarLugares(filtros, acceso);
 	}
 );
 
@@ -40,6 +44,7 @@ export const buscarClientesLugar = query(v.string(), async (search) => {
 });
 
 export const guardarLugar = command(LugarSchema, async (datos) => {
+	await requirePermission('entregas', 'todos');
 	await requirePermission('entregas', datos.id ? 'edit' : 'create');
 	await db.transaction((tx) => guardarLugarTx(tx, datos));
 	await requested(getLugares, 5).refreshAll();
@@ -47,8 +52,9 @@ export const guardarLugar = command(LugarSchema, async (datos) => {
 });
 
 export const eliminarLugar = command(id, async (lugarId) => {
+	await requirePermission('entregas', 'todos');
 	await requirePermission('entregas', 'delete');
-	await db.delete(lugares).where(eq(lugares.id, lugarId));
+	await db.transaction((tx) => eliminarLugarTx(tx, lugarId));
 	await requested(getLugares, 5).refreshAll();
 	return { success: true };
 });

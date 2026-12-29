@@ -1,8 +1,14 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, count, desc, eq, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, or } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
-import { depositos, lugares, movimientos_insumos } from '#lib/server/db/schema/index.ts';
+import {
+	depositos,
+	lugares,
+	movimientos_insumos,
+	ordenes_entrega
+} from '#lib/server/db/schema/index.ts';
+import { ESTADOS_ENTREGA_ABIERTOS } from '#lib/modulos/entregas/tipos.ts';
 import {
 	depositoPredeterminadoTx,
 	exigirEmpleadoActivoTx,
@@ -97,6 +103,23 @@ export async function verificarDepositoSinLugaresTx(
 		error(
 			400,
 			`El depósito abastece ${total === 1 ? 'a 1 lugar' : `a ${total} lugares`} de entrega. Pasalos a otro depósito primero`
+		);
+	}
+	const [{ ordenes }] = await tx
+		.select({ ordenes: count() })
+		.from(ordenes_entrega)
+		.where(
+			and(
+				eq(ordenes_entrega.deposito_id, depositoId),
+				soloActivos ? inArray(ordenes_entrega.estado, [...ESTADOS_ENTREGA_ABIERTOS]) : undefined
+			)
+		);
+	if (ordenes) {
+		error(
+			400,
+			soloActivos
+				? `El depósito tiene ${ordenes === 1 ? '1 orden' : `${ordenes} órdenes`} de entrega sin terminar`
+				: 'El depósito tiene órdenes de entrega: desactivalo en lugar de eliminarlo'
 		);
 	}
 }

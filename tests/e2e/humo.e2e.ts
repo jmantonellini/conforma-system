@@ -53,6 +53,11 @@ const grupos: Record<string, Pantalla[]> = {
 		[`/compras/${ID + 1}`, 'Registrar recepción'],
 		['/stock', '+ Registrar movimiento'],
 		['/envios', 'Transportistas'],
+		['/entregas'],
+		['/entregas/nueva'],
+		[`/entregas/${ID}`, 'Preparar'],
+		[`/entregas/${ID}/editar`],
+		[`/entregas/${ID + 1}`, 'Entregar', 'Cargar en vehículo'],
 		['/entregas/lugares', 'Nuevo lugar', 'Editar']
 	],
 	finanzas: [

@@ -17,6 +17,14 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO insumos (id, codigo, nombre) VALUES (900001, 'HUMO-I', 'Humo Insumo')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO ordenes_entrega (id, numero, lugar_id, deposito_id, estado, notas)
+SELECT v.id, v.id, 900001, (SELECT min(id) FROM depositos), v.estado, 'Humo notas'
+FROM (VALUES (900001, 'por_preparar'), (900002, 'preparada')) AS v (id, estado)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO orden_entrega_lineas (id, orden_entrega_id, posicion, insumo_id, unidad, cantidad, cantidad_preparada)
+VALUES (900001, 900001, 0, 900001, 'un', 2, NULL), (900002, 900002, 0, 900001, 'un', 2, 2)
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO plantillas_insumos (id, nombre) VALUES (900001, 'Humo Plantilla') ON CONFLICT (id) DO NOTHING;
 INSERT INTO plantilla_insumos_items (id, plantilla_id, insumo_id, cantidad) VALUES (900001, 900001, 900001, 1)
 ON CONFLICT (id) DO NOTHING;

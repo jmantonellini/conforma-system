@@ -18,11 +18,13 @@ import {
 	empleados,
 	lugar_responsables,
 	lugares,
+	ordenes_entrega,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { ordenSegun } from '#lib/server/listados.ts';
 import { palabrasBusqueda } from '#lib/utils/busqueda.ts';
+import { lugarAccesible, type AccesoEntregas } from './acceso.server';
 import type { FiltrosLugares, ORDEN_LUGARES } from './filtros';
 import type { DatosLugar } from './lugares.schema';
 
@@ -32,7 +34,7 @@ const COLUMNAS_ORDEN: Record<(typeof ORDEN_LUGARES)[number], (AnyColumn | SQL)[]
 	deposito: [sql`lower(${depositos.nombre})`]
 };
 
-const nombreUsuario = sql<string>`coalesce(nullif(concat_ws(' ', ${empleados.nombre}, ${empleados.apellido}), ''), ${usuarios.username})`;
+export const nombreUsuario = sql<string>`coalesce(nullif(concat_ws(' ', ${empleados.nombre}, ${empleados.apellido}), ''), ${usuarios.username})`;
 
 export const listarSupervisores = (ejecutor: Ejecutor = db) =>
 	ejecutor
@@ -42,8 +44,9 @@ export const listarSupervisores = (ejecutor: Ejecutor = db) =>
 		.where(eq(usuarios.activo, true))
 		.orderBy(asc(nombreUsuario));
 
-function condiciones(filtros: Partial<FiltrosLugares>) {
+function condiciones(filtros: Partial<FiltrosLugares>, acceso: AccesoEntregas) {
 	return and(
+		lugarAccesible(lugares.id, acceso),
 		...palabrasBusqueda(filtros.search ?? '').map((palabra) =>
 			ilike(
 				sql`concat_ws(' ', ${lugares.nombre}, ${contactos.razon_social}, ${lugares.direccion}, ${lugares.localidad})`,
@@ -66,10 +69,11 @@ function condiciones(filtros: Partial<FiltrosLugares>) {
 
 export async function listarLugares(
 	filtros: Partial<FiltrosLugares> & { limit?: number },
+	acceso: AccesoEntregas,
 	ejecutor: Ejecutor = db
 ) {
 	const { page = 1, limit = 50 } = filtros;
-	const where = condiciones(filtros);
+	const where = condiciones(filtros, acceso);
 	const filas = await ejecutor
 		.select({
 			id: lugares.id,
@@ -228,4 +232,14 @@ export async function guardarLugarTx(tx: Tx, datos: DatosLugar) {
 			.values(nuevos.map((usuario_id) => ({ lugar_id: lugar.id, usuario_id })));
 	}
 	return lugar.id;
+}
+
+export async function eliminarLugarTx(tx: Tx, id: number) {
+	const [usado] = await tx
+		.select({ id: ordenes_entrega.id })
+		.from(ordenes_entrega)
+		.where(eq(ordenes_entrega.lugar_id, id))
+		.limit(1);
+	if (usado) error(400, 'El lugar tiene órdenes de entrega: desactivalo en lugar de eliminarlo');
+	await tx.delete(lugares).where(eq(lugares.id, id));
 }

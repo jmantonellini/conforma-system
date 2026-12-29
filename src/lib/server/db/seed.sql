@@ -10,7 +10,7 @@ FROM (VALUES
 ('view', 'insumos'), ('create', 'insumos'), ('edit', 'insumos'), ('delete', 'insumos'), ('importes', 'insumos'),
 ('view', 'compras'), ('create', 'compras'), ('edit', 'compras'), ('delete', 'compras'), ('importes', 'compras'),
 ('view', 'stock'), ('edit', 'stock'),
-('view', 'entregas'), ('create', 'entregas'), ('edit', 'entregas'), ('delete', 'entregas'),
+('view', 'entregas'), ('create', 'entregas'), ('edit', 'entregas'), ('delete', 'entregas'), ('preparar', 'entregas'), ('todos', 'entregas'),
 ('view', 'reportes'), ('importes', 'reportes'),
 ('view', 'finanzas'), ('create', 'finanzas'), ('edit', 'finanzas'), ('delete', 'finanzas'),
 ('view', 'configuracion'), ('edit', 'configuracion')

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import {
-		Can,
 		ColumnaOrden,
 		FiltroOpciones,
 		Highlight,
@@ -32,8 +31,11 @@
 	type Lugar = (typeof lugares.data)[number];
 
 	const busqueda = $derived(parametro('search'));
-	const puedeEditar = $derived(can(page.data.user, page.data.permisos, 'entregas', 'edit'));
-	const puedeEliminar = $derived(can(page.data.user, page.data.permisos, 'entregas', 'delete'));
+	const administra = $derived(can(page.data.user, page.data.permisos, 'entregas', 'todos'));
+	const puede = (accion: string) =>
+		administra && can(page.data.user, page.data.permisos, 'entregas', accion);
+	const puedeEditar = $derived(puede('edit'));
+	const puedeEliminar = $derived(puede('delete'));
 
 	let dialogo = $state<LugarDialog>();
 </script>
@@ -48,11 +50,11 @@
 	vacio="No hay lugares para estos filtros"
 >
 	{#snippet acciones()}
-		<Can modulo="entregas" accion="create">
+		{#if puede('create')}
 			<button class="btn btn-primary btn-sm" onclick={() => dialogo?.abrir(null)}>
 				<Icono nombre="mas_simple" /> Nuevo lugar
 			</button>
-		</Can>
+		{/if}
 	{/snippet}
 	{#snippet filtros()}
 		<FiltroOpciones

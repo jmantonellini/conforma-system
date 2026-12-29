@@ -18,7 +18,7 @@ import { avisarReposicionTx } from './reposicion.server';
 import { saldoMovimientos } from './saldo.server';
 import { trabajosDeOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 
-export type TipoMovimientoInsumo = 'ingreso' | 'consumo';
+export type TipoMovimientoInsumo = 'ingreso' | 'consumo' | 'ajuste_entrada';
 
 export { saldoMovimientos };
 
@@ -68,7 +68,7 @@ export async function depositoActivoTx(tx: Tx, depositoId: number | undefined) {
 	return deposito.id;
 }
 
-async function bloquearInsumoTx(tx: Tx, insumoId: number) {
+async function bloquearInsumoTx(tx: Tx, insumoId: number, { admiteInactivo = false } = {}) {
 	const [insumo] = await tx
 		.select({
 			id: insumos.id,
@@ -80,7 +80,7 @@ async function bloquearInsumoTx(tx: Tx, insumoId: number) {
 		.where(eq(insumos.id, insumoId))
 		.for('update')
 		.limit(1);
-	if (!insumo || !insumo.activo) error(404, 'Insumo no encontrado o inactivo');
+	if (!insumo || !(insumo.activo || admiteInactivo)) error(404, 'Insumo no encontrado o inactivo');
 	return insumo;
 }
 
@@ -92,6 +92,7 @@ export async function registrarMovimientoInsumoTx(
 		fuente?: 'manual' | 'receta';
 		cantidad: number;
 		orden_fabricacion_id?: number;
+		orden_entrega_id?: number;
 		empleado_id: number;
 		usuario_id: number;
 		lote_id?: number;
@@ -99,9 +100,11 @@ export async function registrarMovimientoInsumoTx(
 		motivo: string;
 	}
 ) {
-	const insumo = await bloquearInsumoTx(tx, movimiento.insumo_id);
+	const insumo = await bloquearInsumoTx(tx, movimiento.insumo_id, {
+		admiteInactivo: movimiento.tipo === 'ajuste_entrada'
+	});
 	const deposito_id = await depositoActivoTx(tx, movimiento.deposito_id);
-	if (!insumo.controla_stock && movimiento.tipo !== 'consumo') {
+	if (!insumo.controla_stock && movimiento.tipo === 'ingreso') {
 		error(400, `${insumo.codigo} no lleva stock: solo se registran horas o consumos`);
 	}
 

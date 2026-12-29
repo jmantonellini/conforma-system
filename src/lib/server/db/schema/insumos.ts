@@ -24,6 +24,7 @@ import {
 } from './base';
 import { empleados, usuarios } from './acceso';
 import { proveedores } from './contactos';
+import { ordenes_entrega } from './entregas';
 import { ordenes_fabricacion } from './fabricacion';
 
 export const tipos_insumo = pgTable(
@@ -287,6 +288,10 @@ export const movimientos_insumos = pgTable(
 		orden_fabricacion_id: integer('orden_fabricacion_id').references(() => ordenes_fabricacion.id, {
 			onDelete: 'restrict'
 		}),
+		orden_entrega_id: integer('orden_entrega_id').references(
+			(): AnyPgColumn => ordenes_entrega.id,
+			{ onDelete: 'restrict' }
+		),
 		empleado_id: integer('empleado_id')
 			.references(() => empleados.id, { onDelete: 'restrict' })
 			.notNull(),
@@ -314,6 +319,7 @@ export const movimientos_insumos = pgTable(
 			sql`(${t.tipo} IN ('transferencia_entrada', 'transferencia_salida')) = (${t.transferencia_id} IS NOT NULL)`
 		),
 		index('idx_movimientos_insumos_orden').on(t.orden_fabricacion_id),
+		index('idx_movimientos_insumos_entrega').on(t.orden_entrega_id),
 		aislamiento()
 	]
 );

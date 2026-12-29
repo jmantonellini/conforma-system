@@ -101,6 +101,8 @@
 		{:else}
 			<p class="text-sm text-suave">
 				Si lo comprás por caja, bidón o rollo, agregá cuánto trae y el stock se calcula solo.
+				También sirve para lo que se entrega diluido: un bidón de 5 litros al 10 % lleva 0,5 de
+				concentrado.
 			</p>
 		{/if}
 	</Seccion>
@@ -138,12 +140,12 @@
 		</div>
 		{#if editando}
 			<p class="text-sm text-suave">
-				Cambiar cuánto trae no modifica el stock ni las órdenes de compra ya cargadas.
+				Cambiar cuánto trae no modifica el stock ni las órdenes ya cargadas.
 			</p>
 			<div class="flex flex-wrap items-center justify-between gap-grupo">
 				<label class="flex items-center gap-grupo text-sm">
 					<input type="checkbox" class="checkbox checkbox-sm" bind:checked={activo} />
-					Disponible para compras e ingresos
+					Disponible para compras, ingresos y entregas
 				</label>
 				<button type="button" class="btn btn-ghost text-error btn-sm" onclick={eliminar}>
 					Eliminar

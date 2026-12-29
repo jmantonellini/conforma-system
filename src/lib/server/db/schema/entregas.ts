@@ -11,9 +11,10 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import { usuarios } from './acceso';
-import { actualizado, aislamiento, creado, empresa } from './base';
+import { ESTADOS_ENTREGA } from '#lib/modulos/entregas/tipos.ts';
+import { actualizado, aislamiento, cantidad, creado, empresa, fecha } from './base';
 import { contactos } from './contactos';
-import { depositos } from './insumos';
+import { depositos, insumo_presentaciones, insumos } from './insumos';
 
 export const lugares = pgTable(
 	'lugares',
@@ -61,6 +62,83 @@ export const lugar_responsables = pgTable(
 	(t) => [
 		uniqueIndex('idx_lugar_responsables').on(t.lugar_id, t.usuario_id),
 		index('idx_lugar_responsables_usuario').on(t.usuario_id),
+		aislamiento()
+	]
+);
+
+export const ordenes_entrega = pgTable(
+	'ordenes_entrega',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		numero: integer('numero').notNull(),
+		lugar_id: integer('lugar_id')
+			.references(() => lugares.id, { onDelete: 'restrict' })
+			.notNull(),
+		deposito_id: integer('deposito_id')
+			.references(() => depositos.id, { onDelete: 'restrict' })
+			.notNull(),
+		supervisor_id: integer('supervisor_id').references(() => usuarios.id, {
+			onDelete: 'set null'
+		}),
+		estado: text('estado', { enum: ESTADOS_ENTREGA }).notNull().default('por_preparar'),
+		fecha: fecha('fecha').notNull().defaultNow(),
+		fecha_entrega: fecha('fecha_entrega'),
+		orden_compra_cliente: text('orden_compra_cliente'),
+		notas: text('notas'),
+		recibio: text('recibio'),
+		entregada_at: fecha('entregada_at'),
+		creada_por: integer('creada_por').references(() => usuarios.id, { onDelete: 'set null' }),
+		created_at: creado(),
+		updated_at: actualizado()
+	},
+	(t) => [
+		uniqueIndex('idx_ordenes_entrega_numero').on(t.empresa_id, t.numero),
+		index('idx_ordenes_entrega_estado').on(t.empresa_id, t.estado),
+		index('idx_ordenes_entrega_lugar').on(t.lugar_id, t.fecha),
+		index('idx_ordenes_entrega_deposito').on(t.deposito_id),
+		index('idx_ordenes_entrega_supervisor').on(t.supervisor_id),
+		check(
+			'ordenes_entrega_entregada',
+			sql`${t.estado} <> 'entregada' OR (${t.entregada_at} IS NOT NULL AND ${t.recibio} IS NOT NULL)`
+		),
+		aislamiento()
+	]
+);
+
+export const orden_entrega_lineas = pgTable(
+	'orden_entrega_lineas',
+	{
+		id: serial('id').primaryKey(),
+		empresa_id: empresa(),
+		orden_entrega_id: integer('orden_entrega_id')
+			.references(() => ordenes_entrega.id, { onDelete: 'cascade' })
+			.notNull(),
+		posicion: integer('posicion').notNull(),
+		insumo_id: integer('insumo_id')
+			.references(() => insumos.id, { onDelete: 'restrict' })
+			.notNull(),
+		insumo_pedido_id: integer('insumo_pedido_id').references(() => insumos.id, {
+			onDelete: 'restrict'
+		}),
+		presentacion_id: integer('presentacion_id').references(() => insumo_presentaciones.id, {
+			onDelete: 'restrict'
+		}),
+		factor: cantidad('factor').notNull().default(1),
+		unidad: text('unidad').notNull(),
+		cantidad: cantidad('cantidad').notNull(),
+		cantidad_preparada: cantidad('cantidad_preparada'),
+		cantidad_entregada: cantidad('cantidad_entregada')
+	},
+	(t) => [
+		index('idx_orden_entrega_lineas_orden').on(t.orden_entrega_id, t.posicion),
+		index('idx_orden_entrega_lineas_insumo').on(t.insumo_id),
+		index('idx_orden_entrega_lineas_pedido').on(t.insumo_pedido_id),
+		index('idx_orden_entrega_lineas_presentacion').on(t.presentacion_id),
+		check(
+			'orden_entrega_lineas_cantidades',
+			sql`${t.factor} > 0 AND ${t.cantidad} > 0 AND ${t.cantidad_preparada} >= 0 AND ${t.cantidad_entregada} >= 0 AND ${t.cantidad_entregada} <= ${t.cantidad_preparada}`
+		),
 		aislamiento()
 	]
 );

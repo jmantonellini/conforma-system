@@ -5,7 +5,8 @@ import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	insumo_presentaciones,
 	insumos,
-	orden_compra_lineas
+	orden_compra_lineas,
+	orden_entrega_lineas
 } from '#lib/server/db/schema/index.ts';
 
 export const listarPresentaciones = (ejecutor: Ejecutor) =>
@@ -70,6 +71,13 @@ export async function eliminarPresentacionTx(tx: Tx, presentacionId: number) {
 		.where(eq(orden_compra_lineas.presentacion_id, presentacionId))
 		.limit(1);
 	if (usada) error(400, 'Hay compras con esta presentación: desactivala en lugar de eliminarla');
+	const [entregada] = await tx
+		.select({ id: orden_entrega_lineas.id })
+		.from(orden_entrega_lineas)
+		.where(eq(orden_entrega_lineas.presentacion_id, presentacionId))
+		.limit(1);
+	if (entregada)
+		error(400, 'Hay entregas con esta presentación: desactivala en lugar de eliminarla');
 	const [eliminada] = await tx
 		.delete(insumo_presentaciones)
 		.where(eq(insumo_presentaciones.id, presentacionId))

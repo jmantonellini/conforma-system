@@ -3,7 +3,9 @@ export const ACCIONES = [
 	{ valor: 'create', etiqueta: 'Crear' },
 	{ valor: 'edit', etiqueta: 'Editar' },
 	{ valor: 'delete', etiqueta: 'Eliminar' },
-	{ valor: 'importes', etiqueta: 'Importes' }
+	{ valor: 'importes', etiqueta: 'Importes' },
+	{ valor: 'preparar', etiqueta: 'Preparar' },
+	{ valor: 'todos', etiqueta: 'Ver todos' }
 ] as const;
 
 export type Accion = (typeof ACCIONES)[number]['valor'];
@@ -71,8 +73,9 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 	{
 		modulo: 'entregas',
 		etiqueta: 'Entregas',
-		descripcion: 'Lugares donde se entregan insumos, con su cliente y sus supervisores',
-		acciones: COMPLETO
+		descripcion:
+			'Órdenes de entrega. Sin "Ver todos", cada supervisor ve y carga solo las de sus lugares',
+		acciones: [...COMPLETO, 'preparar', 'todos']
 	},
 	{
 		modulo: 'reportes',

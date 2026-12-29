@@ -118,6 +118,7 @@
 			{ href: Paths.ENVIOS, label: 'Envíos', modulo: Modulos.ENVIOS }
 		]),
 		...area('Entregas', Truck, [
+			{ href: Paths.ENTREGAS, label: 'Órdenes de entrega', modulo: Modulos.ENTREGAS },
 			{ href: Paths.ENTREGAS_LUGARES, label: 'Lugares', modulo: Modulos.ENTREGAS }
 		]),
 		...(puede(Modulos.CONTACTOS)

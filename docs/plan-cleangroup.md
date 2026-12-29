@@ -150,26 +150,35 @@ Every brand/size combination is **its own insumo**, with its own code, stock and
 - New contratable module `entregas`, which needs `insumos`. Only new companies get it by default: existing ones turn it on in Plataforma.
 - A depósito that supplies active sites can't be deactivated, and one with any site can't be deleted.
 
-### B2. Órdenes de entrega
+### B2. Órdenes de entrega (first part done)
 
 Odoo's flow, which they already use daily:
 
-| State          | Meaning                                     | Stock                                 |
-| -------------- | ------------------------------------------- | ------------------------------------- |
-| `por_preparar` | Created by a supervisor or the depósito     | none                                  |
-| `preparada`    | Depósito prepared it, shortage check passes | none                                  |
-| `en_vehiculo`  | Loaded for delivery                         | subtracted from the site's depósito   |
-| `entregada`    | Received and signed                         | none                                  |
-| `anulada`      | Cancelled                                   | reversed if it was already subtracted |
+| State          | Meaning                                 | Stock                                           |
+| -------------- | --------------------------------------- | ----------------------------------------------- |
+| `por_preparar` | Created by a supervisor or the depósito | none                                            |
+| `preparada`    | Depósito prepared it                    | none                                            |
+| `en_vehiculo`  | Loaded for delivery                     | what was prepared is subtracted                 |
+| `entregada`    | Received, with the receiver's name      | what wasn't delivered goes back to the depósito |
+| `anulada`      | Cancelled                               | everything that was subtracted goes back        |
 
-- `ordenes_entrega`: `numero` (correlative per company), `lugar_id`, `deposito_id` (copied from the lugar, editable), `supervisor_id`, `estado`, `fecha`, `observaciones`, `recibio` (name), `entregado_por`, `entregada_at`.
-- `orden_entrega_lineas`: either `insumo_id` or `grupo_reposicion_id`, plus `presentacion_id`, `factor`, `cantidad`, `cantidad_entregada`, `tipo` (`consumo` or `venta`). `tipo` starts from the insumo's setting and can be changed on the line. A group line is ordered generically and resolved to one or more real insumos when the order is prepared, which is what Odoo's substitution groups do today.
-- `movimientos_insumos.orden_entrega_id`.
-- **Shortage check** on preparar and en_vehiculo: if the depósito lacks stock, the transition fails and lists what's missing (same as Odoo).
-- **Delivery on the phone:** signature of the receiver and of the supervisor (drawn on screen), optional photo, receiver's name. Files go to `almacenamiento`/`adjuntos`. The delivery screen must keep working without signal and sync when the connection returns, because Odoo already does that. This is the largest single piece of work in the plan.
-- **Remito PDF** in the style of `compras/pdf/orden.ts`, with the signatures printed. It's an internal, non-fiscal remito, which is what they use today.
-- Permissions: `entregas.ver`, `entregas.solicitar`, `entregas.preparar`, `entregas.entregar`. Someone with only `solicitar` sees only their own sites.
-- Reports: consumption per site and per client by period (quantity and cost), consumption per insumo across sites. Consumo and venta are always shown apart.
+A `preparada` order can also be delivered directly, for pickups at the depósito: only what was delivered is subtracted.
+
+Done:
+
+- `ordenes_entrega` and `orden_entrega_lineas`, with `cantidad`, `cantidad_preparada` and `cantidad_entregada` per line, and `movimientos_insumos.orden_entrega_id`. The depósito comes from the lugar and the office can change it. `orden_compra_cliente` holds the OC number big clients send.
+- **Shortage check** when preparing and when stock leaves: it lists everything missing.
+- **Replacements.** Instead of generic group lines, the supervisor orders a concrete insumo and the depósito swaps it for another one of its replenishment group when preparing. The order remembers what was asked for.
+- **Diluted products** are a presentación with a factor below 1: "Bidón 5 L al 10 %" of a concentrate in litres has factor 0.5. No derived products like in Odoo, and one stock to count.
+- **Notes** show as a "Notas" badge in the list, with the text on hover, and there is a "Con notas" filter. They appear at the top of the order and while preparing it.
+- **Remito PDF**, internal and non-fiscal. It prints the delivered quantity, or the prepared or ordered one before that.
+- **Permissions:** `entregas` has two extra actions. Without `todos` or `preparar`, a user only sees and loads orders of the lugares where they are supervisor. `preparar` prepares, loads and delivers. Managing lugares needs `todos`.
+- Whoever moves stock needs an employee linked to their user.
+
+Next:
+
+- **B2.2 Delivery on the tablet:** drawn signatures of the receiver and the supervisor, optional photo, both printed on the remito. It must keep working without signal and sync later, because Odoo already does that. This is the largest single piece of work in the plan.
+- **B2.3 Reports and monthly limit:** consumption per site and per client by period (quantity and cost), consumption per insumo across sites, and an optional monthly limit per lugar that warns and never blocks.
 
 ### B2b. Venta de consumibles
 
@@ -177,33 +186,33 @@ Odoo doesn't record which deliveries are sales, so today someone has to work tha
 
 How they work (answered 2026-12-29): the supervisor orders what the client asked for. Each order is quoted, although some clients are just given the price, which goes up over time. Most clients are invoiced once a month and some on each delivery. Some want it on the service invoice and some apart. Telecom has the consumables included.
 
+Most clients get a single invoice for all their sites. The exceptions: Telecom and Naranja are split by OC number (Telecom, for example, separates Córdoba from the interior) and the invoice shows the OC, not the sites. Cadena 3 wants its Rosario site invoiced apart. Farmacia Líder gets one invoice whose description lists every pharmacy.
+
+- `orden_entrega_lineas.tipo` (`consumo` or `venta`), added in this step. Consumo and venta are always shown apart in the reports.
 - `insumos.se_vende`: makes a line start as `venta`. There is no price list.
 - **Price per order:** the office sets the unit price of each venta line. It starts from the last price charged to that client for that item, with its date, and shows the current cost and margin, so an old price is easy to notice.
 - **Quote:** a "Presupuesto" PDF made from the order itself, for the clients who want one. No separate cotización to keep in sync.
 - **Per client:** `facturacion` (`mensual` by default, or `por_entrega`) and `consumibles_incluidos` (Telecom: every line starts as `consumo`).
-- **"Por facturar" screen:** per client, delivered venta lines not yet invoiced, with a subtotal per site. `por_entrega` clients show up as soon as the order is delivered. It opens the existing invoice form already filled in, adding up equal items at the same price. For clients who want one invoice, the service is added there as another line.
+- **"Por facturar" screen:** per client, delivered venta lines not yet invoiced, with a subtotal per site. The office picks which ones go in each invoice, by client, OC number or lugar, and whether the description lists the lugares. `por_entrega` clients show up as soon as the order is delivered. It opens the existing invoice form already filled in, adding up equal items at the same price. For clients who want one invoice, the service is added there as another line.
 - A missing price doesn't stop a delivery. The line shows as "sin precio" in "Por facturar" and can't be invoiced until it has one.
 - `orden_entrega_lineas.factura_linea_id` prevents invoicing a line twice. A full credit note makes its lines available again.
 - Only `cantidad_entregada` on orders in `entregada` is invoiced, so the signed remito backs every invoice.
 - Prices are hidden from people with only `entregas.solicitar`, `preparar` or `entregar`. Invoicing uses the existing finanzas permissions.
 - Report: sales, cost and margin per client.
 
-**Blocker: ARCA per company.** The ARCA connection (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`) is global and belongs to Conforma, and nothing compares it with the CUIT of the company that issues. Another company with `finanzas` on would issue under Conforma's CUIT.
+**Blocker: ARCA per company.** The ARCA connection (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`) is global and belongs to Conforma.
 
-1. Before anything else: refuse to issue when the company's CUIT isn't the connected one.
+1. Done: only the company set in `ARCA_EMPRESA_ID` can issue or query the padrón.
 2. Before Cleangroup invoices: one certificate per company, stored encrypted, with its own ticket folder. Cleangroup needs its own certificate and a web service point of sale in ARCA.
 
-**Proposed, to confirm with Cleangroup:**
-
-- **Usual order per site:** a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
-- **Monthly consumo budget per site** (question 3): a warning when exceeded, never a block. It shows contracts whose supplies cost more than what was quoted.
+**Proposed, to confirm with Cleangroup:** a usual order per site, a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
 
 ### B3. Personal
 
 - Extend `empleados`: `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja`, `notas`. `fecha_ingreso` already exists.
 - `departamentos`, `puestos`: name and active only.
 - New contratable module `personal`: employee list with filters, employee file, and an altas/bajas report by period.
-- Weekday schedules per site (`empleado_horarios`: `empleado_id`, `lugar_id`, `dia`, `desde`, `hasta`) only if Cleangroup confirms they use them. Odoo has just 13 rows.
+- No weekday schedules per site: Cleangroup confirmed they don't need them.
 - Payroll, leave and attendance are out of scope.
 
 ---
@@ -244,14 +253,11 @@ How they work (answered 2026-12-29): the supervisor orders what the client asked
 - Payroll, attendance, leave.
 - Electronic remito / COT.
 
-## Questions for Cleangroup before Part B
+## Answered by Cleangroup on 2026-12-29
 
-Open:
-
-1. Do they use the weekday schedules per site, or can they be dropped?
-2. Odoo lets a product take its stock from another one (`derived_component_id`), maybe for diluted chemicals. What is it used for, and does it need to exist here?
-3. Do they want a monthly limit or budget per site?
-4. For a client with several sites, one invoice per client or per site?
-5. Does the supervisor load the order from the phone, or tell the office?
-
-Answered on 2026-12-29: internal remito, who orders, how consumables are priced and invoiced, which items are sold, and that they issue from ARCA with no other system (see B2 and B2b).
+- Internal remito, who orders, how consumables are priced, invoiced and grouped, which items are sold, and that they issue from ARCA with no other system (see B2 and B2b).
+- Weekday delivery days aren't fixed and aren't needed.
+- Odoo's products that take stock from another one were for dilutions. They are open to a better way (see B2).
+- A monthly limit per site that only warns would be useful.
+- Supervisors load everything from tablets.
+- They need to see in the order list which orders have notes.

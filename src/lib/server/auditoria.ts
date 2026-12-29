@@ -3,7 +3,12 @@ import { db, type Tx } from '#lib/server/db/index.ts';
 import { empleados, logs_sistema, usuarios } from '#lib/server/db/schema/index.ts';
 
 export type EntidadAuditada =
-	'cotizacion' | 'pedido' | 'orden_fabricacion' | 'comprobante_compra' | 'orden_pago';
+	| 'cotizacion'
+	| 'pedido'
+	| 'orden_fabricacion'
+	| 'comprobante_compra'
+	| 'orden_pago'
+	| 'orden_entrega';
 export type AccionAuditada =
 	| 'edicion'
 	| 'moneda'
@@ -19,7 +24,13 @@ export type AccionAuditada =
 	| 'factura_vinculada'
 	| 'factura_desvinculada'
 	| 'cheque'
-	| 'envio';
+	| 'envio'
+	| 'creacion'
+	| 'preparacion'
+	| 'carga'
+	| 'entrega_hecha'
+	| 'reapertura'
+	| 'anulacion';
 
 export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	edicion: 'Datos editados',
@@ -36,7 +47,13 @@ export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	factura_vinculada: 'Factura vinculada',
 	factura_desvinculada: 'Factura desvinculada',
 	cheque: 'Cheque modificado',
-	envio: 'Envío'
+	envio: 'Envío',
+	creacion: 'Orden creada',
+	preparacion: 'Preparada',
+	carga: 'Cargada en el vehículo',
+	entrega_hecha: 'Entregada',
+	reapertura: 'Vuelve a preparación',
+	anulacion: 'Anulada'
 };
 
 export async function registrarAuditoria(

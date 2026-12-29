@@ -7,6 +7,8 @@ import { verificarDepositoSinLugaresTx } from '#lib/modulos/insumos/depositos.se
 import { LugarSchema } from './lugares.schema';
 import { guardarLugarTx, listarLugares, listarSupervisores } from './lugares.server';
 
+const TODOS = { usuarioId: 0, todos: true };
+
 const datos = (
 	{ cliente, deposito, usuario }: EmpresaDePrueba,
 	cambios: Partial<v.InferInput<typeof LugarSchema>> = {}
@@ -23,7 +25,7 @@ describe('lugares', () => {
 	it('crea, edita y reemplaza a los supervisores', () =>
 		conBaseDePrueba(async ({ tx, empresa }) => {
 			const id = await guardarLugarTx(tx, datos(empresa, { coordenadas: '-31.4, -64.1' }));
-			const [creado] = (await listarLugares({}, tx)).data;
+			const [creado] = (await listarLugares({}, TODOS, tx)).data;
 			expect(creado).toMatchObject({
 				id,
 				cliente: 'Banco',
@@ -33,7 +35,7 @@ describe('lugares', () => {
 			});
 
 			await guardarLugarTx(tx, datos(empresa, { id, nombre: 'Casa Matriz', responsables: [] }));
-			const { data, total } = await listarLugares({}, tx);
+			const { data, total } = await listarLugares({}, TODOS, tx);
 			expect(total).toBe(1);
 			expect(data[0]).toMatchObject({ nombre: 'Casa Matriz', latitud: null, responsables: [] });
 		}));
@@ -103,7 +105,7 @@ describe('lugares', () => {
 				})
 			);
 			const nombres = async (filtros: Parameters<typeof listarLugares>[0]) =>
-				(await listarLugares(filtros, tx)).data.map((lugar) => lugar.nombre);
+				(await listarLugares(filtros, TODOS, tx)).data.map((lugar) => lugar.nombre);
 
 			expect(await nombres({})).toEqual(['Planta', 'Sucursal Centro']);
 			expect(await nombres({ direction: 'desc' })).toEqual(['Sucursal Centro', 'Planta']);
@@ -111,7 +113,7 @@ describe('lugares', () => {
 			expect(await nombres({ estado: 'inactivos' })).toEqual(['Planta']);
 			expect(await nombres({ depositos: [norte.id] })).toEqual(['Planta']);
 			expect(await nombres({ responsables: [empresa.usuario.id] })).toEqual(['Sucursal Centro']);
-			expect(await listarLugares({ limit: 1, page: 2 }, tx)).toMatchObject({
+			expect(await listarLugares({ limit: 1, page: 2 }, TODOS, tx)).toMatchObject({
 				total: 2,
 				totalPages: 2,
 				data: [{ nombre: 'Sucursal Centro' }]
