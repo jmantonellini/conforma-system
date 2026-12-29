@@ -21,6 +21,7 @@
 		getUsuariosSinEmpleado,
 		vincularUsuarioEmpleado
 	} from '#lib/modulos/configuracion/usuarios.remote.ts';
+	import { fechaIngresoInicial } from '#lib/modulos/configuracion/empleados.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 
@@ -178,12 +179,7 @@
 			<FormFieldWrapper id="fecha_ingreso" label="Fecha de ingreso">
 				<input
 					class="input"
-					{...activeForm.fields?.fecha_ingreso?.as(
-						'date',
-						editando?.fecha_ingreso
-							? new Date(editando?.fecha_ingreso)?.toISOString().split('T')[0]
-							: new Date().toISOString().split('T')[0]
-					)}
+					{...activeForm.fields?.fecha_ingreso?.as('date', fechaIngresoInicial(editando ?? null))}
 				/>
 			</FormFieldWrapper>
 		</div>

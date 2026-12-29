@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
-import { db } from '#lib/server/db/index.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	categorias_insumos,
 	contactos,
@@ -56,9 +56,12 @@ export async function marcasYVariantes() {
 	};
 }
 
-export async function marcaCanonica(marca: string | null | undefined) {
+export async function marcaCanonica(
+	marca: string | null | undefined,
+	ejecutor: Tx | typeof db = db
+) {
 	if (!marca) return marca;
-	const [existente] = await db
+	const [existente] = await ejecutor
 		.select({ marca: insumos.marca })
 		.from(insumos)
 		.where(eq(sql`lower(${insumos.marca})`, marca.toLowerCase()))

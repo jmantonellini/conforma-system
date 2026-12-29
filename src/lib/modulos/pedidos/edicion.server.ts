@@ -14,6 +14,7 @@ import {
 	resolverLineaComercial,
 	type LineaComercialEntrada
 } from '#lib/modulos/ventas/lineas.server.ts';
+import type { MaterialSnapshot } from '#lib/modulos/ventas/tipos.ts';
 import { factorDesdeUsd } from '#lib/utils/moneda.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { formatearMoneda, margenDeLinea, redondearPrecio } from '#lib/utils/precios.ts';
@@ -78,6 +79,19 @@ function entradaComercial(linea: LineaEditada): LineaComercialEntrada {
 	};
 }
 
+function mismaComposicion(
+	guardada: MaterialSnapshot[] | null,
+	pedida: LineaEditada['insumos_asociados']
+) {
+	const actuales = (guardada ?? []).filter((material) => material.insumo_id != null);
+	const cantidades = new Map(pedida.map(({ insumo_id, cantidad }) => [insumo_id, cantidad]));
+	return (
+		actuales.length > 0 &&
+		actuales.length === pedida.length &&
+		actuales.every((material) => cantidades.get(material.insumo_id!) === material.cantidad)
+	);
+}
+
 async function bloquearPedidoEditable(tx: Tx, pedidoId: number) {
 	const [pedido] = await tx
 		.select({
@@ -139,6 +153,10 @@ export async function editarPedidoServicio(data: EdicionPedido, usuarioId: numbe
 					if (resuelta.tipo === 'insumo') {
 						error(400, 'Para cambiar una línea por un insumo, quitala y agregá el insumo');
 					}
+					const guardados = actual.insumos_snapshot as MaterialSnapshot[] | null;
+					const conservaCosto =
+						mismoProducto && mismaComposicion(guardados, linea.insumos_asociados);
+					const costo = conservaCosto ? actual.costo_materiales : resuelta.costo_materiales;
 					await tx
 						.update(lineas_pedido)
 						.set({
@@ -146,9 +164,9 @@ export async function editarPedidoServicio(data: EdicionPedido, usuarioId: numbe
 							cantidad: resuelta.cantidad,
 							precio_unitario: precioCliente(resuelta),
 							precio_lista_unitario: resuelta.precio_lista_unitario,
-							margen_porcentaje: margenDeLinea(precioCliente(resuelta), resuelta.costo_materiales),
-							costo_materiales: resuelta.costo_materiales,
-							insumos_snapshot: resuelta.insumos_snapshot,
+							margen_porcentaje: margenDeLinea(precioCliente(resuelta), costo),
+							costo_materiales: costo,
+							insumos_snapshot: conservaCosto ? guardados : resuelta.insumos_snapshot,
 							es_personalizado: resuelta.es_personalizado,
 							descripcion_personalizada: resuelta.es_personalizado ? resuelta.descripcion : null,
 							orden_linea
@@ -177,6 +195,25 @@ export async function editarPedidoServicio(data: EdicionPedido, usuarioId: numbe
 				const actual = insumoPorId.get(ref.id);
 				if (!actual) error(400, 'Uno de los insumos ya no pertenece al pedido');
 				insumosConservados.add(actual.id);
+				if (!linea.nuevo_insumo && linea.insumo_id === actual.insumo_id) {
+					const precio = redondearPrecio(linea.precio_lista ?? linea.precio ?? 0);
+					if (
+						precio !== redondearPrecio(actual.precio_lista_unitario) &&
+						precio < redondearPrecio(actual.costo_unitario ?? 0)
+					) {
+						error(400, 'El precio del insumo no puede ser menor al costo unitario');
+					}
+					await tx
+						.update(pedido_insumos)
+						.set({
+							cantidad: linea.cantidad,
+							precio_lista_unitario: precio,
+							precio_unitario: linea.visible_cliente ? precio : 0
+						})
+						.where(eq(pedido_insumos.id, actual.id));
+					cambios.modificadas += 1;
+					continue;
+				}
 				const resuelta = await resolverLineaComercial(tx, entradaComercial(linea), 'PED', factor);
 				if (resuelta.tipo !== 'insumo' || !resuelta.insumo_id) {
 					error(400, 'Para cambiar un insumo por un producto, quitalo y agregá el producto');

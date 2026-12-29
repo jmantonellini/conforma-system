@@ -129,7 +129,9 @@ export async function POST({ request }) {
 				const unidad = unidadCanonica(valor('unidad'));
 				const tipo = normalizar(valor('tipo'));
 				const costo = numero(valor('costo_unitario'));
-				const flete = numero(valor('flete_porcentaje') || 0);
+				const flete = cabeceras.includes('flete_porcentaje')
+					? numero(valor('flete_porcentaje') || 0)
+					: undefined;
 				const codigo = String(valor('codigo')).trim();
 				const nombre = String(valor('nombre')).trim();
 				if (!codigo) errores.push(`Fila ${indice + 2}: código vacío`);
@@ -143,7 +145,7 @@ export async function POST({ request }) {
 				if (!tipo) errores.push(`Fila ${indice + 2}: tipo vacío`);
 				if (!Number.isFinite(costo) || costo < 0)
 					errores.push(`Fila ${indice + 2}: costo inválido`);
-				if (!Number.isFinite(flete) || flete < 0)
+				if (flete !== undefined && (!Number.isFinite(flete) || flete < 0))
 					errores.push(`Fila ${indice + 2}: flete inválido`);
 				return {
 					codigo,
@@ -157,7 +159,9 @@ export async function POST({ request }) {
 					categoria: String(valor('categoria') ?? '').trim() || undefined,
 					proveedor: String(valor('proveedor') ?? '').trim() || undefined,
 					observaciones: String(valor('observaciones') ?? '').trim() || undefined,
-					activo: !INACTIVO.includes(normalizar(valor('activo')))
+					activo: cabeceras.includes('activo')
+						? !INACTIVO.includes(normalizar(valor('activo')))
+						: undefined
 				};
 			});
 		if (errores.length)

@@ -26,6 +26,7 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { costoConFlete, enUnidadBase, textoPresentacion } from './presentaciones';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
+import { hayInsumosConCodigo, importarInsumosTx, type FilaImportada } from './importar.server';
 import { listarInsumos, marcaCanonica, marcasYVariantes, opcionesInsumos } from './insumos.server';
 import {
 	ocultar,
@@ -650,43 +651,16 @@ export const eliminarInsumo = command(v.number(), async (id) => {
 export const importarInsumos = command(ImportarInsumosSchema, async (filas) => {
 	await requirePermission('insumos', 'create');
 	await requireImportes('insumos');
-	for (const fila of filas) {
-		const { proveedor_id, ...catalogo } = await resolverImportacion(fila);
-		await verificarUnidadDeGrupo({ codigo: fila.codigo }, catalogo.unidad_id);
-		const marca = await marcaCanonica(fila.marca);
-		const costo_unitario = costoConFlete(fila.costo_unitario, fila.flete_porcentaje);
-		await db.transaction(async (tx) => {
-			const [insumo] = await tx
-				.insert(insumos)
-				.values({
-					...normalizarOpcionales(fila),
-					marca,
-					costo_unitario,
-					activo: fila.activo,
-					...catalogo,
-					created_at: new Date(),
-					updated_at: new Date()
-				})
-				.onConflictDoUpdate({
-					target: [insumos.empresa_id, insumos.codigo],
-					set: {
-						nombre: fila.nombre,
-						marca,
-						variante: fila.variante,
-						tipo_id: catalogo.tipo_id,
-						unidad_id: catalogo.unidad_id,
-						costo_unitario,
-						flete_porcentaje: fila.flete_porcentaje ?? 0,
-						categoria_id: catalogo.categoria_id,
-						observaciones: fila.observaciones,
-						activo: fila.activo,
-						updated_at: new Date()
-					}
-				})
-				.returning({ id: insumos.id });
-			if (proveedor_id) await asignarProveedorHabitualTx(tx, insumo.id, proveedor_id);
-		});
+	if (await hayInsumosConCodigo(filas.map((fila) => fila.codigo))) {
+		await requirePermission('insumos', 'edit');
 	}
+	const resueltas: FilaImportada[] = [];
+	for (const fila of filas) {
+		const catalogo = await resolverImportacion(fila);
+		await verificarUnidadDeGrupo({ codigo: fila.codigo }, catalogo.unidad_id);
+		resueltas.push({ ...fila, ...catalogo });
+	}
+	await db.transaction((tx) => importarInsumosTx(tx, resueltas));
 	getInsumos({}).refresh();
 	getMarcasYVariantes().refresh();
 	return { success: true, cantidad: filas.length };

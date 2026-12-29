@@ -16,7 +16,7 @@
 		tipo: string;
 		unidad: string;
 		costo_unitario: number;
-		flete_porcentaje: number;
+		flete_porcentaje?: number;
 		categoria?: string;
 		proveedor?: string;
 		observaciones?: string;
@@ -74,7 +74,8 @@
 				<p class="text-sm text-suave">
 					Columnas requeridas: código, descripción, tipo, unidad y costo unitario. Marca, variante,
 					categoría, proveedor y flete (%) son opcionales. El costo va sin flete: se suma al
-					importar. Usá códigos o nombres; no necesitás conocer IDs.
+					importar. Si falta la columna de flete o la de activo, los insumos existentes conservan lo
+					que tenían. Usá códigos o nombres; no necesitás conocer IDs.
 				</p>
 				<div class="flex flex-wrap items-end gap-3">
 					<input
@@ -114,9 +115,13 @@
 										</td><td>{fila.tipo}</td><td>
 											{fila.unidad}
 										</td><td>{formatearMoneda(fila.costo_unitario)}</td><td>
-											{formatearDosDecimales(fila.flete_porcentaje)}%
+											{fila.flete_porcentaje === undefined
+												? '-'
+												: `${formatearDosDecimales(fila.flete_porcentaje)}%`}
 										</td><td>
-											{formatearMoneda(fila.costo_unitario * (1 + fila.flete_porcentaje / 100))}
+											{fila.flete_porcentaje === undefined
+												? '-'
+												: formatearMoneda(fila.costo_unitario * (1 + fila.flete_porcentaje / 100))}
 										</td><td>{fila.categoria || '-'}</td><td>{fila.proveedor || '-'}</td>
 									</tr>
 								{/each}

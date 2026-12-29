@@ -9,6 +9,7 @@ import {
 	etiquetaUnidad,
 	rangosNumeros
 } from './tipos';
+import { completarPedidoSiTermino } from './completar.server';
 import { siguientesNumeros } from './fabricacion.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
@@ -236,40 +237,6 @@ export const numerarUnidades = command(idDesdeTexto, async (ordenId) => {
 	]);
 	return { numeros };
 });
-
-async function completarPedidoSiTermino(tx: Tx, ordenId: number, usuarioId: number) {
-	const [orden] = await tx
-		.select({ pedido_id: lineas_pedido.pedido_id })
-		.from(ordenes_fabricacion)
-		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.where(eq(ordenes_fabricacion.id, ordenId));
-	if (!orden) return;
-
-	const [pendiente] = await tx
-		.select({ id: unidades_fabricacion.id })
-		.from(unidades_fabricacion)
-		.innerJoin(estados, eq(estados.id, unidades_fabricacion.estado_id))
-		.innerJoin(
-			ordenes_fabricacion,
-			eq(ordenes_fabricacion.id, unidades_fabricacion.orden_fabricacion_id)
-		)
-		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.where(and(eq(lineas_pedido.pedido_id, orden.pedido_id), eq(estados.es_final, false)))
-		.limit(1);
-	if (pendiente) return;
-
-	await moverPedidoAutomatico(tx, orden.pedido_id, {
-		desde: [
-			PEDIDO_SLUG.PENDIENTE,
-			PEDIDO_SLUG.PREPARANDO_MATERIAL,
-			PEDIDO_SLUG.EN_PRODUCCION,
-			PEDIDO_SLUG.DEMORADO
-		],
-		hacia: PEDIDO_SLUG.COMPLETADO,
-		usuarioId,
-		comentario: 'Fabricación finalizada'
-	});
-}
 
 async function iniciarProduccionPedido(tx: Tx, ordenId: number, usuarioId: number) {
 	const [orden] = await tx

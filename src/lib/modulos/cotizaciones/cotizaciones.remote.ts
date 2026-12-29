@@ -9,10 +9,6 @@ import {
 	lineas_cotizacion,
 	notas_cotizacion,
 	pedidos,
-	lineas_pedido,
-	pedido_insumos,
-	insumos,
-	unidadInsumo,
 	empleados
 } from '#lib/server/db/schema/index.ts';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -34,10 +30,10 @@ import {
 	estadoPorSlug,
 	registrarCambioEstado,
 	transicionPermitida,
-	validarTransicion,
-	type Tx
+	validarTransicion
 } from '#lib/server/estados.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
+import { bloquearCotizacion, convertirEnPedido } from './conversion.server';
 import { condicionesPorDefecto } from './condiciones.server';
 import { actualizarEmpresa } from '#lib/server/empresa.ts';
 import { CANALES_COTIZACION } from './canales';
@@ -59,17 +55,6 @@ import {
 import { avisarPedidoNuevo } from '#lib/modulos/pedidos/avisos.server.ts';
 
 const avisos = es.cotizaciones.notificaciones;
-
-async function bloquearCotizacion(tx: Tx, id: number) {
-	const [cotizacion] = await tx
-		.select()
-		.from(cotizaciones)
-		.where(eq(cotizaciones.id, id))
-		.for('update')
-		.limit(1);
-	if (!cotizacion) error(404, 'Cotización no encontrada');
-	return cotizacion;
-}
 
 function refrescarCotizacion(id?: number) {
 	getCotizaciones({ page: 1 }).refresh();
@@ -424,100 +409,7 @@ export const cambiarEstadoCotizacion = command(
 
 export const convertirCotizacionAPedido = command(v.number(), async (cotizacionId) => {
 	const user = await requirePermission('pedidos', 'create');
-	const [aprobada, pendiente] = await Promise.all([
-		estadoPorSlug('cotizacion', 'aprobada'),
-		estadoPorSlug('pedido', 'pendiente')
-	]);
-
-	const pedidoId = await db.transaction(async (tx) => {
-		const cotizacion = await bloquearCotizacion(tx, cotizacionId);
-		if (cotizacion.pedido_id) error(409, 'Esta cotización ya tiene un pedido generado');
-		if (cotizacion.estado_id !== aprobada.id) {
-			error(409, 'La cotización debe estar Aprobada para generar el pedido');
-		}
-
-		const lineas = await tx
-			.select({ linea: lineas_cotizacion, unidad_insumo: unidadInsumo })
-			.from(lineas_cotizacion)
-			.leftJoin(insumos, eq(lineas_cotizacion.insumo_id, insumos.id))
-			.where(eq(lineas_cotizacion.cotizacion_id, cotizacionId))
-			.orderBy(lineas_cotizacion.orden_linea);
-		const productivas = lineas.filter(({ linea }) => linea.visible_cliente && !linea.insumo_id);
-		const deInsumos = lineas.filter(({ linea }) => linea.insumo_id && !linea.producto_id);
-		if (!productivas.some(({ linea }) => !linea.es_flete_recepcion))
-			error(400, 'La cotización no tiene líneas visibles para producir');
-
-		const precioTotal =
-			cotizacion.precio_total ??
-			redondearPrecio(productivas.reduce((suma, { linea }) => suma + (linea.subtotal ?? 0), 0));
-		const [pedido] = await tx
-			.insert(pedidos)
-			.values({
-				numero_pedido: await siguienteNumero(tx, pedidos.numero_pedido, 'P'),
-				contacto_id: cotizacion.contacto_id,
-				contacto_distribuidor_id: cotizacion.contacto_distribuidor_id,
-				fecha_pedido: new Date(),
-				estado_id: pendiente.id,
-				precio_total: precioTotal,
-				moneda: cotizacion.moneda,
-				tipo_cambio: cotizacion.tipo_cambio,
-				tipo_trabajo: cotizacion.tipo_trabajo,
-				creado_por: user.id,
-				observaciones: [
-					`Generado desde cotización ${cotizacion.numero_cotizacion}.`,
-					cotizacion.observaciones
-				]
-					.filter(Boolean)
-					.join(' ')
-			})
-			.returning({ id: pedidos.id });
-
-		await tx.insert(lineas_pedido).values(
-			productivas.map(({ linea }) => ({
-				pedido_id: pedido.id,
-				producto_id: linea.producto_id,
-				es_personalizado: linea.es_personalizado,
-				descripcion_personalizada: linea.es_personalizado ? linea.descripcion : null,
-				cantidad: linea.cantidad,
-				precio_unitario: redondearPrecio(linea.precio_unitario),
-				precio_lista_unitario: linea.precio_lista_unitario,
-				margen_porcentaje: linea.margen_porcentaje,
-				costo_materiales: linea.costo_materiales,
-				insumos_snapshot: linea.insumos_snapshot,
-				orden_linea: linea.orden_linea,
-				es_flete_recepcion: linea.es_flete_recepcion
-			}))
-		);
-		if (deInsumos.length) {
-			await tx.insert(pedido_insumos).values(
-				deInsumos.map(({ linea, unidad_insumo }) => ({
-					pedido_id: pedido.id,
-					insumo_id: linea.insumo_id!,
-					cantidad: linea.cantidad,
-					unidad: unidad_insumo ?? 'unidad',
-					costo_unitario: linea.costo_materiales,
-					precio_lista_unitario: linea.precio_lista_unitario,
-					precio_unitario: linea.precio_unitario,
-					cotizacion_linea_id: linea.id,
-					observaciones: `Insumo agregado desde la cotización ${cotizacion.numero_cotizacion}`
-				}))
-			);
-		}
-
-		await tx
-			.update(cotizaciones)
-			.set({ pedido_id: pedido.id })
-			.where(eq(cotizaciones.id, cotizacionId));
-		await registrarCambioEstado(tx, {
-			flujo: 'pedido',
-			entidadId: pedido.id,
-			usuarioId: user.id,
-			anteriorId: null,
-			nuevoId: pendiente.id,
-			comentario: `Pedido generado desde la cotización ${cotizacion.numero_cotizacion}`
-		});
-		return pedido.id;
-	});
+	const pedidoId = await db.transaction((tx) => convertirEnPedido(tx, cotizacionId, user.id));
 
 	await avisarPedidoNuevo(pedidoId, user.id);
 	refrescarCotizacion(cotizacionId);
