@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
-	import CambiarClienteDialog from '#lib/modulos/pedidos/componentes/CambiarClienteDialog.svelte';
+	import SelectorCliente from '#lib/modulos/contactos/componentes/SelectorCliente.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,6 +24,7 @@
 		cambiarMonedaPedido,
 		editarDatosPedido,
 		eliminarPedido,
+		cambiarCliente,
 		getEstadosPedido,
 		getHistorialPedido,
 		getPedidoById
@@ -86,11 +87,11 @@
 	let editando = $state(false);
 	let guardando = $state(false);
 	let retencionEnvio = $state<RetencionEnvio>();
-	let dialogoCliente = $state<CambiarClienteDialog>();
 	const puedeRetener = $derived(
 		puedeEditarDatos && !pedido.retencion && pedido.estado.slug !== PEDIDO_SLUG.ENTREGADO
 	);
 	let borrador = $state({
+		cliente: '',
 		tipo: 'fabricacion' as TipoTrabajo,
 		factura: '',
 		entrega: '',
@@ -100,6 +101,7 @@
 
 	function empezarEdicion() {
 		borrador = {
+			cliente: String(pedido.cliente?.id ?? ''),
 			tipo: pedido.tipo_trabajo,
 			factura: pedido.factura ?? '',
 			entrega: pedido.fecha_entrega_prometida ? fechaInput(pedido.fecha_entrega_prometida) : '',
@@ -112,6 +114,9 @@
 	async function guardarDatos() {
 		guardando = true;
 		try {
+			if (borrador.cliente && Number(borrador.cliente) !== pedido.cliente?.id) {
+				await cambiarCliente({ pedido_id: pedido.id, contacto_id: Number(borrador.cliente) });
+			}
 			if (borrador.tipo !== pedido.tipo_trabajo) {
 				await cambiarTipoTrabajoPedido({ id: pedido.id, tipo: borrador.tipo });
 			}
@@ -196,8 +201,13 @@
 	}
 </script>
 
+{#snippet menuPedido()}
+	<li><button onclick={() => retencionEnvio?.abrir()}>Retener envío</button></li>
+{/snippet}
+
 <PageLayout>
 	<EncabezadoDetalle
+		menu={puedeRetener ? menuPedido : undefined}
 		titulo="Pedido {pedido.numero_pedido}"
 		subtitulo={pedido.cliente?.razon_social}
 		volver={{ href: '/pedidos', etiqueta: 'Pedidos' }}
@@ -227,17 +237,10 @@
 					onSubmit={guardarDatos}
 				/>
 			{:else if puedeEditarDatos}
-				{#if puedeRetener}
-					<button class="btn btn-ghost btn-sm" onclick={() => retencionEnvio?.abrir()}>
-						Retener envío
-					</button>
-				{/if}
 				<button class="btn btn-sm" onclick={empezarEdicion}>Editar</button>
 			{/if}
 		{/snippet}
 	</EncabezadoDetalle>
-
-	<CambiarClienteDialog bind:this={dialogoCliente} pedidoId={pedido.id} />
 
 	<RetencionEnvio
 		bind:this={retencionEnvio}
@@ -248,19 +251,25 @@
 
 	<Seccion>
 		<dl class="datos">
-			<div>
-				<dt>Cliente</dt>
-				<dd>
-					<EditarContacto id={pedido.cliente?.id}>
-						{pedido.cliente?.razon_social ?? '-'}
-					</EditarContacto>
-					{#if puedeEditarDatos && !editando}
-						<button class="btn mt-1 btn-ghost btn-xs" onclick={() => dialogoCliente?.abrir()}>
-							Cambiar cliente
-						</button>
-					{/if}
-				</dd>
-			</div>
+			{#if editando}
+				<SelectorCliente
+					id="pedido-cliente"
+					bind:value={borrador.cliente}
+					actual={pedido.cliente && {
+						id: pedido.cliente.id,
+						nombre: pedido.cliente.razon_social
+					}}
+				/>
+			{:else}
+				<div>
+					<dt>Cliente</dt>
+					<dd>
+						<EditarContacto id={pedido.cliente?.id}>
+							{pedido.cliente?.razon_social ?? '-'}
+						</EditarContacto>
+					</dd>
+				</div>
+			{/if}
 			{#if contacto}
 				<div>
 					<dt>Contacto</dt>

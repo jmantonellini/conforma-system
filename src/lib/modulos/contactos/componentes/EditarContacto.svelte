@@ -3,7 +3,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Icono, Modal } from '#lib/ui/index.ts';
+	import { Modal } from '#lib/ui/index.ts';
 	import CamposContacto from '#lib/modulos/contactos/componentes/CamposContacto.svelte';
 	import {
 		actualizarContacto,
@@ -30,18 +30,9 @@
 </script>
 
 {#if puedeEditar && id}
-	<span class="inline-flex items-center gap-1">
-		<a class="link link-hover" href={resolve(`contactos/${id}`)}>{@render children()}</a>
-		<button
-			type="button"
-			class="btn btn-square btn-ghost btn-xs print:hidden"
-			aria-label="Editar contacto"
-			title="Editar contacto"
-			onclick={abrir}
-		>
-			<Icono nombre="editar" />
-		</button>
-	</span>
+	<button type="button" class="link text-left link-hover" title="Ver y editar" onclick={abrir}>
+		{@render children()}
+	</button>
 	<Modal
 		bind:open
 		lateral
