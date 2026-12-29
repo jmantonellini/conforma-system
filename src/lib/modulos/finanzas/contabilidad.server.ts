@@ -25,6 +25,7 @@ import { redondearPrecio } from '#lib/utils/precios.ts';
 import {
 	LIBROS,
 	armarRenglones,
+	compararAsientos,
 	partidasCompra,
 	partidasMovimiento,
 	partidasPago,
@@ -373,12 +374,7 @@ export async function asientosDe(periodo: string, libros: readonly Libro[] = LIB
 		.flat()
 		.map((d) => terminar(d, cuentas))
 		.filter((a) => a.renglones.length)
-		.sort(
-			(a, b) =>
-				a.fecha.getTime() - b.fecha.getTime() ||
-				LIBROS.indexOf(a.libro) - LIBROS.indexOf(b.libro) ||
-				a.clave.localeCompare(b.clave, 'es', { numeric: true })
-		);
+		.sort(compararAsientos);
 }
 
 export async function asientoDe(libro: Libro, id: number) {

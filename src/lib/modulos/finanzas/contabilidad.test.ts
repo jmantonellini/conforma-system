@@ -4,6 +4,7 @@ import {
 	ordenNuevaCuenta,
 	ROLES_CONTABLES,
 	armarRenglones,
+	compararAsientos,
 	partidasCompra,
 	partidasMovimiento,
 	partidasPago,
@@ -279,5 +280,32 @@ describe('casos especiales de asientos', () => {
 			{ cuenta_id: 248, debe: 0, haber: 500 }
 		]);
 		expect(problemas).toEqual(['Falta la cuenta: Cheques rechazados']);
+	});
+});
+
+describe('orden de los asientos', () => {
+	it('ordena por fecha, libro y clave con los números por valor', () => {
+		const asiento = (clave: string, libro: Asiento['libro'], dia: number) =>
+			({ clave, libro, fecha: new Date(2026, 0, dia) }) as Asiento;
+		const ordenados = [
+			asiento('rechazo-1', 'tesoreria', 1),
+			asiento('compra-10', 'compras', 2),
+			asiento('compra-9', 'compras', 2),
+			asiento('venta-1', 'ventas', 1),
+			asiento('movimiento-100', 'tesoreria', 1),
+			asiento('compra-1000', 'compras', 2),
+			asiento('pago-2', 'pagos', 1),
+			asiento('compra-1', 'compras', 3)
+		].sort(compararAsientos);
+		expect(ordenados.map((a) => a.clave)).toEqual([
+			'pago-2',
+			'venta-1',
+			'movimiento-100',
+			'rechazo-1',
+			'compra-9',
+			'compra-10',
+			'compra-1000',
+			'compra-1'
+		]);
 	});
 });

@@ -28,6 +28,8 @@ import {
 	categoriaDeCuentasTx,
 	esCredito,
 	guardarImputacionesTx,
+	anticiposPorProveedor,
+	deudasPorProveedor,
 	imputadoComprobante,
 	pendienteDeProveedor,
 	saldoComprobante
@@ -40,7 +42,6 @@ import {
 	formatearComprobante,
 	formatearOrdenPago
 } from './tipos';
-import { ref } from './sql.server';
 
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 const fechaTexto = v.pipe(v.string(), v.isoDate('Ingresá una fecha válida'));
@@ -732,25 +733,8 @@ export const getCuentasProveedores = query(v.optional(v.string(), ''), async (bu
 	await requirePermission('finanzas', 'view');
 	const termino = busqueda ? `%${busqueda}%` : null;
 	const [deudas, anticipos] = await Promise.all([
-		db
-			.select({
-				proveedor_id: comprobantes_compra.proveedor_id,
-				moneda: comprobantes_compra.moneda,
-				comprobantes: sql<number>`count(*)`.mapWith(Number),
-				saldo:
-					sql<number>`sum(case when ${esCredito} then -${saldoComprobante} else ${saldoComprobante} end)`.mapWith(
-						Number
-					),
-				vencido:
-					sql<number>`coalesce(sum(${saldoComprobante}) filter (where not (${esCredito}) and ${comprobantes_compra.fecha_vencimiento} < now()), 0)`.mapWith(
-						Number
-					),
-				proximo_vencimiento: sql<Date | null>`min(${comprobantes_compra.fecha_vencimiento}) filter (where not (${esCredito}))`
-			})
-			.from(comprobantes_compra)
-			.where(and(eq(comprobantes_compra.anulado, false), sql`${saldoComprobante} > 0.009`))
-			.groupBy(comprobantes_compra.proveedor_id, comprobantes_compra.moneda),
-		anticiposPorProveedor()
+		deudasPorProveedor(db),
+		anticiposPorProveedor(db)
 	]);
 	type Fila = {
 		proveedor_id: number;
@@ -809,25 +793,6 @@ export const getCuentasProveedores = query(v.optional(v.string(), ''), async (bu
 		.sort((a, b) => b.saldo.ARS - a.saldo.ARS || b.saldo.USD - a.saldo.USD);
 });
 
-function anticiposPorProveedor(proveedorId?: number) {
-	const imputado = sql<number>`coalesce((select sum(${ref(orden_pago_imputaciones.importe)}) from ${orden_pago_imputaciones} join ${comprobantes_compra} c on c.id = ${ref(orden_pago_imputaciones.comprobante_id)} where ${ref(orden_pago_imputaciones.orden_pago_id)} = ${ref(ordenes_pago.id)} and c.tipo not like 'NC%'), 0) - coalesce((select sum(${ref(orden_pago_imputaciones.importe)}) from ${orden_pago_imputaciones} join ${comprobantes_compra} c on c.id = ${ref(orden_pago_imputaciones.comprobante_id)} where ${ref(orden_pago_imputaciones.orden_pago_id)} = ${ref(ordenes_pago.id)} and c.tipo like 'NC%'), 0)`;
-	return db
-		.select({
-			proveedor_id: ordenes_pago.proveedor_id,
-			moneda: ordenes_pago.moneda,
-			saldo: sql<number>`sum(${ordenes_pago.total} - (${imputado}))`.mapWith(Number)
-		})
-		.from(ordenes_pago)
-		.where(
-			and(
-				eq(ordenes_pago.anulado, false),
-				proveedorId ? eq(ordenes_pago.proveedor_id, proveedorId) : undefined,
-				sql`${ordenes_pago.total} - (${imputado}) > 0.009`
-			)
-		)
-		.groupBy(ordenes_pago.proveedor_id, ordenes_pago.moneda);
-}
-
 export const getCuentaProveedor = query(v.number(), async (id) => {
 	await requirePermission('finanzas', 'view');
 	const [proveedor] = await db
@@ -861,7 +826,7 @@ export const getCuentaProveedor = query(v.number(), async (id) => {
 			.where(eq(ordenes_pago.proveedor_id, id))
 			.orderBy(desc(ordenes_pago.fecha), desc(ordenes_pago.numero))
 			.limit(30),
-		anticiposPorProveedor(id)
+		anticiposPorProveedor(db, id)
 	]);
 	return {
 		proveedor,
