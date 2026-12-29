@@ -55,6 +55,7 @@ export const empresas = pgTable('empresas', {
 	telefono: text('telefono'),
 	email: text('email'),
 	logo_key: text('logo_url'),
+	color_marca: text('color_marca'),
 	ingresos_brutos: text('ingresos_brutos'),
 	inicio_actividades: fecha('inicio_actividades'),
 	punto_venta_fe: integer('punto_venta_fe'),

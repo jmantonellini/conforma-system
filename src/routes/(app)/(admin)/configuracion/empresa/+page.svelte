@@ -10,6 +10,7 @@
 		getEspacioOcupado
 	} from '#lib/modulos/configuracion/configuracion.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import ColorDeMarca from '#lib/modulos/configuracion/componentes/ColorDeMarca.svelte';
 
 	let config = $derived(await getConfiguracionEmpresa());
 	const espacio = $derived(await getEspacioOcupado());
@@ -140,6 +141,8 @@
 				</div>
 			</div>
 		</div>
+
+		<ColorDeMarca color={config.color_marca ?? null} hayLogo={!!config.logo_key} />
 
 		<div class="card mt-4">
 			<div class="card-body">

@@ -18,6 +18,7 @@ import {
 	guardarEstadoTx,
 	listarTransicionesTx
 } from './estados.server';
+import { esColorHex } from '#lib/utils/color-marca.ts';
 
 const idSchema = v.object({ id: v.number() });
 
@@ -34,7 +35,7 @@ const EmpresaConfigSchema = v.object({
 });
 
 export const getConfiguracionEmpresa = query(async () => {
-	return (await obtenerEmpresa()) ?? { id: 0, razon_social: '', logo_key: null };
+	return (await obtenerEmpresa()) ?? { id: 0, razon_social: '', logo_key: null, color_marca: null };
 });
 
 export const getEspacioOcupado = query(async () => {
@@ -48,6 +49,15 @@ export const actualizarConfiguracionEmpresa = form(EmpresaConfigSchema, async (d
 	getConfiguracionEmpresa().refresh();
 	return config;
 });
+
+export const actualizarColorMarca = command(
+	v.nullable(v.pipe(v.string(), v.check(esColorHex, 'Elegí un color válido'))),
+	async (color_marca) => {
+		await requirePermission('configuracion', 'edit');
+		await actualizarEmpresa({ color_marca });
+		getConfiguracionEmpresa().refresh();
+	}
+);
 
 export const crearCategoriaProducto = command(
 	v.object({
