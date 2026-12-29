@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Path } from '$app/types';
@@ -10,6 +12,7 @@
 		Icono,
 		Modal,
 		PageLayout,
+		Paginador,
 		Seccion,
 		Table,
 		deRuta,
@@ -40,7 +43,6 @@
 		guardarCuentaAutomatica
 	} from '#lib/modulos/finanzas/contabilidad.remote.ts';
 	import { ETIQUETA_CATEGORIA } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -86,10 +88,10 @@
 	const cuentaDeRol = (rol: RolContable) => plan.find((c) => c.roles.includes(rol))?.id ?? null;
 
 	let dialogo = $state<CuentaContableDialog>();
-	let creando = $state(false);
+	const creacion = new Envio();
 	let asignando = $state<{ id: number; concepto: string } | null>(null);
 	let cuentaElegida = $state<number | null>(null);
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	const moneda = (valor: number) => (valor ? formatearMoneda(valor, 'ARS') : '');
 	const movimientoDe = (asiento: { clave: string; renglones: { falta?: string }[] }) =>
@@ -99,40 +101,32 @@
 			: null;
 
 	async function cargarBasico() {
-		creando = true;
-		try {
-			await crearPlanBasico();
-			toast.success('Plan de cuentas creado');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear el plan'));
-		} finally {
-			creando = false;
-		}
+		await creacion.intentar(
+			{ exito: 'Plan de cuentas creado', error: 'No se pudo crear el plan' },
+			async () => {
+				await crearPlanBasico();
+			}
+		);
 	}
 
 	async function guardarRol(rol: RolContable, cuenta: number | null) {
-		try {
+		await intentar({ exito: 'Cuenta guardada', error: 'No se pudo guardar' }, async () => {
 			await guardarCuentaAutomatica({ rol, cuenta_id: cuenta });
-			toast.success('Cuenta guardada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		}
+		});
 	}
 
 	async function asignar() {
-		if (!asignando || guardando) return;
+		if (!asignando || envio.activo) return;
 		if (!cuentaElegida) return toast.error('Elegí la cuenta contable');
-		guardando = true;
-		try {
-			await asignarCuentaMovimiento({ id: asignando.id, cuenta_id: cuentaElegida });
-			await consultaDiario.refresh();
-			toast.success('Cuenta asignada');
-			asignando = null;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo asignar la cuenta'));
-		} finally {
-			guardando = false;
-		}
+		const movimiento = { id: asignando.id, cuenta_id: cuentaElegida };
+		await envio.intentar(
+			{ exito: 'Cuenta asignada', error: 'No se pudo asignar la cuenta' },
+			async () => {
+				await asignarCuentaMovimiento(movimiento);
+				await consultaDiario.refresh();
+				asignando = null;
+			}
+		);
 	}
 </script>
 
@@ -167,8 +161,12 @@
 			descripcion="Podés empezar con uno básico y después agregar o cambiar cuentas."
 		>
 			<Can modulo="finanzas" accion="edit">
-				<button class="btn w-fit btn-primary btn-sm" disabled={creando} onclick={cargarBasico}>
-					{#if creando}<span class="loading loading-xs loading-spinner"></span>{/if}
+				<button
+					class="btn w-fit btn-primary btn-sm"
+					disabled={creacion.activo}
+					onclick={cargarBasico}
+				>
+					{#if creacion.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
 					Crear plan básico
 				</button>
 			</Can>
@@ -283,27 +281,11 @@
 					{diario.total} asientos por {formatearMoneda(diario.debe, 'ARS')}
 				</span>
 				{#if diario.paginas > 1}
-					<div class="join">
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página anterior"
-							disabled={diario.pagina <= 1}
-							onclick={() => filtrar({ page: diario.pagina - 1 })}
-						>
-							<Icono nombre="izquierda" />
-						</button>
-						<span class="btn pointer-events-none join-item font-normal btn-sm">
-							{diario.pagina} / {diario.paginas}
-						</span>
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página siguiente"
-							disabled={diario.pagina >= diario.paginas}
-							onclick={() => filtrar({ page: diario.pagina + 1 })}
-						>
-							<Icono nombre="derecha" />
-						</button>
-					</div>
+					<Paginador
+						pagina={diario.pagina}
+						paginas={diario.paginas}
+						onCambio={(page) => filtrar({ page })}
+					/>
 				{/if}
 			</footer>
 		{:else if vista === 'mayor'}
@@ -443,7 +425,7 @@
 	bind:open={() => !!asignando, (abierto) => !abierto && (asignando = null)}
 	titulo="Elegir cuenta contable"
 	descripcion={asignando?.concepto}
-	accion={{ etiqueta: 'Guardar', onclick: asignar, pendiente: guardando }}
+	accion={{ etiqueta: 'Guardar', onclick: asignar, pendiente: envio.activo }}
 >
 	<SelectorCuentaContable id="movimiento-asignar" bind:valor={cuentaElegida} />
 </Modal>

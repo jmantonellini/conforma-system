@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		MENSAJE_TIPO_CAMBIO,
 		MONEDAS,
@@ -57,20 +56,21 @@
 
 	async function confirmar() {
 		if (!valido || guardando) return;
-		guardando = true;
-		try {
-			await onConfirmar({
-				moneda: destino,
-				modo: mismaMoneda ? 'corregir' : modo,
-				tipo_cambio: tipoCambioNumero!
-			});
-			toast.success('Moneda actualizada');
-			open = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar la moneda'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Moneda actualizada',
+				error: 'No se pudo cambiar la moneda',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await onConfirmar({
+					moneda: destino,
+					modo: mismaMoneda ? 'corregir' : modo,
+					tipo_cambio: tipoCambioNumero!
+				});
+				open = false;
+			}
+		);
 	}
 </script>
 

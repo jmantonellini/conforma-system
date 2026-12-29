@@ -111,8 +111,6 @@ export const TIPOS_MOVIMIENTO_INSUMO = [
 	'transferencia_salida'
 ] as const;
 
-export const TIPOS_ENTRADA_INSUMO = ['ingreso', 'ajuste_entrada', 'transferencia_entrada'] as const;
-
 export const grupos_reposicion = pgTable(
 	'grupos_reposicion',
 	{

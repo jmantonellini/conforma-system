@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { can, veAlgunImporte, tieneImportes } from './permissions';
+import { can, esRol, veAlgunImporte, tieneImportes } from './permissions';
 import { normalizarPrecioPendiente } from './precios';
 
 describe('importes permission', () => {
@@ -33,5 +33,23 @@ describe('importes permission', () => {
 		expect(normalizarPrecioPendiente('')).toBe(0);
 		expect(normalizarPrecioPendiente(null)).toBe(0);
 		expect(normalizarPrecioPendiente('1250,50')).toBe(1250.5);
+	});
+});
+
+describe('can', () => {
+	const permisos = [{ modulo: 'pedidos', accion: 'view' }];
+
+	it('exige usuario y asume la acción ver', () => {
+		expect(can(null, permisos, 'pedidos')).toBe(false);
+		expect(can({ rol: { nombre: 'ventas' } }, permisos, 'pedidos')).toBe(true);
+		expect(can({ rol: { nombre: 'ventas' } }, permisos, 'pedidos', 'delete')).toBe(false);
+		expect(esRol(null, 'admin')).toBe(false);
+	});
+
+	it('finanzas cuenta como ver importes mientras esté contratado', () => {
+		const finanzas = [{ modulo: 'finanzas', accion: 'view' }];
+		expect(veAlgunImporte({ rol: { nombre: 'ventas' } }, finanzas)).toBe(true);
+		expect(veAlgunImporte({ rol: { nombre: 'ventas' }, modulos: [] }, finanzas)).toBe(false);
+		expect(veAlgunImporte(null, finanzas)).toBe(false);
 	});
 });

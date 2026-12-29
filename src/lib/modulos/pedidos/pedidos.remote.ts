@@ -1,19 +1,8 @@
 import { avisarPedidoNuevo } from './avisos.server';
 import { cambiarClientePedido } from './cliente.server';
 import * as v from 'valibot';
-import { error } from '@sveltejs/kit';
 import { command, form, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import {
-	facturas,
-	lineas_pedido,
-	movimientos_stock,
-	ordenes_fabricacion,
-	pagos,
-	pedidos,
-	unidades_fabricacion
-} from '#lib/server/db/schema/index.ts';
-import { eq, sql } from 'drizzle-orm';
 import {
 	ocultar,
 	puedeVerImportes,
@@ -27,10 +16,8 @@ import {
 	PedidoSchema,
 	crearPedidoServicio,
 	cambiarEstadoPedidoServicio,
-	fechaDeEntrega,
 	getHistorialPedidoServicio,
 	getLineasPedidoSinOrdenServicio,
-	getPedidosActivosServicio,
 	getPedidosListado,
 	obtenerPedidoDetalle
 } from '#lib/modulos/pedidos/pedidos.server.ts';
@@ -41,8 +28,12 @@ import {
 } from '#lib/modulos/pedidos/edicion.server.ts';
 import { cambiarMonedaTx } from '#lib/modulos/ventas/moneda.server.ts';
 import { CambioMonedaSchema } from '#lib/modulos/ventas/moneda.schema.ts';
-import { registrarAuditoria } from '#lib/server/auditoria.ts';
-import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import {
+	editarDatosPedidoTx,
+	eliminarPedidoServicio,
+	liberarEnvioTx,
+	retenerEnvioTx
+} from '#lib/modulos/pedidos/gestion.server.ts';
 import { MONEDAS } from '#lib/utils/moneda.ts';
 import { TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
 import { direction } from '#lib/server/listados.ts';
@@ -58,7 +49,6 @@ const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Numbe
 
 function refrescarPedidos(id?: number) {
 	requested(getPedidos, 1).refreshAll();
-	getPedidosActivos({}).refresh();
 	if (id) {
 		getPedidoById(id).refresh();
 		getHistorialPedido(id).refresh();
@@ -150,16 +140,6 @@ export const getHistorialPedido = query(v.number(), async (pedidoId) => {
 	);
 });
 
-export const getPedidosActivos = query(
-	v.object({ semana: v.optional(v.boolean()) }),
-	async ({ semana }) => {
-		const user = await requirePermission('pedidos', 'view');
-		const activos = await getPedidosActivosServicio({ semana });
-		if (await puedeVerImportes(user, 'pedidos')) return activos;
-		return activos.map((pedido) => ocultar(pedido, ['total', 'saldo_pendiente']));
-	}
-);
-
 export const cambiarEstadoPedido = command(
 	v.object({
 		pedido_id: idDesdeTexto,
@@ -175,51 +155,10 @@ export const cambiarEstadoPedido = command(
 	}
 );
 
-async function motivoParaNoEliminar(pedidoId: number) {
-	const lineas = sql`(select id from ${lineas_pedido} where ${lineas_pedido.pedido_id} = ${pedidoId})`;
-	const [uso] = await db
-		.select({
-			ordenes:
-				sql<number>`(select count(*) from ${ordenes_fabricacion} where ${ordenes_fabricacion.linea_pedido_id} in ${lineas})`.mapWith(
-					Number
-				),
-			unidades:
-				sql<number>`(select count(*) from ${unidades_fabricacion} where ${unidades_fabricacion.linea_pedido_id} in ${lineas})`.mapWith(
-					Number
-				),
-			stock:
-				sql<number>`(select count(*) from ${movimientos_stock} where ${movimientos_stock.linea_pedido_id} in ${lineas})`.mapWith(
-					Number
-				),
-			pagos:
-				sql<number>`(select count(*) from ${pagos} where ${pagos.pedido_id} = ${pedidoId})`.mapWith(
-					Number
-				),
-			facturas:
-				sql<number>`(select count(*) from ${facturas} where ${facturas.pedido_id} = ${pedidoId} and ${facturas.estado} <> 'rechazada')`.mapWith(
-					Number
-				)
-		})
-		.from(sql`(select 1) as x`);
-	if (uso.ordenes || uso.unidades) return 'tiene órdenes de fabricación';
-	if (uso.stock) return 'tiene movimientos de stock';
-	if (uso.pagos) return 'tiene cobros registrados';
-	if (uso.facturas) return 'tiene facturas';
-	return null;
-}
-
 export const eliminarPedido = command(v.number(), async (pedidoId) => {
 	await requirePermission('pedidos', 'delete');
-	const motivo = await motivoParaNoEliminar(pedidoId);
-	if (motivo) {
-		error(400, `No se puede eliminar porque ${motivo}. Si el pedido no va más, cancelalo.`);
-	}
 	const claves = await clavesAdjuntos('pedido', pedidoId);
-	const [eliminado] = await db
-		.delete(pedidos)
-		.where(eq(pedidos.id, pedidoId))
-		.returning({ id: pedidos.id });
-	if (!eliminado) error(404, 'Pedido no encontrado');
+	await db.transaction((tx) => eliminarPedidoServicio(tx, pedidoId));
 	await eliminarArchivos(claves);
 	refrescarPedidos();
 	return { success: true };
@@ -294,63 +233,10 @@ export const editarDatosPedido = command(
 		fecha_entrega_real: v.optional(v.pipe(v.string(), v.isoDate('Fecha inválida'))),
 		observaciones: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2000)))
 	}),
-	async ({ id, factura, fecha_entrega_prometida, fecha_entrega_real, observaciones }) => {
+	async (datos) => {
 		const user = await requirePermission('pedidos', 'edit');
-		await db.transaction(async (tx) => {
-			const [actual] = await tx
-				.select({
-					factura: pedidos.factura,
-					fecha: pedidos.fecha_entrega_prometida,
-					entregado: pedidos.fecha_entrega_real,
-					fecha_pedido: pedidos.fecha_pedido,
-					observaciones: pedidos.observaciones
-				})
-				.from(pedidos)
-				.where(eq(pedidos.id, id))
-				.for('update');
-			if (!actual) error(404, 'Pedido no encontrado');
-			const nuevaFactura = factura || null;
-			const nuevasObservaciones = observaciones || null;
-			const fechaAnterior = actual.fecha ? fechaInput(actual.fecha) : null;
-			const entregaAnterior = actual.entregado ? fechaInput(actual.entregado) : null;
-			const cambiaEntrega =
-				Boolean(entregaAnterior && fecha_entrega_real) && entregaAnterior !== fecha_entrega_real;
-			const textoFecha = (valor: string | null) =>
-				valor ? valor.split('-').reverse().join('/') : 'sin fecha';
-			const cambios = [
-				(actual.factura || null) !== nuevaFactura &&
-					(nuevaFactura ? `Factura: ${nuevaFactura}` : 'Factura quitada'),
-				fechaAnterior !== fecha_entrega_prometida &&
-					`Entrega prometida: ${textoFecha(fechaAnterior)} → ${textoFecha(fecha_entrega_prometida)}`,
-				cambiaEntrega &&
-					`Fecha de entrega: ${textoFecha(entregaAnterior)} → ${textoFecha(fecha_entrega_real!)}`,
-				(actual.observaciones || null) !== nuevasObservaciones &&
-					(nuevasObservaciones ? 'Observaciones actualizadas' : 'Observaciones quitadas')
-			].filter((cambio): cambio is string => Boolean(cambio));
-			if (!cambios.length) return;
-			await tx
-				.update(pedidos)
-				.set({
-					factura: nuevaFactura,
-					fecha_entrega_prometida: fecha_entrega_prometida
-						? fechaDesdeInput(fecha_entrega_prometida)
-						: null,
-					observaciones: nuevasObservaciones,
-					...(cambiaEntrega && {
-						fecha_entrega_real: fechaDeEntrega(fecha_entrega_real, actual.fecha_pedido)
-					}),
-					updated_at: new Date()
-				})
-				.where(eq(pedidos.id, id));
-			await registrarAuditoria(tx, {
-				entidad: 'pedido',
-				entidadId: id,
-				usuarioId: user.id,
-				accion: 'edicion',
-				detalle: cambios.join('\n')
-			});
-		});
-		refrescarPedidos(id);
+		await db.transaction((tx) => editarDatosPedidoTx(tx, datos, user.id));
+		refrescarPedidos(datos.id);
 		return { success: true };
 	}
 );
@@ -368,30 +254,7 @@ export const retenerEnvio = command(
 	}),
 	async ({ id, motivo, nota }) => {
 		const user = await requirePermission('pedidos', 'edit');
-		if (motivo === 'otro' && !nota) error(400, 'Contá por qué se retiene el envío');
-		await db.transaction(async (tx) => {
-			const [actualizado] = await tx
-				.update(pedidos)
-				.set({
-					envio_retenido_motivo: motivo,
-					envio_retenido_nota: nota || null,
-					envio_retenido_por: user.id,
-					envio_retenido_at: new Date(),
-					updated_at: new Date()
-				})
-				.where(eq(pedidos.id, id))
-				.returning({ id: pedidos.id });
-			if (!actualizado) error(404, 'Pedido no encontrado');
-			await registrarAuditoria(tx, {
-				entidad: 'pedido',
-				entidadId: id,
-				usuarioId: user.id,
-				accion: 'envio',
-				detalle: [`Envío retenido: ${MOTIVOS_RETENCION_ENVIO[motivo]}`, nota]
-					.filter(Boolean)
-					.join('\n')
-			});
-		});
+		await db.transaction((tx) => retenerEnvioTx(tx, { id, motivo, nota }, user.id));
 		refrescarPedidos(id);
 		return { success: true };
 	}
@@ -399,27 +262,7 @@ export const retenerEnvio = command(
 
 export const liberarEnvio = command(pedidoId, async (id) => {
 	const user = await requirePermission('pedidos', 'edit');
-	await db.transaction(async (tx) => {
-		const [actualizado] = await tx
-			.update(pedidos)
-			.set({
-				envio_retenido_motivo: null,
-				envio_retenido_nota: null,
-				envio_retenido_por: null,
-				envio_retenido_at: null,
-				updated_at: new Date()
-			})
-			.where(sql`${pedidos.id} = ${id} and ${pedidos.envio_retenido_motivo} is not null`)
-			.returning({ id: pedidos.id });
-		if (!actualizado) return;
-		await registrarAuditoria(tx, {
-			entidad: 'pedido',
-			entidadId: id,
-			usuarioId: user.id,
-			accion: 'envio',
-			detalle: 'Envío liberado: listo para enviar'
-		});
-	});
+	await db.transaction((tx) => liberarEnvioTx(tx, id, user.id));
 	refrescarPedidos(id);
 	return { success: true };
 });

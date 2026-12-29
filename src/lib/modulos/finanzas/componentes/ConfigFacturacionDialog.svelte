@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormTexto, FormFecha } from '#lib/ui/index.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { guardarConfigFacturacion } from '../facturas.remote';
 
@@ -12,7 +11,7 @@
 	};
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let puntoVenta = $state('');
 	let ingresosBrutos = $state('');
 	let inicio = $state('');
@@ -26,21 +25,17 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
-		guardando = true;
-		try {
-			await guardarConfigFacturacion({
-				punto_venta: Number(puntoVenta),
-				ingresos_brutos: ingresosBrutos,
-				inicio_actividades: inicio || undefined
-			});
-			toast.success('Datos fiscales guardados');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudieron guardar los datos'));
-		} finally {
-			guardando = false;
-		}
+		await envio.intentar(
+			{ exito: 'Datos fiscales guardados', error: 'No se pudieron guardar los datos' },
+			async () => {
+				await guardarConfigFacturacion({
+					punto_venta: Number(puntoVenta),
+					ingresos_brutos: ingresosBrutos,
+					inicio_actividades: inicio || undefined
+				});
+				abierto = false;
+			}
+		);
 	}
 </script>
 
@@ -48,36 +43,27 @@
 	bind:open={abierto}
 	titulo="Datos de facturación"
 	descripcion="Aparecen en cada factura. El punto de venta tiene que ser uno de tipo web services dado de alta en ARCA."
-	accion={{ etiqueta: 'Guardar', form: 'config-facturacion', pendiente: guardando }}
+	accion={{ etiqueta: 'Guardar', form: 'config-facturacion', pendiente: envio.activo }}
 >
 	<form id="config-facturacion" onsubmit={guardar}>
-		<FormFieldWrapper
+		<FormTexto
 			label="Punto de venta"
-			id="config-pv"
-			required
 			ayuda="El 5 es el del sistema; el 4 es el de Manager."
-		>
-			<input
-				id="config-pv"
-				class="input font-mono"
-				inputmode="numeric"
-				required
-				maxlength="5"
-				bind:value={puntoVenta}
-			/>
-		</FormFieldWrapper>
+			required
+			class="font-mono"
+			inputmode="numeric"
+			maxlength={5}
+			bind:value={puntoVenta}
+		/>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper label="Ingresos Brutos" id="config-iibb" ayuda="Vacío = igual al CUIT">
-				<input
-					id="config-iibb"
-					class="input font-mono"
-					maxlength="30"
-					bind:value={ingresosBrutos}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Inicio de actividades" id="config-inicio">
-				<CampoFecha id="config-inicio" bind:value={inicio} />
-			</FormFieldWrapper>
+			<FormTexto
+				label="Ingresos Brutos"
+				ayuda="Vacío = igual al CUIT"
+				class="font-mono"
+				maxlength={30}
+				bind:value={ingresosBrutos}
+			/>
+			<FormFecha label="Inicio de actividades" bind:value={inicio} />
 		</div>
 	</form>
 </Modal>

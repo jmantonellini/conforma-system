@@ -1,16 +1,9 @@
-import { error } from '@sveltejs/kit';
 import { and, count, desc, eq, gte, or } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { notificaciones } from '#lib/server/db/schema/index.ts';
-import { usuarioDeSesion } from '#lib/server/auth/permissions.ts';
-
-async function usuarioActual() {
-	const usuario = await usuarioDeSesion();
-	if (!usuario) error(401, 'Sesión vencida');
-	return usuario;
-}
+import { usuarioDeSesion, requireUsuario } from '#lib/server/auth/permissions.ts';
 
 const columnas = {
 	id: notificaciones.id,
@@ -45,7 +38,7 @@ export const getNotificaciones = query(async () => {
 export const getHistorialNotificaciones = query(
 	v.object({ pagina: v.optional(v.number(), 1), soloSinLeer: v.optional(v.boolean(), false) }),
 	async ({ pagina, soloSinLeer }) => {
-		const usuario = await usuarioActual();
+		const usuario = await requireUsuario();
 		const filtro = and(
 			eq(notificaciones.usuario_id, usuario.id),
 			soloSinLeer ? eq(notificaciones.leida, false) : undefined
@@ -65,7 +58,7 @@ export const getHistorialNotificaciones = query(
 );
 
 export const marcarNotificacionLeida = command(v.number(), async (id) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	await db
 		.update(notificaciones)
 		.set({ leida: true })
@@ -75,7 +68,7 @@ export const marcarNotificacionLeida = command(v.number(), async (id) => {
 });
 
 export const marcarNotificacionesLeidas = command(async () => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	await db
 		.update(notificaciones)
 		.set({ leida: true })

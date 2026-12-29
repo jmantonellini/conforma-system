@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import {
 		Can,
 		EstadoBadge,
 		FormErrors,
 		Modal,
+		FormSelect,
+		FormTexto,
 		FormFieldWrapper,
 		MenuDesplegable,
 		Seccion
@@ -17,7 +20,6 @@
 	} from '#lib/modulos/pedidos/facturacion.remote.ts';
 	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
 	import { montoAplicado, requiereTipoCambio, saldoEnMoneda } from '#lib/modulos/pedidos/pagos.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 	import {
@@ -218,12 +220,12 @@
 	}}
 >
 	<form
-		{...form.enhance(async (f) => {
-			if (await f.submit()) {
-				toast.success(editando ? 'Pago actualizado' : 'Pago registrado');
-				cerrar();
-			}
-		})}
+		{...form.enhance(
+			alEnviar({
+				exito: () => (editando ? 'Pago actualizado' : 'Pago registrado'),
+				despues: cerrar
+			})
+		)}
 		id="pago-form"
 	>
 		<input {...form.fields.pedido_id.as('hidden', String(pedidoId))} />
@@ -231,12 +233,10 @@
 			<input {...form.fields.pago_id.as('hidden', String(editando.id))} />
 		{/if}
 		<div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
-			<FormFieldWrapper label="Moneda" id="moneda">
-				<select id="moneda" class="select" {...form.fields.moneda.as('select', 'ARS')}>
-					<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
-					<option value="USD">{NOMBRE_MONEDA.USD}</option>
-				</select>
-			</FormFieldWrapper>
+			<FormSelect label="Moneda" id="moneda" campo={form.fields.moneda.as('select', 'ARS')}>
+				<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
+				<option value="USD">{NOMBRE_MONEDA.USD}</option>
+			</FormSelect>
 			<FormFieldWrapper label={`Monto (${SIMBOLO_MONEDA[monedaPago]})`} id="monto" required>
 				<div class="join w-full">
 					<input
@@ -257,57 +257,45 @@
 			</FormFieldWrapper>
 		</div>
 		{#if conCambio}
-			<FormFieldWrapper
+			<FormTexto
 				label="Tipo de cambio (US$ 1 = $)"
 				id="tipo_cambio"
-				required
 				ayuda={equivalente !== null
 					? `Se descuentan ${formatearMoneda(equivalente, monedaPedido)} del saldo del pedido`
 					: dolar
 						? `Dólar BNA vendedor del ${dolar.fecha}`
 						: undefined}
-			>
-				<input
-					id="tipo_cambio"
-					class="input w-full"
-					step="0.0001"
-					min={TIPO_CAMBIO_MINIMO}
-					required
-					{...form.fields.tipo_cambio.as('number', cambioSugerido ?? undefined)}
-				/>
-			</FormFieldWrapper>
+				step="0.0001"
+				min={TIPO_CAMBIO_MINIMO}
+				campo={form.fields.tipo_cambio.as('number', cambioSugerido ?? undefined)}
+				required
+			/>
 		{/if}
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper label="Fecha del pago" id="fecha_pago">
-				<input
-					id="fecha_pago"
-					class="input w-full"
-					{...form.fields.fecha_pago.as('date', fechaInput())}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Método" id="metodo_pago">
-				<select
-					id="metodo_pago"
-					class="select"
-					{...form.fields.metodo_pago.as('select', METODO_PAGO.EFECTIVO)}
-				>
-					<option value={METODO_PAGO.EFECTIVO}>Efectivo</option>
-					<option value={METODO_PAGO.TRANSFERENCIA}>Transferencia</option>
-					<option value={METODO_PAGO.CHEQUE}>Cheque</option>
-					<option value={METODO_PAGO.CUOTAS}>Tarjeta en cuotas</option>
-				</select>
-			</FormFieldWrapper>
+			<FormTexto
+				label="Fecha del pago"
+				id="fecha_pago"
+				campo={form.fields.fecha_pago.as('date', fechaInput())}
+			/>
+			<FormSelect
+				label="Método"
+				id="metodo_pago"
+				campo={form.fields.metodo_pago.as('select', METODO_PAGO.EFECTIVO)}
+			>
+				<option value={METODO_PAGO.EFECTIVO}>Efectivo</option>
+				<option value={METODO_PAGO.TRANSFERENCIA}>Transferencia</option>
+				<option value={METODO_PAGO.CHEQUE}>Cheque</option>
+				<option value={METODO_PAGO.CUOTAS}>Tarjeta en cuotas</option>
+			</FormSelect>
 			{#if form.fields.metodo_pago.value() === METODO_PAGO.CUOTAS}
-				<FormFieldWrapper label="Cuotas" id="cantidad_cuotas" required>
-					<input
-						id="cantidad_cuotas"
-						class="input"
-						min="1"
-						step="1"
-						required
-						{...form.fields.cantidad_cuotas.as('number')}
-					/>
-				</FormFieldWrapper>
+				<FormTexto
+					label="Cuotas"
+					id="cantidad_cuotas"
+					min="1"
+					step="1"
+					campo={form.fields.cantidad_cuotas.as('number')}
+					required
+				/>
 			{/if}
 		</div>
 		{#if diferencia > 0}
@@ -324,26 +312,20 @@
 				</span>
 			</label>
 		{/if}
-		<FormFieldWrapper
+		<FormTexto
 			label="Recibo"
 			id="recibo"
 			ayuda="Código del recibo en el sistema de facturación"
-		>
-			<input
-				id="recibo"
-				class="input w-full"
-				maxlength="100"
-				placeholder="Ej: X-0001-00000456"
-				{...form.fields.recibo.as('text')}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper label="Observaciones" id="observaciones">
-			<textarea
-				id="observaciones"
-				class="textarea"
-				rows="2"
-				{...form.fields.observaciones.as('text')}></textarea>
-		</FormFieldWrapper>
+			maxlength={100}
+			placeholder="Ej: X-0001-00000456"
+			campo={form.fields.recibo.as('text')}
+		/>
+		<FormTexto
+			label="Observaciones"
+			id="observaciones"
+			rows={2}
+			campo={form.fields.observaciones.as('text')}
+		/>
 		<FormErrors {form} />
 	</form>
 </Modal>

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
-	import { Icono, PageLayout, filtrar, parametro, deRuta } from '#lib/ui/index.ts';
+	import { Icono, Paginador, PageLayout, filtrar, parametro, deRuta } from '#lib/ui/index.ts';
 	import { formatearFechaHora, haceCuanto } from '#lib/utils/fechas.ts';
 	import { estiloNotificacion } from '#lib/modulos/notificaciones/estilos.ts';
 	import {
@@ -108,24 +108,12 @@
 				class="flex items-center justify-between border-t border-base-300 px-4 py-2.5 text-sm text-suave"
 			>
 				<span>Página {pagina} de {historial.paginas}</span>
-				<div class="join">
-					<button
-						class="btn join-item btn-square btn-sm"
-						aria-label="Página anterior"
-						disabled={pagina <= 1}
-						onclick={() => filtrar({ page: pagina - 1 })}
-					>
-						<Icono nombre="izquierda" />
-					</button>
-					<button
-						class="btn join-item btn-square btn-sm"
-						aria-label="Página siguiente"
-						disabled={pagina >= historial.paginas}
-						onclick={() => filtrar({ page: pagina + 1 })}
-					>
-						<Icono nombre="derecha" />
-					</button>
-				</div>
+				<Paginador
+					{pagina}
+					paginas={historial.paginas}
+					contador={false}
+					onCambio={(page) => filtrar({ page })}
+				/>
 			</footer>
 		{/if}
 	</div>

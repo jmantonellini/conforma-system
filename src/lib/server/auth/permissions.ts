@@ -13,7 +13,7 @@ import {
 	suscripciones,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
-import { and, eq, gt, or } from 'drizzle-orm';
+import { and, eq, gt, or, sql } from 'drizzle-orm';
 import { ROLES } from '#lib/utils/permissions.ts';
 import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 import {
@@ -71,7 +71,13 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 		.leftJoin(suscripciones, eq(suscripciones.empresa_id, usuarios.empresa_id))
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
-		.where(and(eq(sesiones.id, sessionId), gt(sesiones.expires_at, new Date())))
+		.where(
+			and(
+				eq(sesiones.id, sessionId),
+				gt(sesiones.expires_at, new Date()),
+				sql`${usuarios.activo} is not false`
+			)
+		)
 		.limit(1);
 
 	return user ?? null;
@@ -140,9 +146,25 @@ export async function puedeVerAlgunImporte(user: UsuarioConRol) {
 	return concedidos.some(({ modulo }) => moduloHabilitado(user.modulos, modulo));
 }
 
-export async function requireImportes(modulo: string) {
+export async function requireUsuario(mensaje = 'Sesión vencida') {
 	const user = await usuarioDeSesion();
-	if (!user) error(401, 'No autorizado');
+	if (!user) error(401, mensaje);
+	return user;
+}
+
+export async function requireAlguno(
+	opciones: [modulo: string, accion: string][],
+	mensaje = 'No tenés permiso para realizar esta acción'
+) {
+	const user = await requireUsuario('No autorizado');
+	for (const [modulo, accion] of opciones) {
+		if (await tienePermiso(user, modulo, accion)) return user;
+	}
+	error(403, mensaje);
+}
+
+export async function requireImportes(modulo: string) {
+	const user = await requireUsuario('No autorizado');
 	if (!(await puedeVerImportes(user, modulo))) {
 		error(403, 'No tenés permiso para ver importes');
 	}
@@ -150,15 +172,13 @@ export async function requireImportes(modulo: string) {
 }
 
 export async function requirePlataforma() {
-	const user = await usuarioDeSesion();
-	if (!user) error(401, 'No autorizado');
+	const user = await requireUsuario('No autorizado');
 	if (!user.es_plataforma) error(404, 'No encontrado');
 	return user;
 }
 
 export async function requirePermission(modulo: string, accion = 'view') {
-	const user = await usuarioDeSesion();
-	if (!user) error(401, 'No autorizado');
+	const user = await requireUsuario('No autorizado');
 	if (!(await tienePermiso(user, modulo, accion))) {
 		error(403, 'No tenés permiso para realizar esta acción');
 	}

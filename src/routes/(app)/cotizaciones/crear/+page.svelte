@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { onDestroy } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -10,7 +11,8 @@
 		EncabezadoDetalle,
 		FormActions,
 		FormErrors,
-		FormFieldWrapper,
+		FormSelect,
+		FormTexto,
 		Icono,
 		PageLayout,
 		SearchSelect,
@@ -137,7 +139,7 @@
 	<Can modulo="cotizaciones" accion="create">
 		<form
 			{...form.enhance(async (instancia) => {
-				try {
+				await intentar({ error: () => 'No se pudo crear la cotización' }, async () => {
 					if (!(await instancia.submit())) return toast.error('Revisá los datos de la consulta');
 					const id = instancia.result?.cotizacionId;
 					if (!id) throw new Error();
@@ -151,9 +153,7 @@
 						subiendo = false;
 					}
 					goto(resolve(`cotizaciones/${id}`));
-				} catch {
-					toast.error('No se pudo crear la cotización');
-				}
+				});
 			})}
 			class="grid items-start gap-pagina lg:grid-cols-3"
 		>
@@ -191,21 +191,14 @@
 
 				{#if puedeAsignar}
 					<Seccion titulo="Responsable">
-						<FormFieldWrapper
+						<FormSelect
 							id="asignada_a"
 							label="Asignar a"
 							ayuda="Si la asignás ahora, pasa directo a «Asignada» y se le avisa."
-						>
-							<select id="asignada_a" class="select" {...form.fields.asignada_a.as('select')}>
-								<option value="">Sin asignar</option>
-								{#each empleados as empleado (empleado.id)}
-									<option value={String(empleado.id)}>
-										{empleado.nombre}
-										{empleado.apellido ?? ''}
-									</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
+							campo={form.fields.asignada_a.as('select')}
+							vacia="Sin asignar"
+							lista={empleados}
+						/>
 					</Seccion>
 				{/if}
 			</aside>
@@ -243,26 +236,22 @@
 						{/if}
 					</div>
 
-					<FormFieldWrapper label="¿Qué pide el cliente?" id="descripcion" required>
-						<textarea
-							id="descripcion"
-							class="textarea"
-							rows="5"
-							placeholder="Ej.: caño de escape completo para un Gol 2015; pregunta si lo hacemos y cuánto sale."
-							{...form.fields.descripcion.as('text')}></textarea>
-					</FormFieldWrapper>
+					<FormTexto
+						label="¿Qué pide el cliente?"
+						id="descripcion"
+						rows={5}
+						placeholder="Ej.: caño de escape completo para un Gol 2015; pregunta si lo hacemos y cuánto sale."
+						campo={form.fields.descripcion.as('text')}
+						asterisco
+					/>
 
-					<FormFieldWrapper
+					<FormTexto
 						label="Notas internas"
 						id="observaciones"
 						ayuda="Solo las ve el equipo; no salen en el PDF."
-					>
-						<textarea
-							id="observaciones"
-							class="textarea"
-							rows="2"
-							{...form.fields.observaciones.as('text')}></textarea>
-					</FormFieldWrapper>
+						rows={2}
+						campo={form.fields.observaciones.as('text')}
+					/>
 				</Seccion>
 
 				<Seccion

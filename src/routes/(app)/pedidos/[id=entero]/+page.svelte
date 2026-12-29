@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
-	import CambiarClienteDialog from '#lib/modulos/pedidos/componentes/CambiarClienteDialog.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import SelectorCliente from '#lib/modulos/contactos/componentes/SelectorCliente.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -9,12 +9,13 @@
 		Can,
 		EncabezadoDetalle,
 		FormActions,
-		FormFieldWrapper,
+		FormFecha,
+		FormSelect,
+		FormTexto,
 		Historial,
 		PageLayout,
 		Seccion,
 		Table,
-		CampoFecha,
 		Modal,
 		deRuta
 	} from '#lib/ui/index.ts';
@@ -24,6 +25,7 @@
 		cambiarMonedaPedido,
 		editarDatosPedido,
 		eliminarPedido,
+		cambiarCliente,
 		getEstadosPedido,
 		getHistorialPedido,
 		getPedidoById
@@ -86,11 +88,11 @@
 	let editando = $state(false);
 	let guardando = $state(false);
 	let retencionEnvio = $state<RetencionEnvio>();
-	let dialogoCliente = $state<CambiarClienteDialog>();
 	const puedeRetener = $derived(
 		puedeEditarDatos && !pedido.retencion && pedido.estado.slug !== PEDIDO_SLUG.ENTREGADO
 	);
 	let borrador = $state({
+		cliente: '',
 		tipo: 'fabricacion' as TipoTrabajo,
 		factura: '',
 		entrega: '',
@@ -100,6 +102,7 @@
 
 	function empezarEdicion() {
 		borrador = {
+			cliente: String(pedido.cliente?.id ?? ''),
 			tipo: pedido.tipo_trabajo,
 			factura: pedido.factura ?? '',
 			entrega: pedido.fecha_entrega_prometida ? fechaInput(pedido.fecha_entrega_prometida) : '',
@@ -110,25 +113,29 @@
 	}
 
 	async function guardarDatos() {
-		guardando = true;
-		try {
-			if (borrador.tipo !== pedido.tipo_trabajo) {
-				await cambiarTipoTrabajoPedido({ id: pedido.id, tipo: borrador.tipo });
+		await intentar(
+			{
+				exito: 'Pedido actualizado',
+				error: 'No se pudo actualizar el pedido',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				if (borrador.cliente && Number(borrador.cliente) !== pedido.cliente?.id) {
+					await cambiarCliente({ pedido_id: pedido.id, contacto_id: Number(borrador.cliente) });
+				}
+				if (borrador.tipo !== pedido.tipo_trabajo) {
+					await cambiarTipoTrabajoPedido({ id: pedido.id, tipo: borrador.tipo });
+				}
+				await editarDatosPedido({
+					id: pedido.id,
+					factura: borrador.factura.trim() || null,
+					fecha_entrega_prometida: borrador.entrega || null,
+					...(borrador.entregado && { fecha_entrega_real: borrador.entregado }),
+					observaciones: borrador.observaciones.trim() || null
+				});
+				editando = false;
 			}
-			await editarDatosPedido({
-				id: pedido.id,
-				factura: borrador.factura.trim() || null,
-				fecha_entrega_prometida: borrador.entrega || null,
-				...(borrador.entregado && { fecha_entrega_real: borrador.entregado }),
-				observaciones: borrador.observaciones.trim() || null
-			});
-			editando = false;
-			toast.success('Pedido actualizado');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar el pedido'));
-		} finally {
-			guardando = false;
-		}
+		);
 	}
 	const contacto = $derived(
 		[pedido.cliente?.nombre, pedido.cliente?.apellido].filter(Boolean).join(' ')
@@ -154,18 +161,14 @@
 		{ estado_destino_id, destino_nombre }: Transicion,
 		fecha_entrega?: string
 	) {
-		try {
+		return intentar({ error: 'No se pudo cambiar el estado' }, async () => {
 			await cambiarEstadoPedido({
 				pedido_id: String(pedido.id),
 				estado_destino_id: String(estado_destino_id),
 				fecha_entrega
 			});
 			toast.success(`Pedido ${destino_nombre.toLowerCase()}`);
-			return true;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar el estado'));
-			return false;
-		}
+		});
 	}
 
 	async function moverPedido(transicion: Transicion) {
@@ -218,6 +221,11 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			{#if puedeRetener}
+				<li><button onclick={() => retencionEnvio?.abrir()}>Retener envío</button></li>
+			{/if}
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -227,17 +235,10 @@
 					onSubmit={guardarDatos}
 				/>
 			{:else if puedeEditarDatos}
-				{#if puedeRetener}
-					<button class="btn btn-ghost btn-sm" onclick={() => retencionEnvio?.abrir()}>
-						Retener envío
-					</button>
-				{/if}
 				<button class="btn btn-sm" onclick={empezarEdicion}>Editar</button>
 			{/if}
 		{/snippet}
 	</EncabezadoDetalle>
-
-	<CambiarClienteDialog bind:this={dialogoCliente} pedidoId={pedido.id} />
 
 	<RetencionEnvio
 		bind:this={retencionEnvio}
@@ -248,19 +249,25 @@
 
 	<Seccion>
 		<dl class="datos">
-			<div>
-				<dt>Cliente</dt>
-				<dd>
-					<EditarContacto id={pedido.cliente?.id}>
-						{pedido.cliente?.razon_social ?? '-'}
-					</EditarContacto>
-					{#if puedeEditarDatos && !editando}
-						<button class="btn mt-1 btn-ghost btn-xs" onclick={() => dialogoCliente?.abrir()}>
-							Cambiar cliente
-						</button>
-					{/if}
-				</dd>
-			</div>
+			{#if editando}
+				<SelectorCliente
+					id="pedido-cliente"
+					bind:value={borrador.cliente}
+					actual={pedido.cliente && {
+						id: pedido.cliente.id,
+						nombre: pedido.cliente.razon_social
+					}}
+				/>
+			{:else}
+				<div>
+					<dt>Cliente</dt>
+					<dd>
+						<EditarContacto id={pedido.cliente?.id}>
+							{pedido.cliente?.razon_social ?? '-'}
+						</EditarContacto>
+					</dd>
+				</div>
+			{/if}
 			{#if contacto}
 				<div>
 					<dt>Contacto</dt>
@@ -303,45 +310,40 @@
 			{/if}
 			{#if editando}
 				{#if !pedido.estado.es_final}
-					<FormFieldWrapper id="pedido-tipo" label="Tipo de trabajo">
-						<select id="pedido-tipo" class="select w-full" bind:value={borrador.tipo}>
-							{#each TIPOS_TRABAJO as tipo (tipo)}
-								<option value={tipo}>{ETIQUETA_TIPO_TRABAJO[tipo]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-				{/if}
-				<FormFieldWrapper id="pedido-entrega" label="Entrega prometida">
-					<CampoFecha id="pedido-entrega" class="w-full" bind:value={borrador.entrega} />
-				</FormFieldWrapper>
-				{#if pedido.fecha_entrega_real}
-					<FormFieldWrapper id="pedido-entregado" label="Fecha de entrega">
-						<CampoFecha
-							id="pedido-entregado"
-							class="w-full"
-							required
-							min={fechaInput(pedido.fecha)}
-							max={fechaInput()}
-							bind:value={borrador.entregado}
-						/>
-					</FormFieldWrapper>
-				{/if}
-				<FormFieldWrapper id="pedido-factura" label="Factura">
-					<input
-						id="pedido-factura"
-						class="input w-full"
-						maxlength="100"
-						placeholder="Ej: A-0001-00001234"
-						bind:value={borrador.factura}
+					<FormSelect
+						id="pedido-tipo"
+						label="Tipo de trabajo"
+						bind:value={borrador.tipo}
+						opciones={TIPOS_TRABAJO}
+						etiquetas={ETIQUETA_TIPO_TRABAJO}
 					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper class="col-span-full" id="pedido-observaciones" label="Observaciones">
-					<textarea
-						id="pedido-observaciones"
-						class="textarea w-full"
-						rows="3"
-						bind:value={borrador.observaciones}></textarea>
-				</FormFieldWrapper>
+				{/if}
+				<FormFecha id="pedido-entrega" label="Entrega prometida" bind:value={borrador.entrega} />
+				{#if pedido.fecha_entrega_real}
+					<FormFecha
+						id="pedido-entregado"
+						label="Fecha de entrega"
+						min={fechaInput(pedido.fecha)}
+						max={fechaInput()}
+						bind:value={borrador.entregado}
+						asterisco={false}
+						required
+					/>
+				{/if}
+				<FormTexto
+					id="pedido-factura"
+					label="Factura"
+					maxlength={100}
+					placeholder="Ej: A-0001-00001234"
+					bind:value={borrador.factura}
+				/>
+				<FormTexto
+					contenedor="col-span-full"
+					id="pedido-observaciones"
+					label="Observaciones"
+					rows={3}
+					bind:value={borrador.observaciones}
+				/>
 			{:else}
 				<div>
 					<dt>Tipo de trabajo</dt>
@@ -586,16 +588,14 @@
 	}}
 >
 	{#if entregando}
-		<FormFieldWrapper id="fecha-entregado" label="Fecha de entrega" required>
-			<CampoFecha
-				id="fecha-entregado"
-				class="w-full"
-				required
-				min={fechaInput(pedido.fecha)}
-				max={fechaInput()}
-				bind:value={entregando.fecha}
-			/>
-		</FormFieldWrapper>
+		<FormFecha
+			id="fecha-entregado"
+			label="Fecha de entrega"
+			min={fechaInput(pedido.fecha)}
+			max={fechaInput()}
+			bind:value={entregando.fecha}
+			required
+		/>
 	{/if}
 </Modal>
 

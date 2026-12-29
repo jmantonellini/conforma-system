@@ -14,6 +14,7 @@
 	} from '#lib/modulos/ventas/catalogo.remote.ts';
 	import {
 		llevaComposicion,
+		sumarLineas,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type MaterialPlantilla,
@@ -47,12 +48,10 @@
 		bloqueada: boolean;
 		moneda?: Moneda;
 		factor?: number;
-		contexto?: string;
-		descuentoGlobal: number;
-		totalBase: number;
-		importeDescuento: number;
-		incluirIva: boolean;
-		importeIva: number;
+		descuentoGlobal?: number;
+		importeDescuento?: number;
+		incluirIva?: boolean;
+		importeIva?: number;
 		netoFinal?: number;
 		onChange?: (lineas: LineaEdicion[]) => void;
 		pie?: Snippet;
@@ -71,18 +70,18 @@
 		bloqueada,
 		moneda = 'USD',
 		factor = 1,
-		contexto = 'cotización',
-		descuentoGlobal,
-		totalBase,
-		importeDescuento,
-		incluirIva,
-		importeIva,
+		descuentoGlobal = 0,
+		importeDescuento = 0,
+		incluirIva = false,
+		importeIva = 0,
 		netoFinal,
 		onChange,
 		pie
 	}: Props = $props();
 
 	let siguienteId = $state(Date.now());
+	const contexto = $derived(documento === 'pedidos' ? 'pedido' : 'cotización');
+	const totalBase = $derived(sumarLineas(lineas));
 	const ventaNeta = $derived(netoFinal ?? redondearPrecio(totalBase - importeDescuento));
 	const margenActual = $derived.by(() => {
 		const { margen } = resumirMargen(lineas, ventaNeta);
@@ -111,10 +110,23 @@
 		}
 		return Object.values(visibles);
 	});
-	const atajosAgregar = [
-		{ key: 'p', action: () => agregarLinea('producto') },
-		{ key: 't', action: () => agregarLinea('concepto') },
-		{ key: 'i', action: () => agregarLinea('insumo') }
+	const AGREGAR = [
+		{ tipo: 'producto', tecla: 'P', nombre: 'Producto', clase: 'btn-primary', ayuda: undefined },
+		{
+			tipo: 'concepto',
+			tecla: 'T',
+			nombre: 'Trabajo / servicio',
+			clase: 'btn-accent',
+			ayuda:
+				'Reparaciones, obras industriales o arquitectónicas: descripción libre con materiales y horas'
+		},
+		{
+			tipo: 'insumo',
+			tecla: 'I',
+			nombre: 'Insumo',
+			clase: 'btn-secondary',
+			ayuda: 'Material o repuesto que se vende tal cual'
+		}
 	] as const;
 
 	const enMoneda = (valorUsd: number | null | undefined) =>
@@ -392,12 +404,9 @@
 		const ingresado = parsearNumeroDecimal(valor);
 		const linea = lineas.find((item) => item.idx === lineaId);
 		if (!linea) return;
-		const precioBase = normalizarPrecioPendiente(
-			ingresado ?? valor,
-			linea.tipo === 'concepto' ? 0 : linea.precio_minimo_unitario
-		);
+		const minimo = precioMinimo(linea);
 		const precio = redondearPrecio(
-			Math.max(precioBase, linea.tipo === 'concepto' ? 0 : linea.precio_minimo_unitario)
+			Math.max(normalizarPrecioPendiente(ingresado ?? valor, minimo), minimo)
 		);
 		actualizarLinea(lineaId, { precio_lista_unitario: precio, precio_unitario: precio });
 	}
@@ -488,10 +497,10 @@
 				return;
 			}
 			if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
-			const atajo = atajosAgregar.find((item) => item.key === event.key.toLowerCase());
+			const atajo = AGREGAR.find((item) => item.tecla === event.key.toUpperCase());
 			if (!atajo || bloqueada) return;
 			event.preventDefault();
-			atajo.action();
+			agregarLinea(atajo.tipo);
 		};
 		document.addEventListener('keydown', handleKeydown);
 		return () => document.removeEventListener('keydown', handleKeydown);
@@ -501,32 +510,17 @@
 <Seccion titulo={contexto === 'pedido' ? 'Conceptos del pedido' : 'Líneas de cotización'}>
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				class="btn btn-outline btn-primary btn-sm"
-				disabled={bloqueada}
-				onclick={() => agregarLinea('producto')}
-			>
-				<span>Producto</span><kbd class="kbd kbd-xs">Alt+Shift+P</kbd>
-			</button>
-			<button
-				type="button"
-				class="btn btn-outline btn-accent btn-sm"
-				disabled={bloqueada}
-				title="Reparaciones, obras industriales o arquitectónicas: descripción libre con materiales y horas"
-				onclick={() => agregarLinea('concepto')}
-			>
-				<span>Trabajo / servicio</span><kbd class="kbd kbd-xs">Alt+Shift+T</kbd>
-			</button>
-			<button
-				type="button"
-				class="btn btn-outline btn-secondary btn-sm"
-				disabled={bloqueada}
-				title="Material o repuesto que se vende tal cual"
-				onclick={() => agregarLinea('insumo')}
-			>
-				<span>Insumo</span><kbd class="kbd kbd-xs">Alt+Shift+I</kbd>
-			</button>
+			{#each AGREGAR as { tipo, tecla, nombre, clase, ayuda } (tipo)}
+				<button
+					type="button"
+					class={['btn btn-outline btn-sm', clase]}
+					disabled={bloqueada}
+					title={ayuda}
+					onclick={() => agregarLinea(tipo)}
+				>
+					<span>{nombre}</span><kbd class="kbd kbd-xs">Alt+Shift+{tecla}</kbd>
+				</button>
+			{/each}
 			{#if documento === 'cotizaciones'}
 				<button
 					type="button"
@@ -544,30 +538,28 @@
 			{bloqueada}
 			{moneda}
 			productos={opcionesProductos}
-			onCrearProducto={puedeCrearProducto ? crearProducto : undefined}
-			onCrearInsumo={puedeCrearInsumo ? crearInsumo : undefined}
-			{onBuscarProducto}
 			{insumos}
 			{descuentoGlobal}
 			{totalBase}
 			{importeDescuento}
 			{incluirIva}
 			{importeIva}
-			onAgregarInsumoAsociado={agregarInsumoAsociado}
-			onQuitarInsumoAsociado={quitarInsumoAsociado}
-			onCargarPlantilla={documento === 'cotizaciones'
-				? (lineaId) => dialogoPlantilla?.abrir(lineaId)
-				: undefined}
-			onEliminar={eliminarLinea}
-			onSeleccionarProducto={seleccionarProducto}
-			onSeleccionarInsumo={seleccionarInsumo}
-			onActualizarCantidad={(lineaId, cantidad) => actualizarLinea(lineaId, { cantidad })}
-			onActualizarDescripcion={(lineaId, descripcion) => actualizarLinea(lineaId, { descripcion })}
-			onActualizarPrecio={actualizarPrecioLinea}
-			onCambiarVisibilidad={(lineaId, visible) =>
-				actualizarLinea(lineaId, { visible_cliente: visible })}
-			onActualizarCostoInterno={actualizarCostoLinea}
-			onActualizarMargen={actualizarMargenLinea}
+			acciones={{
+				onBuscarProducto,
+				onCrearProducto: puedeCrearProducto ? crearProducto : undefined,
+				onCrearInsumo: puedeCrearInsumo ? crearInsumo : undefined,
+				onAgregarInsumoAsociado: agregarInsumoAsociado,
+				onQuitarInsumoAsociado: quitarInsumoAsociado,
+				onCargarPlantilla:
+					documento === 'cotizaciones' ? (lineaId) => dialogoPlantilla?.abrir(lineaId) : undefined,
+				onEliminar: eliminarLinea,
+				onSeleccionarProducto: seleccionarProducto,
+				onSeleccionarInsumo: seleccionarInsumo,
+				onActualizar: actualizarLinea,
+				onActualizarPrecio: actualizarPrecioLinea,
+				onActualizarCostoInterno: actualizarCostoLinea,
+				onActualizarMargen: actualizarMargenLinea
+			}}
 		/>
 		<ResumenMargen
 			{lineas}

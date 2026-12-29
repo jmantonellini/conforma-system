@@ -3,12 +3,14 @@ import { error } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	insumos,
 	tipos_insumo,
 	unidades_medida,
 	nombreInsumo,
-	unidadInsumo
+	unidadInsumo,
+	categorias_insumos
 } from '#lib/server/db/schema/index.ts';
 import {
 	getProductoConRecetaService,
@@ -199,6 +201,7 @@ export async function resolverLineaComercial(
 			if (!tipo[0] || !unidad[0]) {
 				error(400, 'El tipo o la unidad seleccionados no existen');
 			}
+			await exigirExistentes(tx, categorias_insumos, nuevo.categoria_id, 'Categoría no encontrada');
 			const [creado] = await tx
 				.insert(insumos)
 				.values({

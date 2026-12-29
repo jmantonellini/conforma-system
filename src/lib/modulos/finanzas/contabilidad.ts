@@ -357,3 +357,13 @@ export function ordenarPlan<T extends NodoPlan>(cuentas: T[]) {
 	recorrer(null, 0);
 	return resultado;
 }
+
+const porClave = new Intl.Collator('es', { numeric: true });
+
+export function compararAsientos(a: Asiento, b: Asiento) {
+	return (
+		a.fecha.getTime() - b.fecha.getTime() ||
+		LIBROS.indexOf(a.libro) - LIBROS.indexOf(b.libro) ||
+		porClave.compare(a.clave, b.clave)
+	);
+}

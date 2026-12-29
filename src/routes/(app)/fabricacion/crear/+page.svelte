@@ -11,6 +11,7 @@
 		FormActions,
 		SearchSelect
 	} from '#lib/ui/index.ts';
+	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -224,7 +225,7 @@
 						<input
 							class="input"
 							{...form.fields.fecha_fin_estimada.as('date')}
-							min={new Date().toISOString().split('T')[0]}
+							min={fechaInput()}
 						/>
 					</FormFieldWrapper>
 

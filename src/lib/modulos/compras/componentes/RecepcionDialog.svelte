@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
-	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { FormFecha, FormSelect, FormTexto, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { MENSAJE_TIPO_CAMBIO, parsearTipoCambio } from '#lib/utils/moneda.ts';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
@@ -78,29 +78,30 @@
 		if (!recibio) return toast.error('Indicá quién recibió la mercadería');
 		const cambio = parsearTipoCambio(tipoCambio);
 		if (actualizarCostos && enPesos && !cambio) return toast.error(MENSAJE_TIPO_CAMBIO);
-		guardando = true;
-		try {
-			await registrarRecepcion({
-				orden_id: ordenId,
-				fecha,
-				remito,
-				observaciones,
-				recibio_id: Number(recibio),
-				deposito_id: deposito ? Number(deposito) : undefined,
-				actualizar_costos: actualizarCostos,
-				tipo_cambio: actualizarCostos && enPesos ? (cambio ?? undefined) : undefined,
-				lineas: lineas.map((l) => ({
-					linea_id: l.id,
-					cantidad: parsearNumeroDecimal(cantidades[l.id] ?? '') ?? 0
-				}))
-			});
-			toast.success('Recepción registrada');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar la recepción'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Recepción registrada',
+				error: 'No se pudo registrar la recepción',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await registrarRecepcion({
+					orden_id: ordenId,
+					fecha,
+					remito,
+					observaciones,
+					recibio_id: Number(recibio),
+					deposito_id: deposito ? Number(deposito) : undefined,
+					actualizar_costos: actualizarCostos,
+					tipo_cambio: actualizarCostos && enPesos ? (cambio ?? undefined) : undefined,
+					lineas: lineas.map((l) => ({
+						linea_id: l.id,
+						cantidad: parsearNumeroDecimal(cantidades[l.id] ?? '') ?? 0
+					}))
+				});
+				abierto = false;
+			}
+		);
 	}
 </script>
 
@@ -113,36 +114,32 @@
 >
 	<form id="recepcion-compra" class="flex flex-col gap-bloque" onsubmit={guardar}>
 		<div class="grid gap-bloque sm:grid-cols-3">
-			<FormFieldWrapper label="Fecha" id="recepcion-fecha">
-				<CampoFecha id="recepcion-fecha" required bind:value={fecha} />
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Remito" id="recepcion-remito">
-				<input
-					id="recepcion-remito"
-					class="input font-mono"
-					maxlength="60"
-					placeholder="0001-00001234"
-					bind:value={remito}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Recibió" id="recepcion-recibio">
-				<select id="recepcion-recibio" class="select" required bind:value={recibio}>
-					<option value="" disabled>Elegir</option>
-					{#each empleados as empleado (empleado.id)}
-						<option value={String(empleado.id)}>
-							{[empleado.nombre, empleado.apellido].filter(Boolean).join(' ')}
-						</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+			<FormFecha label="Fecha" id="recepcion-fecha" bind:value={fecha} asterisco={false} required />
+			<FormTexto
+				label="Remito"
+				id="recepcion-remito"
+				class="font-mono"
+				maxlength={60}
+				placeholder="0001-00001234"
+				bind:value={remito}
+			/>
+			<FormSelect
+				label="Recibió"
+				id="recepcion-recibio"
+				bind:value={recibio}
+				asterisco={false}
+				required
+				lista={empleados}
+			>
+				<option value="" disabled>Elegir</option>
+			</FormSelect>
 			{#if depositos.length > 1}
-				<FormFieldWrapper label="Depósito" id="recepcion-deposito">
-					<select id="recepcion-deposito" class="select" bind:value={deposito}>
-						{#each depositos as opcion (opcion.id)}
-							<option value={String(opcion.id)}>{opcion.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect
+					label="Depósito"
+					id="recepcion-deposito"
+					bind:value={deposito}
+					lista={depositos}
+				/>
 			{/if}
 		</div>
 
@@ -188,15 +185,13 @@
 			</table>
 		</div>
 
-		<FormFieldWrapper label="Observaciones" id="recepcion-observaciones">
-			<input
-				id="recepcion-observaciones"
-				class="input"
-				maxlength="500"
-				placeholder="Faltantes, roturas, diferencias..."
-				bind:value={observaciones}
-			/>
-		</FormFieldWrapper>
+		<FormTexto
+			label="Observaciones"
+			id="recepcion-observaciones"
+			maxlength={500}
+			placeholder="Faltantes, roturas, diferencias..."
+			bind:value={observaciones}
+		/>
 
 		{#if veImportes}
 			<label class="flex items-center gap-grupo text-sm">
@@ -209,19 +204,15 @@
 				Actualizar el costo de los insumos con el precio de esta orden
 			</label>
 			{#if actualizarCostos && enPesos}
-				<FormFieldWrapper
+				<FormTexto
 					label="Tipo de cambio"
 					id="recepcion-tipo-cambio"
 					ayuda="Los costos se guardan en dólares, con el flete de cada insumo."
-				>
-					<input
-						id="recepcion-tipo-cambio"
-						class="input"
-						inputmode="decimal"
-						required
-						bind:value={tipoCambio}
-					/>
-				</FormFieldWrapper>
+					inputmode="decimal"
+					bind:value={tipoCambio}
+					asterisco={false}
+					required
+				/>
 			{/if}
 		{/if}
 	</form>

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { EstadoBadge, Icono, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
 	import { reordenarOrdenes } from '#lib/modulos/fabricacion/fabricacion.remote.ts';
@@ -22,21 +22,22 @@
 	let destino = $state<{ prioridad: number; indice: number } | null>(null);
 
 	async function abrir() {
-		cargando = true;
-		try {
-			const { ordenes } = await getOrdenesFabricacion({ soloActivas: true, limit: 100 });
-			grupos = Object.fromEntries(
-				PRIORIDADES.map((prioridad) => [
-					prioridad,
-					ordenes.filter((orden) => (orden.prioridad ?? 0) === prioridad)
-				])
-			);
-			abierto = true;
-		} catch {
-			toast.error('No se pudieron cargar las órdenes');
-		} finally {
-			cargando = false;
-		}
+		await intentar(
+			{
+				error: () => 'No se pudieron cargar las órdenes',
+				pendiente: (activo) => (cargando = activo)
+			},
+			async () => {
+				const { ordenes } = await getOrdenesFabricacion({ soloActivas: true, limit: 100 });
+				grupos = Object.fromEntries(
+					PRIORIDADES.map((prioridad) => [
+						prioridad,
+						ordenes.filter((orden) => (orden.prioridad ?? 0) === prioridad)
+					])
+				);
+				abierto = true;
+			}
+		);
 	}
 
 	function mover(id: number, prioridad: number, indice: number) {
@@ -87,24 +88,25 @@
 	}
 
 	async function guardar() {
-		guardando = true;
-		try {
-			await reordenarOrdenes(
-				PRIORIDADES.flatMap((prioridad) =>
-					grupos[prioridad].map((orden) => ({
-						id: orden.id,
-						prioridad:
-							prioridad as (typeof PRIORIDAD_FABRICACION)[keyof typeof PRIORIDAD_FABRICACION]
-					}))
-				)
-			).updates(getOrdenesFabricacion);
-			toast.success('Orden de trabajo guardado');
-			abierto = false;
-		} catch {
-			toast.error('No se pudo guardar el orden');
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Orden de trabajo guardado',
+				error: () => 'No se pudo guardar el orden',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await reordenarOrdenes(
+					PRIORIDADES.flatMap((prioridad) =>
+						grupos[prioridad].map((orden) => ({
+							id: orden.id,
+							prioridad:
+								prioridad as (typeof PRIORIDAD_FABRICACION)[keyof typeof PRIORIDAD_FABRICACION]
+						}))
+					)
+				).updates(getOrdenesFabricacion);
+				abierto = false;
+			}
+		);
 	}
 
 	const esPrimera = (prioridad: number, indice: number) =>

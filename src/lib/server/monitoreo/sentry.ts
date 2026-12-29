@@ -41,12 +41,31 @@ function agruparErrorDeBase(evento: Sentry.ErrorEvent, error: unknown) {
 	return evento;
 }
 
+const sinParametros = (mensaje: string) =>
+	mensaje.replace(/(Failed query:[\s\S]*?)\nparams:[\s\S]*$/, '$1');
+
+export function quitarParametros(evento: Sentry.ErrorEvent) {
+	if (evento.message) evento.message = sinParametros(evento.message);
+	for (const excepcion of evento.exception?.values ?? []) {
+		if (excepcion.value) excepcion.value = sinParametros(excepcion.value);
+	}
+	for (const miga of evento.breadcrumbs ?? []) {
+		if (!miga.message) continue;
+		const mensaje = sinParametros(miga.message);
+		if (mensaje === miga.message) continue;
+		miga.message = mensaje;
+		delete miga.data;
+	}
+	return evento;
+}
+
 export function iniciarMonitoreo() {
 	if (!SENTRY_DSN) return;
 	Sentry.init({
 		dsn: SENTRY_DSN,
 		environment: SENTRY_ENVIRONMENT ?? 'produccion',
 		release: SENTRY_RELEASE || undefined,
-		beforeSend: (evento, pista) => agruparErrorDeBase(evento, pista.originalException)
+		beforeSend: (evento, pista) =>
+			quitarParametros(agruparErrorDeBase(evento, pista.originalException))
 	});
 }

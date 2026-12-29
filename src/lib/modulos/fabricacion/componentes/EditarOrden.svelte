@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, SearchSelect, Seccion, CampoFecha } from '#lib/ui/index.ts';
+	import { FormFecha, FormSelect, FormTexto, SearchSelect, Seccion } from '#lib/ui/index.ts';
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
@@ -81,24 +81,22 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!nombre.trim()) return toast.error('Escribí el nombre del trabajo');
-		guardando = true;
-		try {
-			const { cambios } = await editarOrdenFabricacion({
-				id: orden.id,
-				nombre_trabajo: nombre,
-				observaciones: observaciones.trim() || null,
-				prioridad: Number(prioridad) as 0 | 1 | 2,
-				fecha_fin_estimada: fecha || null,
-				asignado_a: asignado ? Number(asignado) : null,
-				producto_id: cambiaProducto && productoId ? Number(productoId) : null
-			});
-			onGuardado();
-			toast.success(cambios.length ? 'Orden actualizada' : 'No había cambios para guardar');
-		} catch (causa) {
-			toast.error(mensajeError(causa, 'No se pudo actualizar la orden'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo actualizar la orden', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { cambios } = await editarOrdenFabricacion({
+					id: orden.id,
+					nombre_trabajo: nombre,
+					observaciones: observaciones.trim() || null,
+					prioridad: Number(prioridad) as 0 | 1 | 2,
+					fecha_fin_estimada: fecha || null,
+					asignado_a: asignado ? Number(asignado) : null,
+					producto_id: cambiaProducto && productoId ? Number(productoId) : null
+				});
+				onGuardado();
+				toast.success(cambios.length ? 'Orden actualizada' : 'No había cambios para guardar');
+			}
+		);
 	}
 </script>
 
@@ -129,39 +127,31 @@
 			</p>
 		</div>
 
-		<FormFieldWrapper id="editar-orden-nombre" label="Nombre del trabajo" required>
-			<input id="editar-orden-nombre" class="input w-full" bind:value={nombre} />
-		</FormFieldWrapper>
+		<FormTexto id="editar-orden-nombre" label="Nombre del trabajo" bind:value={nombre} asterisco />
 
-		<FormFieldWrapper id="editar-orden-especificaciones" label="Especificaciones técnicas">
-			<textarea
-				id="editar-orden-especificaciones"
-				class="textarea w-full"
-				rows="5"
-				placeholder="Medidas, materiales, terminación, lo que haya pasado el cliente..."
-				bind:value={observaciones}></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			id="editar-orden-especificaciones"
+			label="Especificaciones técnicas"
+			rows={5}
+			placeholder="Medidas, materiales, terminación, lo que haya pasado el cliente..."
+			bind:value={observaciones}
+		/>
 
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper id="editar-orden-prioridad" label="Prioridad">
-				<select id="editar-orden-prioridad" class="select w-full" bind:value={prioridad}>
-					{#each Object.entries(ETIQUETA_PRIORIDAD) as [valor, etiqueta] (valor)}
-						<option value={valor}>{etiqueta.nombre}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
-			<FormFieldWrapper id="editar-orden-fecha" label="Entrega estimada">
-				<CampoFecha id="editar-orden-fecha" class="w-full" bind:value={fecha} />
-			</FormFieldWrapper>
+			<FormSelect id="editar-orden-prioridad" label="Prioridad" bind:value={prioridad}>
+				{#each Object.entries(ETIQUETA_PRIORIDAD) as [valor, etiqueta] (valor)}
+					<option value={valor}>{etiqueta.nombre}</option>
+				{/each}
+			</FormSelect>
+			<FormFecha id="editar-orden-fecha" label="Entrega estimada" bind:value={fecha} />
 		</div>
 
-		<FormFieldWrapper id="editar-orden-asignado" label="Asignado a">
-			<select id="editar-orden-asignado" class="select w-full" bind:value={asignado}>
-				<option value="">Sin asignar</option>
-				{#each empleados as empleado (empleado.id)}
-					<option value={String(empleado.id)}>{empleado.nombre} {empleado.apellido}</option>
-				{/each}
-			</select>
-		</FormFieldWrapper>
+		<FormSelect
+			id="editar-orden-asignado"
+			label="Asignado a"
+			bind:value={asignado}
+			vacia="Sin asignar"
+			lista={empleados}
+		/>
 	</form>
 </Seccion>

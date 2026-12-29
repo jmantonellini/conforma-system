@@ -1,15 +1,15 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import type { Snippet } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Icono, Modal } from '#lib/ui/index.ts';
+	import { Modal } from '#lib/ui/index.ts';
 	import CamposContacto from '#lib/modulos/contactos/componentes/CamposContacto.svelte';
 	import {
 		actualizarContacto,
 		obtenerContactoPorId
 	} from '#lib/modulos/contactos/contactos.remote.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 
 	let { id, children }: { id: number | null | undefined; children: Snippet } = $props();
@@ -30,18 +30,9 @@
 </script>
 
 {#if puedeEditar && id}
-	<span class="inline-flex items-center gap-1">
-		<a class="link link-hover" href={resolve(`contactos/${id}`)}>{@render children()}</a>
-		<button
-			type="button"
-			class="btn btn-square btn-ghost btn-xs print:hidden"
-			aria-label="Editar contacto"
-			title="Editar contacto"
-			onclick={abrir}
-		>
-			<Icono nombre="editar" />
-		</button>
-	</span>
+	<button type="button" class="link text-left link-hover" title="Ver y editar" onclick={abrir}>
+		{@render children()}
+	</button>
 	<Modal
 		bind:open
 		lateral
@@ -52,17 +43,16 @@
 			{@const contacto = await obtenerContactoPorId(id)}
 			<form
 				id={formId}
-				{...form.enhance(async (instance) => {
-					try {
-						if (await instance.submit()) {
-							toast.success('Contacto actualizado');
+				{...form.enhance(
+					alEnviar({
+						exito: 'Contacto actualizado',
+						error: () => 'No se pudo actualizar el contacto',
+						despues: async () => {
 							open = false;
 							await refreshAll();
 						}
-					} catch {
-						toast.error('No se pudo actualizar el contacto');
-					}
-				})}
+					})
+				)}
 			>
 				<CamposContacto {form} {contacto} {veImportes} />
 			</form>

@@ -1,22 +1,25 @@
 <script lang="ts">
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
+		EncabezadoPagina,
 		EstadoBadge,
-		FormFieldWrapper,
 		Icono,
 		PageLayout,
-		SearchSelect,
-		CampoFecha
+		FormFecha,
+		FormSelect,
+		FormTexto
 	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		crearRecibo,
-		getClientes,
 		getFacturasConSaldo,
 		getPedidosConSaldo
 	} from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import { cobrables, imputacionesDe, repartir } from '#lib/modulos/finanzas/cobrables.ts';
+	import SelectorCliente from '#lib/modulos/finanzas/componentes/SelectorCliente.svelte';
 	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import {
 		ETIQUETA_IMPUESTO,
@@ -26,7 +29,6 @@
 		type TipoMedio
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import {
 		NOMBRE_MONEDA,
@@ -59,11 +61,7 @@
 	};
 
 	let contactoId = $state(page.url.searchParams.get('cliente') ?? '');
-	const clienteInicial = Number(page.url.searchParams.get('cliente')) || undefined;
-	const [cuentas, dolar, clientesIniciales] = $derived(
-		await Promise.all([getCuentas(), getDolarBNA(), getClientes({ incluir: clienteInicial })])
-	);
-	let opcionesBuscadas = $state<{ value: string; label: string }[] | null>(null);
+	const [cuentas, dolar] = $derived(await Promise.all([getCuentas(), getDolarBNA()]));
 	let fecha = $state(fechaInput());
 	let moneda = $state<Moneda>('ARS');
 	let tipoCambio = $state('');
@@ -71,50 +69,16 @@
 	let observaciones = $state('');
 	let medios = $state<Medio[]>([]);
 	let importes = $state<Record<string, string>>({});
-	let guardando = $state(false);
+	const envio = new Envio();
 	let imputacionManual = $state(false);
 	let claves = 0;
 	let prefijado = false;
-	let solicitud = 0;
 
 	const pedidoInicial = Number(page.url.searchParams.get('pedido')) || null;
 	let prioridad = pedidoInicial ? `p${pedidoInicial}` : null;
-	const opciones = $derived(
-		opcionesBuscadas ??
-			clientesIniciales.map((cliente) => ({
-				value: String(cliente.id),
-				label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social,
-				detalle: cliente.con_saldo ? 'Con saldo pendiente' : undefined
-			}))
-	);
 	const pedidos = $derived(contactoId ? await getPedidosConSaldo(Number(contactoId)) : []);
 	const facturasCliente = $derived(contactoId ? await getFacturasConSaldo(Number(contactoId)) : []);
-	const cobrables = $derived(
-		[
-			...(moneda === 'ARS' ? facturasCliente : []).map((factura) => ({
-				clave: `f${factura.id}`,
-				numero: factura.codigo,
-				fecha: factura.fecha,
-				moneda: 'ARS' as Moneda,
-				total: factura.total,
-				saldo: factura.saldo,
-				estado: null,
-				id: factura.id,
-				factura: true
-			})),
-			...pedidos.map((pedido) => ({
-				clave: `p${pedido.id}`,
-				numero: pedido.numero,
-				fecha: pedido.fecha,
-				moneda: pedido.moneda as Moneda,
-				total: pedido.total ?? 0,
-				saldo: pedido.saldo,
-				estado: pedido.estado,
-				id: pedido.id,
-				factura: false
-			}))
-		].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime())
-	);
+	const pendientes = $derived(cobrables(moneda === 'ARS' ? facturasCliente : [], pedidos));
 	const cuentasMoneda = $derived(cuentas.filter((c) => c.activa && c.moneda === moneda));
 	const conCambio = $derived(pedidos.some((pedido) => pedido.moneda !== moneda));
 	const cambio = $derived(parsearNumeroDecimal(tipoCambio) ?? dolar?.venta ?? null);
@@ -122,11 +86,11 @@
 	const numero = (valor: string) => parsearNumeroDecimal(valor) ?? 0;
 	const total = $derived(redondearPrecio(medios.reduce((s, m) => s + numero(m.importe), 0)));
 	const imputado = $derived(
-		redondearPrecio(cobrables.reduce((suma, item) => suma + numero(importes[item.clave] ?? ''), 0))
+		redondearPrecio(pendientes.reduce((suma, item) => suma + numero(importes[item.clave] ?? ''), 0))
 	);
 	const aCuenta = $derived(redondearPrecio(total - imputado));
 
-	type Cobrable = (typeof cobrables)[number];
+	type Cobrable = (typeof pendientes)[number];
 
 	function saldoEnRecibo(pedido: Cobrable) {
 		if (pedido.moneda === moneda) return redondearPrecio(pedido.saldo);
@@ -136,24 +100,13 @@
 
 	$effect(() => {
 		if (prefijado || !pedidoInicial || !pedidos.length) return;
-		const pedido = cobrables.find((p) => p.clave === `p${pedidoInicial}`);
+		const pedido = pendientes.find((p) => p.clave === `p${pedidoInicial}`);
 		if (!pedido || importes[pedido.clave] !== undefined) return;
 		const saldo = saldoEnRecibo(pedido);
 		if (saldo === null) return;
 		importes[pedido.clave] = formatearDosDecimales(saldo);
 		prefijado = true;
 	});
-
-	async function buscar(termino: string) {
-		const propia = ++solicitud;
-		const resultado = await getClientes({ busqueda: termino });
-		if (propia !== solicitud) return;
-		opcionesBuscadas = resultado.map((cliente) => ({
-			value: String(cliente.id),
-			label: cliente.cuit ? `${cliente.razon_social} · ${cliente.cuit}` : cliente.razon_social,
-			detalle: cliente.con_saldo ? 'Con saldo pendiente' : undefined
-		}));
-	}
 
 	function agregar(tipo: MedioCobro, electronico = false) {
 		const cuentaPorDefecto =
@@ -177,30 +130,21 @@
 		});
 	}
 
-	function repartir(monto: number) {
-		const primero = prioridad ? cobrables.filter((p) => p.clave === prioridad) : [];
-		const orden = [...primero, ...cobrables.filter((p) => !primero.includes(p))];
-		let resto = redondearPrecio(monto);
-		const nuevos: Record<string, string> = {};
-		for (const pedido of orden) {
-			const saldo = saldoEnRecibo(pedido);
-			if (saldo === null || resto <= 0) continue;
-			const parte = Math.min(saldo, resto);
-			nuevos[pedido.clave] = formatearDosDecimales(parte);
-			resto = redondearPrecio(resto - parte);
-		}
-		importes = nuevos;
+	function repartirTotal() {
+		const primero = prioridad ? pendientes.filter((p) => p.clave === prioridad) : [];
+		const orden = [...primero, ...pendientes.filter((p) => !primero.includes(p))];
+		importes = repartir(orden, total, saldoEnRecibo);
 	}
 
 	function imputarAutomatico() {
 		imputacionManual = false;
 		prioridad = null;
-		repartir(total);
+		repartirTotal();
 	}
 
 	function recortarImputacion() {
 		let exceso = redondearPrecio(imputado - total);
-		for (const pedido of [...cobrables].reverse()) {
+		for (const pedido of [...pendientes].reverse()) {
 			if (exceso <= 0) break;
 			if (importes[pedido.clave] === undefined) continue;
 			const actual = numero(importes[pedido.clave]);
@@ -214,7 +158,7 @@
 	}
 
 	function seguirCobrado() {
-		if (!imputacionManual) repartir(total);
+		if (!imputacionManual) repartirTotal();
 		else if (imputado > total) recortarImputacion();
 	}
 
@@ -237,11 +181,10 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
+		if (envio.activo) return;
 		if (!contactoId) return toast.error('Elegí el cliente');
 		if (!medios.length) return toast.error('Agregá al menos un medio de cobro');
-		guardando = true;
-		try {
+		await envio.intentar({ error: 'No se pudo registrar el recibo' }, async () => {
 			const { id } = await crearRecibo({
 				contacto_id: Number(contactoId),
 				fecha,
@@ -280,32 +223,20 @@
 						detalle: medio.detalle
 					};
 				}),
-				imputaciones: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('p'))
-					.map(([clave, valor]) => ({ pedido_id: Number(clave.slice(1)), importe: numero(valor) }))
-					.filter((imputacion) => imputacion.importe > 0),
-				facturas: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('f') && moneda === 'ARS')
-					.map(([clave, valor]) => ({ factura_id: Number(clave.slice(1)), importe: numero(valor) }))
-					.filter((imputacion) => imputacion.importe > 0)
+				...imputacionesDe(importes),
+				...(moneda !== 'ARS' && { facturas: [] })
 			});
 			toast.success('Recibo registrado');
 			goto(resolve(`finanzas/cobranzas/${id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el recibo'));
-		} finally {
-			guardando = false;
-		}
+		});
 	}
 </script>
 
 <PageLayout>
-	<header>
-		<a class="link text-sm text-suave link-hover" href={resolve('finanzas/cobranzas')}>
-			← Cobranzas
-		</a>
-		<h1 class="titulo-pagina">Nuevo recibo</h1>
-	</header>
+	<EncabezadoPagina
+		titulo="Nuevo recibo"
+		volver={{ href: '/finanzas/cobranzas', etiqueta: 'Cobranzas' }}
+	/>
 
 	<form class="flex flex-col gap-pagina" onsubmit={guardar}>
 		<section class="card">
@@ -313,61 +244,35 @@
 				<h2 class="card-title">Cliente</h2>
 				<div class="grid gap-4 md:grid-cols-4">
 					<div class="md:col-span-2">
-						<SearchSelect
-							id="recibo-cliente"
-							label="Cliente"
-							placeholder="Buscar cliente..."
-							options={opciones}
-							field={{ value: () => contactoId, set: cambiarCliente }}
-							onChange={cambiarCliente}
-							onSearch={buscar}
-						/>
+						<SelectorCliente id="recibo-cliente" valor={contactoId} alCambiar={cambiarCliente} />
 					</div>
-					<FormFieldWrapper label="Fecha" id="recibo-fecha">
-						<CampoFecha id="recibo-fecha" required bind:value={fecha} />
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Moneda" id="recibo-moneda">
-						<select
-							id="recibo-moneda"
-							class="select"
-							bind:value={moneda}
-							onchange={() => {
-								medios = [];
-								importes = {};
-							}}
-						>
-							<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
-							<option value="USD">{NOMBRE_MONEDA.USD}</option>
-						</select>
-					</FormFieldWrapper>
+					<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
+					<FormSelect
+						label="Moneda"
+						bind:value={moneda}
+						onchange={() => {
+							medios = [];
+							importes = {};
+						}}
+						opciones={['ARS', 'USD']}
+						etiquetas={NOMBRE_MONEDA}
+					/>
 					{#if conCambio}
-						<FormFieldWrapper
+						<FormTexto
 							label="Tipo de cambio (US$ 1 = $)"
-							id="recibo-cambio"
 							ayuda={dolar ? `Dólar BNA vendedor del ${dolar.fecha}` : undefined}
-						>
-							<input
-								id="recibo-cambio"
-								class="input"
-								inputmode="decimal"
-								placeholder={dolar ? formatearDosDecimales(dolar.venta) : ''}
-								bind:value={tipoCambio}
-							/>
-						</FormFieldWrapper>
-					{/if}
-					<FormFieldWrapper
-						label="Comprobante en Manager"
-						id="recibo-externo"
-						ayuda="Mientras se usen los dos sistemas"
-					>
-						<input
-							id="recibo-externo"
-							class="input"
-							maxlength="40"
-							placeholder="Ej.: X-0001-00000456"
-							bind:value={comprobante}
+							inputmode="decimal"
+							placeholder={dolar ? formatearDosDecimales(dolar.venta) : ''}
+							bind:value={tipoCambio}
 						/>
-					</FormFieldWrapper>
+					{/if}
+					<FormTexto
+						label="Comprobante en Manager"
+						ayuda="Mientras se usen los dos sistemas"
+						maxlength={40}
+						placeholder="Ej.: X-0001-00000456"
+						bind:value={comprobante}
+					/>
 				</div>
 			</div>
 		</section>
@@ -426,126 +331,75 @@
 										</label>
 									{/if}
 								</div>
-								<FormFieldWrapper
+								<FormTexto
 									label={`Importe (${SIMBOLO_MONEDA[moneda]})`}
-									id={`medio-importe-${medio.clave}`}
 									required
-								>
-									<input
-										id={`medio-importe-${medio.clave}`}
-										class="numero input"
-										inputmode="decimal"
-										required
-										bind:value={medio.importe}
-										oninput={(event) => {
-											medio.importe = event.currentTarget.value;
-											seguirCobrado();
-										}}
-									/>
-								</FormFieldWrapper>
+									class="numero"
+									inputmode="decimal"
+									bind:value={medio.importe}
+									oninput={(event) => {
+										medio.importe = event.currentTarget.value;
+										seguirCobrado();
+									}}
+								/>
 								{#if medio.tipo === 'cheque'}
 									<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-										<FormFieldWrapper label="Banco" id={`medio-banco-${medio.clave}`} required>
-											<input
-												id={`medio-banco-${medio.clave}`}
-												class="input"
-												required
-												maxlength="80"
-												bind:value={medio.banco}
-											/>
-										</FormFieldWrapper>
-										<FormFieldWrapper label="Número" id={`medio-numero-${medio.clave}`} required>
-											<input
-												id={`medio-numero-${medio.clave}`}
-												class="input font-mono"
-												required
-												maxlength="30"
-												bind:value={medio.numero}
-											/>
-										</FormFieldWrapper>
-										<FormFieldWrapper
-											label="Fecha de cobro"
-											id={`medio-fecha-${medio.clave}`}
+										<FormTexto label="Banco" required maxlength={80} bind:value={medio.banco} />
+										<FormTexto
+											label="Número"
 											required
-										>
-											<CampoFecha
-												id={`medio-fecha-${medio.clave}`}
-												required
-												bind:value={medio.fecha_pago}
-											/>
-										</FormFieldWrapper>
-										<FormFieldWrapper
+											class="font-mono"
+											maxlength={30}
+											bind:value={medio.numero}
+										/>
+										<FormFecha label="Fecha de cobro" required bind:value={medio.fecha_pago} />
+										<FormTexto
 											label="Librador"
-											id={`medio-librador-${medio.clave}`}
 											ayuda="Vacío = el cliente"
-										>
-											<input
-												id={`medio-librador-${medio.clave}`}
-												class="input"
-												maxlength="120"
-												bind:value={medio.librador}
-											/>
-										</FormFieldWrapper>
-										<FormFieldWrapper label="CUIT librador" id={`medio-cuit-${medio.clave}`}>
-											<input
-												id={`medio-cuit-${medio.clave}`}
-												class="input font-mono"
-												maxlength="13"
-												bind:value={medio.cuit_librador}
-											/>
-										</FormFieldWrapper>
+											maxlength={120}
+											bind:value={medio.librador}
+										/>
+										<FormTexto
+											label="CUIT librador"
+											class="font-mono"
+											maxlength={13}
+											bind:value={medio.cuit_librador}
+										/>
 									</div>
 								{:else if medio.tipo === 'retencion'}
 									<div class="grid gap-3 sm:grid-cols-2">
-										<FormFieldWrapper label="Impuesto" id={`medio-impuesto-${medio.clave}`}>
-											<select
-												id={`medio-impuesto-${medio.clave}`}
-												class="select"
-												bind:value={medio.impuesto}
-											>
-												{#each IMPUESTOS_RETENCION as impuesto (impuesto)}
-													<option value={impuesto}>{ETIQUETA_IMPUESTO[impuesto]}</option>
-												{/each}
-											</select>
-										</FormFieldWrapper>
-										<FormFieldWrapper
+										<FormSelect
+											label="Impuesto"
+											bind:value={medio.impuesto}
+											opciones={IMPUESTOS_RETENCION}
+											etiquetas={ETIQUETA_IMPUESTO}
+										/>
+										<FormTexto
 											label="N° de certificado"
-											id={`medio-certificado-${medio.clave}`}
-										>
-											<input
-												id={`medio-certificado-${medio.clave}`}
-												class="input"
-												maxlength="60"
-												bind:value={medio.certificado}
-											/>
-										</FormFieldWrapper>
+											maxlength={60}
+											bind:value={medio.certificado}
+										/>
 									</div>
 								{:else}
 									<div class="grid gap-3 sm:grid-cols-2">
-										<FormFieldWrapper label="Entra en" id={`medio-cuenta-${medio.clave}`} required>
-											<select
-												id={`medio-cuenta-${medio.clave}`}
-												class="select"
-												required
-												bind:value={medio.cuenta_id}
-											>
-												<option value="">Seleccionar...</option>
-												{#each cuentasMoneda as cuenta (cuenta.id)}
-													<option value={String(cuenta.id)}>{cuenta.nombre}</option>
-												{/each}
-											</select>
-										</FormFieldWrapper>
-										<FormFieldWrapper label="Referencia" id={`medio-detalle-${medio.clave}`}>
-											<input
-												id={`medio-detalle-${medio.clave}`}
-												class="input"
-												maxlength="120"
-												placeholder={medio.tipo === 'tarjeta'
-													? 'Ej.: Visa 3 cuotas'
-													: 'Ej.: N° de operación'}
-												bind:value={medio.detalle}
-											/>
-										</FormFieldWrapper>
+										<FormSelect
+											label="Entra en"
+											required
+											bind:value={medio.cuenta_id}
+											vacia="Seleccionar..."
+										>
+											{#each cuentasMoneda as cuenta (cuenta.id)}
+												<option value={String(cuenta.id)}>{cuenta.nombre}</option>
+											{/each}
+										</FormSelect>
+										<FormTexto
+											label="Referencia"
+											maxlength={120}
+											placeholder={medio.tipo === 'tarjeta'
+												? 'Ej.: Visa 3 cuotas'
+												: 'Ej.: N° de operación'}
+											bind:value={medio.detalle}
+										/>
 									</div>
 								{/if}
 								<button
@@ -581,7 +435,7 @@
 							A qué pedidos o facturas se aplica. Lo que no se imputa queda a cuenta del cliente.
 						</p>
 					</div>
-					{#if cobrables.length && total}
+					{#if pendientes.length && total}
 						<button type="button" class="btn btn-ghost btn-sm" onclick={imputarAutomatico}>
 							Imputar a los más antiguos
 						</button>
@@ -589,7 +443,7 @@
 				</div>
 				{#if !contactoId}
 					<p class="text-sm text-suave">Elegí el cliente para ver sus pedidos con saldo.</p>
-				{:else if !cobrables.length}
+				{:else if !pendientes.length}
 					<p class="text-sm text-suave">
 						{facturasCliente.length && moneda !== 'ARS'
 							? 'Las facturas con saldo se cobran con recibos en pesos. El recibo queda entero a cuenta.'
@@ -609,7 +463,7 @@
 								</tr>
 							</thead>
 							<tbody>
-								{#each cobrables as pedido (pedido.clave)}
+								{#each pendientes as pedido (pedido.clave)}
 									{@const enRecibo = saldoEnRecibo(pedido)}
 									<tr>
 										<td>
@@ -669,14 +523,7 @@
 
 		<section class="card">
 			<div class="card-body">
-				<FormFieldWrapper label="Observaciones" id="recibo-observaciones">
-					<textarea
-						id="recibo-observaciones"
-						class="textarea"
-						rows="2"
-						maxlength="500"
-						bind:value={observaciones}></textarea>
-				</FormFieldWrapper>
+				<FormTexto label="Observaciones" rows={2} maxlength={500} bind:value={observaciones} />
 			</div>
 		</section>
 
@@ -706,8 +553,8 @@
 			{/if}
 			<div class="flex gap-2">
 				<a class="btn btn-ghost btn-sm" href={resolve('finanzas/cobranzas')}>Cancelar</a>
-				<button class="btn btn-primary btn-sm" disabled={guardando || aCuenta < -0.01 || !total}>
-					{#if guardando}
+				<button class="btn btn-primary btn-sm" disabled={envio.activo || aCuenta < -0.01 || !total}>
+					{#if envio.activo}
 						<span class="loading loading-sm loading-spinner"></span>
 					{/if}
 					Registrar recibo

@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { FormSelect, FormTexto, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import {
 		crearProductoRapido,
 		getAtributosCategoria,
@@ -55,25 +54,26 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!nombre.trim() || guardando) return;
-		guardando = true;
-		try {
-			const producto = await crearProductoRapido({
-				nombre: nombre.trim(),
-				categoria_id: id(categoriaId),
-				tipo_vehiculo_id: id(tipoVehiculoId),
-				marca_id: id(marcaId),
-				modelo_id: id(modeloId),
-				atributos,
-				notas_fabricacion: notas.trim() || undefined
-			});
-			onCreado(producto);
-			open = false;
-			toast.success('Producto creado. Su receta queda pendiente.');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear el producto'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Producto creado. Su receta queda pendiente.',
+				error: 'No se pudo crear el producto',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				const producto = await crearProductoRapido({
+					nombre: nombre.trim(),
+					categoria_id: id(categoriaId),
+					tipo_vehiculo_id: id(tipoVehiculoId),
+					marca_id: id(marcaId),
+					modelo_id: id(modeloId),
+					atributos,
+					notas_fabricacion: notas.trim() || undefined
+				});
+				onCreado(producto);
+				open = false;
+			}
+		);
 	}
 </script>
 
@@ -100,60 +100,41 @@
 				bind:value={nombre}
 			/>
 		</FormFieldWrapper>
-		<FormFieldWrapper
+		<FormSelect
 			id="rapido-producto-categoria"
 			label="Categoría"
 			ayuda="Define qué medidas se piden."
-		>
-			<select
-				id="rapido-producto-categoria"
-				class="select w-full"
-				bind:value={categoriaId}
-				onchange={() => (atributos = {})}
-			>
-				<option value="">Sin categoría</option>
-				{#each categorias as categoria (categoria.id)}
-					<option value={String(categoria.id)}>{categoria.nombre}</option>
-				{/each}
-			</select>
-		</FormFieldWrapper>
+			bind:value={categoriaId}
+			onchange={() => (atributos = {})}
+			vacia="Sin categoría"
+			lista={categorias}
+		/>
 		{#if autopartes}
 			<div class="grid grid-cols-2 gap-3">
-				<FormFieldWrapper id="rapido-producto-marca" label="Marca">
-					<select
-						id="rapido-producto-marca"
-						class="select w-full"
-						bind:value={marcaId}
-						onchange={() => (modeloId = '')}
-					>
-						<option value="">-</option>
-						{#each marcas as marca (marca.id)}
-							<option value={String(marca.id)}>{marca.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="rapido-producto-modelo" label="Modelo">
-					<select
-						id="rapido-producto-modelo"
-						class="select w-full"
-						bind:value={modeloId}
-						disabled={!marcaId}
-					>
-						<option value="">-</option>
-						{#each modelos as modelo (modelo.id)}
-							<option value={String(modelo.id)}>{modelo.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect
+					id="rapido-producto-marca"
+					label="Marca"
+					bind:value={marcaId}
+					onchange={() => (modeloId = '')}
+					vacia="-"
+					lista={marcas}
+				/>
+				<FormSelect
+					id="rapido-producto-modelo"
+					label="Modelo"
+					bind:value={modeloId}
+					disabled={!marcaId}
+					vacia="-"
+					lista={modelos}
+				/>
 			</div>
-			<FormFieldWrapper id="rapido-producto-vehiculo" label="Tipo de vehículo">
-				<select id="rapido-producto-vehiculo" class="select w-full" bind:value={tipoVehiculoId}>
-					<option value="">-</option>
-					{#each tiposVehiculo as tipo (tipo.id)}
-						<option value={String(tipo.id)}>{tipo.nombre}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+			<FormSelect
+				id="rapido-producto-vehiculo"
+				label="Tipo de vehículo"
+				bind:value={tipoVehiculoId}
+				vacia="-"
+				lista={tiposVehiculo}
+			/>
 		{/if}
 		{#if definiciones.length}
 			<div class="mt-2 rounded-box border border-base-300 p-3">
@@ -161,14 +142,13 @@
 				<AtributosCampos {definiciones} bind:valores={atributos} compacto />
 			</div>
 		{/if}
-		<FormFieldWrapper id="rapido-producto-notas" label="Notas de fabricación">
-			<textarea
-				id="rapido-producto-notas"
-				class="textarea w-full"
-				rows="2"
-				maxlength="2000"
-				bind:value={notas}></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			id="rapido-producto-notas"
+			label="Notas de fabricación"
+			rows={2}
+			maxlength={2000}
+			bind:value={notas}
+		/>
 		<p class="text-sm text-suave">
 			Fotos, planos y margen se cargan desde
 			<a class="link" href={resolve('productos')} target="_blank">Productos</a>.

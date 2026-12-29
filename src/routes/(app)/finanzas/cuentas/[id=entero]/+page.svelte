@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -7,7 +9,8 @@
 		PageLayout,
 		Table,
 		CampoFecha,
-		deRuta
+		deRuta,
+		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
@@ -25,7 +28,6 @@
 		ETIQUETA_TIPO_CUENTA,
 		MOVIMIENTOS_MANUALES
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -41,7 +43,7 @@
 	let busqueda = $state('');
 	let seleccion = $state<number[]>([]);
 	let fechaConciliacion = $state('');
-	let conciliando = $state(false);
+	const conciliacion = new Envio();
 	let dialogoCuenta = $state<CuentaDialog>();
 	let dialogoMovimiento = $state<MovimientoDialog>();
 	let dialogoChequeras = $state<ChequerasDialog>();
@@ -69,17 +71,11 @@
 		([...MOVIMIENTOS_MANUALES, 'transferencia'] as string[]).includes(movimiento.tipo);
 
 	async function conciliar(ids: number[], conciliado: boolean, fecha?: string) {
-		if (conciliando) return;
-		conciliando = true;
-		try {
+		await conciliacion.intentar({ error: 'No se pudo conciliar' }, async () => {
 			await conciliarMovimientos({ ids, conciliado, fecha });
 			seleccion = seleccion.filter((id) => !ids.includes(id));
 			toast.success(conciliado ? 'Conciliado' : 'Marcado como pendiente');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo conciliar'));
-		} finally {
-			conciliando = false;
-		}
+		});
 	}
 
 	function eliminar(movimiento: Movimiento) {
@@ -102,73 +98,60 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas')}>← Tesorería</a>
-			<h1 class="titulo-pagina">{cuenta.nombre}</h1>
-			<p class="text-sm text-suave">
-				{ETIQUETA_TIPO_CUENTA[cuenta.tipo]} en {cuenta.moneda === 'ARS' ? 'pesos' : 'dólares'}
-				{#if cuenta.banco}· {cuenta.banco}{/if}
-				{#if cuenta.numero}· N° {cuenta.numero}{/if}
-				{#if cuenta.cbu}· CBU <span class="font-mono">{cuenta.cbu}</span>{/if}
-				{#if cuenta.alias}· Alias {cuenta.alias}{/if}
-				{#if !cuenta.activa}<span class="badge badge-sm">Inactiva</span>{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoDetalle titulo={cuenta.nombre} volver={{ href: '/finanzas', etiqueta: 'Tesorería' }}>
+		{#snippet subtitulo()}
+			{ETIQUETA_TIPO_CUENTA[cuenta.tipo]} en {cuenta.moneda === 'ARS' ? 'pesos' : 'dólares'}
+			{#if cuenta.banco}· {cuenta.banco}{/if}
+			{#if cuenta.numero}· N° {cuenta.numero}{/if}
+			{#if cuenta.cbu}· CBU <span class="font-mono">{cuenta.cbu}</span>{/if}
+			{#if cuenta.alias}· Alias {cuenta.alias}{/if}
+			{#if !cuenta.activa}<span class="badge badge-sm">Inactiva</span>{/if}
+		{/snippet}
+		{#snippet menu()}
 			{#if esBanco}
-				<button class="btn btn-ghost btn-sm" onclick={() => dialogoChequeras?.abrir()}>
-					Chequeras
-				</button>
+				<li><button onclick={() => dialogoChequeras?.abrir()}>Chequeras</button></li>
+				<Can modulo="finanzas" accion="edit">
+					<li>
+						<a href={resolve(`finanzas/cuentas/${cuenta.id}/extracto`)}>Importar extracto</a>
+					</li>
+				</Can>
 			{/if}
+		{/snippet}
+		{#snippet acciones()}
 			<Can modulo="finanzas" accion="edit">
-				<button class="btn btn-ghost btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>
-					Editar cuenta
-				</button>
-				{#if esBanco}
-					<a
-						class="btn btn-outline btn-sm"
-						href={resolve(`finanzas/cuentas/${cuenta.id}/extracto`)}
-					>
-						Importar extracto
-					</a>
-				{/if}
+				<button class="btn btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>Editar</button>
 			</Can>
 			<Can modulo="finanzas" accion="create">
-				<button class="btn btn-sm" onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>
+				<button class="btn btn-primary btn-sm" onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>
 					<Icono nombre="mas_simple" /> Movimiento
 				</button>
 			</Can>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Saldo hoy según el sistema</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
-			</span>
-			{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}
-				<span class="text-xs text-suave">
-					Proyectado con cheques diferidos {formatearMoneda(cuenta.saldo, cuenta.moneda)}
-				</span>
-			{/if}
-		</article>
+		<TarjetaDato
+			etiqueta="Saldo hoy según el sistema"
+			valor={formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
+		>
+			{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}Proyectado con cheques diferidos {formatearMoneda(
+					cuenta.saldo,
+					cuenta.moneda
+				)}{/if}
+		</TarjetaDato>
 		{#if esBanco}
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Saldo conciliado</span>
-				<span class="text-2xl font-semibold tabular-nums">
-					{formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}
-				</span>
-				<span class="text-xs text-suave"> Tiene que coincidir con el extracto del banco </span>
-			</article>
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Pendiente de acreditar o debitar</span>
-				<span class="text-2xl font-semibold tabular-nums">
-					{formatearMoneda(cuenta.saldo - cuenta.saldo_conciliado, cuenta.moneda)}
-				</span>
-				<span class="text-xs text-suave">{cuenta.pendientes} movimientos</span>
-			</article>
+			<TarjetaDato
+				etiqueta="Saldo conciliado"
+				valor={formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}
+			>
+				Tiene que coincidir con el extracto del banco
+			</TarjetaDato>
+			<TarjetaDato
+				etiqueta="Pendiente de acreditar o debitar"
+				valor={formatearMoneda(cuenta.saldo - cuenta.saldo_conciliado, cuenta.moneda)}
+			>
+				{cuenta.pendientes} movimientos
+			</TarjetaDato>
 		{/if}
 	</section>
 
@@ -207,7 +190,7 @@
 						/>
 						<button
 							class="btn btn-primary btn-sm"
-							disabled={conciliando}
+							disabled={conciliacion.activo}
 							onclick={() => conciliar(seleccion, true, fechaConciliacion || undefined)}
 						>
 							Conciliar

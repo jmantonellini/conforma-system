@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	pedidos,
 	lineas_pedido,
@@ -32,8 +33,6 @@ import {
 	gte,
 	ilike,
 	isNull,
-	lte,
-	notInArray,
 	or,
 	sql
 } from 'drizzle-orm';
@@ -48,6 +47,8 @@ import {
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
 import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
+import { diaPrometido } from './fecha-prometida.server.ts';
 import {
 	estadoPorSlug,
 	historialEstados,
@@ -66,6 +67,7 @@ import {
 	procesarReservasPedidoTx,
 	reservarStockParaLineaTx
 } from '#lib/modulos/stock/stock.server.ts';
+import { LineaCotizacionSchema } from '#lib/modulos/cotizaciones/cotizaciones.schema.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { columnasEntrega } from './entrega.server';
 import {
@@ -104,36 +106,21 @@ const pagadoPedido = sql<number>`(coalesce(${pedidos.anticipo}, 0) + coalesce((
 	select sum(${pagos.monto_aplicado}) from ${pagos} where ${pagos.pedido_id} = ${pedidos.id}
 ), 0))`.mapWith(Number);
 
+const { nuevo_insumo, costo_materiales, insumos_asociados } = LineaCotizacionSchema.entries;
+
 export const LineaPedidoSchema = v.object({
 	tipo: v.optional(v.picklist(['producto', 'insumo', 'concepto']), 'producto'),
 	visible_cliente: v.optional(v.boolean(), true),
 	producto_id: v.optional(v.pipe(v.union([v.string(), v.number()]), v.transform(String))),
 	stock_ubicacion_id: idOpcional,
 	insumo_id: idOpcional,
-	nuevo_insumo: v.optional(
-		v.object({
-			nombre: v.pipe(v.string(), v.nonEmpty('El nombre del insumo es requerido')),
-			tipo_id: v.pipe(v.number(), v.toMinValue(1)),
-			categoria_id: v.optional(v.pipe(v.number(), v.toMinValue(1))),
-			unidad_id: v.pipe(v.number(), v.toMinValue(1)),
-			unidad: v.pipe(v.string(), v.nonEmpty('La unidad es requerida')),
-			costo_unitario: v.pipe(v.number(), v.toMinValue(0))
-		})
-	),
+	nuevo_insumo,
 	cantidad: v.pipe(v.number(), v.toMinValue(1)),
 	precio,
 	precio_lista: precio,
-	costo_materiales: v.optional(v.pipe(v.number(), v.toMinValue(0)), 0),
+	costo_materiales,
 	descripcion: v.optional(v.string()),
-	insumos_asociados: v.optional(
-		v.array(
-			v.object({
-				insumo_id: v.pipe(v.number(), v.toMinValue(1)),
-				cantidad: v.pipe(v.number(), v.toMinValue(0.000001))
-			})
-		),
-		[]
-	)
+	insumos_asociados
 });
 
 export const PedidoSchema = v.object({
@@ -348,11 +335,13 @@ const listoParaEnviar = sql<boolean>`(
 	)
 )`;
 
+const hoyArgentina = sql`(now() at time zone ${ZONA_HORARIA})::date`;
+
 const CONDICION_ENTREGA: Record<FiltroEntregaPedidos, SQL> = {
 	listos: listoParaEnviar,
 	retenidos: sql`${pedidos.envio_retenido_motivo} is not null and ${pendienteDeEntrega}`,
-	atrasados: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} < now()`,
-	proximos: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} between now() and now() + interval '7 days'`,
+	atrasados: sql`${pendienteDeEntrega} and ${diaPrometido} < ${hoyArgentina}`,
+	proximos: sql`${pendienteDeEntrega} and ${diaPrometido} >= ${hoyArgentina} and ${diaPrometido} < ${hoyArgentina} + 7`,
 	sin_fecha: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} is null`,
 	entregados: sql`${pedidos.fecha_entrega_real} is not null`
 };
@@ -658,6 +647,12 @@ export async function crearPedidoServicio(data: NuevoPedido, usuarioId: number) 
 		const credito = usaCredito ? Math.min(data.monto_credito_distribuidor, precioTotal) : 0;
 		const anticipo = data.anticipo ?? 0;
 
+		await exigirExistentes(
+			tx,
+			contactos,
+			[data.contacto_id, distribuidorId],
+			'Cliente no encontrado'
+		);
 		const numeroPedido = await siguienteNumero(tx, pedidos.numero_pedido, 'P');
 		const [pedido] = await tx
 			.insert(pedidos)
@@ -674,7 +669,7 @@ export async function crearPedidoServicio(data: NuevoPedido, usuarioId: number) 
 				),
 				fecha_pedido: new Date(),
 				fecha_entrega_prometida: data.fecha_entrega_prometida
-					? new Date(data.fecha_entrega_prometida)
+					? fechaDesdeInput(data.fecha_entrega_prometida)
 					: null,
 				estado_id: estadoInicial.id,
 				precio_total: precioTotal,
@@ -858,42 +853,6 @@ export async function moverPedidoAutomatico(
 		comentario
 	});
 	await avisarCambioEstadoPedido(pedidoId, destino, usuarioId, tx);
-}
-
-export async function getPedidosActivosServicio({ semana }: { semana?: boolean }) {
-	let rangoSemana;
-	if (semana) {
-		const inicio = new Date();
-		inicio.setDate(inicio.getDate() - inicio.getDay());
-		inicio.setHours(0, 0, 0, 0);
-		const fin = new Date(inicio);
-		fin.setDate(inicio.getDate() + 6);
-		fin.setHours(23, 59, 59, 999);
-		rangoSemana = and(
-			gte(pedidos.fecha_entrega_prometida, inicio),
-			lte(pedidos.fecha_entrega_prometida, fin)
-		);
-	}
-
-	return db
-		.select({
-			id: pedidos.id,
-			numero_pedido: pedidos.numero_pedido,
-			cliente_nombre: contactos.razon_social,
-			estado_nombre: estados.nombre,
-			estado_color: estados.color,
-			fecha_entrega_prometida: pedidos.fecha_entrega_prometida,
-			total: pedidos.precio_total,
-			moneda: pedidos.moneda,
-			saldo_pendiente:
-				sql<number>`greatest(coalesce(${pedidos.precio_total}, 0) - coalesce(${pedidos.monto_credito_distribuidor}, 0) - ${pagadoPedido}, 0)`.mapWith(
-					Number
-				)
-		})
-		.from(pedidos)
-		.innerJoin(estados, eq(pedidos.estado_id, estados.id))
-		.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
-		.where(and(notInArray(estados.grupo, ['final', 'excepcion']), rangoSemana));
 }
 
 export function getLineasPedidoSinOrdenServicio({

@@ -1,16 +1,15 @@
 <script lang="ts">
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
-	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { Can, Modal, PageLayout, Table, FormTexto } from '#lib/ui/index.ts';
 	import { getRegimenes, guardarRegimen } from '#lib/modulos/finanzas/compras.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearMoneda, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 
 	const regimenes = $derived(await getRegimenes());
 	type Regimen = (typeof regimenes)[number];
 
 	let editando = $state<Regimen | null>(null);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let descripcion = $state('');
 	let minimo = $state('');
 	let inscripto = $state('');
@@ -29,25 +28,23 @@
 	}
 
 	async function guardar() {
-		if (!editando || guardando) return;
-		guardando = true;
-		try {
-			await guardarRegimen({
-				id: editando.id,
-				descripcion,
-				minimo_no_sujeto: parsearNumeroDecimal(minimo) ?? 0,
-				alicuota_inscripto: parsearNumeroDecimal(inscripto) ?? 0,
-				alicuota_no_inscripto: parsearNumeroDecimal(noInscripto) ?? 0,
-				minimo_retencion: parsearNumeroDecimal(minimoRetencion) ?? 0,
-				activo
-			});
-			toast.success('Régimen actualizado');
-			editando = null;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		} finally {
-			guardando = false;
-		}
+		if (!editando || envio.activo) return;
+		const { id } = editando;
+		await envio.intentar(
+			{ exito: 'Régimen actualizado', error: 'No se pudo guardar' },
+			async () => {
+				await guardarRegimen({
+					id,
+					descripcion,
+					minimo_no_sujeto: parsearNumeroDecimal(minimo) ?? 0,
+					alicuota_inscripto: parsearNumeroDecimal(inscripto) ?? 0,
+					alicuota_no_inscripto: parsearNumeroDecimal(noInscripto) ?? 0,
+					minimo_retencion: parsearNumeroDecimal(minimoRetencion) ?? 0,
+					activo
+				});
+				editando = null;
+			}
+		);
 	}
 </script>
 
@@ -100,43 +97,35 @@
 	open={!!editando}
 	titulo={`Régimen ${editando?.codigo ?? ''}`}
 	alCerrar={() => (editando = null)}
-	accion={{ etiqueta: 'Guardar', onclick: guardar, pendiente: guardando }}
+	accion={{ etiqueta: 'Guardar', onclick: guardar, pendiente: envio.activo }}
 >
-	<FormFieldWrapper label="Concepto" id="regimen-descripcion">
-		<input id="regimen-descripcion" class="input" maxlength="120" bind:value={descripcion} />
-	</FormFieldWrapper>
+	<FormTexto label="Concepto" maxlength={120} bind:value={descripcion} />
 	<div class="grid gap-4 sm:grid-cols-2">
-		<FormFieldWrapper label="Mínimo no sujeto (mensual)" id="regimen-minimo">
-			<input id="regimen-minimo" class="numero input" inputmode="decimal" bind:value={minimo} />
-		</FormFieldWrapper>
-		<FormFieldWrapper label="Mínimo de retención" id="regimen-minimo-retencion">
-			<input
-				id="regimen-minimo-retencion"
-				class="numero input"
-				inputmode="decimal"
-				bind:value={minimoRetencion}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper
+		<FormTexto
+			label="Mínimo no sujeto (mensual)"
+			class="numero"
+			inputmode="decimal"
+			bind:value={minimo}
+		/>
+		<FormTexto
+			label="Mínimo de retención"
+			class="numero"
+			inputmode="decimal"
+			bind:value={minimoRetencion}
+		/>
+		<FormTexto
 			label="Alícuota inscriptos (%)"
-			id="regimen-inscripto"
 			ayuda={editando?.escala?.length ? 'Este régimen usa la escala del Anexo VIII' : undefined}
-		>
-			<input
-				id="regimen-inscripto"
-				class="numero input"
-				inputmode="decimal"
-				bind:value={inscripto}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper label="Alícuota no inscriptos (%)" id="regimen-no-inscripto">
-			<input
-				id="regimen-no-inscripto"
-				class="numero input"
-				inputmode="decimal"
-				bind:value={noInscripto}
-			/>
-		</FormFieldWrapper>
+			class="numero"
+			inputmode="decimal"
+			bind:value={inscripto}
+		/>
+		<FormTexto
+			label="Alícuota no inscriptos (%)"
+			class="numero"
+			inputmode="decimal"
+			bind:value={noInscripto}
+		/>
 	</div>
 	<label class="label gap-2 text-sm">
 		<input type="checkbox" class="toggle toggle-sm" bind:checked={activo} />

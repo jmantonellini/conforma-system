@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import { mensajeServidor } from '#lib/utils/errores.ts';
+	import { alEnviar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import {
+		EncabezadoPagina,
+		FormErrors,
+		FormFieldWrapper,
+		Icono,
+		Modal,
+		PageLayout,
+		Table
+	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, fechaRelativa, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -30,7 +41,7 @@
 	let facturacionEdicion = $state<'suscripcion' | 'exenta'>('suscripcion');
 	let precioEdicion = $state<number | null>(null);
 	let pruebaEdicion = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	const ETIQUETA_ACCESO = {
 		libre: { texto: 'Exenta', clase: 'badge-ghost' },
@@ -78,25 +89,23 @@
 	async function guardarEdicion() {
 		if (!editando || errorSubdominio) return;
 		if (!precioEdicion || precioEdicion <= 0) return toast.error('Poné el precio mensual');
-		guardando = true;
-		try {
-			await guardarEmpresaPlataforma({
-				empresa_id: editando.id,
-				subdominio: subdominioEdicion.trim().toLowerCase(),
-				modulos: modulosEdicion,
-				facturacion: facturacionEdicion,
-				precio_mensual: precioEdicion,
-				prueba_hasta: pruebaEdicion || null
-			});
-			toast.success('Empresa actualizada');
-			editando = null;
-		} catch (error) {
-			toast.error(
-				(error as { body?: { message?: string } }).body?.message ?? 'No se pudo guardar la empresa'
-			);
-		} finally {
-			guardando = false;
-		}
+		const empresaId = editando.id;
+		const precio = precioEdicion;
+		await envio.intentar(
+			{ error: (causa) => mensajeServidor(causa, 'No se pudo guardar la empresa') },
+			async () => {
+				await guardarEmpresaPlataforma({
+					empresa_id: empresaId,
+					subdominio: subdominioEdicion.trim().toLowerCase(),
+					modulos: modulosEdicion,
+					facturacion: facturacionEdicion,
+					precio_mensual: precio,
+					prueba_hasta: pruebaEdicion || null
+				});
+				toast.success('Empresa actualizada');
+				editando = null;
+			}
+		);
 	}
 </script>
 
@@ -168,15 +177,17 @@
 {/snippet}
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Empresas</h1>
-			<p class="text-sm text-suave">Empresas que usan el sistema. Solo vos ves esta pantalla.</p>
-		</div>
-		<button class="btn btn-primary btn-sm" onclick={abrirNueva}>
-			<Icono nombre="mas_simple" /> Nueva empresa
-		</button>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Empresas"
+		descripcion="Empresas que usan el sistema. Solo vos ves esta pantalla."
+	>
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={abrirNueva}>
+				<Icono nombre="mas_simple" /> Nueva empresa
+			</button>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="card overflow-hidden">
 		<Table data={empresas} header={encabezado} row={fila} emptyMessage="No hay empresas" />
@@ -196,18 +207,17 @@
 >
 	<form
 		id="empresa-form"
-		{...crearEmpresaPlataforma.enhance(async (instancia) => {
-			try {
-				if (!(await instancia.submit())) return toast.error('Revisá los datos de la empresa');
-				toast.success('Empresa creada');
-				instancia.element.reset();
-				creando = false;
-			} catch (error) {
-				toast.error(
-					(error as { body?: { message?: string } }).body?.message ?? 'No se pudo crear la empresa'
-				);
-			}
-		})}
+		{...crearEmpresaPlataforma.enhance(
+			alEnviar({
+				exito: 'Empresa creada',
+				invalido: 'Revisá los datos de la empresa',
+				error: (causa) => mensajeServidor(causa, 'No se pudo crear la empresa'),
+				despues: (instancia) => {
+					instancia.element.reset();
+					creando = false;
+				}
+			})
+		)}
 	>
 		<FormFieldWrapper id="razon_social" label="Razón social" required>
 			<input
@@ -318,7 +328,7 @@
 	accion={{
 		etiqueta: 'Guardar cambios',
 		onclick: guardarEdicion,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		deshabilitada: !!errorSubdominio
 	}}
 >

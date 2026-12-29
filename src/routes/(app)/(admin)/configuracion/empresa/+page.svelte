@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
@@ -8,10 +10,11 @@
 		getEspacioOcupado
 	} from '#lib/modulos/configuracion/configuracion.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import ColorDeMarca from '#lib/modulos/configuracion/componentes/ColorDeMarca.svelte';
 
 	let config = $derived(await getConfiguracionEmpresa());
 	const espacio = $derived(await getEspacioOcupado());
-	let guardandoLogo = $state(false);
+	const envioLogo = new Envio();
 
 	const formatearTamano = (bytes: number) => {
 		const enGb = bytes >= 1024 ** 3;
@@ -20,8 +23,7 @@
 	};
 
 	async function cambiarLogo(archivo?: File) {
-		guardandoLogo = true;
-		try {
+		await envioLogo.intentar({ error: () => 'No se pudo actualizar el logo' }, async () => {
 			const cuerpo = new FormData();
 			if (archivo) cuerpo.set('logo', archivo);
 			const respuesta = await fetch(resolve('configuracion/empresa'), {
@@ -35,11 +37,7 @@
 			}
 			toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
 			await refreshAll();
-		} catch {
-			toast.error('No se pudo actualizar el logo');
-		} finally {
-			guardandoLogo = false;
-		}
+		});
 	}
 </script>
 
@@ -51,9 +49,7 @@
 		/>
 
 		<form
-			{...actualizarConfiguracionEmpresa.enhance(async (instance) => {
-				if (await instance.submit()) toast.success('Datos actualizados');
-			})}
+			{...actualizarConfiguracionEmpresa.enhance(alEnviar({ exito: 'Datos actualizados' }))}
 			class="card mt-6"
 		>
 			<div class="card-body">
@@ -125,7 +121,7 @@
 						accept="image/png,image/jpeg,image/webp"
 						aria-label="Elegir logo"
 						class="file-input"
-						disabled={guardandoLogo}
+						disabled={envioLogo.activo}
 						onchange={(e) => {
 							const entrada = e.currentTarget;
 							const archivo = entrada.files?.[0];
@@ -136,7 +132,7 @@
 						<button
 							type="button"
 							class="btn btn-ghost btn-sm"
-							disabled={guardandoLogo}
+							disabled={envioLogo.activo}
 							onclick={() => cambiarLogo()}
 						>
 							Quitar
@@ -145,6 +141,8 @@
 				</div>
 			</div>
 		</div>
+
+		<ColorDeMarca color={config.color_marca ?? null} hayLogo={!!config.logo_key} />
 
 		<div class="card mt-4">
 			<div class="card-body">

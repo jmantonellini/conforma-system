@@ -146,7 +146,7 @@
 								bind:value={email}
 							/>
 						</FormFieldWrapper>
-						<button class="btn mt-3 btn-primary" disabled={enviando} onclick={suscribir}>
+						<button class="btn mt-3 btn-primary btn-sm" disabled={enviando} onclick={suscribir}>
 							{#if enviando}<span class="loading loading-sm loading-spinner"></span>{/if}
 							Suscribirme con Mercado Pago
 						</button>

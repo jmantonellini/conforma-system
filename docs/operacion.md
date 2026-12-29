@@ -130,7 +130,7 @@ En Dozzle se puede filtrar por usuario (`vaneconforma`), por estado (`500`) o po
 push a main ──► Staging (automático) ──► probar en staging ──► Producción (un botón)
 ```
 
-1. **Push a `main`.** El workflow **Staging** verifica, construye la imagen una sola vez, copia la base de producción a staging, corre las migraciones nuevas sobre esa copia y levanta la app en https://staging.conformainox.com.ar. Si algo falla (también una migración), producción ni se entera.
+1. **Push a `main`.** El workflow **Staging** verifica, construye la imagen una sola vez, copia la base de producción a staging, corre las migraciones nuevas sobre esa copia y levanta la app en https://staging.conformainox.com.ar. Si algo falla (también una migración), producción ni se entera. Los e2e (Playwright) corren en un job aparte, **E2E (no bloquea)**: si fallan queda marcado en rojo en el run, pero staging y producción siguen.
 2. **Probar en staging.** Primero pide la contraseña de nginx (usuario `staging`, guardada en el gestor de contraseñas); después se entra con el usuario de siempre. Para cambiarla: `htpasswd /etc/nginx/.htpasswd-staging staging` en el droplet.
 3. **Pasar a producción:** GitHub → Actions → **Producción** → Run workflow (o `gh workflow run produccion.yml`). Usa exactamente la imagen que probó staging, sin reconstruir: backup, migraciones, reinicio y healthcheck. Si staging todavía está probando ese commit, espera hasta 20 minutos y sigue solo; si staging falló, no toca producción.
 

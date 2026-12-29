@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, EncabezadoDetalle, Icono, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
@@ -7,7 +9,6 @@
 	import { aplicarExtracto } from '#lib/modulos/finanzas/extractos.remote.ts';
 	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import { ETIQUETA_MOVIMIENTO } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha, textoFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -24,8 +25,8 @@
 	const moneda = $derived(cuenta?.moneda ?? 'ARS');
 
 	let archivo = $state<File | undefined>();
-	let leyendo = $state(false);
-	let aplicando = $state(false);
+	const lectura = new Envio();
+	const aplicacion = new Envio();
 	let propuesta = $state<PropuestaExtracto | null>(null);
 	let decisiones = $state<Record<string, Decision>>({});
 
@@ -45,11 +46,11 @@
 			toast.error('Elegí el archivo del extracto');
 			return;
 		}
-		leyendo = true;
 		propuesta = null;
-		try {
+		const extracto = archivo;
+		await lectura.intentar({ error: 'No se pudo leer el extracto' }, async () => {
 			const datos = new FormData();
-			datos.set('archivo', archivo);
+			datos.set('archivo', extracto);
 			const respuesta = await fetch(resolve(`finanzas/cuentas/${cuentaId}/extracto/leer`), {
 				method: 'POST',
 				body: datos
@@ -66,17 +67,12 @@
 					} satisfies Decision
 				])
 			);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo leer el extracto'));
-		} finally {
-			leyendo = false;
-		}
+		});
 	}
 
 	async function aplicar() {
-		if (!propuesta || aplicando || !aCargar.length) return;
-		aplicando = true;
-		try {
+		if (!propuesta || aplicacion.activo || !aCargar.length) return;
+		await aplicacion.intentar({ error: 'No se pudo importar el extracto' }, async () => {
 			const resultado = await aplicarExtracto({
 				cuenta_id: cuentaId,
 				lineas: aCargar.map((linea) => {
@@ -96,11 +92,7 @@
 				`${resultado.conciliados} conciliados y ${resultado.creados} movimientos nuevos`
 			);
 			await goto(resolve(`finanzas/cuentas/${cuentaId}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo importar el extracto'));
-		} finally {
-			aplicando = false;
-		}
+		});
 	}
 
 	function cambiarAccion(referencia: string, accion: Decision['accion']) {
@@ -134,8 +126,8 @@
 						propuesta = null;
 					}}
 				/>
-				<button class="btn btn-sm" onclick={leer} disabled={leyendo || !archivo}>
-					{leyendo ? 'Leyendo…' : 'Leer extracto'}
+				<button class="btn btn-sm" onclick={leer} disabled={lectura.activo || !archivo}>
+					{lectura.activo ? 'Leyendo…' : 'Leer extracto'}
 				</button>
 			</div>
 		</Seccion>
@@ -149,25 +141,18 @@
 					</span>
 					<span class="text-xs text-suave">{propuesta.lineas.length} líneas</span>
 				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Coinciden con el sistema</span>
-					<span class="text-2xl font-semibold tabular-nums">{resumen.coinciden}</span>
-					<span class="text-xs text-suave">Se concilian</span>
-				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Movimientos nuevos</span>
-					<span class="text-2xl font-semibold tabular-nums">{resumen.nuevas}</span>
-					<span class="text-xs text-suave">Se cargan conciliados</span>
-				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Saldo final del extracto</span>
-					<span class="text-2xl font-semibold tabular-nums">
-						{propuesta.saldoFinal == null ? '—' : formatearMoneda(propuesta.saldoFinal, moneda)}
-					</span>
-					{#if resumen.importadas}
-						<span class="text-xs text-suave">{resumen.importadas} líneas ya importadas</span>
-					{/if}
-				</article>
+				<TarjetaDato etiqueta="Coinciden con el sistema" valor={resumen.coinciden}>
+					Se concilian
+				</TarjetaDato>
+				<TarjetaDato etiqueta="Movimientos nuevos" valor={resumen.nuevas}>
+					Se cargan conciliados
+				</TarjetaDato>
+				<TarjetaDato
+					etiqueta="Saldo final del extracto"
+					valor={propuesta.saldoFinal == null ? '—' : formatearMoneda(propuesta.saldoFinal, moneda)}
+				>
+					{#if resumen.importadas}{resumen.importadas} líneas ya importadas{/if}
+				</TarjetaDato>
 			</section>
 
 			{#if diferenciaInicial !== null}
@@ -281,9 +266,9 @@
 					<button
 						class="btn btn-primary btn-sm"
 						onclick={aplicar}
-						disabled={aplicando || !aCargar.length}
+						disabled={aplicacion.activo || !aCargar.length}
 					>
-						{aplicando ? 'Importando…' : 'Importar extracto'}
+						{aplicacion.activo ? 'Importando…' : 'Importar extracto'}
 					</button>
 				</div>
 			</section>

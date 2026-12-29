@@ -1,7 +1,9 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Can, EstadoBadge, Icono, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
+	import { Can, Icono, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import VincularPedidoDialog from '#lib/modulos/finanzas/componentes/VincularPedidoDialog.svelte';
@@ -22,14 +24,13 @@
 		type ConceptoFactura
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 
 	const idRuta = deRuta('/(app)/finanzas/facturas/[id=entero]', ({ id }) => id);
 	const id = $derived(idRuta());
 	const factura = $derived(await getFactura(id));
-	let reintentando = $state(false);
+	const reintento = new Envio();
 	let dialogoVinculo = $state<VincularPedidoDialog>();
 
 	const vinculadaAMano = $derived(
@@ -45,17 +46,11 @@
 	);
 
 	async function reintentar() {
-		if (reintentando) return;
-		reintentando = true;
-		try {
+		await reintento.intentar({ error: 'No se pudo reintentar' }, async () => {
 			const resultado = await reintentarFactura(factura.id);
 			if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
 			else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo reintentar'));
-		} finally {
-			reintentando = false;
-		}
+		});
 	}
 
 	async function desvincular() {
@@ -69,91 +64,104 @@
 	}
 
 	async function eliminar() {
-		const hecho = await confirmarYEjecutar({
+		let descartada = false;
+		await confirmarYEjecutar({
 			titulo: 'Descartar comprobante',
 			accion: 'Descartar',
-			mensaje: 'No tiene CAE, así que no existe para ARCA. Se borra del sistema.',
-			ejecutar: () => eliminarFactura(factura.id),
-			exito: 'Comprobante descartado'
+			mensaje:
+				'Se borra del sistema. Si quedó sin confirmar, primero se consulta a ARCA: si lo había aprobado, queda autorizado y no se borra.',
+			ejecutar: async () => {
+				const resultado = await eliminarFactura(factura.id);
+				descartada = resultado.descartada;
+				if (descartada) toast.success('Comprobante descartado');
+				else
+					toast.warning(
+						`No se descartó: ARCA ya lo había aprobado con el número ${resultado.numero} y quedó autorizado. Si no corresponde, anulalo con una nota de crédito.`,
+						10_000
+					);
+			}
 		});
-		if (hecho) goto(resolve('finanzas/facturas'));
+		if (descartada) goto(resolve('finanzas/facturas'));
 	}
+	let asiento = $state<VerAsiento>();
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/facturas')}>
-				← Facturas
+	<EncabezadoDetalle
+		titulo={factura.codigo}
+		volver={{ href: '/finanzas/facturas', etiqueta: 'Facturas' }}
+		estado={ESTADO_FACTURA[factura.estado]}
+	>
+		{#snippet subtitulo()}
+			{ETIQUETA_FACTURA[factura.tipo]} a
+			<a class="link-hover" href={resolve(`finanzas/clientes/${factura.contacto_id}`)}>
+				{factura.receptor_razon_social}
 			</a>
-			<h1 class="titulo-pagina flex flex-wrap items-center gap-2">
-				<span class="font-mono">{factura.codigo}</span>
-				<EstadoBadge estado={ESTADO_FACTURA[factura.estado]} />
-				{#if factura.simulada}<span class="badge badge-warning">Simulada</span>{/if}
-			</h1>
-			<p class="text-sm text-suave">
-				{ETIQUETA_FACTURA[factura.tipo]} a
-				<a class="link-hover" href={resolve(`finanzas/clientes/${factura.contacto_id}`)}>
-					{factura.receptor_razon_social}
+			{#if factura.pedido_id && factura.pedido}
+				· pedido
+				<a class="font-mono link-hover" href={resolve(`pedidos/${factura.pedido_id}`)}>
+					{factura.pedido}
 				</a>
-				{#if factura.pedido_id && factura.pedido}
-					· pedido
-					<a class="font-mono link-hover" href={resolve(`pedidos/${factura.pedido_id}`)}>
-						{factura.pedido}
-					</a>
-				{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+			{/if}
+		{/snippet}
+		{#snippet insignias()}
+			{#if factura.simulada}<span class="badge badge-warning">Simulada</span>{/if}
+		{/snippet}
+		{#snippet menu()}
 			{#if factura.estado !== 'autorizada'}
-				<Can modulo="finanzas" accion="delete">
-					<button class="btn btn-ghost text-error btn-sm" onclick={eliminar}>Descartar</button>
-				</Can>
 				<Can modulo="finanzas" accion="create">
-					<a class="btn btn-sm" href={resolve(`finanzas/facturas/nueva?copiar=${factura.id}`)}>
-						Corregir y emitir de nuevo
+					<li>
+						<a href={resolve(`finanzas/facturas/nueva?copiar=${factura.id}`)}>
+							Corregir y emitir de nuevo
+						</a>
+					</li>
+				</Can>
+				<Can modulo="finanzas" accion="delete">
+					<li><button class="text-error" onclick={eliminar}>Descartar</button></li>
+				</Can>
+			{:else}
+				<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+				{#if factura.clase === 'factura'}
+					<Can modulo="finanzas" accion="edit">
+						{#if !factura.pedido_id}
+							<li><button onclick={() => dialogoVinculo?.abrir()}>Vincular a pedido</button></li>
+						{:else if vinculadaAMano}
+							<li><button onclick={desvincular}>Desvincular del pedido</button></li>
+						{/if}
+					</Can>
+					<Can modulo="finanzas" accion="create">
+						<li>
+							<a href={resolve(`finanzas/facturas/nueva?asociada=${factura.id}&clase=debito`)}>
+								Nota de débito
+							</a>
+						</li>
+						{#if factura.acreditable > 0.009}
+							<li>
+								<a href={resolve(`finanzas/facturas/nueva?asociada=${factura.id}&clase=credito`)}>
+									Nota de crédito
+								</a>
+							</li>
+						{/if}
+					</Can>
+				{/if}
+				<li>
+					<a href={resolve(`finanzas/facturas/${factura.id}/pdf?descargar`)}>
+						<Icono nombre="archivo" /> Descargar
 					</a>
-					<button class="btn btn-primary btn-sm" disabled={reintentando} onclick={reintentar}>
-						{#if reintentando}
+				</li>
+			{/if}
+		{/snippet}
+		{#snippet acciones()}
+			{#if factura.estado !== 'autorizada'}
+				<Can modulo="finanzas" accion="create">
+					<button class="btn btn-primary btn-sm" disabled={reintento.activo} onclick={reintentar}>
+						{#if reintento.activo}
 							<span class="loading loading-sm loading-spinner"></span>
 						{/if}
 						Reintentar en ARCA
 					</button>
 				</Can>
 			{:else}
-				<VerAsiento libro="ventas" id={factura.id} />
-				{#if factura.clase === 'factura'}
-					<Can modulo="finanzas" accion="edit">
-						{#if !factura.pedido_id}
-							<button class="btn btn-ghost btn-sm" onclick={() => dialogoVinculo?.abrir()}>
-								Vincular a pedido
-							</button>
-						{:else if vinculadaAMano}
-							<button class="btn btn-ghost btn-sm" onclick={desvincular}>
-								Desvincular del pedido
-							</button>
-						{/if}
-					</Can>
-					<Can modulo="finanzas" accion="create">
-						<a
-							class="btn btn-ghost btn-sm"
-							href={resolve(`finanzas/facturas/nueva?asociada=${factura.id}&clase=debito`)}
-						>
-							Nota de débito
-						</a>
-						{#if factura.acreditable > 0.009}
-							<a
-								class="btn btn-ghost btn-sm"
-								href={resolve(`finanzas/facturas/nueva?asociada=${factura.id}&clase=credito`)}
-							>
-								Nota de crédito
-							</a>
-						{/if}
-					</Can>
-				{/if}
-				<a class="btn btn-sm" href={resolve(`finanzas/facturas/${factura.id}/pdf?descargar`)}>
-					<Icono nombre="archivo" /> Descargar
-				</a>
 				<a
 					class="btn btn-primary btn-sm"
 					href={resolve(`finanzas/facturas/${factura.id}/pdf`)}
@@ -163,8 +171,9 @@
 					<Icono nombre="imprimir" /> Ver PDF
 				</a>
 			{/if}
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
+	<VerAsiento bind:this={asiento} libro="ventas" id={factura.id} />
 
 	{#if factura.estado !== 'autorizada' && factura.mensaje_arca}
 		<div
@@ -187,12 +196,7 @@
 	{/if}
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Total</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(factura.total, 'ARS')}
-			</span>
-		</article>
+		<TarjetaDato etiqueta="Total" valor={formatearMoneda(factura.total, 'ARS')} />
 		<article class="flex flex-col gap-1 seccion">
 			<span class="text-sm text-suave">Fecha</span>
 			<span class="text-lg font-semibold">{formatearFecha(factura.fecha)}</span>

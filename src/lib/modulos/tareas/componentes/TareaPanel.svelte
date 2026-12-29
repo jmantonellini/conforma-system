@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { FormErrors, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
+	import { alEnviar } from '#lib/ui/acciones.ts';
+	import { FormErrors, FormSelect, FormTexto, Modal } from '#lib/ui/index.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { page } from '$app/state';
 	import { guardarTarea, type TareaListada } from '../tareas.remote';
@@ -49,32 +49,30 @@
 	{#key idForm}
 		<form
 			id={idForm}
-			{...form.enhance(async (instancia) => {
-				try {
-					if (!(await instancia.submit())) return toast.error('Revisá los datos de la tarea');
-					toast.success(tarea ? 'Tarea actualizada' : 'Tarea creada');
-					abierto = false;
-				} catch {
-					toast.error('No se pudo guardar la tarea');
-				}
-			})}
+			{...form.enhance(
+				alEnviar({
+					exito: () => (tarea ? 'Tarea actualizada' : 'Tarea creada'),
+					invalido: 'Revisá los datos de la tarea',
+					error: () => 'No se pudo guardar la tarea',
+					despues: () => (abierto = false)
+				})
+			)}
 		>
 			<input {...form.fields.id.as('hidden', tarea ? String(tarea.id) : '')} />
-			<FormFieldWrapper id="tarea-titulo" label="Título" required>
-				<input
-					id="tarea-titulo"
-					class="input"
-					{...form.fields.titulo.as('text', tarea?.titulo ?? '')}
-				/>
-			</FormFieldWrapper>
+			<FormTexto
+				id="tarea-titulo"
+				label="Título"
+				campo={form.fields.titulo.as('text', tarea?.titulo ?? '')}
+				asterisco
+			/>
 
-			<FormFieldWrapper id="tarea-descripcion" label="Descripción">
-				<textarea
-					id="tarea-descripcion"
-					class="textarea field-sizing-content max-h-[60vh] min-h-40 w-full"
-					rows="8"
-					{...form.fields.descripcion.as('text', tarea?.descripcion ?? '')}></textarea>
-			</FormFieldWrapper>
+			<FormTexto
+				id="tarea-descripcion"
+				label="Descripción"
+				class="field-sizing-content max-h-[60vh] min-h-40"
+				rows={8}
+				campo={form.fields.descripcion.as('text', tarea?.descripcion ?? '')}
+			/>
 
 			<div class="campo">
 				<span class="text-sm font-medium text-fuerte">Prioridad</span>
@@ -91,41 +89,32 @@
 			</div>
 
 			<div class="grid gap-4 sm:grid-cols-2">
-				<FormFieldWrapper id="tarea-entrega" label="Fecha de entrega">
-					<input
-						id="tarea-entrega"
-						class="input"
-						{...form.fields.fecha_entrega.as('date', fechaInput(tarea?.fecha_entrega ?? null))}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="tarea-estado" label="Estado">
-					<select
-						id="tarea-estado"
-						class="select"
-						{...form.fields.estado.as('select', tarea?.estado ?? EstadosTarea.PENDIENTE)}
-					>
-						{#each ESTADOS_TAREA as estado (estado.valor)}
-							<option value={estado.valor}>{estado.etiqueta}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormTexto
+					id="tarea-entrega"
+					label="Fecha de entrega"
+					campo={form.fields.fecha_entrega.as('date', fechaInput(tarea?.fecha_entrega ?? null))}
+				/>
+				<FormSelect
+					id="tarea-estado"
+					label="Estado"
+					campo={form.fields.estado.as('select', tarea?.estado ?? EstadosTarea.PENDIENTE)}
+				>
+					{#each ESTADOS_TAREA as estado (estado.valor)}
+						<option value={estado.valor}>{estado.etiqueta}</option>
+					{/each}
+				</FormSelect>
 			</div>
 
-			<FormFieldWrapper id="tarea-asignado" label="Responsable">
-				<select
-					id="tarea-asignado"
-					class="select"
-					{...form.fields.asignado_a.as(
-						'select',
-						tarea?.asignado_a ? String(tarea.asignado_a) : ''
-					)}
-				>
-					<option value="">Sin asignar</option>
-					{#each empleados as empleado (empleado.id)}
-						<option value={String(empleado.id)}>{empleado.nombre} {empleado.apellido ?? ''}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+			<FormSelect
+				id="tarea-asignado"
+				label="Responsable"
+				campo={form.fields.asignado_a.as(
+					'select',
+					tarea?.asignado_a ? String(tarea.asignado_a) : ''
+				)}
+				vacia="Sin asignar"
+				lista={empleados}
+			/>
 
 			<label class="label items-start gap-3 text-sm">
 				<input

@@ -90,27 +90,6 @@ export function calcularMargenDesdePrecio(costo: number, precio: number): number
 	return margen >= 0 && margen <= MARGEN_MAX_PORCENTAJE ? margen : null;
 }
 
-export function calcularPrecioConDescuento(
-	precioLista: number,
-	descuentoPorcentaje: number,
-	justificacion?: string
-) {
-	if (!Number.isFinite(precioLista) || precioLista < 0) {
-		throw new Error('El precio de lista debe ser un número positivo');
-	}
-	if (
-		!Number.isFinite(descuentoPorcentaje) ||
-		descuentoPorcentaje < 0 ||
-		descuentoPorcentaje >= 100
-	) {
-		throw new Error('El descuento debe estar entre 0 y 99.99%');
-	}
-	if (descuentoPorcentaje > 0 && !justificacion?.trim()) {
-		throw new Error('Indicá el motivo del descuento');
-	}
-	return redondearPrecio(precioLista * (1 - descuentoPorcentaje / 100));
-}
-
 export function precioDeLista(
 	costo: number,
 	margenPorcentaje: number,

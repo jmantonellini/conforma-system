@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -106,7 +106,7 @@
 	}
 
 	async function recategorizar(adjunto: Adjunto, nueva: CategoriaAdjunto, exito: string) {
-		try {
+		await intentar({ error: 'No se pudo actualizar el archivo' }, async () => {
 			const respuesta = await fetch(url(adjunto.id), {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
@@ -118,9 +118,7 @@
 			}
 			await refreshAll();
 			toast.success(exito);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar el archivo'));
-		}
+		});
 	}
 
 	function desdeAmpliada(nueva: CategoriaAdjunto, exito: string) {

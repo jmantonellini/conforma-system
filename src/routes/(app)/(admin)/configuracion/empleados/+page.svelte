@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import {
+		EncabezadoPagina,
 		FormErrors,
 		FormFieldWrapper,
 		Icono,
@@ -20,6 +22,7 @@
 		getUsuariosSinEmpleado,
 		vincularUsuarioEmpleado
 	} from '#lib/modulos/configuracion/usuarios.remote.ts';
+	import { fechaIngresoInicial } from '#lib/modulos/configuracion/empleados.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 
@@ -38,15 +41,13 @@
 	const usuariosLibres = $derived(await getUsuariosSinEmpleado());
 
 	async function vincular(empleado: Empleado, valor: string) {
-		try {
+		await intentar({ error: () => 'No se pudo vincular el usuario' }, async () => {
 			await vincularUsuarioEmpleado({
 				empleado_id: empleado.id,
 				usuario_id: valor ? Number(valor) : null
 			});
 			toast.success(valor ? 'Usuario vinculado' : 'Usuario desvinculado');
-		} catch {
-			toast.error('No se pudo vincular el usuario');
-		}
+		});
 	}
 
 	function cerrarModal() {
@@ -109,17 +110,17 @@
 {/snippet}
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Empleados</h1>
-			<p class="text-sm text-suave">
-				El equipo de la empresa. Vinculá un usuario para que pueda ingresar al sistema.
-			</p>
-		</div>
-		<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
-			<Icono nombre="mas_simple" /> Nuevo empleado
-		</button>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Empleados"
+		descripcion="El equipo de la empresa. Vinculá un usuario para que pueda ingresar al sistema."
+	>
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
+				<Icono nombre="mas_simple" /> Nuevo empleado
+			</button>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="card overflow-hidden">
 		<Table data={await empleados} {header} {row} emptyMessage="No hay empleados" />
@@ -138,19 +139,17 @@
 	}}
 >
 	<form
-		{...activeForm.enhance(async (form) => {
-			try {
-				if (await form.submit()) {
-					toast.success(editando ? 'Empleado actualizado' : 'Empleado creado');
+		{...activeForm.enhance(
+			alEnviar({
+				exito: () => (editando ? 'Empleado actualizado' : 'Empleado creado'),
+				invalido: 'Revisá los datos del empleado',
+				error: () => 'No se pudo guardar el empleado',
+				despues: (form) => {
 					form.element.reset();
 					cerrarModal();
-				} else {
-					toast.error('Revisá los datos del empleado');
 				}
-			} catch {
-				toast.error('No se pudo guardar el empleado');
-			}
-		})}
+			})
+		)}
 		id="empleado-form"
 	>
 		{#if editando}
@@ -181,12 +180,7 @@
 			<FormFieldWrapper id="fecha_ingreso" label="Fecha de ingreso">
 				<input
 					class="input"
-					{...activeForm.fields?.fecha_ingreso?.as(
-						'date',
-						editando?.fecha_ingreso
-							? new Date(editando?.fecha_ingreso)?.toISOString().split('T')[0]
-							: new Date().toISOString().split('T')[0]
-					)}
+					{...activeForm.fields?.fecha_ingreso?.as('date', fechaIngresoInicial(editando ?? null))}
 				/>
 			</FormFieldWrapper>
 		</div>

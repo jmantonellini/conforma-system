@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { FormFieldWrapper, Icono, Modal } from '#lib/ui/index.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
+	import { FormTexto, Icono, Modal } from '#lib/ui/index.ts';
 	import { liberarEnvio, retenerEnvio } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import {
 		MOTIVOS_RETENCION_ENVIO,
 		type MotivoRetencionEnvio
 	} from '#lib/modulos/pedidos/tipos.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Retencion = {
 		motivo: MotivoRetencionEnvio;
@@ -37,28 +36,30 @@
 
 	async function retener(evento: SubmitEvent) {
 		evento.preventDefault();
-		guardando = true;
-		try {
-			await retenerEnvio({ id: pedidoId, motivo, nota: nota.trim() || undefined });
-			open = false;
-			toast.success('Envío retenido');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo retener el envío'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Envío retenido',
+				error: 'No se pudo retener el envío',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await retenerEnvio({ id: pedidoId, motivo, nota: nota.trim() || undefined });
+				open = false;
+			}
+		);
 	}
 
 	async function liberar() {
-		guardando = true;
-		try {
-			await liberarEnvio(pedidoId);
-			toast.success('Envío liberado: queda listo para enviar');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo liberar el envío'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Envío liberado: queda listo para enviar',
+				error: 'No se pudo liberar el envío',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await liberarEnvio(pedidoId);
+			}
+		);
 	}
 </script>
 
@@ -101,20 +102,15 @@
 				</label>
 			{/each}
 		</fieldset>
-		<FormFieldWrapper
+		<FormTexto
 			id="retener-nota"
 			label="Detalle"
-			required={motivo === 'otro'}
 			ayuda="Lo ve quien vaya a despachar el pedido."
-		>
-			<textarea
-				id="retener-nota"
-				class="textarea w-full"
-				rows="3"
-				maxlength="500"
-				required={motivo === 'otro'}
-				placeholder="Ej.: el cliente confirma el color el lunes"
-				bind:value={nota}></textarea>
-		</FormFieldWrapper>
+			rows={3}
+			maxlength={500}
+			placeholder="Ej.: el cliente confirma el color el lunes"
+			bind:value={nota}
+			required={motivo === 'otro'}
+		/>
 	</form>
 </Modal>

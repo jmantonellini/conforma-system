@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { RemoteFormField } from '$app/server';
-	import { FormFieldWrapper } from '#lib/ui/index.ts';
+	import { FormTexto, FormFieldWrapper } from '#lib/ui/index.ts';
 	import {
 		MARGEN_MAX_PORCENTAJE,
 		calcularMargenDesdePrecio,
@@ -73,31 +73,30 @@
 		{/if}
 	</FormFieldWrapper>
 {:else}
-	<FormFieldWrapper label="Precio de lista (US$)" id="precio_lista" error={aviso}>
-		<input
-			id="precio_lista"
-			class="input text-right font-semibold input-sm"
-			type="number"
-			min="0"
-			step="0.01"
-			disabled={sinReceta}
-			value={editandoPrecio ? precioTexto : (precio ?? '')}
-			onfocus={() => {
-				editandoPrecio = true;
-				precioTexto = precio === null ? '' : String(precio);
-			}}
-			oninput={(event) => alEscribirPrecio(event.currentTarget.value)}
-			onblur={() => (editandoPrecio = false)}
-		/>
-	</FormFieldWrapper>
-{/if}
-<FormFieldWrapper label="Margen (%)" id="margen_porcentaje">
-	<input
-		id="margen_porcentaje"
-		class="input text-right input-sm"
+	<FormTexto
+		label="Precio de lista (US$)"
+		id="precio_lista"
+		error={aviso}
+		class="text-right font-semibold input-sm"
+		type="number"
 		min="0"
-		max={MARGEN_MAX_PORCENTAJE}
-		step="0.0001"
-		{...field.as('number', inicial)}
+		step="0.01"
+		disabled={sinReceta}
+		value={editandoPrecio ? precioTexto : (precio ?? '')}
+		onfocus={() => {
+			editandoPrecio = true;
+			precioTexto = precio === null ? '' : String(precio);
+		}}
+		oninput={(event) => alEscribirPrecio(event.currentTarget.value)}
+		onblur={() => (editandoPrecio = false)}
 	/>
-</FormFieldWrapper>
+{/if}
+<FormTexto
+	label="Margen (%)"
+	id="margen_porcentaje"
+	class="text-right input-sm"
+	min="0"
+	max={MARGEN_MAX_PORCENTAJE}
+	step="0.0001"
+	campo={field.as('number', inicial)}
+/>

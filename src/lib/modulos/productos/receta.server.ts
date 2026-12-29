@@ -1,6 +1,12 @@
 import { error } from '@sveltejs/kit';
 import type { Tx } from '#lib/server/db/index.ts';
-import { producto_componentes, producto_insumos } from '#lib/server/db/schema/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
+import {
+	insumos,
+	producto_componentes,
+	producto_insumos,
+	productos
+} from '#lib/server/db/schema/index.ts';
 import { eq } from 'drizzle-orm';
 
 export type RecetaLineaProducto = {
@@ -41,6 +47,21 @@ export function validarComponentes(
 	}
 }
 
+export async function exigirComponentesTx(tx: Pick<Tx, 'select'>, receta: RecetaLineaProducto[]) {
+	await exigirExistentes(
+		tx,
+		insumos,
+		receta.map((linea) => linea.insumo_id),
+		'Insumo de la receta no encontrado'
+	);
+	await exigirExistentes(
+		tx,
+		productos,
+		receta.map((linea) => linea.producto_id),
+		'Producto de la receta no encontrado'
+	);
+}
+
 export async function sincronizarRecetaProducto({
 	tx,
 	productoId,
@@ -50,6 +71,7 @@ export async function sincronizarRecetaProducto({
 	productoId: number;
 	receta: RecetaLineaProducto[];
 }) {
+	await exigirComponentesTx(tx, receta);
 	await tx.delete(producto_insumos).where(eq(producto_insumos.producto_id, productoId));
 	await tx.delete(producto_componentes).where(eq(producto_componentes.producto_id, productoId));
 

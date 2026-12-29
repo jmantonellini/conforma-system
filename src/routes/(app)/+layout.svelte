@@ -26,6 +26,7 @@
 	import { Modulos, Paths } from '#lib/tipos.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
+	import { estiloDeMarca } from '#lib/utils/color-marca.ts';
 
 	let { children, data }: LayoutProps = $props();
 
@@ -188,6 +189,10 @@
 			: [])
 	]);
 </script>
+
+<svelte:head>
+	<svelte:element this={'style'}>{estiloDeMarca(data.empresa?.color)}</svelte:element>
+</svelte:head>
 
 <div class="flex min-h-screen flex-col bg-base-200 print:bg-base-100">
 	<div class="contents print:hidden">

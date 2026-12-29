@@ -1,8 +1,16 @@
 <script lang="ts">
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Icono, PageLayout, CampoFecha } from '#lib/ui/index.ts';
+	import {
+		EncabezadoPagina,
+		Icono,
+		PageLayout,
+		FormFecha,
+		FormSelect,
+		FormTexto
+	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import NumeroChequePropio from '#lib/modulos/finanzas/componentes/NumeroChequePropio.svelte';
 	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
@@ -14,7 +22,6 @@
 	} from '#lib/modulos/finanzas/pagos.remote.ts';
 	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import { ETIQUETA_MEDIO_PAGO, esNotaCredito } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
@@ -43,7 +50,7 @@
 	let medios = $state<Medio[]>([]);
 	let retener = $state(true);
 	let observaciones = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 	let claves = 0;
 	const comprobanteInicial = Number(page.url.searchParams.get('comprobante')) || null;
 	const [cuentas, cartera] = $derived(
@@ -123,10 +130,9 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
+		if (envio.activo) return;
 		if (!proveedorId) return toast.error('Elegí el proveedor');
-		guardando = true;
-		try {
+		await envio.intentar({ error: 'No se pudo registrar el pago' }, async () => {
 			const { id } = await crearOrdenPago({
 				proveedor_id: Number(proveedorId),
 				fecha,
@@ -158,19 +164,15 @@
 			});
 			toast.success('Orden de pago registrada');
 			goto(resolve(`finanzas/pagos/${id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el pago'));
-		} finally {
-			guardando = false;
-		}
+		});
 	}
 </script>
 
 <PageLayout>
-	<header>
-		<a class="link text-sm text-suave link-hover" href={resolve('finanzas/pagos')}>← Pagos</a>
-		<h1 class="titulo-pagina">Nueva orden de pago</h1>
-	</header>
+	<EncabezadoPagina
+		titulo="Nueva orden de pago"
+		volver={{ href: '/finanzas/pagos', etiqueta: 'Pagos' }}
+	/>
 
 	<form class="flex flex-col gap-pagina" onsubmit={guardar}>
 		<section class="card">
@@ -180,23 +182,17 @@
 					<div class="md:col-span-2">
 						<SelectorProveedor bind:valor={proveedorId} alCambiar={cambiarProveedor} />
 					</div>
-					<FormFieldWrapper label="Fecha" id="pago-fecha">
-						<CampoFecha id="pago-fecha" required bind:value={fecha} />
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Moneda" id="pago-moneda">
-						<select
-							id="pago-moneda"
-							class="select"
-							bind:value={moneda}
-							onchange={() => {
-								importes = {};
-								medios = [];
-							}}
-						>
-							<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
-							<option value="USD">{NOMBRE_MONEDA.USD}</option>
-						</select>
-					</FormFieldWrapper>
+					<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
+					<FormSelect
+						label="Moneda"
+						bind:value={moneda}
+						onchange={() => {
+							importes = {};
+							medios = [];
+						}}
+						opciones={['ARS', 'USD']}
+						etiquetas={NOMBRE_MONEDA}
+					/>
 				</div>
 			</div>
 		</section>
@@ -359,52 +355,40 @@
 										: ETIQUETA_MEDIO_PAGO[medio.tipo]}
 								</span>
 								{#if medio.tipo === 'cheque_tercero'}
-									<FormFieldWrapper label="Cheque" id={`medio-cheque-${medio.clave}`} required>
-										<select
-											id={`medio-cheque-${medio.clave}`}
-											class="select"
-											required
-											bind:value={medio.cheque_id}
-										>
-											<option value="">Elegir de la cartera...</option>
-											{#each cartera.filter((c) => !chequesUsados.has(String(c.id)) || String(c.id) === medio.cheque_id) as cheque (cheque.id)}
-												<option value={String(cheque.id)}>
-													{formatearFecha(cheque.fecha_pago)} · {cheque.banco}
-													{cheque.numero} · {formatearMoneda(cheque.importe, moneda)} · {cheque.cliente ??
-														cheque.librador ??
-														''}
-												</option>
-											{/each}
-										</select>
-									</FormFieldWrapper>
+									<FormSelect
+										label="Cheque"
+										required
+										bind:value={medio.cheque_id}
+										vacia="Elegir de la cartera..."
+									>
+										{#each cartera.filter((c) => !chequesUsados.has(String(c.id)) || String(c.id) === medio.cheque_id) as cheque (cheque.id)}
+											<option value={String(cheque.id)}>
+												{formatearFecha(cheque.fecha_pago)} · {cheque.banco}
+												{cheque.numero} · {formatearMoneda(cheque.importe, moneda)} · {cheque.cliente ??
+													cheque.librador ??
+													''}
+											</option>
+										{/each}
+									</FormSelect>
 								{:else}
 									<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-										<FormFieldWrapper label="Importe" id={`medio-importe-${medio.clave}`} required>
-											<input
-												id={`medio-importe-${medio.clave}`}
-												class="numero input"
-												inputmode="decimal"
-												required
-												bind:value={medio.importe}
-											/>
-										</FormFieldWrapper>
-										<FormFieldWrapper
-											label={medio.tipo === 'efectivo' ? 'Sale de' : 'Cuenta'}
-											id={`medio-cuenta-${medio.clave}`}
+										<FormTexto
+											label="Importe"
 											required
+											class="numero"
+											inputmode="decimal"
+											bind:value={medio.importe}
+										/>
+										<FormSelect
+											label={medio.tipo === 'efectivo' ? 'Sale de' : 'Cuenta'}
+											required
+											bind:value={medio.cuenta_id}
+											vacia="Seleccionar..."
 										>
-											<select
-												id={`medio-cuenta-${medio.clave}`}
-												class="select"
-												required
-												bind:value={medio.cuenta_id}
-											>
-												<option value="">Seleccionar...</option>
-												{#each medio.tipo === 'cheque_propio' ? bancos : cuentasMoneda as cuenta (cuenta.id)}
-													<option value={String(cuenta.id)}>{cuenta.nombre}</option>
-												{/each}
-											</select>
-										</FormFieldWrapper>
+											{#each medio.tipo === 'cheque_propio' ? bancos : cuentasMoneda as cuenta (cuenta.id)}
+												<option value={String(cuenta.id)}>{cuenta.nombre}</option>
+											{/each}
+										</FormSelect>
 										{#if medio.tipo === 'cheque_propio'}
 											<NumeroChequePropio
 												id={`medio-numero-${medio.clave}`}
@@ -421,26 +405,9 @@
 													.map((otro) => otro.numero)}
 												bind:value={medio.numero}
 											/>
-											<FormFieldWrapper
-												label="Fecha de pago"
-												id={`medio-fecha-${medio.clave}`}
-												required
-											>
-												<CampoFecha
-													id={`medio-fecha-${medio.clave}`}
-													required
-													bind:value={medio.fecha_pago}
-												/>
-											</FormFieldWrapper>
+											<FormFecha label="Fecha de pago" required bind:value={medio.fecha_pago} />
 										{:else}
-											<FormFieldWrapper label="Referencia" id={`medio-detalle-${medio.clave}`}>
-												<input
-													id={`medio-detalle-${medio.clave}`}
-													class="input"
-													maxlength="120"
-													bind:value={medio.detalle}
-												/>
-											</FormFieldWrapper>
+											<FormTexto label="Referencia" maxlength={120} bind:value={medio.detalle} />
 										{/if}
 									</div>
 								{/if}
@@ -463,14 +430,7 @@
 						propios.
 					</p>
 				{/if}
-				<FormFieldWrapper label="Observaciones" id="pago-observaciones">
-					<textarea
-						id="pago-observaciones"
-						class="textarea"
-						rows="2"
-						maxlength="500"
-						bind:value={observaciones}></textarea>
-				</FormFieldWrapper>
+				<FormTexto label="Observaciones" rows={2} maxlength={500} bind:value={observaciones} />
 			</div>
 		</section>
 
@@ -503,9 +463,9 @@
 				<a class="btn btn-ghost btn-sm" href={resolve('finanzas/pagos')}>Cancelar</a>
 				<button
 					class="btn btn-primary btn-sm"
-					disabled={guardando || diferencia < -0.01 || (!pagado && !retenido)}
+					disabled={envio.activo || diferencia < -0.01 || (!pagado && !retenido)}
 				>
-					{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}
+					{#if envio.activo}<span class="loading loading-sm loading-spinner"></span>{/if}
 					Registrar pago
 				</button>
 			</div>

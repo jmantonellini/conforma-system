@@ -1,8 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { Icono, TextoConEnlaces } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFechaHora } from '#lib/utils/fechas.ts';
 	import { agregarComentario, eliminarComentario, getComentarios } from '../tareas.remote';
 
@@ -15,15 +14,13 @@
 	async function enviar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!texto.trim()) return;
-		enviando = true;
-		try {
-			await agregarComentario({ tarea_id: tareaId, texto });
-			texto = '';
-		} catch (e) {
-			toast.error(mensajeError(e, 'No se pudo guardar el comentario'));
-		} finally {
-			enviando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el comentario', pendiente: (activo) => (enviando = activo) },
+			async () => {
+				await agregarComentario({ tarea_id: tareaId, texto });
+				texto = '';
+			}
+		);
 	}
 
 	const eliminar = (id: number) =>

@@ -2,7 +2,7 @@ import { direction } from '#lib/server/listados.ts';
 import { listarFacturas } from './facturas-listado.server';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -17,15 +17,22 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
-import { arcaConfigurada } from '#lib/server/integraciones/arca.ts';
+import { arcaConfigurada, esEmpresaArca } from '#lib/server/integraciones/arca.ts';
 import { facturacionSimulada } from '#lib/server/integraciones/arca-facturacion.ts';
 import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
 import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
-import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, urlQrArca } from './facturas';
-import { autorizarFactura } from './facturas.server';
+import {
+	acreditableDe,
+	autorizarFactura,
+	eliminarSinCae,
+	exigirAcreditable,
+	exigirFacturacionPropia,
+	referenciasDeFacturaTx
+} from './facturas.server';
 import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
 import { ref } from './sql.server';
 import {
@@ -135,7 +142,7 @@ export const getConfigFacturacion = query(async () => {
 		punto_venta: empresa?.punto_venta_fe ?? null,
 		ingresos_brutos: empresa?.ingresos_brutos ?? null,
 		inicio_actividades: empresa?.inicio_actividades ?? null,
-		conectada: arcaConfigurada(),
+		conectada: arcaConfigurada() && esEmpresaArca(),
 		simulada: facturacionSimulada()
 	};
 });
@@ -474,6 +481,7 @@ const EmitirSchema = v.object({
 
 export const emitirFactura = command(EmitirSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
+	exigirFacturacionPropia();
 	const empresa = await obtenerEmpresa();
 	if (!empresa?.punto_venta_fe) {
 		error(400, 'Configurá el punto de venta de facturación electrónica');
@@ -507,35 +515,23 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 	const totales = calcularFactura(data.lineas, data.precios_con_iva);
 	if (totales.total <= 0) error(400, 'El total debe ser mayor a cero');
 	if (asociada && data.clase === 'credito') {
-		const [{ acreditado }] = await db
-			.select({
-				acreditado: sql<number>`coalesce(sum(${facturas.total}), 0)`.mapWith(Number)
-			})
-			.from(facturas)
-			.where(
-				and(
-					eq(facturas.factura_asociada_id, asociada.id),
-					inArray(facturas.tipo, ['NCA', 'NCB']),
-					eq(facturas.estado, 'autorizada')
-				)
-			);
-		const disponible = redondearPrecio(asociada.total - acreditado);
-		if (totales.total > disponible + 0.009) {
-			error(
-				400,
-				`La nota de crédito supera lo que queda de la factura (${formatearMoneda(disponible, 'ARS')})`
-			);
-		}
+		exigirAcreditable(totales.total, await acreditableDe(db, asociada));
 	}
 
 	const fecha = fechaDesdeInput(data.fecha);
 	const tipo = tipoFactura(data.clase, letra);
-	const id = await db.transaction(async (tx) => {
+	const { id, pedidoId } = await db.transaction(async (tx) => {
 		const [cliente] = await tx
 			.select({ id: contactos.id })
 			.from(contactos)
 			.where(eq(contactos.id, data.contacto_id));
 		if (!cliente) error(404, 'Cliente no encontrado');
+		const referencias = await referenciasDeFacturaTx(tx, {
+			contacto_id: data.contacto_id,
+			pedido_id: data.pedido_id ?? asociada?.pedido_id ?? null,
+			pedidoAsociado: asociada?.pedido_id ?? null,
+			lineas: data.lineas
+		});
 		await tx
 			.update(contactos)
 			.set({ condicion_iva: data.condicion_iva })
@@ -553,7 +549,7 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 					? fechaDesdeInput(data.vencimiento_pago)
 					: null,
 				contacto_id: data.contacto_id,
-				pedido_id: data.pedido_id ?? asociada?.pedido_id ?? null,
+				pedido_id: referencias.pedido_id,
 				factura_asociada_id: asociada?.id ?? null,
 				receptor_razon_social: data.razon_social,
 				receptor_documento_tipo: data.documento_tipo,
@@ -582,14 +578,14 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 				precio_unitario: linea.precio_unitario,
 				alicuota: linea.alicuota,
 				importe: totales.lineas[i].importe,
-				linea_pedido_id: linea.linea_pedido_id ?? null
+				linea_pedido_id: referencias.lineas[i]
 			}))
 		);
-		return factura.id;
+		return { id: factura.id, pedidoId: referencias.pedido_id };
 	});
 
 	const resultado = await autorizarFactura(id, user.id);
-	await refrescar(id, data.pedido_id ?? asociada?.pedido_id ?? null, asociada?.id);
+	await refrescar(id, pedidoId, asociada?.id);
 	return { id, ...resultado };
 });
 
@@ -606,17 +602,10 @@ export const reintentarFactura = command(v.number(), async (id) => {
 });
 
 export const eliminarFactura = command(v.number(), async (id) => {
-	await requirePermission('finanzas', 'delete');
-	const [factura] = await db
-		.select({ estado: facturas.estado, pedido_id: facturas.pedido_id })
-		.from(facturas)
-		.where(eq(facturas.id, id));
-	if (!factura) error(404, 'Factura no encontrada');
-	if (factura.estado === 'autorizada') {
-		error(400, 'Una factura autorizada no se borra: se anula con una nota de crédito');
-	}
-	await db.delete(facturas).where(and(eq(facturas.id, id), ne(facturas.estado, 'autorizada')));
-	if (factura.pedido_id) await getFacturasDePedido(factura.pedido_id).refresh();
+	const user = await requirePermission('finanzas', 'delete');
+	const { descartada, numero, pedido_id, factura_asociada_id } = await eliminarSinCae(id, user.id);
+	await refrescar(descartada ? null : id, pedido_id, factura_asociada_id);
+	return { descartada, numero };
 });
 
 export const getPedidosVinculables = query(v.number(), async (facturaId) => {
@@ -639,9 +628,9 @@ export const desvincularFacturaPedido = command(v.number(), async (facturaId) =>
 	await refrescar(facturaId, pedidoId);
 });
 
-async function refrescar(id: number, pedidoId: number | null, asociadaId?: number | null) {
+async function refrescar(id: number | null, pedidoId: number | null, asociadaId?: number | null) {
 	await Promise.all([
-		getFactura(id).refresh(),
+		id ? getFactura(id).refresh() : null,
 		asociadaId ? getFactura(asociadaId).refresh() : null,
 		...(pedidoId
 			? [

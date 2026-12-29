@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import AtributosResumen from '#lib/modulos/productos/componentes/AtributosResumen.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
 	import {
 		cambiarEstadoUnidad,
@@ -20,7 +20,7 @@
 		EncabezadoDetalle,
 		EstadoBadge,
 		FormActions,
-		FormFieldWrapper,
+		FormTexto,
 		Historial,
 		Icono,
 		Modal,
@@ -91,15 +91,13 @@
 
 	async function ejecutar(accion: () => Promise<unknown>, exito: string) {
 		if (ocupado) return;
-		ocupado = true;
-		try {
-			await accion();
-			toast.success(exito);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo completar la acción'));
-		} finally {
-			ocupado = false;
-		}
+		await intentar(
+			{ error: 'No se pudo completar la acción', pendiente: (activo) => (ocupado = activo) },
+			async () => {
+				await accion();
+				toast.success(exito);
+			}
+		);
 	}
 
 	const cambiarEstado = (unidadId: number, estadoId: number, comentario?: string) =>
@@ -174,6 +172,13 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			<li>
+				<a href={resolve(`fabricacion/${orden.id}/pdf`)} target="_blank" rel="noreferrer">
+					<Icono nombre="imprimir" /> Imprimir
+				</a>
+			</li>
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -182,18 +187,8 @@
 					submitText="Guardar cambios"
 					onCancel={() => (editando = false)}
 				/>
-			{:else}
-				{#if puedeEditar}
-					<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
-				{/if}
-				<a
-					class="btn btn-sm"
-					href={resolve(`fabricacion/${orden.id}/pdf`)}
-					target="_blank"
-					rel="noreferrer"
-				>
-					<Icono nombre="imprimir" /> Imprimir
-				</a>
+			{:else if puedeEditar}
+				<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
 			{/if}
 		{/snippet}
 	</EncabezadoDetalle>
@@ -477,14 +472,13 @@
 		onclick: confirmarPausa
 	}}
 >
-	<FormFieldWrapper id="motivo-pausa" label="Motivo">
-		<textarea
-			id="motivo-pausa"
-			class="textarea"
-			rows="3"
-			bind:value={motivoPausa}
-			placeholder="Ej.: falta de material"></textarea>
-	</FormFieldWrapper>
+	<FormTexto
+		id="motivo-pausa"
+		label="Motivo"
+		rows={3}
+		bind:value={motivoPausa}
+		placeholder="Ej.: falta de material"
+	/>
 </Modal>
 
 <Modal
@@ -498,14 +492,14 @@
 		onclick: confirmarReapertura
 	}}
 >
-	<FormFieldWrapper id="motivo-reapertura" label="Motivo" required>
-		<textarea
-			id="motivo-reapertura"
-			class="textarea"
-			rows="3"
-			bind:value={motivoReapertura}
-			placeholder="Ej.: se marcó como terminada por error"></textarea>
-	</FormFieldWrapper>
+	<FormTexto
+		id="motivo-reapertura"
+		label="Motivo"
+		rows={3}
+		bind:value={motivoReapertura}
+		placeholder="Ej.: se marcó como terminada por error"
+		asterisco
+	/>
 </Modal>
 
 <Modal

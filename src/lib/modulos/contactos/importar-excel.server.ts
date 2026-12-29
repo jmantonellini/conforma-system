@@ -1,11 +1,4 @@
-export const normalizar = (valor: unknown) =>
-	String(valor ?? '')
-		.trim()
-		.toLowerCase()
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/[^a-z0-9]+/g, '_')
-		.replace(/^_|_$/g, '');
+import { normalizar, numero } from '#lib/server/excel.ts';
 
 export const normalizarCabecera = (valor: unknown) => {
 	const aliases: Record<string, string> = {
@@ -72,14 +65,6 @@ export const mapearFilaContactoExcel = (fila: Record<string, unknown>) => {
 		contacto_proveedor: String(filaMapeada.contacto_proveedor ?? '').trim() || undefined,
 		condiciones_pago: String(filaMapeada.condiciones_pago ?? '').trim() || undefined
 	};
-};
-
-export const numero = (valor: unknown) => {
-	const texto = String(valor ?? '')
-		.trim()
-		.replace(/%$/, '');
-	const normalizado = texto.includes(',') ? texto.replace(/\./g, '').replace(',', '.') : texto;
-	return Number(normalizado);
 };
 
 export const booleano = (valor: unknown) =>

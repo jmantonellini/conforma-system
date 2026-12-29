@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertirPrecio, costoDesdeCompra, enUnidadBase } from './presentaciones';
+import { convertirPrecio, costoConFlete, costoDesdeCompra, enUnidadBase } from './presentaciones';
 
 describe('presentaciones', () => {
 	it('convierte lo comprado a la unidad base', () => {
@@ -25,5 +25,12 @@ describe('presentaciones', () => {
 			costoDesdeCompra({ precio: 50, factor: 5, moneda: 'ARS', tipoCambio: null, flete: 0 })
 		).toBeNull();
 		expect(convertirPrecio(10, 'USD', 'ARS', undefined)).toBeNull();
+	});
+});
+
+describe('flete', () => {
+	it('recarga el costo por el porcentaje y sin flete no lo cambia', () => {
+		expect(costoConFlete(200, 15)).toBeCloseTo(230, 6);
+		expect(costoConFlete(200)).toBe(200);
 	});
 });

@@ -1,5 +1,6 @@
 export { default as FormFieldWrapper } from './FormFieldWrapper.svelte';
 export { default as Highlight } from './Highlight.svelte';
+export { default as ImportarExcel } from './ImportarExcel.svelte';
 export { default as Modal } from './Modal.svelte';
 export { default as Table } from './Table.svelte';
 export { default as FormErrors } from './FormErrors.svelte';
@@ -29,6 +30,10 @@ export { default as BotonExportar } from './BotonExportar.svelte';
 export { default as SelectorVista } from './SelectorVista.svelte';
 export { default as TarjetaImagen } from './TarjetaImagen.svelte';
 export { default as GraficoColumnas } from './GraficoColumnas.svelte';
+export { default as Paginador } from './Paginador.svelte';
 export { default as CampoFecha } from './CampoFecha.svelte';
 export { default as EncabezadoPagina } from './EncabezadoPagina.svelte';
 export { default as TextoConEnlaces } from './TextoConEnlaces.svelte';
+export { default as FormTexto } from './FormTexto.svelte';
+export { default as FormSelect } from './FormSelect.svelte';
+export { default as FormFecha } from './FormFecha.svelte';

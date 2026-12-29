@@ -4,10 +4,12 @@ import {
 	ordenNuevaCuenta,
 	ROLES_CONTABLES,
 	armarRenglones,
+	compararAsientos,
 	partidasCompra,
 	partidasMovimiento,
 	partidasPago,
 	partidasRecibo,
+	partidasRechazo,
 	partidasVenta,
 	sumasYSaldos,
 	type Asiento,
@@ -237,6 +239,73 @@ describe('orden del plan de cuentas', () => {
 			['000019', 1],
 			['000261', 1],
 			['000999', 0]
+		]);
+	});
+});
+
+describe('casos especiales de asientos', () => {
+	it('la nota de crédito de venta invierte los lados', () => {
+		const { renglones } = armarRenglones(
+			partidasVenta({ credito: true, total: 121, iva: 21 }, cuentas),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: 169, debe: 100, haber: 0 },
+			{ cuenta_id: 110, debe: 21, haber: 0 },
+			{ cuenta_id: 21, debe: 0, haber: 121 }
+		]);
+	});
+
+	it('un recibo de ajuste va entero a ajustes', () => {
+		const { renglones } = armarRenglones(
+			partidasRecibo(
+				{ total: 80, cambio: 1, ajuste: true, medios: [medio({ importe: 80 })] },
+				cuentas
+			),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: 174, debe: 80, haber: 0 },
+			{ cuenta_id: 21, debe: 0, haber: 80 }
+		]);
+	});
+
+	it('el cheque rechazado sale de la cartera y avisa si falta su cuenta', () => {
+		const { renglones, problemas } = armarRenglones(
+			partidasRechazo({ importe: 500, electronico: true }, cuentas),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: null, debe: 500, haber: 0, falta: 'Cheques rechazados' },
+			{ cuenta_id: 248, debe: 0, haber: 500 }
+		]);
+		expect(problemas).toEqual(['Falta la cuenta: Cheques rechazados']);
+	});
+});
+
+describe('orden de los asientos', () => {
+	it('ordena por fecha, libro y clave con los números por valor', () => {
+		const asiento = (clave: string, libro: Asiento['libro'], dia: number) =>
+			({ clave, libro, fecha: new Date(2026, 0, dia) }) as Asiento;
+		const ordenados = [
+			asiento('rechazo-1', 'tesoreria', 1),
+			asiento('compra-10', 'compras', 2),
+			asiento('compra-9', 'compras', 2),
+			asiento('venta-1', 'ventas', 1),
+			asiento('movimiento-100', 'tesoreria', 1),
+			asiento('compra-1000', 'compras', 2),
+			asiento('pago-2', 'pagos', 1),
+			asiento('compra-1', 'compras', 3)
+		].sort(compararAsientos);
+		expect(ordenados.map((a) => a.clave)).toEqual([
+			'pago-2',
+			'venta-1',
+			'movimiento-100',
+			'rechazo-1',
+			'compra-9',
+			'compra-10',
+			'compra-1000',
+			'compra-1'
 		]);
 	});
 });

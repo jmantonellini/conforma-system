@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	empleados,
 	estados,
@@ -196,6 +197,7 @@ export async function editarOrdenServicio(data: EdicionOrden, usuarioId: number)
 		}
 		const cambiaAsignado = data.asignado_a !== orden.asignado_a;
 		if (cambiaAsignado) {
+			await exigirExistentes(tx, empleados, data.asignado_a, 'Empleado no encontrado');
 			const nombres = await nombresEmpleados([orden.asignado_a, data.asignado_a]);
 			const etiqueta = (id: number | null) => (id && nombres.get(id)) || 'sin asignar';
 			cambios.push(`Asignado: ${etiqueta(orden.asignado_a)} → ${etiqueta(data.asignado_a)}`);

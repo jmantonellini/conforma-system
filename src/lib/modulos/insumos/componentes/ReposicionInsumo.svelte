@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto, Modal, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { getDepositosOpciones } from '../depositos.remote';
@@ -83,17 +83,15 @@
 	async function guardar(evento: SubmitEvent, accion: () => Promise<unknown>, exito: string) {
 		evento.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await accion();
-			reglaAbierta = false;
-			grupoAbierto = false;
-			toast.success(exito);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await accion();
+				reglaAbierta = false;
+				grupoAbierto = false;
+				toast.success(exito);
+			}
+		);
 	}
 
 	function eliminar() {
@@ -189,60 +187,41 @@
 	>
 		<div class="grid gap-bloque sm:grid-cols-2">
 			{#if depositos.length > 1}
-				<FormFieldWrapper id="regla-deposito" label="Depósito">
-					<select id="regla-deposito" class="select w-full" bind:value={deposito}>
-						{#each depositos as opcion (opcion.id)}
-							<option value={String(opcion.id)}>{opcion.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect id="regla-deposito" label="Depósito" bind:value={deposito} lista={depositos} />
 			{/if}
 			{#if datos.grupo}
-				<FormFieldWrapper id="regla-alcance" label="Se cuenta el stock de">
-					<select id="regla-alcance" class="select w-full" bind:value={paraGrupo}>
-						<option value={true}>Todo el grupo {datos.grupo.nombre}</option>
-						<option value={false}>Solo este insumo</option>
-					</select>
-				</FormFieldWrapper>
+				<FormSelect id="regla-alcance" label="Se cuenta el stock de" bind:value={paraGrupo}>
+					<option value={true}>Todo el grupo {datos.grupo.nombre}</option>
+					<option value={false}>Solo este insumo</option>
+				</FormSelect>
 			{/if}
-			<FormFieldWrapper id="regla-minimo" label="Mínimo ({unidad})" required>
-				<input
-					id="regla-minimo"
-					class="input w-full"
-					inputmode="decimal"
-					placeholder="10"
-					bind:value={minimo}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper
+			<FormTexto
+				id="regla-minimo"
+				label="Mínimo ({unidad})"
+				inputmode="decimal"
+				placeholder="10"
+				bind:value={minimo}
+				asterisco
+			/>
+			<FormTexto
 				id="regla-maximo"
 				label="Máximo ({unidad})"
-				required
 				error={limites.maximo > 0 && limites.maximo < limites.minimo
 					? 'No puede ser menor al mínimo'
 					: undefined}
-			>
-				<input
-					id="regla-maximo"
-					class="input w-full"
-					inputmode="decimal"
-					placeholder="50"
-					bind:value={maximo}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper
+				inputmode="decimal"
+				placeholder="50"
+				bind:value={maximo}
+				asterisco
+			/>
+			<FormTexto
 				id="regla-multiplo"
 				label="Comprar de a ({unidad})"
 				ayuda="Opcional. La sugerencia se redondea hacia arriba."
-			>
-				<input
-					id="regla-multiplo"
-					class="input w-full"
-					inputmode="decimal"
-					placeholder="1"
-					bind:value={multiplo}
-				/>
-			</FormFieldWrapper>
+				inputmode="decimal"
+				placeholder="1"
+				bind:value={multiplo}
+			/>
 		</div>
 		{#if editando}
 			<button type="button" class="btn self-end btn-ghost text-error btn-sm" onclick={eliminar}>
@@ -278,25 +257,26 @@
 				'Grupo guardado'
 			)}
 	>
-		<FormFieldWrapper id="grupo-elegido" label="Grupo">
-			<select id="grupo-elegido" class="select w-full" bind:value={() => grupo, elegirGrupo}>
-				<option value="">Sin grupo</option>
-				{#each grupos as opcion (opcion.id)}
-					<option value={String(opcion.id)}>{opcion.nombre}</option>
-				{/each}
-				<option value={NUEVO}>Grupo nuevo...</option>
-			</select>
-		</FormFieldWrapper>
+		<FormSelect
+			id="grupo-elegido"
+			label="Grupo"
+			bind:value={() => grupo, elegirGrupo}
+			vacia="Sin grupo"
+		>
+			{#each grupos as opcion (opcion.id)}
+				<option value={String(opcion.id)}>{opcion.nombre}</option>
+			{/each}
+			<option value={NUEVO}>Grupo nuevo...</option>
+		</FormSelect>
 		{#if grupo}
-			<FormFieldWrapper id="grupo-nombre" label="Nombre del grupo" required>
-				<input
-					id="grupo-nombre"
-					class="input w-full"
-					maxlength="60"
-					placeholder="Franela"
-					bind:value={nombreGrupo}
-				/>
-			</FormFieldWrapper>
+			<FormTexto
+				id="grupo-nombre"
+				label="Nombre del grupo"
+				maxlength={60}
+				placeholder="Franela"
+				bind:value={nombreGrupo}
+				asterisco
+			/>
 		{/if}
 		{#if dejaVacio}
 			<div role="alert" class="alert alert-soft alert-warning">

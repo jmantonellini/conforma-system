@@ -1,17 +1,18 @@
 <script lang="ts">
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
 		EstadoBadge,
-		FormFieldWrapper,
 		Historial,
 		Icono,
 		Modal,
 		PageLayout,
 		Seccion,
-		deRuta
+		deRuta,
+		EncabezadoDetalle,
+		FormTexto
 	} from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import ChequePropioDialog from '#lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
 	import { anularOrdenPago, getOrdenPago } from '#lib/modulos/finanzas/pagos.remote.ts';
 	import {
@@ -20,7 +21,6 @@
 		ETIQUETA_MEDIO_PAGO
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -35,57 +35,52 @@
 	let dialogoCheque = $state<ChequePropioDialog>();
 	let anulando = $state(false);
 	let motivo = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	async function anular() {
-		if (guardando) return;
-		guardando = true;
-		try {
+		await envio.intentar({ exito: 'Orden anulada', error: 'No se pudo anular' }, async () => {
 			await anularOrdenPago({ orden_id: orden.id, motivo });
-			toast.success('Orden anulada');
 			anulando = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo anular'));
-		} finally {
-			guardando = false;
-		}
+		});
 	}
 
 	const etiquetaMedio = (medio: (typeof orden.medios)[number]) =>
 		medio.tipo === 'cheque_propio' && medio.cheque?.electronico
 			? 'E-cheq propio'
 			: ETIQUETA_MEDIO_PAGO[medio.tipo];
+	let asiento = $state<VerAsiento>();
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3 print:hidden">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/pagos')}>← Pagos</a>
-			<h1 class="titulo-pagina flex items-center gap-2">
-				Orden de pago <span class="font-mono">{orden.codigo}</span>
-				{#if orden.anulado}<span class="badge badge-error">Anulada</span>{/if}
-			</h1>
-			<p class="text-sm text-suave">
-				<a class="link-hover" href={resolve(`finanzas/proveedores/${orden.proveedor_id}`)}>
-					{orden.proveedor}
-				</a>
-				· registrada por {orden.usuario ?? '—'}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
-			{#if !orden.anulado}
-				<VerAsiento libro="pagos" id={orden.id} />
-				<Can modulo="finanzas" accion="delete">
-					<button class="btn btn-ghost text-error btn-sm" onclick={() => (anulando = true)}>
-						Anular
-					</button>
-				</Can>
-			{/if}
-			<button class="btn btn-sm" onclick={() => window.print()}>
+	<EncabezadoDetalle
+		class="print:hidden"
+		titulo="Orden de pago {orden.codigo}"
+		volver={{ href: '/finanzas/pagos', etiqueta: 'Pagos' }}
+		estado={orden.anulado ? { nombre: 'Anulada', color: 'error' } : null}
+	>
+		{#snippet subtitulo()}
+			<a class="link-hover" href={resolve(`finanzas/proveedores/${orden.proveedor_id}`)}>
+				{orden.proveedor}
+			</a>
+			· registrada por {orden.usuario ?? '—'}
+		{/snippet}
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={() => window.print()}>
 				<Icono nombre="imprimir" /> Imprimir
 			</button>
-		</div>
-	</header>
+		{/snippet}
+		{#snippet menu()}
+			{#if !orden.anulado}
+				<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+			{/if}
+			{#if !orden.anulado}
+				<Can modulo="finanzas" accion="delete">
+					<li><button class="text-error" onclick={() => (anulando = true)}>Anular</button></li>
+				</Can>
+			{/if}
+		{/snippet}
+	</EncabezadoDetalle>
+	<VerAsiento bind:this={asiento} libro="pagos" id={orden.id} />
 
 	{#if orden.anulado}
 		<div role="alert" class="alert alert-soft alert-error print:hidden">
@@ -337,12 +332,10 @@
 	accion={{
 		etiqueta: 'Anular orden',
 		onclick: anular,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		peligro: true,
 		deshabilitada: !motivo.trim()
 	}}
 >
-	<FormFieldWrapper label="Motivo" id="anular-op-motivo" required>
-		<input id="anular-op-motivo" class="input" maxlength="200" bind:value={motivo} />
-	</FormFieldWrapper>
+	<FormTexto label="Motivo" asterisco maxlength={200} bind:value={motivo} />
 </Modal>

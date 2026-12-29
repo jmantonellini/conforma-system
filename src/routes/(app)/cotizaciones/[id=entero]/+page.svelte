@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -8,9 +8,9 @@
 		Can,
 		EncabezadoDetalle,
 		FormActions,
-		FormFieldWrapper,
+		FormSelect,
+		FormTexto,
 		Historial,
-		MenuDesplegable,
 		Modal,
 		PageLayout,
 		Persona,
@@ -19,7 +19,6 @@
 	import type { Transicion } from '#lib/ui/EncabezadoDetalle.svelte';
 	import CotizacionLineasEditor from '#lib/modulos/cotizaciones/componentes/CotizacionLineasEditor.svelte';
 	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
-	import { Document } from '#lib/ui/icons/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import CambiarMonedaDialog from '#lib/modulos/ventas/componentes/CambiarMonedaDialog.svelte';
 	import { NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
@@ -81,46 +80,43 @@
 
 	async function guardarDatos() {
 		if (!borrador.descripcion.trim()) return toast.error('Escribí la consulta');
-		ocupado = true;
-		try {
-			if (borrador.tipo !== cotizacion.tipo_trabajo) {
-				await cambiarTipoTrabajoCotizacion({ id: cotizacion.id, tipo: borrador.tipo });
-			}
-			if (borrador.asignado && Number(borrador.asignado) !== cotizacion.asignado?.id) {
-				await asignarCotizacion({
-					cotizacion_id: cotizacion.id,
-					empleado_id: Number(borrador.asignado)
+		await intentar(
+			{
+				exito: 'Cotización actualizada',
+				error: 'No se pudo actualizar la cotización',
+				pendiente: (activo) => (ocupado = activo)
+			},
+			async () => {
+				if (borrador.tipo !== cotizacion.tipo_trabajo) {
+					await cambiarTipoTrabajoCotizacion({ id: cotizacion.id, tipo: borrador.tipo });
+				}
+				if (borrador.asignado && Number(borrador.asignado) !== cotizacion.asignado?.id) {
+					await asignarCotizacion({
+						cotizacion_id: cotizacion.id,
+						empleado_id: Number(borrador.asignado)
+					});
+				}
+				await editarDatosCotizacion({
+					id: cotizacion.id,
+					canal: borrador.canal,
+					descripcion: borrador.descripcion,
+					observaciones: borrador.observaciones.trim() || null
 				});
+				await refreshAll();
+				editando = false;
 			}
-			await editarDatosCotizacion({
-				id: cotizacion.id,
-				canal: borrador.canal,
-				descripcion: borrador.descripcion,
-				observaciones: borrador.observaciones.trim() || null
-			});
-			await refreshAll();
-			editando = false;
-			toast.success('Cotización actualizada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar la cotización'));
-		} finally {
-			ocupado = false;
-		}
+		);
 	}
 
 	async function ejecutar(accion: () => Promise<unknown>, exito: string) {
-		ocupado = true;
-		try {
-			await accion();
-			toast.success(exito);
-			await refreshAll();
-			return true;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo completar la acción'));
-			return false;
-		} finally {
-			ocupado = false;
-		}
+		return intentar(
+			{ error: 'No se pudo completar la acción', pendiente: (activo) => (ocupado = activo) },
+			async () => {
+				await accion();
+				toast.success(exito);
+				await refreshAll();
+			}
+		);
 	}
 
 	const cambiarEstado = (estado_destino_id: number, comentario?: string) =>
@@ -140,13 +136,11 @@
 	}
 
 	async function generarPedido() {
-		try {
+		await intentar({ error: 'No se pudo generar el pedido' }, async () => {
 			const { pedidoId } = await convertirCotizacionAPedido(cotizacion.id);
 			toast.success('Pedido generado');
 			goto(resolve(`pedidos/${pedidoId}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo generar el pedido'));
-		}
+		});
 	}
 
 	async function eliminar() {
@@ -158,6 +152,11 @@
 
 <PageLayout>
 	<EncabezadoDetalle
+		destacarAvance={!(
+			cotizacion.estado.slug === 'aprobada' &&
+			!cotizacion.pedido_id &&
+			can(page.data.user, page.data.permisos, 'pedidos', 'create')
+		)}
 		titulo="Cotización {cotizacion.numero_cotizacion}"
 		subtitulo={cliente?.razon_social}
 		volver={{ href: '/cotizaciones', etiqueta: 'Cotizaciones' }}
@@ -178,6 +177,22 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			{#if veImportes}
+				<li class="menu-title">PDF</li>
+				{#each [['USD', 'Dólares (USD)'], ['ARS', 'Pesos (ARS)']] as [moneda, nombre] (moneda)}
+					<li>
+						<a
+							href={resolve(`cotizaciones/${cotizacion.id}/pdf?moneda=${moneda}`)}
+							target="_blank"
+							rel="noreferrer"
+						>
+							{nombre}
+						</a>
+					</li>
+				{/each}
+			{/if}
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -194,22 +209,6 @@
 					<Can modulo="pedidos" accion="create">
 						<button class="btn btn-primary btn-sm" onclick={generarPedido}>Generar pedido</button>
 					</Can>
-				{/if}
-				{#if veImportes}
-					<MenuDesplegable alFinal>
-						{#snippet etiqueta()}<Document /> PDF{/snippet}
-						{#each [['USD', 'Dólares (USD)'], ['ARS', 'Pesos (ARS)']] as [moneda, nombre] (moneda)}
-							<li>
-								<a
-									href={resolve(`cotizaciones/${cotizacion.id}/pdf?moneda=${moneda}`)}
-									target="_blank"
-									rel="noreferrer"
-								>
-									{nombre}
-								</a>
-							</li>
-						{/each}
-					</MenuDesplegable>
 				{/if}
 			{/if}
 		{/snippet}
@@ -266,50 +265,45 @@
 				</div>
 			{/if}
 			{#if editando}
-				<FormFieldWrapper id="cotizacion-canal" label="Canal">
-					<select id="cotizacion-canal" class="select w-full" bind:value={borrador.canal}>
-						{#each Object.entries(CANALES_COTIZACION) as [valor, etiqueta] (valor)}
-							<option value={valor}>{etiqueta}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="cotizacion-tipo" label="Tipo de trabajo">
-					<select id="cotizacion-tipo" class="select w-full" bind:value={borrador.tipo}>
-						{#each TIPOS_TRABAJO as tipo (tipo)}
-							<option value={tipo}>{ETIQUETA_TIPO_TRABAJO[tipo]}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="cotizacion-asignado" label="Asignada a">
-					<select id="cotizacion-asignado" class="select w-full" bind:value={borrador.asignado}>
-						{#if !cotizacion.asignado}<option value="">Sin asignar</option>{/if}
-						{#each data.empleados as empleado (empleado.id)}
-							<option value={String(empleado.id)}>
-								{empleado.nombre}
-								{empleado.apellido ?? ''}
-							</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper class="col-span-full" id="cotizacion-consulta" label="Consulta" required>
-					<textarea
-						id="cotizacion-consulta"
-						class="textarea w-full"
-						rows="3"
-						bind:value={borrador.descripcion}></textarea>
-				</FormFieldWrapper>
-				<FormFieldWrapper
-					class="col-span-full"
+				<FormSelect
+					id="cotizacion-canal"
+					label="Canal"
+					bind:value={borrador.canal}
+					opciones={Object.keys(CANALES_COTIZACION)}
+					etiquetas={CANALES_COTIZACION}
+				/>
+				<FormSelect
+					id="cotizacion-tipo"
+					label="Tipo de trabajo"
+					bind:value={borrador.tipo}
+					opciones={TIPOS_TRABAJO}
+					etiquetas={ETIQUETA_TIPO_TRABAJO}
+				/>
+				<FormSelect id="cotizacion-asignado" label="Asignada a" bind:value={borrador.asignado}>
+					{#if !cotizacion.asignado}<option value="">Sin asignar</option>{/if}
+					{#each data.empleados as empleado (empleado.id)}
+						<option value={String(empleado.id)}>
+							{empleado.nombre}
+							{empleado.apellido ?? ''}
+						</option>
+					{/each}
+				</FormSelect>
+				<FormTexto
+					contenedor="col-span-full"
+					id="cotizacion-consulta"
+					label="Consulta"
+					rows={3}
+					bind:value={borrador.descripcion}
+					asterisco
+				/>
+				<FormTexto
+					contenedor="col-span-full"
 					id="cotizacion-observaciones"
 					label="Observaciones internas"
-				>
-					<textarea
-						id="cotizacion-observaciones"
-						class="textarea w-full"
-						rows="2"
-						placeholder="Notas que no ve el cliente"
-						bind:value={borrador.observaciones}></textarea>
-				</FormFieldWrapper>
+					rows={2}
+					placeholder="Notas que no ve el cliente"
+					bind:value={borrador.observaciones}
+				/>
 			{:else}
 				<div>
 					<dt>Canal</dt>
@@ -445,14 +439,14 @@
 	}}
 >
 	{#if rechazo}
-		<FormFieldWrapper id="motivo-rechazo" label="Motivo" required>
-			<textarea
-				id="motivo-rechazo"
-				class="textarea"
-				rows="3"
-				maxlength="5000"
-				bind:value={rechazo.motivo}
-				placeholder="Ej.: el cliente consiguió mejor precio"></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			id="motivo-rechazo"
+			label="Motivo"
+			rows={3}
+			maxlength={5000}
+			bind:value={rechazo.motivo}
+			placeholder="Ej.: el cliente consiguió mejor precio"
+			asterisco
+		/>
 	{/if}
 </Modal>

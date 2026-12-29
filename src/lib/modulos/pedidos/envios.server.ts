@@ -1,52 +1,62 @@
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
 import {
+	contactos,
 	envio_lineas,
+	envios,
 	estados,
 	lineas_pedido,
 	ordenes_fabricacion,
+	pedidos,
 	productos,
+	transportistas,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
+
+export async function bloquearPedidoTx(tx: Tx, pedidoId: number) {
+	const [pedido] = await tx
+		.select({ id: pedidos.id })
+		.from(pedidos)
+		.where(eq(pedidos.id, pedidoId))
+		.for('update');
+	if (!pedido) error(404, 'Pedido no encontrado');
+}
 
 export type ContenidoEnvio = { linea_pedido_id: number; descripcion: string; cantidad: number };
 
 export const enviadoDeLinea = sql<number>`(select coalesce(sum(${envio_lineas.cantidad}), 0)::int from ${envio_lineas} where ${envio_lineas.linea_pedido_id} = ${lineas_pedido.id})`;
 
-const unidadesDeLinea = sql`(
-	${unidades_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
-	or (
-		${unidades_fabricacion.linea_pedido_id} is null
-		and ${unidades_fabricacion.orden_fabricacion_id} in (
-			select ${ordenes_fabricacion.id} from ${ordenes_fabricacion}
-			where ${ordenes_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
-		)
-	)
-)`;
+const estadosDeUnidades = sql`
+	select ${unidades_fabricacion.estado_id} from ${unidades_fabricacion}
+	where ${unidades_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
+	union all
+	select ${unidades_fabricacion.estado_id} from ${unidades_fabricacion}
+	join ${ordenes_fabricacion} on ${ordenes_fabricacion.id} = ${unidades_fabricacion.orden_fabricacion_id}
+	where ${ordenes_fabricacion.linea_pedido_id} = ${lineas_pedido.id}
+		and ${unidades_fabricacion.linea_pedido_id} is null
+`;
 
 export const listoDeLinea = (
 	pedidoCompletado: SQL
-) => sql<number>`least(${lineas_pedido.cantidad}, case
-	when exists (select 1 from ${unidades_fabricacion} where ${unidadesDeLinea})
-		then (
-			select count(*)::int from ${unidades_fabricacion}
-			join ${estados} as estado_unidad on estado_unidad.id = ${unidades_fabricacion.estado_id}
-			where estado_unidad.es_final and ${unidadesDeLinea}
-		)
-	when ${pedidoCompletado} then ${lineas_pedido.cantidad}
-	else 0
-end)`;
+) => sql<number>`least(${lineas_pedido.cantidad}, coalesce(
+	(
+		select case when count(*) > 0 then (count(*) filter (where estado_unidad.es_final))::int end
+		from (${estadosDeUnidades}) as unidad
+		left join ${estados} as estado_unidad on estado_unidad.id = unidad.estado_id
+	),
+	case when ${pedidoCompletado} then ${lineas_pedido.cantidad} else 0 end
+))`;
 
 const descripcionLinea = sql<string>`coalesce(${productos.nombre}, ${lineas_pedido.descripcion_personalizada}, 'Producto')`;
 
 export const describirContenido = (contenido: ContenidoEnvio[]) =>
 	contenido.map((item) => `${item.cantidad} × ${item.descripcion}`).join(', ');
 
-export async function contenidoDeEnvios(envioIds: number[]) {
+export async function contenidoDeEnvios(envioIds: number[], ejecutor: Tx | typeof db = db) {
 	const contenido = new Map<number, ContenidoEnvio[]>();
 	if (!envioIds.length) return contenido;
-	const filas = await db
+	const filas = await ejecutor
 		.select({
 			envio_id: envio_lineas.envio_id,
 			linea_pedido_id: envio_lineas.linea_pedido_id,
@@ -122,4 +132,82 @@ export async function validarContenidoEnvio(
 		})),
 		completo
 	};
+}
+
+export async function listarEnvios(
+	ejecutor: Tx | typeof db,
+	{
+		estado,
+		page,
+		limit
+	}: { estado?: 'entregado' | 'preparado' | 'despachado'; page: number; limit: number }
+) {
+	const offset = (page - 1) * limit;
+	const where = estado ? eq(envios.estado, estado) : undefined;
+
+	const data = await ejecutor
+		.select({
+			id: envios.id,
+			pedido_id: envios.pedido_id,
+			numero_guia: envios.numero_guia,
+			estado: envios.estado,
+			fecha_envio: envios.fecha_envio,
+			fecha_entrega: envios.fecha_entrega,
+			cantidad_bultos: envios.cantidad_bultos,
+			transportista: transportistas.nombre,
+			pedido_numero: pedidos.numero_pedido,
+			cliente_nombre: contactos.razon_social
+		})
+		.from(envios)
+		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
+		.innerJoin(pedidos, eq(envios.pedido_id, pedidos.id))
+		.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
+		.where(where)
+		.orderBy(desc(envios.created_at))
+		.limit(limit)
+		.offset(offset);
+
+	const [total] = await ejecutor.select({ count: count() }).from(envios).where(where);
+
+	return { data, total: total?.count ?? 0, page, limit };
+}
+
+export async function enviosDePedido(ejecutor: Tx | typeof db, pedidoId: number) {
+	const filas = await ejecutor
+		.select({
+			id: envios.id,
+			numero_guia: envios.numero_guia,
+			estado: envios.estado,
+			fecha_envio: envios.fecha_envio,
+			fecha_entrega: envios.fecha_entrega,
+			cantidad_bultos: envios.cantidad_bultos,
+			observaciones: envios.observaciones,
+			transportista: transportistas.nombre
+		})
+		.from(envios)
+		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
+		.where(eq(envios.pedido_id, pedidoId))
+		.orderBy(desc(envios.created_at));
+	const contenido = await contenidoDeEnvios(
+		filas.map((fila) => fila.id),
+		ejecutor
+	);
+	return filas.map((fila) => ({ ...fila, contenido: contenido.get(fila.id) ?? [] }));
+}
+
+export async function entregarEnvio(ejecutor: Tx | typeof db, envioId: number) {
+	const [envio] = await ejecutor
+		.select({ pedido_id: envios.pedido_id })
+		.from(envios)
+		.where(eq(envios.id, envioId))
+		.limit(1);
+	if (!envio) error(404, 'Envío no encontrado');
+
+	const actualizados = await ejecutor
+		.update(envios)
+		.set({ estado: 'entregado', fecha_entrega: new Date() })
+		.where(and(eq(envios.id, envioId), ne(envios.estado, 'entregado')))
+		.returning({ id: envios.id });
+
+	return { pedidoId: envio.pedido_id, entregado: actualizados.length > 0 };
 }

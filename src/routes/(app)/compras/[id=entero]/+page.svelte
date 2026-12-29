@@ -2,16 +2,7 @@
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		Can,
-		EncabezadoPagina,
-		EstadoBadge,
-		Icono,
-		MenuDesplegable,
-		PageLayout,
-		Seccion,
-		deRuta
-	} from '#lib/ui/index.ts';
+	import { Can, Icono, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import {
 		cambiarEstadoOrdenCompra,
@@ -100,22 +91,55 @@
 </script>
 
 <PageLayout>
-	<EncabezadoPagina
+	<EncabezadoDetalle
 		titulo={orden.codigo}
 		volver={{ href: '/compras', etiqueta: 'Órdenes de compra' }}
+		estado={ESTADO_ORDEN_COMPRA[orden.estado]}
 	>
-		{#snippet descripcion()}
-			<EstadoBadge class="badge-sm" estado={ESTADO_ORDEN_COMPRA[orden.estado]} />
+		{#snippet subtitulo()}
 			<EditarContacto id={orden.proveedor.id}>{orden.proveedor.razon_social}</EditarContacto>
 			{#if orden.proveedor.cuit}· CUIT {orden.proveedor.cuit}{/if}
 		{/snippet}
+		{#snippet menu()}
+			<li>
+				<a href={resolve(`compras/${orden.id}/pdf`)} target="_blank">
+					<Icono nombre="imprimir" /> PDF
+				</a>
+			</li>
+			{#if orden.estado !== 'cancelada'}
+				<Can modulo="finanzas" accion="create">
+					<li>
+						<a
+							href={resolve(
+								`finanzas/compras/nuevo?proveedor=${orden.proveedor_id}&orden=${orden.id}`
+							)}
+						>
+							Cargar factura del proveedor
+						</a>
+					</li>
+				</Can>
+			{/if}
+			<Can modulo="compras" accion="edit">
+				{#if orden.estado === 'parcial'}
+					<li><button onclick={() => cambiar('cerrar')}>Cerrar con faltantes</button></li>
+				{/if}
+				{#if orden.estado === 'cancelada'}
+					<li><button onclick={() => cambiar('reabrir')}>Reabrir</button></li>
+				{/if}
+				{#if editable && !orden.lineas.some((l) => l.cantidad_recibida > 0)}
+					<li><button class="text-error" onclick={() => cambiar('cancelar')}>Cancelar</button></li>
+				{/if}
+			</Can>
+			{#if orden.estado === 'borrador'}
+				<Can modulo="compras" accion="delete">
+					<li><button class="text-error" onclick={eliminar}>Eliminar</button></li>
+				</Can>
+			{/if}
+		{/snippet}
 		{#snippet acciones()}
-			<a class="btn btn-ghost btn-sm" href={resolve(`compras/${orden.id}/pdf`)} target="_blank">
-				<Icono nombre="imprimir" /> PDF
-			</a>
 			<Can modulo="compras" accion="edit">
 				{#if editable}
-					<a class="btn btn-ghost btn-sm" href={resolve(`compras/${orden.id}/editar`)}>Editar</a>
+					<a class="btn btn-sm" href={resolve(`compras/${orden.id}/editar`)}>Editar</a>
 				{/if}
 				{#if orden.estado === 'borrador'}
 					<button class="btn btn-sm" onclick={() => cambiar('enviar')}>Marcar enviada</button>
@@ -126,42 +150,8 @@
 					</button>
 				{/if}
 			</Can>
-			<MenuDesplegable class="btn btn-ghost btn-sm" titulo="Más acciones" alFinal>
-				{#snippet etiqueta()}Más <Icono nombre="abajo" />{/snippet}
-				{#if orden.estado !== 'cancelada'}
-					<Can modulo="finanzas" accion="create">
-						<li>
-							<a
-								href={resolve(
-									`finanzas/compras/nuevo?proveedor=${orden.proveedor_id}&orden=${orden.id}`
-								)}
-							>
-								Cargar factura del proveedor
-							</a>
-						</li>
-					</Can>
-				{/if}
-				<Can modulo="compras" accion="edit">
-					{#if orden.estado === 'parcial'}
-						<li><button onclick={() => cambiar('cerrar')}>Cerrar con faltantes</button></li>
-					{/if}
-					{#if editable && !orden.lineas.some((l) => l.cantidad_recibida > 0)}
-						<li>
-							<button class="text-error" onclick={() => cambiar('cancelar')}>Cancelar</button>
-						</li>
-					{/if}
-					{#if orden.estado === 'cancelada'}
-						<li><button onclick={() => cambiar('reabrir')}>Reabrir</button></li>
-					{/if}
-				</Can>
-				{#if orden.estado === 'borrador'}
-					<Can modulo="compras" accion="delete">
-						<li><button class="text-error" onclick={eliminar}>Eliminar</button></li>
-					</Can>
-				{/if}
-			</MenuDesplegable>
 		{/snippet}
-	</EncabezadoPagina>
+	</EncabezadoDetalle>
 
 	<div class="grid items-start gap-pagina lg:grid-cols-[2fr_1fr]">
 		<div class="flex min-w-0 flex-col gap-pagina">

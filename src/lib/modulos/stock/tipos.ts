@@ -48,8 +48,6 @@ export const ETIQUETAS_MOVIMIENTO_STOCK = {
 	venta_pedido: 'Venta por Pedido'
 } as const;
 
-export type TipoMovimientoRegistradoStock = keyof typeof ETIQUETAS_MOVIMIENTO_STOCK;
-
 export type StockDisponibilidad = {
 	ubicacion_id: number;
 	ubicacion_nombre: string;

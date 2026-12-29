@@ -1,0 +1,1 @@
+ALTER TABLE "facturas" ADD COLUMN "numero_intentado" integer;

@@ -1,3 +1,4 @@
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import type {
 	MaterialSnapshot,
 	NuevoInsumoComercial,
@@ -74,6 +75,22 @@ export type LineaEdicion = {
 	costo_materiales: number;
 };
 
+export type AccionesLinea = {
+	onBuscarProducto?: (search: string) => Promise<void>;
+	onEliminar: (lineaId: number) => void;
+	onSeleccionarProducto: (lineaId: number, productoId: string) => void;
+	onSeleccionarInsumo: (lineaId: number, insumoId: string) => void;
+	onActualizar: (lineaId: number, cambios: Partial<LineaEdicion>) => void;
+	onActualizarPrecio: (lineaId: number, precio: string) => void;
+	onActualizarCostoInterno: (lineaId: number, costo: number) => void;
+	onActualizarMargen: (lineaId: number, margen: string) => void;
+	onAgregarInsumoAsociado: (lineaId: number, insumoId: number, cantidad: number) => void;
+	onQuitarInsumoAsociado: (lineaId: number, indice: number) => void;
+	onCargarPlantilla?: (lineaId: number) => void;
+	onCrearProducto?: (lineaId: number, texto: string) => void;
+	onCrearInsumo?: (lineaId: number, texto: string) => void;
+};
+
 export const llevaComposicion = (linea: Pick<LineaEdicion, 'tipo' | 'receta_pendiente'>) =>
 	linea.tipo === 'concepto' || (linea.tipo === 'producto' && !!linea.receta_pendiente);
 
@@ -83,6 +100,13 @@ export const insumosAsociados = (linea: LineaEdicion) =>
 				.filter((material) => material.insumo_id != null)
 				.map((material) => ({ insumo_id: Number(material.insumo_id), cantidad: material.cantidad }))
 		: [];
+
+export const sumarLineas = (lineas: LineaEdicion[]) =>
+	redondearPrecio(
+		lineas
+			.filter((linea) => linea.visible_cliente)
+			.reduce((suma, linea) => suma + linea.cantidad * linea.precio_unitario, 0)
+	);
 
 export const ORDEN_COTIZACIONES = ['numero', 'cliente', 'fecha', 'total', 'estado'] as const;
 export type OrdenCotizaciones = (typeof ORDEN_COTIZACIONES)[number];

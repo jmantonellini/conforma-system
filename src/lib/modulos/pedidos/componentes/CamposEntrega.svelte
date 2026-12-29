@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto } from '#lib/ui/index.ts';
 	import { provincias } from '#lib/ui/direcciones.ts';
 	import {
 		ENTREGA_VACIA,
@@ -62,101 +62,78 @@
 			{disabled}
 		/>
 		{#if !retira}
-			<FormFieldWrapper id={id('modalidad')} label="Entrega en">
-				<select
-					id={id('modalidad')}
-					class="select w-full"
-					{disabled}
-					{...seleccion(campos.modalidad, inicial.modalidad)}
-				>
-					<option value="">Sin definir</option>
-					{#each MODALIDADES_ENTREGA as opcion (opcion)}
-						<option value={opcion}>{ETIQUETA_MODALIDAD[opcion]}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
-			<FormFieldWrapper
+			<FormSelect
+				id={id('modalidad')}
+				label="Entrega en"
+				{disabled}
+				campo={seleccion(campos.modalidad, inicial.modalidad)}
+				vacia="Sin definir"
+				opciones={MODALIDADES_ENTREGA}
+				etiquetas={ETIQUETA_MODALIDAD}
+			/>
+			<FormTexto
 				id={id('direccion')}
 				label={modalidad === 'domicilio' ? 'Dirección de entrega' : 'Sucursal o dirección'}
-				class="@md:col-span-2"
-			>
-				<input
-					id={id('direccion')}
-					class="input w-full"
-					placeholder={modalidad === 'domicilio'
-						? 'Calle, número, piso'
-						: 'Opcional: qué sucursal, si hay más de una en la localidad'}
-					{disabled}
-					{...texto(campos.direccion, inicial.direccion)}
-				/>
-			</FormFieldWrapper>
+				contenedor="@md:col-span-2"
+				placeholder={modalidad === 'domicilio'
+					? 'Calle, número, piso'
+					: 'Opcional: qué sucursal, si hay más de una en la localidad'}
+				{disabled}
+				campo={texto(campos.direccion, inicial.direccion)}
+			/>
 			<div class="grid gap-4 @md:col-span-2 @md:grid-cols-[2fr_2fr_1fr]">
-				<FormFieldWrapper id={id('localidad')} label="Localidad">
-					<input
-						id={id('localidad')}
-						class="input w-full"
-						{disabled}
-						{...texto(campos.localidad, inicial.localidad)}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper id={id('provincia')} label="Provincia">
-					<select
-						id={id('provincia')}
-						class="select w-full"
-						{disabled}
-						{...seleccion(campos.provincia, inicial.provincia)}
-					>
-						<option value="">Elegí la provincia</option>
-						{#if inicial.provincia && !(provincias as readonly string[]).includes(inicial.provincia)}
-							<option value={inicial.provincia}>{inicial.provincia}</option>
-						{/if}
-						{#each provincias as provincia (provincia)}
-							<option value={provincia}>{provincia}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id={id('codigo_postal')} label="CP">
-					<input
-						id={id('codigo_postal')}
-						class="input w-full"
-						inputmode="numeric"
-						{disabled}
-						{...texto(campos.codigo_postal, inicial.codigo_postal)}
-					/>
-				</FormFieldWrapper>
+				<FormTexto
+					id={id('localidad')}
+					label="Localidad"
+					{disabled}
+					campo={texto(campos.localidad, inicial.localidad)}
+				/>
+				<FormSelect
+					id={id('provincia')}
+					label="Provincia"
+					{disabled}
+					campo={seleccion(campos.provincia, inicial.provincia)}
+					vacia="Elegí la provincia"
+				>
+					{#if inicial.provincia && !(provincias as readonly string[]).includes(inicial.provincia)}
+						<option value={inicial.provincia}>{inicial.provincia}</option>
+					{/if}
+					{#each provincias as provincia (provincia)}
+						<option value={provincia}>{provincia}</option>
+					{/each}
+				</FormSelect>
+				<FormTexto
+					id={id('codigo_postal')}
+					label="CP"
+					inputmode="numeric"
+					{disabled}
+					campo={texto(campos.codigo_postal, inicial.codigo_postal)}
+				/>
 			</div>
 		{/if}
-		<FormFieldWrapper id={id('recibe')} label="Quién recibe">
-			<input
-				id={id('recibe')}
-				class="input w-full"
-				placeholder="Nombre y DNI"
-				{disabled}
-				{...texto(campos.recibe, inicial.recibe)}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper id={id('telefono')} label="Teléfono de quien recibe">
-			<input
-				id={id('telefono')}
-				class="input w-full"
-				inputmode="tel"
-				{disabled}
-				{...texto(campos.telefono, inicial.telefono)}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper
+		<FormTexto
+			id={id('recibe')}
+			label="Quién recibe"
+			placeholder="Nombre y DNI"
+			{disabled}
+			campo={texto(campos.recibe, inicial.recibe)}
+		/>
+		<FormTexto
+			id={id('telefono')}
+			label="Teléfono de quien recibe"
+			inputmode="tel"
+			{disabled}
+			campo={texto(campos.telefono, inicial.telefono)}
+		/>
+		<FormTexto
 			id={id('indicaciones')}
 			label="Indicaciones para el envío"
 			ayuda="Lo que el que despacha tiene que saber: horarios, avisar antes, embalaje, valor a declarar."
-			class="@md:col-span-2"
-		>
-			<textarea
-				id={id('indicaciones')}
-				class="textarea w-full"
-				rows="2"
-				{disabled}
-				{...texto(campos.indicaciones, inicial.indicaciones)}></textarea>
-		</FormFieldWrapper>
+			contenedor="@md:col-span-2"
+			rows={2}
+			{disabled}
+			campo={texto(campos.indicaciones, inicial.indicaciones)}
+		/>
 		<label class="label cursor-pointer items-start gap-3 text-sm whitespace-normal @md:col-span-2">
 			<input
 				class="checkbox checkbox-sm checkbox-primary"

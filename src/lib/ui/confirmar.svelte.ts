@@ -1,5 +1,4 @@
-import { toast } from '#lib/ui/toast.svelte.ts';
-import { mensajeError } from '#lib/utils/errores.ts';
+import { intentar } from '#lib/ui/acciones.ts';
 
 type Pedido = {
 	titulo: string;
@@ -41,12 +40,5 @@ export async function confirmarYEjecutar({
 		...pedido
 	});
 	if (!confirmado) return false;
-	try {
-		await ejecutar();
-		if (exito) toast.success(exito);
-		return true;
-	} catch (error) {
-		toast.error(mensajeError(error, 'No se pudo completar la acción'));
-		return false;
-	}
+	return intentar({ exito, error: 'No se pudo completar la acción' }, ejecutar);
 }

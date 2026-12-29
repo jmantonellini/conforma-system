@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -12,7 +13,6 @@
 	import Icono from './Icono.svelte';
 	import MenuDesplegable from './MenuDesplegable.svelte';
 	import Modal from './Modal.svelte';
-	import { toast } from './toast.svelte';
 
 	type Permiso = Parameters<typeof can>[1][number];
 
@@ -190,16 +190,17 @@
 >
 	<form
 		id="feedback-form"
-		{...form.enhance(async (instancia) => {
-			try {
-				if (!(await instancia.submit())) return toast.error('No se pudo enviar el mensaje');
-				sugerencias = false;
-				instancia.element.reset();
-				toast.success('¡Gracias! Recibimos tu mensaje');
-			} catch {
-				toast.error('No se pudo enviar el mensaje');
-			}
-		})}
+		{...form.enhance(
+			alEnviar({
+				exito: '¡Gracias! Recibimos tu mensaje',
+				invalido: 'No se pudo enviar el mensaje',
+				error: () => 'No se pudo enviar el mensaje',
+				despues: (instancia) => {
+					sugerencias = false;
+					instancia.element.reset();
+				}
+			})
+		)}
 	>
 		<FormFieldWrapper id="mensaje" label="Mensaje" required>
 			<textarea id="mensaje" class="textarea" rows="5" {...form.fields.mensaje.as('text')}

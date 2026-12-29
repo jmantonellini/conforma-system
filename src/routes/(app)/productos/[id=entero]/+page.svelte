@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import {
-		getModelos,
-		getCategoriasComp,
 		actualizarProducto,
 		eliminarProducto,
 		getAtributosCategoria,
@@ -15,7 +14,8 @@
 		FormErrors,
 		Icono,
 		PageLayout,
-		FormFieldWrapper,
+		FormSelect,
+		FormTexto,
 		FormActions,
 		SearchSelect,
 		Seccion
@@ -34,6 +34,7 @@
 		formatearMoneda,
 		redondearPrecio
 	} from '#lib/utils/precios.ts';
+	import CamposVehiculo from '#lib/modulos/productos/componentes/CamposVehiculo.svelte';
 	import MargenPrecio from '#lib/modulos/productos/componentes/MargenPrecio.svelte';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 	import type { PageProps } from './$types';
@@ -41,7 +42,6 @@
 		esAutoparte,
 		ETIQUETA_TIPO_PIEZA,
 		TIPOS_PIEZA,
-		TIPOS_USO_PRODUCTO,
 		usaAutopartes
 	} from '#lib/modulos/productos/tipos.ts';
 	import { formatearAnios } from '#lib/modulos/productos/anios.ts';
@@ -57,25 +57,26 @@
 
 	async function subirPortada(archivo: File | undefined) {
 		if (!archivo) return;
-		subiendoPortada = true;
 		const cuerpo = new FormData();
 		cuerpo.set('tipo', 'producto');
 		cuerpo.set('entidad_id', String(data.producto.id));
 		cuerpo.set('accion', 'edit');
 		cuerpo.set('categoria', 'portada');
 		cuerpo.append('archivos', archivo);
-		try {
-			const respuesta = await fetch(resolve('adjuntos'), { method: 'POST', body: cuerpo });
-			const resultado = await respuesta.json().catch(() => null);
-			const fallo = resultado?.error ?? resultado?.resultados?.[0]?.error;
-			if (!respuesta.ok || fallo) throw new Error(fallo);
-			await refreshAll();
-			toast.success('Portada actualizada');
-		} catch (error) {
-			toast.error((error as Error).message || 'No se pudo subir la portada');
-		} finally {
-			subiendoPortada = false;
-		}
+		await intentar(
+			{
+				error: (causa) => (causa as Error).message || 'No se pudo subir la portada',
+				pendiente: (activo) => (subiendoPortada = activo)
+			},
+			async () => {
+				const respuesta = await fetch(resolve('adjuntos'), { method: 'POST', body: cuerpo });
+				const resultado = await respuesta.json().catch(() => null);
+				const fallo = resultado?.error ?? resultado?.resultados?.[0]?.error;
+				if (!respuesta.ok || fallo) throw new Error(fallo);
+				await refreshAll();
+				toast.success('Portada actualizada');
+			}
+		);
 	}
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
@@ -100,14 +101,6 @@
 	let categoriaActual = $derived(
 		form.fields.categoria_id.value() ??
 			(data.producto.categoria_id == null ? '' : String(data.producto.categoria_id))
-	);
-	let tipoVehiculoActual = $derived(
-		form.fields.tipo_vehiculo_id.value() ??
-			(data.producto.tipo_vehiculo_id == null ? '' : String(data.producto.tipo_vehiculo_id))
-	);
-	let marcaActual = $derived(
-		form.fields.marca_id.value() ??
-			(data.producto.marca_id == null ? '' : String(data.producto.marca_id))
 	);
 	let tipoUsoActual = $derived(
 		form.fields.tipo_uso_id.value() ?? String(data.producto.tipo_uso_id)
@@ -367,17 +360,17 @@
 
 	<Can modulo="productos" accion="edit">
 		<form
-			{...form.enhance(async (instancia) => {
-				try {
-					if (await instancia.submit()) {
+			{...form.enhance(
+				alEnviar({
+					invalido: 'Revisá los datos del producto',
+					error: () => 'No se pudo actualizar el producto. Revisá la receta e intentá de nuevo.',
+					despues: async () => {
 						await refreshAll();
 						editando = false;
 						toast.success('Producto actualizado');
-					} else toast.error('Revisá los datos del producto');
-				} catch {
-					toast.error('No se pudo actualizar el producto. Revisá la receta e intentá de nuevo.');
-				}
-			})}
+					}
+				})
+			)}
 			id="producto-form"
 			class="flex flex-col gap-pagina"
 		>
@@ -388,166 +381,43 @@
 
 				<Seccion titulo="Datos generales">
 					<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-						<FormFieldWrapper label="Código" id="codigo" required>
-							<input
-								id="codigo"
-								class="input font-mono"
-								{...form.fields.codigo.as('text', data.producto.codigo)}
-							/>
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Nombre" id="nombre" required class="lg:col-span-2">
-							<input
-								id="nombre"
-								class="input"
-								{...form.fields.nombre.as('text', data.producto.nombre)}
-							/>
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Categoría" id="categoria_id">
-							<select
-								id="categoria_id"
-								class="select"
-								{...form.fields.categoria_id.as('select', String(data.producto.categoria_id))}
-							>
-								<option value="">Seleccionar...</option>
-								{#each categorias as cat (cat.id)}
-									<option value={String(cat.id)}>{cat.nombre}</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
+						<FormTexto
+							label="Código"
+							id="codigo"
+							class="font-mono"
+							campo={form.fields.codigo.as('text', data.producto.codigo)}
+							asterisco
+						/>
+						<FormTexto
+							label="Nombre"
+							id="nombre"
+							contenedor="lg:col-span-2"
+							campo={form.fields.nombre.as('text', data.producto.nombre)}
+							asterisco
+						/>
+						<FormSelect
+							label="Categoría"
+							id="categoria_id"
+							campo={form.fields.categoria_id.as('select', String(data.producto.categoria_id))}
+							vacia="Seleccionar..."
+							lista={categorias}
+						/>
 						{#if autoparte}
-							<FormFieldWrapper label="Tipo de pieza" id="tipo_pieza">
-								<select
-									id="tipo_pieza"
-									class="select"
-									{...form.fields.tipo_pieza.as('select', data.producto.tipo_pieza ?? '')}
-								>
-									<option value="">Sin definir</option>
-									{#each TIPOS_PIEZA as tipo (tipo)}
-										<option value={tipo}>{ETIQUETA_TIPO_PIEZA[tipo]}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
+							<FormSelect
+								label="Tipo de pieza"
+								id="tipo_pieza"
+								campo={form.fields.tipo_pieza.as('select', data.producto.tipo_pieza ?? '')}
+								vacia="Sin definir"
+								opciones={TIPOS_PIEZA}
+								etiquetas={ETIQUETA_TIPO_PIEZA}
+							/>
 						{/if}
 					</div>
 				</Seccion>
 
 				{#if autoparte}
 					<Seccion titulo="Vehículo">
-						<div class="grid gap-4 sm:grid-cols-3">
-							<FormFieldWrapper label="Tipo" id="tipo_vehiculo_id">
-								<select
-									{...form.fields.tipo_vehiculo_id.as(
-										'select',
-										String(data.producto.tipo_vehiculo_id)
-									)}
-									class="select w-full"
-								>
-									<option value="">Seleccionar...</option>
-									{#each tiposVehiculo as tv (tv.id)}
-										<option value={String(tv.id)}>{tv.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							<FormFieldWrapper label="Marca" id="marca_id">
-								<select
-									{...form.fields.marca_id.as('select', String(data.producto.marca_id))}
-									class="select w-full"
-									disabled={!tipoVehiculoActual}
-								>
-									<option value="">Seleccionar...</option>
-									{#each marcas as m (m.id)}
-										<option value={String(m.id)}>
-											{#if m.logo_url}<img
-													src={m.logo_url}
-													alt={m.nombre}
-													class="h-5 w-5 object-contain"
-												/>
-											{/if}
-											{m.nombre}
-										</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							<FormFieldWrapper label="Modelo" id="modelo_id">
-								<select
-									{...form.fields.modelo_id.as('select', String(data.producto.modelo_id))}
-									class="select w-full"
-									disabled={!marcaActual}
-								>
-									<option value="">Seleccionar...</option>
-									{#each marcaActual ? await getModelos(Number(marcaActual)) : [] as mod (mod.id)}
-										<option value={String(mod.id)}>{mod.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-						</div>
-
-						<div class="grid gap-4 sm:grid-cols-2">
-							<FormFieldWrapper
-								label="Año desde"
-								id="anio_desde"
-								error={form.fields.anio_desde.issues()?.[0]?.message}
-							>
-								<input
-									{...form.fields.anio_desde.as('number', data.producto.anio_desde ?? undefined)}
-									id="anio_desde"
-									class="input w-full"
-									min="1900"
-									max="2100"
-									step="1"
-									placeholder="Ej: 2010"
-								/>
-							</FormFieldWrapper>
-							<FormFieldWrapper
-								label="Año hasta"
-								id="anio_hasta"
-								ayuda="Vacío si sigue vigente"
-								error={form.fields.anio_hasta.issues()?.[0]?.message}
-							>
-								<input
-									{...form.fields.anio_hasta.as('number', data.producto.anio_hasta ?? undefined)}
-									id="anio_hasta"
-									class="input w-full"
-									min="1900"
-									max="2100"
-									step="1"
-									placeholder="Ej: 2016"
-								/>
-							</FormFieldWrapper>
-						</div>
-
-						<div class="grid gap-4 sm:grid-cols-2">
-							<FormFieldWrapper label="Tipo de uso" id="tipo_uso_id">
-								<select
-									{...form.fields.tipo_uso_id.as('select', String(data.producto.tipo_uso_id))}
-									class="select w-full"
-								>
-									<option value="">Seleccionar...</option>
-									{#each tiposUso as tu (tu.id)}
-										<option value={String(tu.id)}>{tu.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							{#if tipoUsoSeleccionado?.slug === TIPOS_USO_PRODUCTO.COMPETENCIA}
-								<FormFieldWrapper label="Categoría de competencia" id="categoria_competencia_id">
-									<select
-										{...form.fields.categoria_competencia_id.as(
-											'select',
-											String(data.producto.categoria_competencia_id)
-										)}
-										class="select w-full"
-									>
-										<option value="">Seleccionar...</option>
-										{#each tipoVehiculoActual ? await getCategoriasComp(Number(tipoVehiculoActual)) : [] as cat (cat.id)}
-											<option value={String(cat.id)}>{cat.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
-							{/if}
-						</div>
+						<CamposVehiculo campos={form.fields} inicial={data.producto} />
 					</Seccion>
 				{/if}
 

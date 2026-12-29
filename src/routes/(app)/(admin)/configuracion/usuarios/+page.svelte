@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { mensajeServidor } from '#lib/utils/errores.ts';
+	import { alEnviar, type Enviable } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import {
+		EncabezadoPagina,
 		FormErrors,
 		FormFieldWrapper,
 		Icono,
@@ -11,7 +14,6 @@
 		Table
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaRelativa } from '#lib/utils/fechas.ts';
 	import { getEmpleadosSinUsuario } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { getRoles } from '#lib/modulos/configuracion/roles.remote.ts';
@@ -90,17 +92,17 @@
 {/snippet}
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Usuarios</h1>
-			<p class="text-sm text-suave">
-				Accesos al sistema. Vinculá cada usuario con su empleado para asignarle tareas y trabajos.
-			</p>
-		</div>
-		<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
-			<Icono nombre="mas_simple" /> Nuevo usuario
-		</button>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Usuarios"
+		descripcion="Accesos al sistema. Vinculá cada usuario con su empleado para asignarle tareas y trabajos."
+	>
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
+				<Icono nombre="mas_simple" /> Nuevo usuario
+			</button>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="card overflow-hidden">
 		<Table data={usuarios} header={encabezado} row={fila} emptyMessage="No hay usuarios" />
@@ -122,19 +124,17 @@
 	{#key editando?.id}
 		<form
 			id="usuario-form"
-			{...form.enhance(async (instancia) => {
-				try {
-					if (!(await instancia.submit())) return toast.error('Revisá los datos del usuario');
-					toast.success(editando ? 'Usuario actualizado' : 'Usuario creado');
-					instancia.element.reset();
-					abierto = false;
-				} catch (error) {
-					toast.error(
-						(error as { body?: { message?: string } }).body?.message ??
-							'No se pudo guardar el usuario'
-					);
-				}
-			})}
+			{...form.enhance(
+				alEnviar<Enviable>({
+					exito: () => (editando ? 'Usuario actualizado' : 'Usuario creado'),
+					invalido: 'Revisá los datos del usuario',
+					error: (causa) => mensajeServidor(causa, 'No se pudo guardar el usuario'),
+					despues: (instancia) => {
+						instancia.element.reset();
+						abierto = false;
+					}
+				})
+			)}
 		>
 			{#if editando}<input
 					{...actualizarUsuario

@@ -1,6 +1,8 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
+		EncabezadoPagina,
 		Icono,
 		MenuDesplegable,
 		PageLayout,
@@ -66,14 +68,11 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Impuestos</h1>
-			<p class="text-sm text-suave">
-				Libros de IVA, retenciones y percepciones del mes para el estudio contable
-			</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+	<EncabezadoPagina
+		titulo="Impuestos"
+		descripcion="Libros de IVA, retenciones y percepciones del mes para el estudio contable"
+	>
+		{#snippet acciones()}
 			<div class="join">
 				<button class="btn join-item btn-sm" aria-label="Mes anterior" onclick={() => mover(-1)}>
 					<Icono nombre="izquierda" />
@@ -107,45 +106,33 @@
 					</a>
 				</li>
 			</MenuDesplegable>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Débito fiscal</span>
-			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(p.debito, 'ARS')}</span>
-			<span class="text-xs text-suave">
-				Ventas netas {formatearMoneda(p.ventas_neto, 'ARS')}
-			</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Crédito fiscal</span>
-			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(p.credito, 'ARS')}</span>
-			<span class="text-xs text-suave">
-				Compras netas {formatearMoneda(p.compras_neto, 'ARS')}
-			</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Percepciones y retenciones de IVA</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(p.percepciones + p.retenciones, 'ARS')}
-			</span>
-			<span class="text-xs text-suave">
-				Percepciones {formatearMoneda(p.percepciones, 'ARS')} · retenciones {formatearMoneda(
-					p.retenciones,
-					'ARS'
-				)}
-			</span>
-		</article>
-		<article class={['flex flex-col gap-1 seccion', p.saldo < 0 && 'border-success/40']}>
-			<span class="text-sm text-suave">
-				{p.saldo >= 0 ? 'IVA a pagar' : 'Saldo a favor'}
-			</span>
-			<span class={['text-2xl font-semibold tabular-nums', p.saldo < 0 && 'text-success']}>
-				{formatearMoneda(Math.abs(p.saldo), 'ARS')}
-			</span>
-			<span class="text-xs text-suave"> Estimado, sin saldos de meses anteriores </span>
-		</article>
+		<TarjetaDato etiqueta="Débito fiscal" valor={formatearMoneda(p.debito, 'ARS')}>
+			Ventas netas {formatearMoneda(p.ventas_neto, 'ARS')}
+		</TarjetaDato>
+		<TarjetaDato etiqueta="Crédito fiscal" valor={formatearMoneda(p.credito, 'ARS')}>
+			Compras netas {formatearMoneda(p.compras_neto, 'ARS')}
+		</TarjetaDato>
+		<TarjetaDato
+			etiqueta="Percepciones y retenciones de IVA"
+			valor={formatearMoneda(p.percepciones + p.retenciones, 'ARS')}
+		>
+			Percepciones {formatearMoneda(p.percepciones, 'ARS')} · retenciones {formatearMoneda(
+				p.retenciones,
+				'ARS'
+			)}
+		</TarjetaDato>
+		<TarjetaDato
+			etiqueta={p.saldo >= 0 ? 'IVA a pagar' : 'Saldo a favor'}
+			valor={formatearMoneda(Math.abs(p.saldo), 'ARS')}
+			tono={p.saldo < 0 && 'text-success'}
+			class={p.saldo < 0 && 'border-success/40'}
+		>
+			Estimado, sin saldos de meses anteriores
+		</TarjetaDato>
 	</section>
 
 	<div role="alert" class="alert alert-soft text-sm">

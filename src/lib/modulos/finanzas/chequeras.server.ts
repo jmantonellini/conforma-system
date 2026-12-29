@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, ne, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -9,6 +9,7 @@ import {
 	ordenes_pago,
 	proveedores
 } from '#lib/server/db/schema/index.ts';
+import { cuentaActiva } from './tesoreria.server';
 import { formatearOrdenPago } from './tipos';
 
 type Consulta = Tx | typeof db;
@@ -116,4 +117,64 @@ export async function chequePropioLibre(
 		)
 		.limit(1);
 	if (inutilizado) error(400, `El cheque N° ${cheque.numero} está marcado como inutilizado`);
+}
+
+export async function crearChequeraTx(
+	tx: Tx,
+	data: { cuenta_id: number; desde: number; hasta: number },
+	usuarioId: number
+) {
+	await cuentaActiva(tx, data.cuenta_id, { tipo: 'banco' });
+	const [pisada] = await tx
+		.select({ desde: chequeras.desde, hasta: chequeras.hasta })
+		.from(chequeras)
+		.where(
+			and(
+				eq(chequeras.cuenta_id, data.cuenta_id),
+				lte(chequeras.desde, data.hasta),
+				gte(chequeras.hasta, data.desde)
+			)
+		)
+		.limit(1);
+	if (pisada) {
+		error(400, `Se superpone con la chequera del ${pisada.desde} al ${pisada.hasta}`);
+	}
+	await tx.insert(chequeras).values({ ...data, usuario_id: usuarioId });
+}
+
+export async function eliminarChequeraTx(tx: Consulta, id: number) {
+	const [chequera] = await tx.delete(chequeras).where(eq(chequeras.id, id)).returning();
+	if (!chequera) error(404, 'Chequera no encontrada');
+	return chequera.cuenta_id;
+}
+
+export async function inutilizarChequeTx(
+	tx: Tx,
+	{
+		chequera_id,
+		numero,
+		inutilizado
+	}: { chequera_id: number; numero: number; inutilizado: boolean }
+) {
+	const [chequera] = await tx
+		.select()
+		.from(chequeras)
+		.where(eq(chequeras.id, chequera_id))
+		.for('update');
+	if (!chequera) error(404, 'Chequera no encontrada');
+	if (numero < chequera.desde || numero > chequera.hasta) {
+		error(400, `El ${numero} no es de esta chequera (${chequera.desde} al ${chequera.hasta})`);
+	}
+	if (inutilizado && (await numerosUsados(tx, chequera.cuenta_id)).has(numero)) {
+		error(400, `El cheque N° ${numero} ya está emitido: anulalo desde su pago`);
+	}
+	await tx
+		.update(chequeras)
+		.set({
+			inutilizados: inutilizado
+				? sql`array_append(array_remove(${chequeras.inutilizados}, ${numero}::bigint), ${numero}::bigint)`
+				: sql`array_remove(${chequeras.inutilizados}, ${numero}::bigint)`
+		})
+		.where(eq(chequeras.id, chequera.id));
+	return chequera.cuenta_id;
 }

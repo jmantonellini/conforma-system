@@ -8,7 +8,7 @@ import {
 	productos,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
-import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { requirePermission, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { guardarObjeto } from '#lib/server/almacenamiento.ts';
 import {
 	achicarFoto,
@@ -56,7 +56,7 @@ async function requirePermiso(
 	} catch (error) {
 		const permiteCrear = tipo === ENTIDAD_ADJUNTO.COTIZACION || tipo === ENTIDAD_ADJUNTO.PEDIDO;
 		if (!permiteCrear || accion !== ACCION_ADJUNTO.CREAR) throw error;
-		await requirePermission(tipo, ACCION_ADJUNTO.CREAR);
+		await requirePermission(ENTIDADES_ADJUNTO[tipo].modulo, ACCION_ADJUNTO.CREAR);
 	}
 }
 
@@ -85,6 +85,7 @@ async function entidadExiste(tipo: TipoEntidadAdjunto, id: number) {
 }
 
 export async function POST({ request }) {
+	await requireUsuario('No autorizado');
 	const formData = await request.formData();
 	const tipoValor = formData.get('tipo');
 	const entidadId = Number(formData.get('entidad_id'));

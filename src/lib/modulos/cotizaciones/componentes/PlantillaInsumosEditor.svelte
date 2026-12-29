@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormFieldWrapper, Icono, Modal, SearchSelect } from '#lib/ui/index.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
+	import { FormTexto, Icono, Modal, SearchSelect } from '#lib/ui/index.ts';
 	import { guardarPlantillaInsumos } from '#lib/modulos/cotizaciones/plantillas.remote.ts';
 	import type { PlantillaInsumos } from '#lib/modulos/cotizaciones/tipos.ts';
 	import { getInsumosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Item = {
 		id: number;
@@ -56,22 +56,20 @@
 
 	async function guardar() {
 		if (!valida || guardando) return;
-		guardando = true;
-		try {
-			const guardada = await guardarPlantillaInsumos({
-				id,
-				nombre,
-				descripcion,
-				items: items.map((item) => ({ insumo_id: item.id, cantidad: item.cantidad ?? 0 }))
-			});
-			open = false;
-			if (onGuardada) onGuardada(guardada);
-			else toast.success(id ? 'Plantilla actualizada' : 'Plantilla creada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar la plantilla'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar la plantilla', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const guardada = await guardarPlantillaInsumos({
+					id,
+					nombre,
+					descripcion,
+					items: items.map((item) => ({ insumo_id: item.id, cantidad: item.cantidad ?? 0 }))
+				});
+				open = false;
+				if (onGuardada) onGuardada(guardada);
+				else toast.success(id ? 'Plantilla actualizada' : 'Plantilla creada');
+			}
+		);
 	}
 </script>
 
@@ -87,18 +85,15 @@
 		onclick: guardar
 	}}
 >
-	<FormFieldWrapper label="Nombre" id="plantilla-nombre" required>
-		<input
-			id="plantilla-nombre"
-			class="input"
-			maxlength="120"
-			placeholder="Ej.: Escape completo, materiales base"
-			bind:value={nombre}
-		/>
-	</FormFieldWrapper>
-	<FormFieldWrapper label="Descripción (opcional)" id="plantilla-descripcion">
-		<input id="plantilla-descripcion" class="input" bind:value={descripcion} />
-	</FormFieldWrapper>
+	<FormTexto
+		label="Nombre"
+		id="plantilla-nombre"
+		maxlength={120}
+		placeholder="Ej.: Escape completo, materiales base"
+		bind:value={nombre}
+		asterisco
+	/>
+	<FormTexto label="Descripción (opcional)" id="plantilla-descripcion" bind:value={descripcion} />
 
 	<SearchSelect
 		id="plantilla-agregar"

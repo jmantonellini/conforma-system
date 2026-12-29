@@ -41,6 +41,7 @@ export const facturas = pgTable(
 		tipo: text('tipo', { enum: TIPOS_FACTURA }).notNull(),
 		punto_venta: integer('punto_venta').notNull(),
 		numero: integer('numero'),
+		numero_intentado: integer('numero_intentado'),
 		fecha: fecha('fecha').notNull(),
 		concepto: integer('concepto').notNull().default(3),
 		fecha_servicio_desde: fecha('fecha_servicio_desde'),

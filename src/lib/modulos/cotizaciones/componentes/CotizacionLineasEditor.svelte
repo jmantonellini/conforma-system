@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
@@ -16,6 +16,7 @@
 	} from '#lib/utils/precios.ts';
 	import {
 		insumosAsociados,
+		sumarLineas,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type LineaInicial,
@@ -131,13 +132,7 @@
 	}
 
 	let lineas = $derived.by(cargarLineasIniciales);
-	let totalBase = $derived(
-		redondearPrecio(
-			lineas
-				.filter((linea) => linea.visible_cliente)
-				.reduce((suma, linea) => suma + linea.cantidad * linea.precio_unitario, 0)
-		)
-	);
+	let totalBase = $derived(sumarLineas(lineas));
 	let importeDescuento = $derived(redondearPrecio(totalBase * (descuentoGlobal / 100)));
 	let baseImponible = $derived(redondearPrecio(totalBase - importeDescuento));
 	let importeIva = $derived(incluirIva ? calcularIva21(baseImponible) : 0);
@@ -162,35 +157,33 @@
 	}
 
 	async function guardarCotizacion() {
-		guardando = true;
-		try {
-			await cotizarCotizacion({
-				cotizacion_id: cotizacionId,
-				validez_dias: Number(validezDias) || 15,
-				precio_total: totalFinal,
-				descuento_global_porcentaje: descuentoGlobal,
-				incluir_iva: incluirIva,
-				condiciones_pago: condicionesPago.trim(),
-				lineas: lineas.map((linea) => ({
-					visible_cliente: linea.visible_cliente,
-					producto_id: linea.producto_id || undefined,
-					insumo_id: linea.insumo_id ? Number(linea.insumo_id) : undefined,
-					nuevo_insumo: linea.nuevo_insumo,
-					descripcion: linea.descripcion || '',
-					cantidad: Number(linea.cantidad) || 1,
-					precio_unitario: Number(linea.precio_unitario) || 0,
-					precio_lista_unitario: Number(linea.precio_lista_unitario) || 0,
-					insumos_asociados: insumosAsociados(linea),
-					costo_materiales: redondearPrecio(Number(linea.costo_materiales) || 0)
-				}))
-			});
-			toast.success('Cotización guardada');
-			await refreshAll();
-		} catch (error) {
-			toast.error(mensajeError(error, 'Error al guardar la cotización'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'Error al guardar la cotización', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await cotizarCotizacion({
+					cotizacion_id: cotizacionId,
+					validez_dias: Number(validezDias) || 15,
+					precio_total: totalFinal,
+					descuento_global_porcentaje: descuentoGlobal,
+					incluir_iva: incluirIva,
+					condiciones_pago: condicionesPago.trim(),
+					lineas: lineas.map((linea) => ({
+						visible_cliente: linea.visible_cliente,
+						producto_id: linea.producto_id || undefined,
+						insumo_id: linea.insumo_id ? Number(linea.insumo_id) : undefined,
+						nuevo_insumo: linea.nuevo_insumo,
+						descripcion: linea.descripcion || '',
+						cantidad: Number(linea.cantidad) || 1,
+						precio_unitario: Number(linea.precio_unitario) || 0,
+						precio_lista_unitario: Number(linea.precio_lista_unitario) || 0,
+						insumos_asociados: insumosAsociados(linea),
+						costo_materiales: redondearPrecio(Number(linea.costo_materiales) || 0)
+					}))
+				});
+				toast.success('Cotización guardada');
+				await refreshAll();
+			}
+		);
 	}
 </script>
 
@@ -206,9 +199,7 @@
 	{categoriasInsumo}
 	{unidadesInsumo}
 	{bloqueada}
-	contexto="cotización"
 	{descuentoGlobal}
-	{totalBase}
 	{importeDescuento}
 	{incluirIva}
 	{importeIva}

@@ -1,22 +1,13 @@
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
-import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { cantidad, datosEmpresa, unir } from '#lib/server/pdf/comercial.ts';
 import { formatearCuit } from '#lib/utils/cuit.ts';
 import { redondearPrecio } from '#lib/utils/precios.ts';
 import { obtenerOrdenCompra } from './compras.server';
 import { renderizarOrdenCompra } from './pdf/orden';
 import { ESTADO_ORDEN_COMPRA } from './tipos';
 
-const unir = (partes: (string | null | undefined | false)[], separador = ', ') =>
-	partes
-		.map((parte) => (parte || '').trim())
-		.filter(Boolean)
-		.join(separador);
-
-const cantidad = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
-
 export async function generarPdfOrdenCompra(id: number, conImportes: boolean) {
 	const [orden, empresa] = await Promise.all([obtenerOrdenCompra(id), obtenerEmpresa()]);
-	const logo = await logoEmpresa(empresa?.logo_key);
 	const proveedor = orden.proveedor;
 
 	const pdf = await renderizarOrdenCompra({
@@ -35,14 +26,7 @@ export async function generarPdfOrdenCompra(id: number, conImportes: boolean) {
 			? unir([orden.responsable.nombre, orden.responsable.apellido], ' ')
 			: null,
 		total: orden.total,
-		empresa: {
-			razonSocial: empresa?.razon_social || 'Conforma',
-			cuit: empresa?.cuit ? formatearCuit(empresa.cuit) : null,
-			direccion: empresa?.direccion ?? null,
-			telefono: empresa?.telefono ?? null,
-			email: empresa?.email ?? null,
-			logo
-		},
+		empresa: await datosEmpresa(empresa),
 		proveedor: {
 			razonSocial: proveedor.razon_social,
 			cuit: proveedor.cuit ? formatearCuit(proveedor.cuit) : null,

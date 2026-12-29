@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import { FormErrors, Modal } from '#lib/ui/index.ts';
 	import { guardarEntregaPedido } from '#lib/modulos/pedidos/entrega.remote.ts';
 	import CamposEntrega from '#lib/modulos/pedidos/componentes/CamposEntrega.svelte';
 	import type { DatosEntrega, OrigenEntrega } from '#lib/modulos/ventas/trabajo.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { can } from '#lib/utils/permissions.ts';
 
 	let {
@@ -34,12 +34,7 @@
 	accion={{ etiqueta: 'Guardar', form: 'entrega-form', pendiente: !!form.pending }}
 >
 	<form
-		{...form.enhance(async (f) => {
-			if (await f.submit()) {
-				toast.success('Datos de entrega guardados');
-				cerrar();
-			}
-		})}
+		{...form.enhance(alEnviar({ exito: 'Datos de entrega guardados', despues: cerrar }))}
 		id="entrega-form"
 		class="flex flex-col gap-4"
 	>

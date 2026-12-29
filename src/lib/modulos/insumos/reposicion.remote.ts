@@ -1,19 +1,16 @@
-import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import {
-	depositos,
-	grupos_reposicion,
-	insumos,
-	nombreInsumo,
-	reglas_reposicion
-} from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { crearOrdenesReposicionTx } from '#lib/modulos/compras/reposicion.server.ts';
 import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
-import { guardarGrupoTx, guardarReglaTx } from './reposicion-reglas.server';
+import {
+	eliminarReglaTx,
+	guardarGrupoTx,
+	guardarReglaTx,
+	gruposReposicion,
+	reposicionDeInsumo
+} from './reposicion-reglas.server';
 import { situacionReposicion } from './reposicion.server';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
@@ -35,71 +32,12 @@ export const getResumenReposicion = query(async () => {
 
 export const getGruposReposicion = query(async () => {
 	await requirePermission('insumos', 'view');
-	return db
-		.select({
-			id: grupos_reposicion.id,
-			nombre: grupos_reposicion.nombre,
-			unidad_id: grupos_reposicion.unidad_id
-		})
-		.from(grupos_reposicion)
-		.orderBy(asc(grupos_reposicion.nombre));
+	return gruposReposicion(db);
 });
 
 export const getReposicionInsumo = query(id, async (insumoId) => {
 	await requirePermission('insumos', 'view');
-	const [insumo] = await db
-		.select({
-			unidad_id: insumos.unidad_id,
-			grupo_id: grupos_reposicion.id,
-			grupo: grupos_reposicion.nombre
-		})
-		.from(insumos)
-		.leftJoin(grupos_reposicion, eq(grupos_reposicion.id, insumos.grupo_reposicion_id))
-		.where(eq(insumos.id, insumoId))
-		.limit(1);
-	if (!insumo) error(404, 'Insumo no encontrado');
-	const [reglas, companeros] = await Promise.all([
-		db
-			.select({
-				id: reglas_reposicion.id,
-				grupo_id: reglas_reposicion.grupo_id,
-				deposito_id: depositos.id,
-				deposito: depositos.nombre,
-				minimo: reglas_reposicion.minimo,
-				maximo: reglas_reposicion.maximo,
-				multiplo: reglas_reposicion.multiplo
-			})
-			.from(reglas_reposicion)
-			.innerJoin(depositos, eq(depositos.id, reglas_reposicion.deposito_id))
-			.where(
-				and(
-					eq(depositos.activo, true),
-					insumo.grupo_id
-						? sql`(${reglas_reposicion.insumo_id} = ${insumoId} or ${reglas_reposicion.grupo_id} = ${insumo.grupo_id})`
-						: eq(reglas_reposicion.insumo_id, insumoId)
-				)
-			)
-			.orderBy(asc(depositos.nombre), asc(reglas_reposicion.id)),
-		insumo.grupo_id
-			? db
-					.select({ id: insumos.id, nombre: nombreInsumo })
-					.from(insumos)
-					.where(
-						and(
-							eq(insumos.grupo_reposicion_id, insumo.grupo_id),
-							eq(insumos.activo, true),
-							ne(insumos.id, insumoId)
-						)
-					)
-					.orderBy(asc(insumos.codigo))
-			: []
-	]);
-	return {
-		unidad_id: insumo.unidad_id,
-		grupo: insumo.grupo_id ? { id: insumo.grupo_id, nombre: insumo.grupo ?? '' } : null,
-		reglas,
-		companeros
-	};
+	return reposicionDeInsumo(db, insumoId);
 });
 
 function refrescar(insumoId: number) {
@@ -129,7 +67,7 @@ export const eliminarReglaReposicion = command(
 	v.object({ id, insumo_id: id }),
 	async ({ id: reglaId, insumo_id }) => {
 		await requirePermission('insumos', 'edit');
-		await db.delete(reglas_reposicion).where(eq(reglas_reposicion.id, reglaId));
+		await db.transaction((tx) => eliminarReglaTx(tx, reglaId));
 		refrescar(insumo_id);
 		return { success: true };
 	}

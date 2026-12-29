@@ -8,9 +8,11 @@
 	let { libro, id }: { libro: Libro; id: number } = $props();
 
 	let abierto = $state(false);
-</script>
 
-<button type="button" class="btn btn-sm" onclick={() => (abierto = true)}>Ver asiento</button>
+	export function abrir() {
+		abierto = true;
+	}
+</script>
 
 <Modal bind:open={abierto} titulo="Asiento contable" ancho="lg">
 	{@const consulta = getAsiento({ libro, id })}

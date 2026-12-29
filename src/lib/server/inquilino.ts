@@ -14,6 +14,7 @@ export type Inquilino =
 	| { tipo: 'inexistente'; subdominio: string };
 
 const VIGENCIA_MS = 60_000;
+const MAXIMO_GUARDADOS = 1000;
 const cache = new Map<string, { empresa: EmpresaDelHost | null; vence: number }>();
 
 export const olvidarSubdominios = () => cache.clear();
@@ -29,6 +30,7 @@ async function buscarPorSubdominio(subdominio: string) {
 			.limit(1)
 	);
 	const valor = empresa ? { ...empresa, subdominio } : null;
+	if (cache.size >= MAXIMO_GUARDADOS) cache.delete(cache.keys().next().value!);
 	cache.set(subdominio, { empresa: valor, vence: Date.now() + VIGENCIA_MS });
 	return valor;
 }

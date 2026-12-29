@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormTexto, FormFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { corregirChequePropio, reponerCheque } from '../pagos.remote';
 
 	type Cheque = { id: number; numero: string; fecha_pago: Date; electronico: boolean };
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let modo = $state<'corregir' | 'reponer'>('corregir');
 	let chequeId = $state(0);
 	let anterior = $state('');
@@ -28,19 +28,13 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
-		guardando = true;
-		try {
+		await envio.intentar({ error: 'No se pudo guardar el cheque' }, async () => {
 			const datos = { cheque_id: chequeId, numero, fecha_pago: fechaPago, electronico };
 			if (modo === 'corregir') await corregirChequePropio(datos);
 			else await reponerCheque(datos);
 			toast.success(modo === 'corregir' ? 'Cheque corregido' : 'Cheque repuesto');
 			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el cheque'));
-		} finally {
-			guardando = false;
-		}
+		});
 	}
 </script>
 
@@ -53,27 +47,19 @@
 	accion={{
 		etiqueta: modo === 'corregir' ? 'Guardar' : 'Reponer',
 		form: 'cheque-propio-form',
-		pendiente: guardando
+		pendiente: envio.activo
 	}}
 >
 	<form id="cheque-propio-form" onsubmit={guardar}>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper
+			<FormTexto
 				label={modo === 'corregir' ? 'Número' : 'Número nuevo'}
-				id="cheque-numero"
 				required
-			>
-				<input
-					id="cheque-numero"
-					class="input font-mono"
-					required
-					maxlength="30"
-					bind:value={numero}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Fecha de pago" id="cheque-fecha" required>
-				<CampoFecha id="cheque-fecha" required bind:value={fechaPago} />
-			</FormFieldWrapper>
+				class="font-mono"
+				maxlength={30}
+				bind:value={numero}
+			/>
+			<FormFecha label="Fecha de pago" required bind:value={fechaPago} />
 		</div>
 		<label class="label gap-2 text-sm">
 			<input type="checkbox" class="checkbox checkbox-sm" bind:checked={electronico} />

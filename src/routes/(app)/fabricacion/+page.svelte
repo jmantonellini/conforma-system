@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -31,7 +32,6 @@
 	} from '#lib/modulos/fabricacion/tipos.ts';
 	import { leerFiltrosFabricacion } from '#lib/modulos/fabricacion/filtros.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '#lib/modulos/ventas/trabajo.ts';
 	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
 
@@ -46,16 +46,17 @@
 	let preparando = $state(false);
 
 	async function imprimir() {
-		preparando = true;
-		try {
-			hoja = await getTrabajosPendientes();
-			await tick();
-			window.print();
-		} catch {
-			toast.error('No se pudo armar la hoja de pendientes');
-		} finally {
-			preparando = false;
-		}
+		await intentar(
+			{
+				error: () => 'No se pudo armar la hoja de pendientes',
+				pendiente: (activo) => (preparando = activo)
+			},
+			async () => {
+				hoja = await getTrabajosPendientes();
+				await tick();
+				window.print();
+			}
+		);
 	}
 </script>
 

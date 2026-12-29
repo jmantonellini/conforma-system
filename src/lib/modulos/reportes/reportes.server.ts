@@ -14,6 +14,7 @@ import {
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { aliasedTable } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
+import { diaPrometido } from '#lib/modulos/pedidos/fecha-prometida.server.ts';
 import {
 	contactos,
 	cotizaciones,
@@ -109,7 +110,7 @@ const saldoPedido = usdPedido(
 	), 0)`
 );
 const sumaUsd = (expresion: SQL) => sql<number>`coalesce(sum(${expresion}), 0)`.mapWith(Number);
-const atrasado = sql`(${pedidos.fecha_entrega_prometida} AT TIME ZONE ${ZONA_HORARIA})::date < (now() AT TIME ZONE ${ZONA_HORARIA})::date`;
+const atrasado = sql`${diaPrometido} < (now() AT TIME ZONE ${ZONA_HORARIA})::date`;
 const enCartera = and(eq(estadoPedido.es_final, false), eq(pedidos.historico, false));
 
 function sumarSeries(...listas: { grupo: string; valor: unknown }[][]) {

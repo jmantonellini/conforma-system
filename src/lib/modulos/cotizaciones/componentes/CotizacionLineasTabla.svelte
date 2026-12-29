@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CotizacionLineaFila from '#lib/modulos/cotizaciones/componentes/CotizacionLineaFila.svelte';
 	import type {
+		AccionesLinea,
 		InsumoOpcion,
 		LineaEdicion,
 		ProductoOpcion
@@ -13,27 +14,13 @@
 		bloqueada: boolean;
 		moneda?: Moneda;
 		productos: ProductoOpcion[];
-		onBuscarProducto?: (search: string) => Promise<void>;
 		insumos: InsumoOpcion[];
 		descuentoGlobal: number;
 		totalBase: number;
 		importeDescuento: number;
 		incluirIva: boolean;
 		importeIva: number;
-		onAgregarInsumoAsociado: (lineaId: number, insumoId: number, cantidad: number) => void;
-		onQuitarInsumoAsociado: (lineaId: number, indice: number) => void;
-		onCargarPlantilla?: (lineaId: number) => void;
-		onEliminar: (lineaId: number) => void;
-		onSeleccionarProducto: (lineaId: number, productoId: string) => void;
-		onSeleccionarInsumo: (lineaId: number, insumoId: string) => void;
-		onActualizarCantidad: (lineaId: number, cantidad: number) => void;
-		onActualizarDescripcion: (lineaId: number, descripcion: string) => void;
-		onActualizarPrecio: (lineaId: number, precio: string) => void;
-		onCambiarVisibilidad: (lineaId: number, visible: boolean) => void;
-		onActualizarCostoInterno: (lineaId: number, costo: number) => void;
-		onActualizarMargen: (lineaId: number, margen: string) => void;
-		onCrearProducto?: (lineaId: number, texto: string) => void;
-		onCrearInsumo?: (lineaId: number, texto: string) => void;
+		acciones: AccionesLinea;
 	};
 
 	let {
@@ -41,27 +28,13 @@
 		bloqueada,
 		moneda = 'USD',
 		productos,
-		onBuscarProducto,
 		insumos,
 		descuentoGlobal,
 		totalBase,
 		importeDescuento,
 		incluirIva,
 		importeIva,
-		onAgregarInsumoAsociado,
-		onQuitarInsumoAsociado,
-		onCargarPlantilla,
-		onEliminar,
-		onSeleccionarProducto,
-		onSeleccionarInsumo,
-		onActualizarCantidad,
-		onActualizarDescripcion,
-		onActualizarPrecio,
-		onCambiarVisibilidad,
-		onActualizarCostoInterno,
-		onActualizarMargen,
-		onCrearProducto,
-		onCrearInsumo
+		acciones
 	}: Props = $props();
 </script>
 
@@ -87,22 +60,8 @@
 					{moneda}
 					cantidadLineas={lineas.length}
 					{productos}
-					{onBuscarProducto}
 					{insumos}
-					{onEliminar}
-					{onSeleccionarProducto}
-					{onSeleccionarInsumo}
-					{onActualizarCantidad}
-					{onActualizarDescripcion}
-					{onActualizarPrecio}
-					{onCambiarVisibilidad}
-					{onActualizarCostoInterno}
-					{onActualizarMargen}
-					{onAgregarInsumoAsociado}
-					{onQuitarInsumoAsociado}
-					{onCargarPlantilla}
-					{onCrearProducto}
-					{onCrearInsumo}
+					{acciones}
 				/>
 			{/each}
 			{#if descuentoGlobal > 0}

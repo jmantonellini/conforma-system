@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import {
 		EncabezadoDetalle,
 		FormActions,
 		FormErrors,
+		FormSelect,
+		FormTexto,
 		FormFieldWrapper,
 		PageLayout
 	} from '#lib/ui/index.ts';
 	import FormDireccion from '#lib/ui/FormDireccion.svelte';
+	import CamposProveedor from '#lib/modulos/contactos/componentes/CamposProveedor.svelte';
 	import FormEntregaContacto from '#lib/modulos/contactos/componentes/FormEntregaContacto.svelte';
 	import { crearContacto, obtenerDatosCuitARCA } from '#lib/modulos/contactos/contactos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
@@ -139,16 +143,16 @@
 		volver={{ href: '/contactos', etiqueta: 'Contactos' }}
 	/>
 	<form
-		{...form.enhance(async (instance) => {
-			try {
-				if (await instance.submit()) {
+		{...form.enhance(
+			alEnviar({
+				invalido: 'Revisá los datos del contacto',
+				error: () => 'No se pudo crear el contacto',
+				despues: () => {
 					resetearFormulario();
 					toast.success('Contacto creado');
-				} else toast.error('Revisá los datos del contacto');
-			} catch {
-				toast.error('No se pudo crear el contacto');
-			}
-		})}
+				}
+			})
+		)}
 		class="space-y-6"
 	>
 		<fieldset class="fieldset seccion">
@@ -168,36 +172,34 @@
 						onblur={consultarCuit}
 					/>
 				</FormFieldWrapper>
-				<FormFieldWrapper id="dni" label="DNI" ayuda="Para clientes sin CUIT.">
-					<input id="dni" class="input" inputmode="numeric" {...form.fields.dni.as('text', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="razon_social" label="Razón social" required>
-					<input id="razon_social" class="input" {...form.fields.razon_social.as('text', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="email" label="Email">
-					<input class="input" {...form.fields.email.as('email', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="nombre" label="Nombre">
-					<input class="input" {...form.fields.nombre.as('text', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="apellido" label="Apellido">
-					<input class="input" {...form.fields.apellido.as('text', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="telefono" label="Teléfono">
-					<input class="input" {...form.fields.telefono.as('text', '')} />
-				</FormFieldWrapper>
-				<FormFieldWrapper id="rol" label="Rol comercial" required>
-					<select
-						class="select"
-						required
-						{...form.fields.rol.as('select', rol)}
-						onchange={(event) => (rol = event.currentTarget.value as typeof rolInicial)}
-					>
-						<option value="ninguno">Sin rol comercial</option>
-						<option value="cliente">Cliente</option>
-						<option value="proveedor">Proveedor</option>
-					</select>
-				</FormFieldWrapper>
+				<FormTexto
+					id="dni"
+					label="DNI"
+					ayuda="Para clientes sin CUIT."
+					inputmode="numeric"
+					campo={form.fields.dni.as('text', '')}
+				/>
+				<FormTexto
+					id="razon_social"
+					label="Razón social"
+					campo={form.fields.razon_social.as('text', '')}
+					asterisco
+				/>
+				<FormTexto id="email" label="Email" campo={form.fields.email.as('email', '')} />
+				<FormTexto id="nombre" label="Nombre" campo={form.fields.nombre.as('text', '')} />
+				<FormTexto id="apellido" label="Apellido" campo={form.fields.apellido.as('text', '')} />
+				<FormTexto id="telefono" label="Teléfono" campo={form.fields.telefono.as('text', '')} />
+				<FormSelect
+					id="rol"
+					label="Rol comercial"
+					campo={form.fields.rol.as('select', rol)}
+					onchange={(event) => (rol = event.currentTarget.value as typeof rolInicial)}
+					required
+				>
+					<option value="ninguno">Sin rol comercial</option>
+					<option value="cliente">Cliente</option>
+					<option value="proveedor">Proveedor</option>
+				</FormSelect>
 				<FormFieldWrapper id="es_distribuidor" label="Distribuidor">
 					<label class="label cursor-pointer justify-start gap-3">
 						<input
@@ -220,31 +222,16 @@
 							bind:value={porcentajeCompensacion}
 						/>
 					</FormFieldWrapper>
-					<FormFieldWrapper id="saldo_disponible" label="Saldo disponible">
-						<input
-							class="input"
-							min="0"
-							step="0.01"
-							{...form.fields.saldo_disponible.as('number', 0)}
-						/>
-					</FormFieldWrapper>
+					<FormTexto
+						id="saldo_disponible"
+						label="Saldo disponible"
+						min="0"
+						step="0.01"
+						campo={form.fields.saldo_disponible.as('number', 0)}
+					/>
 				{/if}
 				{#if rol === 'proveedor'}
-					<FormFieldWrapper id="codigo" label="Código de proveedor">
-						<input class="input" {...form.fields.codigo.as('text', '')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper id="contacto_nombre" label="Contacto de compras">
-						<input class="input" {...form.fields.contacto_nombre.as('text', '')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper id="contacto_email" label="Email de compras">
-						<input class="input" {...form.fields.contacto_email.as('email', '')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper id="contacto_telefono" label="Teléfono de compras">
-						<input class="input" {...form.fields.contacto_telefono.as('text', '')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper id="condiciones_pago" label="Condiciones de pago">
-						<input class="input" {...form.fields.condiciones_pago.as('text', '')} />
-					</FormFieldWrapper>
+					<CamposProveedor campos={form.fields} />
 				{/if}
 			</div>
 		</fieldset>

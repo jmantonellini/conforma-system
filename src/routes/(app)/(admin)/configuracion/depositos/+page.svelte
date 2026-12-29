@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import {
 		EncabezadoPagina,
 		FormFieldWrapper,
@@ -6,7 +8,8 @@
 		MenuDesplegable,
 		Modal,
 		PageLayout,
-		Table
+		Table,
+		FormTexto
 	} from '#lib/ui/index.ts';
 	import {
 		eliminarDeposito,
@@ -16,14 +19,13 @@
 	} from '#lib/modulos/insumos/depositos.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Deposito = Awaited<ReturnType<typeof getDepositos>>[number];
 
 	const depositos = $derived(await getDepositos());
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let editando = $state<Deposito | null>(null);
 	let codigo = $state('');
 	let nombre = $state('');
@@ -41,9 +43,7 @@
 
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
-		if (guardando) return;
-		guardando = true;
-		try {
+		await envio.intentar({ error: 'No se pudo guardar el depósito' }, async () => {
 			await guardarDeposito({
 				id: editando?.id,
 				codigo,
@@ -53,20 +53,14 @@
 			});
 			toast.success(editando ? 'Depósito actualizado' : 'Depósito creado');
 			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el depósito'));
-		} finally {
-			guardando = false;
-		}
+		});
 	}
 
 	async function predeterminar(deposito: Deposito) {
-		try {
+		await intentar({ error: 'No se pudo cambiar el depósito predeterminado' }, async () => {
 			await marcarDepositoPredeterminado(deposito.id);
 			toast.success(`${deposito.nombre} es el depósito predeterminado`);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar el depósito predeterminado'));
-		}
+		});
 	}
 </script>
 
@@ -143,21 +137,20 @@
 	accion={{
 		etiqueta: editando ? 'Guardar cambios' : 'Crear depósito',
 		form: 'deposito-form',
-		pendiente: guardando,
+		pendiente: envio.activo,
 		deshabilitada: !codigo.trim() || !nombre.trim()
 	}}
 >
 	<form id="deposito-form" class="modal-cuerpo" onsubmit={guardar}>
 		<div class="grid gap-bloque sm:grid-cols-3">
-			<FormFieldWrapper id="deposito-codigo" label="Código" required>
-				<input
-					id="deposito-codigo"
-					class="input w-full font-mono uppercase"
-					maxlength="12"
-					placeholder="CBA"
-					bind:value={codigo}
-				/>
-			</FormFieldWrapper>
+			<FormTexto
+				label="Código"
+				asterisco
+				class="w-full font-mono uppercase"
+				maxlength={12}
+				placeholder="CBA"
+				bind:value={codigo}
+			/>
 			<FormFieldWrapper class="sm:col-span-2" id="deposito-nombre" label="Nombre" required>
 				<input
 					id="deposito-nombre"
@@ -168,9 +161,7 @@
 				/>
 			</FormFieldWrapper>
 		</div>
-		<FormFieldWrapper id="deposito-direccion" label="Dirección">
-			<input id="deposito-direccion" class="input w-full" maxlength="200" bind:value={direccion} />
-		</FormFieldWrapper>
+		<FormTexto label="Dirección" class="w-full" maxlength={200} bind:value={direccion} />
 		{#if !editando?.predeterminado}
 			<label class="label gap-2 text-base-content">
 				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={activo} />

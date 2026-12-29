@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -12,7 +13,6 @@
 	} from '#lib/modulos/insumos/reposicion.ts';
 	import { textoPresentacion } from '#lib/modulos/insumos/presentaciones.ts';
 	import { contienePalabras } from '#lib/utils/busqueda.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 
@@ -68,32 +68,30 @@
 
 	async function crear() {
 		if (creando || !marcadas.length) return;
-		creando = true;
-		try {
-			const { ordenes } = await crearOrdenesReposicion(
-				marcadas.map((regla) => ({
-					regla_id: regla.id,
-					insumo_id: insumoDe(regla).id,
-					cantidad: cantidadDe(regla)
-				}))
-			);
-			elegidas = {};
-			cantidades = {};
-			toast.success(
-				ordenes.length === 1
-					? `${ordenes[0].codigo} creada en borrador`
-					: `${ordenes.length} órdenes creadas en borrador, una por proveedor`
-			);
-			await goto(
-				ordenes.length === 1
-					? resolve(`compras/${ordenes[0].id}`)
-					: resolve('compras?estado=borrador')
-			);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudieron crear las órdenes'));
-		} finally {
-			creando = false;
-		}
+		await intentar(
+			{ error: 'No se pudieron crear las órdenes', pendiente: (activo) => (creando = activo) },
+			async () => {
+				const { ordenes } = await crearOrdenesReposicion(
+					marcadas.map((regla) => ({
+						regla_id: regla.id,
+						insumo_id: insumoDe(regla).id,
+						cantidad: cantidadDe(regla)
+					}))
+				);
+				elegidas = {};
+				cantidades = {};
+				toast.success(
+					ordenes.length === 1
+						? `${ordenes[0].codigo} creada en borrador`
+						: `${ordenes.length} órdenes creadas en borrador, una por proveedor`
+				);
+				await goto(
+					ordenes.length === 1
+						? resolve(`compras/${ordenes[0].id}`)
+						: resolve('compras?estado=borrador')
+				);
+			}
+		);
 	}
 </script>
 

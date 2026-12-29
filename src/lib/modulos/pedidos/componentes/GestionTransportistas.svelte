@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { RETIRA_EN_FABRICA } from '#lib/modulos/ventas/trabajo.ts';
 	import {
 		agregarTransportista,
@@ -23,17 +23,13 @@
 	}
 
 	async function ejecutar(accion: () => Promise<unknown>, exito: string) {
-		ocupado = true;
-		try {
-			await accion();
-			toast.success(exito);
-			return true;
-		} catch (causa) {
-			toast.error(mensajeError(causa, 'No se pudo guardar el transportista'));
-			return false;
-		} finally {
-			ocupado = false;
-		}
+		return intentar(
+			{ error: 'No se pudo guardar el transportista', pendiente: (activo) => (ocupado = activo) },
+			async () => {
+				await accion();
+				toast.success(exito);
+			}
+		);
 	}
 
 	async function agregar(evento: SubmitEvent) {

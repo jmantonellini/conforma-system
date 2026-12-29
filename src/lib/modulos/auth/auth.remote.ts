@@ -1,40 +1,20 @@
 import { command, form, getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { comoSistema } from '#lib/server/db/contexto.ts';
-import { admiteEmpresa } from '#lib/server/inquilino.ts';
 import { usuarios, sesiones, feedback } from '#lib/server/db/schema/index.ts';
-import { eq, sql } from 'drizzle-orm';
-import bcrypt from 'bcryptjs';
-import { error } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
 import { LoginSchema } from './auth.schema';
+import { verificarCredenciales } from './ingreso.server';
 import * as v from 'valibot';
 
 export const login = form(LoginSchema, async (data) => {
 	const event = getRequestEvent();
 
-	const [user] = await comoSistema(() =>
-		db
-			.select()
-			.from(usuarios)
-			.where(sql`lower(${usuarios.username}) = ${data.username}`)
-			.limit(1)
-	);
-
-	const motivo = !user
-		? 'usuario inexistente'
-		: !admiteEmpresa(event.locals.inquilino ?? { tipo: 'libre' }, user.empresa_id)
-			? 'usuario de otra empresa'
-			: !user.activo
-				? 'usuario inactivo'
-				: !(await bcrypt.compare(data.password, user.password_hash))
-					? 'contraseña incorrecta'
-					: null;
-	if (motivo) {
-		console.warn(
-			`[login] Rechazado "${data.username}": ${motivo} (ip ${event.request.headers.get('cf-connecting-ip') ?? event.getClientAddress()})`
-		);
-		error(400, 'Credenciales inválidas');
-	}
+	const user = await verificarCredenciales({
+		...data,
+		inquilino: event.locals.inquilino ?? { tipo: 'libre' },
+		ip: event.request.headers.get('cf-connecting-ip') ?? event.getClientAddress()
+	});
 
 	const sessionId = crypto.randomUUID();
 	const expiresAt = new Date();

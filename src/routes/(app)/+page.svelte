@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { EstadoBadge, Icono, PageLayout, Persona, Seccion } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { avisoVencimiento, formatearFecha } from '#lib/utils/fechas.ts';
 	import { getOrdenesFabricacion } from '#lib/modulos/fabricacion/fabricacion-consultas.remote.ts';
@@ -54,12 +54,12 @@
 	});
 
 	async function completar(id: number) {
-		try {
-			await moverTarea({ id, estado: EstadosTarea.COMPLETADA });
-			toast.success('Tarea completada');
-		} catch {
-			toast.error('No se pudo completar la tarea');
-		}
+		await intentar(
+			{ exito: 'Tarea completada', error: () => 'No se pudo completar la tarea' },
+			async () => {
+				await moverTarea({ id, estado: EstadosTarea.COMPLETADA });
+			}
+		);
 	}
 </script>
 

@@ -18,3 +18,7 @@ export function mensajeError(error: unknown, alternativo = 'Ocurrió un error in
 	}
 	return alternativo;
 }
+
+export function mensajeServidor(error: unknown, alternativo: string) {
+	return (error as { body?: { message?: string } }).body?.message ?? alternativo;
+}

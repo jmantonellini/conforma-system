@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { db } from '#lib/server/db/index.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	productos,
 	adjuntos,
@@ -38,8 +39,7 @@ import {
 import { ocultar, requirePermission } from '#lib/server/auth/permissions.ts';
 import {
 	parsearRecetaProducto,
-	sincronizarRecetaProducto,
-	validarComponentes
+	sincronizarRecetaProducto
 } from '#lib/modulos/productos/receta.server.ts';
 import type { TipoPieza } from '#lib/modulos/productos/tipos.ts';
 import { generarCodigoProductoUnico } from '#lib/modulos/productos/codigo.server.ts';
@@ -332,8 +332,8 @@ export async function getProductoByIdService(id: number) {
 	};
 }
 
-export async function getProductoInsumosService(productoId: number) {
-	return await db
+const insumosDeReceta = (productoId: number) =>
+	db
 		.select({
 			id: producto_insumos.id,
 			insumo_id: producto_insumos.insumo_id,
@@ -349,7 +349,6 @@ export async function getProductoInsumosService(productoId: number) {
 		.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
 		.where(eq(producto_insumos.producto_id, productoId))
 		.orderBy(producto_insumos.orden);
-}
 
 export async function getProductoConRecetaService(productoId: number) {
 	const [producto] = await db.select().from(productos).where(eq(productos.id, productoId)).limit(1);
@@ -357,22 +356,7 @@ export async function getProductoConRecetaService(productoId: number) {
 	const costo_materiales = await calcularCostoMaterialesProducto(productoId);
 
 	const [receta, componentes] = await Promise.all([
-		db
-			.select({
-				id: producto_insumos.id,
-				insumo_id: producto_insumos.insumo_id,
-				cantidad: producto_insumos.cantidad,
-				orden: producto_insumos.orden,
-				codigo: insumos.codigo,
-				nombre: nombreInsumo,
-				unidad: unidadInsumo,
-				costo_unitario: insumos.costo_unitario,
-				tipo: tipoInsumo
-			})
-			.from(producto_insumos)
-			.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
-			.where(eq(producto_insumos.producto_id, productoId))
-			.orderBy(producto_insumos.orden),
+		insumosDeReceta(productoId),
 		db
 			.select({
 				id: producto_componentes.id,
@@ -396,22 +380,7 @@ export async function getProductoConRecetaService(productoId: number) {
 		if (visitados.has(id)) error(400, 'La receta contiene un ciclo de productos');
 		const siguiente = new Set(visitados).add(id);
 		const [directos, hijos] = await Promise.all([
-			db
-				.select({
-					id: producto_insumos.id,
-					insumo_id: producto_insumos.insumo_id,
-					cantidad: producto_insumos.cantidad,
-					orden: producto_insumos.orden,
-					codigo: insumos.codigo,
-					nombre: nombreInsumo,
-					unidad: unidadInsumo,
-					costo_unitario: insumos.costo_unitario,
-					tipo: tipoInsumo
-				})
-				.from(producto_insumos)
-				.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
-				.where(eq(producto_insumos.producto_id, id))
-				.orderBy(producto_insumos.orden),
+			insumosDeReceta(id),
 			db
 				.select({
 					componente_id: producto_componentes.componente_id,
@@ -468,6 +437,35 @@ export async function getProductoConRecetaService(productoId: number) {
 	};
 }
 
+export async function exigirClasificacionTx(
+	tx: Pick<Tx, 'select'>,
+	data: {
+		categoria_id?: number | null;
+		tipo_vehiculo_id?: number | null;
+		tipo_uso_id?: number | null;
+		categoria_competencia_id?: number | null;
+		marca_id?: number | null;
+		modelo_id?: number | null;
+	}
+) {
+	await exigirExistentes(tx, categorias_productos, data.categoria_id, 'Categoría no encontrada');
+	await exigirExistentes(
+		tx,
+		tipos_vehiculo,
+		data.tipo_vehiculo_id,
+		'Tipo de vehículo no encontrado'
+	);
+	await exigirExistentes(tx, tipos_uso, data.tipo_uso_id, 'Tipo de uso no encontrado');
+	await exigirExistentes(
+		tx,
+		categorias_competencia,
+		data.categoria_competencia_id,
+		'Categoría de competencia no encontrada'
+	);
+	await exigirExistentes(tx, marcas, data.marca_id, 'Marca no encontrada');
+	await exigirExistentes(tx, modelos, data.modelo_id, 'Modelo no encontrado');
+}
+
 export async function crearProductoServicio(data: DatosProducto) {
 	await requirePermission('productos', 'create');
 	const { receta: recetaJson, codigo: codigoOriginal, atributos, ...productoData } = data;
@@ -475,50 +473,22 @@ export async function crearProductoServicio(data: DatosProducto) {
 	const codigo =
 		(codigoOriginal ?? '').trim() || (await generarCodigoProductoUnico(productoData.nombre));
 	const receta = parsearRecetaProducto(recetaJson);
+	await exigirClasificacionTx(db, productoData);
 
-	const [producto] = await db
-		.insert(productos)
-		.values({
-			...productoData,
-			atributos: limpiarValores(atributos ?? {}, definiciones),
-			codigo,
-			created_at: new Date(),
-			updated_at: new Date()
-		})
-		.returning();
-
-	const componentes = receta.filter((linea) => linea.producto_id) as {
-		producto_id: number;
-		cantidad: number;
-	}[];
-	validarComponentes(
-		componentes.map((linea) => ({ componente_id: linea.producto_id })),
-		producto.id
-	);
-
-	if (receta.filter((linea) => linea.insumo_id).length) {
-		await db.insert(producto_insumos).values(
-			receta
-				.filter((linea) => linea.insumo_id)
-				.map((linea, orden) => ({
-					insumo_id: linea.insumo_id!,
-					cantidad: linea.cantidad,
-					producto_id: producto.id,
-					orden
-				}))
-		);
-	}
-
-	if (componentes.length) {
-		await db.insert(producto_componentes).values(
-			componentes.map((linea, orden) => ({
-				componente_id: linea.producto_id,
-				cantidad: linea.cantidad,
-				producto_id: producto.id,
-				orden
-			}))
-		);
-	}
+	const producto = await db.transaction(async (tx) => {
+		const [nuevo] = await tx
+			.insert(productos)
+			.values({
+				...productoData,
+				atributos: limpiarValores(atributos ?? {}, definiciones),
+				codigo,
+				created_at: new Date(),
+				updated_at: new Date()
+			})
+			.returning();
+		await sincronizarRecetaProducto({ tx, productoId: nuevo.id, receta });
+		return nuevo;
+	});
 
 	return { success: true, producto };
 }
@@ -532,6 +502,7 @@ export async function actualizarProductoServicio(
 	const definiciones = await getAtributosCategoriaService(updateData.categoria_id);
 
 	const producto = await db.transaction(async (tx) => {
+		await exigirClasificacionTx(tx, updateData);
 		const [actualizado] = await tx
 			.update(productos)
 			.set({
