@@ -21,9 +21,9 @@ function planilla(ref: string) {
 }
 
 it.each(['__proto__', 'constructor', 'toString'])(
-	'rechaza un comentario en %s sin ensuciar los objetos compartidos',
+	'ignora un comentario en %s sin ensuciar los objetos compartidos',
 	(ref) => {
-		expect(() => leerExcel(planilla(ref))).toThrow('no es válido');
+		expect(leerExcel(planilla(ref)).Sheets.Hoja.A1.c).toBeUndefined();
 		expect(({} as Record<string, unknown>).c).toBeUndefined();
 		expect(Object).not.toHaveProperty('c');
 		expect(Object.prototype.toString).not.toHaveProperty('c');
@@ -31,6 +31,7 @@ it.each(['__proto__', 'constructor', 'toString'])(
 );
 
 it('lee un archivo normal con comentarios', () => {
-	const libro = leerExcel(planilla('A1'));
-	expect(libro.Sheets.Hoja.A1).toMatchObject({ v: 'codigo', c: [{ t: 'marca' }] });
+	const celda = leerExcel(planilla('A1')).Sheets.Hoja.A1;
+	expect(celda.v).toBe('codigo');
+	expect(celda.c[0].t).toBe('marca');
 });

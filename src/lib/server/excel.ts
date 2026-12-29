@@ -8,31 +8,8 @@ export type ColumnaExcel<T> = {
 	fecha?: boolean;
 };
 
-const OBJETOS_COMPARTIDOS = [
-	Object.prototype,
-	...Reflect.ownKeys(Object.prototype)
-		.filter((clave) => clave !== '__proto__')
-		.map((clave) => Reflect.get(Object.prototype, clave) as object)
-];
-
-export function leerExcel(contenido: Buffer, opciones: XLSX.ParsingOptions = {}) {
-	const previas = OBJETOS_COMPARTIDOS.map((objeto) => new Set(Reflect.ownKeys(objeto)));
-	const quitarAgregadas = () =>
-		OBJETOS_COMPARTIDOS.flatMap((objeto, i) =>
-			Reflect.ownKeys(objeto)
-				.filter((clave) => !previas[i].has(clave))
-				.map((clave) => Reflect.deleteProperty(objeto, clave))
-		).length;
-	let agregadas: number;
-	let libro: XLSX.WorkBook;
-	try {
-		libro = XLSX.read(contenido, { ...opciones, type: 'buffer' });
-	} finally {
-		agregadas = quitarAgregadas();
-	}
-	if (agregadas) throw new Error('El archivo Excel no es válido');
-	return libro;
-}
+export const leerExcel = (contenido: Buffer, opciones: XLSX.ParsingOptions = {}) =>
+	XLSX.read(contenido, { ...opciones, type: 'buffer' });
 
 export const normalizar = (valor: unknown) =>
 	String(valor ?? '')
