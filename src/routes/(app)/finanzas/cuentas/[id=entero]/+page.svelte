@@ -7,7 +7,8 @@
 		PageLayout,
 		Table,
 		CampoFecha,
-		deRuta
+		deRuta,
+		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
@@ -102,45 +103,36 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas')}>← Tesorería</a>
-			<h1 class="titulo-pagina">{cuenta.nombre}</h1>
-			<p class="text-sm text-suave">
-				{ETIQUETA_TIPO_CUENTA[cuenta.tipo]} en {cuenta.moneda === 'ARS' ? 'pesos' : 'dólares'}
-				{#if cuenta.banco}· {cuenta.banco}{/if}
-				{#if cuenta.numero}· N° {cuenta.numero}{/if}
-				{#if cuenta.cbu}· CBU <span class="font-mono">{cuenta.cbu}</span>{/if}
-				{#if cuenta.alias}· Alias {cuenta.alias}{/if}
-				{#if !cuenta.activa}<span class="badge badge-sm">Inactiva</span>{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoDetalle titulo={cuenta.nombre} volver={{ href: '/finanzas', etiqueta: 'Tesorería' }}>
+		{#snippet subtitulo()}
+			{ETIQUETA_TIPO_CUENTA[cuenta.tipo]} en {cuenta.moneda === 'ARS' ? 'pesos' : 'dólares'}
+			{#if cuenta.banco}· {cuenta.banco}{/if}
+			{#if cuenta.numero}· N° {cuenta.numero}{/if}
+			{#if cuenta.cbu}· CBU <span class="font-mono">{cuenta.cbu}</span>{/if}
+			{#if cuenta.alias}· Alias {cuenta.alias}{/if}
+			{#if !cuenta.activa}<span class="badge badge-sm">Inactiva</span>{/if}
+		{/snippet}
+		{#snippet menu()}
 			{#if esBanco}
-				<button class="btn btn-ghost btn-sm" onclick={() => dialogoChequeras?.abrir()}>
-					Chequeras
-				</button>
+				<li><button onclick={() => dialogoChequeras?.abrir()}>Chequeras</button></li>
+				<Can modulo="finanzas" accion="edit">
+					<li>
+						<a href={resolve(`finanzas/cuentas/${cuenta.id}/extracto`)}>Importar extracto</a>
+					</li>
+				</Can>
 			{/if}
+		{/snippet}
+		{#snippet acciones()}
 			<Can modulo="finanzas" accion="edit">
-				<button class="btn btn-ghost btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>
-					Editar cuenta
-				</button>
-				{#if esBanco}
-					<a
-						class="btn btn-outline btn-sm"
-						href={resolve(`finanzas/cuentas/${cuenta.id}/extracto`)}
-					>
-						Importar extracto
-					</a>
-				{/if}
+				<button class="btn btn-sm" onclick={() => dialogoCuenta?.abrir(cuenta)}>Editar</button>
 			</Can>
 			<Can modulo="finanzas" accion="create">
-				<button class="btn btn-sm" onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>
+				<button class="btn btn-primary btn-sm" onclick={() => dialogoMovimiento?.abrir(cuenta.id)}>
 					<Icono nombre="mas_simple" /> Movimiento
 				</button>
 			</Can>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
 		<article class="flex flex-col gap-1 seccion">

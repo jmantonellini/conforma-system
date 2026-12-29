@@ -201,13 +201,8 @@
 	}
 </script>
 
-{#snippet menuPedido()}
-	<li><button onclick={() => retencionEnvio?.abrir()}>Retener envío</button></li>
-{/snippet}
-
 <PageLayout>
 	<EncabezadoDetalle
-		menu={puedeRetener ? menuPedido : undefined}
 		titulo="Pedido {pedido.numero_pedido}"
 		subtitulo={pedido.cliente?.razon_social}
 		volver={{ href: '/pedidos', etiqueta: 'Pedidos' }}
@@ -228,6 +223,11 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			{#if puedeRetener}
+				<li><button onclick={() => retencionEnvio?.abrir()}>Retener envío</button></li>
+			{/if}
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions

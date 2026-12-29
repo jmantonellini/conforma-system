@@ -64,7 +64,7 @@
 							}}
 						/>
 					{:else}
-						<button type="button" class="btn btn-primary btn-sm" onclick={() => (editando = true)}>
+						<button type="button" class="btn btn-sm" onclick={() => (editando = true)}>
 							Editar
 						</button>
 					{/if}

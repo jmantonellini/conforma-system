@@ -174,6 +174,13 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			<li>
+				<a href={resolve(`fabricacion/${orden.id}/pdf`)} target="_blank" rel="noreferrer">
+					<Icono nombre="imprimir" /> Imprimir
+				</a>
+			</li>
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -182,18 +189,8 @@
 					submitText="Guardar cambios"
 					onCancel={() => (editando = false)}
 				/>
-			{:else}
-				{#if puedeEditar}
-					<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
-				{/if}
-				<a
-					class="btn btn-sm"
-					href={resolve(`fabricacion/${orden.id}/pdf`)}
-					target="_blank"
-					rel="noreferrer"
-				>
-					<Icono nombre="imprimir" /> Imprimir
-				</a>
+			{:else if puedeEditar}
+				<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
 			{/if}
 		{/snippet}
 	</EncabezadoDetalle>

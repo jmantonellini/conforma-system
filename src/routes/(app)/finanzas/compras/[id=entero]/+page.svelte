@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Can, Historial, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
+	import { Can, Historial, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { anularComprobante, getComprobante } from '#lib/modulos/finanzas/compras.remote.ts';
 	import {
@@ -40,38 +40,40 @@
 			exito: 'Comprobante anulado'
 		});
 	}
+	let asiento = $state<VerAsiento>();
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/compras')}>← Compras</a>
-			<h1 class="titulo-pagina flex items-center gap-2">
-				<span class="font-mono">{comprobante.codigo}</span>
-				{#if comprobante.anulado}<span class="badge badge-error">Anulado</span>{/if}
-			</h1>
-			<p class="text-sm text-suave">
-				{ETIQUETA_COMPROBANTE[comprobante.tipo]} de
-				<a class="link-hover" href={resolve(`finanzas/proveedores/${comprobante.proveedor_id}`)}>
-					{comprobante.proveedor}
-				</a>
-				{#if comprobante.cuit}
-					· CUIT {comprobante.cuit}
-				{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoDetalle
+		titulo={comprobante.codigo}
+		volver={{ href: '/finanzas/compras', etiqueta: 'Compras' }}
+		estado={comprobante.anulado ? { nombre: 'Anulado', color: 'error' } : null}
+	>
+		{#snippet subtitulo()}
+			{ETIQUETA_COMPROBANTE[comprobante.tipo]} de
+			<a class="link-hover" href={resolve(`finanzas/proveedores/${comprobante.proveedor_id}`)}>
+				{comprobante.proveedor}
+			</a>
+			{#if comprobante.cuit}
+				· CUIT {comprobante.cuit}
+			{/if}
+		{/snippet}
+		{#snippet menu()}
 			{#if !comprobante.anulado}
-				<VerAsiento libro="compras" id={comprobante.id} />
+				<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+				{#if !comprobante.pagos.some((p) => !p.anulado)}
+					<Can modulo="finanzas" accion="delete">
+						<li><button class="text-error" onclick={anular}>Anular</button></li>
+					</Can>
+				{/if}
+			{/if}
+		{/snippet}
+		{#snippet acciones()}
+			{#if !comprobante.anulado}
 				<Can modulo="finanzas" accion="edit">
 					<a class="btn btn-sm" href={resolve(`finanzas/compras/${comprobante.id}/editar`)}>
 						Editar
 					</a>
-				</Can>
-			{/if}
-			{#if !comprobante.anulado && !comprobante.pagos.some((p) => !p.anulado)}
-				<Can modulo="finanzas" accion="delete">
-					<button class="btn btn-ghost text-error btn-sm" onclick={anular}>Anular</button>
 				</Can>
 			{/if}
 			{#if !comprobante.anulado && comprobante.saldo > 0.009 && !esNotaCredito(comprobante.tipo)}
@@ -86,8 +88,9 @@
 					</a>
 				</Can>
 			{/if}
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
+	<VerAsiento bind:this={asiento} libro="compras" id={comprobante.id} />
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<article class="flex flex-col gap-1 seccion">

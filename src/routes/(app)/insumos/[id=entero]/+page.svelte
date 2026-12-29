@@ -100,6 +100,11 @@
 			}
 		}}
 	>
+		{#snippet menu()}
+			<Can modulo="insumos" accion="create">
+				<li><a href={resolve(`insumos/crear?desde=${insumo.id}`)}>Duplicar como variante</a></li>
+			</Can>
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -108,14 +113,7 @@
 					submitText="Guardar cambios"
 					onCancel={cancelarEdicion}
 				/>
-			{:else}
-				<Can modulo="insumos" accion="create">
-					<a class="btn btn-ghost btn-sm" href={resolve(`insumos/crear?desde=${insumo.id}`)}>
-						Duplicar como variante
-					</a>
-				</Can>
-			{/if}
-			{#if !editando && puedeEditar}
+			{:else if puedeEditar}
 				<button class="btn btn-sm" onclick={() => (editando = true)}>Editar</button>
 			{/if}
 		{/snippet}

@@ -8,7 +8,8 @@
 		Icono,
 		Modal,
 		PageLayout,
-		deRuta
+		deRuta,
+		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
@@ -138,43 +139,41 @@
 
 	const etiquetaMedio = (medio: (typeof recibo.medios)[number]) =>
 		medio.tipo === 'cheque' && medio.cheque?.electronico ? 'E-cheq' : ETIQUETA_MEDIO[medio.tipo];
+	let asiento = $state<VerAsiento>();
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3 print:hidden">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/cobranzas')}>
-				← Cobranzas
+	<EncabezadoDetalle
+		class="print:hidden"
+		titulo="{recibo.ajuste ? 'Ajuste de saldo' : 'Recibo'} {recibo.codigo}"
+		volver={{ href: '/finanzas/cobranzas', etiqueta: 'Cobranzas' }}
+		estado={recibo.anulado ? { nombre: 'Anulado', color: 'error' } : null}
+	>
+		{#snippet subtitulo()}
+			<a class="link-hover" href={resolve(`finanzas/clientes/${recibo.contacto_id}`)}>
+				{recibo.cliente}
 			</a>
-			<h1 class="titulo-pagina flex items-center gap-2">
-				{recibo.ajuste ? 'Ajuste de saldo' : 'Recibo'}
-				<span class="font-mono">{recibo.codigo}</span>
-				{#if recibo.anulado}<span class="badge badge-error">Anulado</span>{/if}
-			</h1>
-			<p class="text-sm text-suave">
-				<a class="link-hover" href={resolve(`finanzas/clientes/${recibo.contacto_id}`)}>
-					{recibo.cliente}
-				</a>
-				· registrado por {recibo.usuario ?? '—'}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+			· registrado por {recibo.usuario ?? '—'}
+		{/snippet}
+		{#snippet menu()}
 			{#if !recibo.anulado}
-				<VerAsiento libro="cobranzas" id={recibo.id} />
+				<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+			{/if}
+			{#if !recibo.anulado}
 				<Can modulo="finanzas" accion="delete">
-					<button class="btn btn-ghost text-error btn-sm" onclick={() => (anulando = true)}>
-						Anular
-					</button>
+					<li><button class="text-error" onclick={() => (anulando = true)}>Anular</button></li>
 				</Can>
-				{#if recibo.disponible > 0 && pedidos.length}
-					<Can modulo="finanzas" accion="edit">
-						<button class="btn btn-sm" onclick={abrirImputacion}>Imputar saldo</button>
-					</Can>
-				{/if}
+			{/if}
+		{/snippet}
+		{#snippet acciones()}
+			{#if !recibo.anulado && recibo.disponible > 0 && pedidos.length}
+				<Can modulo="finanzas" accion="edit">
+					<button class="btn btn-primary btn-sm" onclick={abrirImputacion}>Imputar saldo</button>
+				</Can>
 			{/if}
 			{#if !recibo.ajuste}
 				<a
-					class="btn btn-primary btn-sm"
+					class="btn btn-sm"
 					href={resolve(`finanzas/cobranzas/${recibo.id}/pdf`)}
 					target="_blank"
 					rel="noopener"
@@ -182,8 +181,9 @@
 					<Icono nombre="imprimir" /> Ver PDF
 				</a>
 			{/if}
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
+	<VerAsiento bind:this={asiento} libro="cobranzas" id={recibo.id} />
 
 	{#if recibo.anulado}
 		<div role="alert" class="alert alert-soft alert-error print:hidden">

@@ -9,7 +9,8 @@
 		PageLayout,
 		Seccion,
 		Table,
-		deRuta
+		deRuta,
+		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
@@ -101,25 +102,26 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/proveedores')}>
-				← Saldos de proveedores
-			</a>
-			<h1 class="titulo-pagina">
-				<EditarContacto id={proveedor.contacto_id}>{proveedor.razon_social}</EditarContacto>
-			</h1>
-			<p class="text-sm text-suave">
-				{#if proveedor.cuit}CUIT <span class="font-mono">{proveedor.cuit}</span> ·{/if}
-				{ETIQUETA_CONDICION_IVA[proveedor.condicion_iva]}
-				{#if proveedor.telefono}· {proveedor.telefono}{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoDetalle volver={{ href: '/finanzas/proveedores', etiqueta: 'Saldos de proveedores' }}>
+		{#snippet titulo()}
+			<EditarContacto id={proveedor.contacto_id}>{proveedor.razon_social}</EditarContacto>
+		{/snippet}
+		{#snippet subtitulo()}
+			{#if proveedor.cuit}CUIT <span class="font-mono">{proveedor.cuit}</span> ·{/if}
+			{ETIQUETA_CONDICION_IVA[proveedor.condicion_iva]}
+			{#if proveedor.telefono}· {proveedor.telefono}{/if}
+		{/snippet}
+		{#snippet menu()}
 			<Can modulo="finanzas" accion="create">
-				<a class="btn btn-sm" href={resolve(`finanzas/compras/nuevo?proveedor=${proveedor.id}`)}>
-					Cargar comprobante
-				</a>
+				<li>
+					<a href={resolve(`finanzas/compras/nuevo?proveedor=${proveedor.id}`)}>
+						Cargar comprobante
+					</a>
+				</li>
+			</Can>
+		{/snippet}
+		{#snippet acciones()}
+			<Can modulo="finanzas" accion="create">
 				<a
 					class="btn btn-primary btn-sm"
 					href={resolve(`finanzas/pagos/nueva?proveedor=${proveedor.id}`)}
@@ -127,8 +129,8 @@
 					<Icono nombre="mas_simple" /> Orden de pago
 				</a>
 			</Can>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}

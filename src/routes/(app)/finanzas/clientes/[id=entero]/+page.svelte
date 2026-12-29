@@ -1,7 +1,16 @@
 <script lang="ts">
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { resolve } from '$app/paths';
-	import { Can, EstadoBadge, Icono, PageLayout, Seccion, Table, deRuta } from '#lib/ui/index.ts';
+	import {
+		Can,
+		EstadoBadge,
+		Icono,
+		PageLayout,
+		Seccion,
+		Table,
+		deRuta,
+		EncabezadoDetalle
+	} from '#lib/ui/index.ts';
 	import BajaSaldoDialog from '#lib/modulos/finanzas/componentes/BajaSaldoDialog.svelte';
 	import { getCuentaCorriente } from '#lib/modulos/finanzas/cobranzas.remote.ts';
 	import { getFacturasCliente } from '#lib/modulos/finanzas/facturas.remote.ts';
@@ -46,35 +55,34 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<a class="link text-sm text-suave link-hover" href={resolve('finanzas/clientes')}>
-				← Cuentas corrientes
-			</a>
-			<h1 class="titulo-pagina">
-				<EditarContacto {id}>{cuenta.cliente.razon_social}</EditarContacto>
-			</h1>
-			<p class="text-sm text-suave">
-				{#if cuenta.cliente.cuit}CUIT <span class="font-mono">{cuenta.cliente.cuit}</span>{/if}
-				{#if cuenta.cliente.telefono}· {cuenta.cliente.telefono}{/if}
-				{#if cuenta.cliente.email}· {cuenta.cliente.email}{/if}
-			</p>
-		</div>
-		<div class="flex gap-2">
+	<EncabezadoDetalle volver={{ href: '/finanzas/clientes', etiqueta: 'Cuentas corrientes' }}>
+		{#snippet titulo()}
+			<EditarContacto {id}>{cuenta.cliente.razon_social}</EditarContacto>
+		{/snippet}
+		{#snippet subtitulo()}
+			{#if cuenta.cliente.cuit}CUIT <span class="font-mono">{cuenta.cliente.cuit}</span>{/if}
+			{#if cuenta.cliente.telefono}· {cuenta.cliente.telefono}{/if}
+			{#if cuenta.cliente.email}· {cuenta.cliente.email}{/if}
+		{/snippet}
+		{#snippet menu()}
 			{#if cuenta.pendientes.length || cuenta.facturas.length}
 				<Can modulo="finanzas" accion="delete">
-					<button class="btn btn-ghost btn-sm" onclick={() => dialogoBaja?.abrir()}>
-						Dar de baja saldo
-					</button>
+					<li>
+						<button class="text-error" onclick={() => dialogoBaja?.abrir()}>
+							Dar de baja saldo
+						</button>
+					</li>
 				</Can>
 			{/if}
+		{/snippet}
+		{#snippet acciones()}
 			<Can modulo="finanzas" accion="create">
 				<a class="btn btn-primary btn-sm" href={resolve(`finanzas/cobranzas/nuevo?cliente=${id}`)}>
 					<Icono nombre="mas_simple" /> Nuevo recibo
 				</a>
 			</Can>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoDetalle>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}

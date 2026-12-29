@@ -10,7 +10,6 @@
 		FormActions,
 		FormFieldWrapper,
 		Historial,
-		MenuDesplegable,
 		Modal,
 		PageLayout,
 		Persona,
@@ -19,7 +18,6 @@
 	import type { Transicion } from '#lib/ui/EncabezadoDetalle.svelte';
 	import CotizacionLineasEditor from '#lib/modulos/cotizaciones/componentes/CotizacionLineasEditor.svelte';
 	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
-	import { Document } from '#lib/ui/icons/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import CambiarMonedaDialog from '#lib/modulos/ventas/componentes/CambiarMonedaDialog.svelte';
 	import { NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
@@ -158,6 +156,11 @@
 
 <PageLayout>
 	<EncabezadoDetalle
+		destacarAvance={!(
+			cotizacion.estado.slug === 'aprobada' &&
+			!cotizacion.pedido_id &&
+			can(page.data.user, page.data.permisos, 'pedidos', 'create')
+		)}
 		titulo="Cotización {cotizacion.numero_cotizacion}"
 		subtitulo={cliente?.razon_social}
 		volver={{ href: '/cotizaciones', etiqueta: 'Cotizaciones' }}
@@ -178,6 +181,22 @@
 			onConfirmar: eliminar
 		}}
 	>
+		{#snippet menu()}
+			{#if veImportes}
+				<li class="menu-title">PDF</li>
+				{#each [['USD', 'Dólares (USD)'], ['ARS', 'Pesos (ARS)']] as [moneda, nombre] (moneda)}
+					<li>
+						<a
+							href={resolve(`cotizaciones/${cotizacion.id}/pdf?moneda=${moneda}`)}
+							target="_blank"
+							rel="noreferrer"
+						>
+							{nombre}
+						</a>
+					</li>
+				{/each}
+			{/if}
+		{/snippet}
 		{#snippet acciones()}
 			{#if editando}
 				<FormActions
@@ -194,22 +213,6 @@
 					<Can modulo="pedidos" accion="create">
 						<button class="btn btn-primary btn-sm" onclick={generarPedido}>Generar pedido</button>
 					</Can>
-				{/if}
-				{#if veImportes}
-					<MenuDesplegable alFinal>
-						{#snippet etiqueta()}<Document /> PDF{/snippet}
-						{#each [['USD', 'Dólares (USD)'], ['ARS', 'Pesos (ARS)']] as [moneda, nombre] (moneda)}
-							<li>
-								<a
-									href={resolve(`cotizaciones/${cotizacion.id}/pdf?moneda=${moneda}`)}
-									target="_blank"
-									rel="noreferrer"
-								>
-									{nombre}
-								</a>
-							</li>
-						{/each}
-					</MenuDesplegable>
 				{/if}
 			{/if}
 		{/snippet}

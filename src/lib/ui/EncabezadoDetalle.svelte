@@ -47,13 +47,16 @@
 		actual,
 		acciones,
 		menu,
+		insignias,
 		eliminar,
-		editando = false
+		editando = false,
+		destacarAvance = true,
+		class: clase = ''
 	}: {
-		titulo: string;
-		subtitulo?: string | null;
+		titulo: string | Snippet;
+		subtitulo?: string | Snippet | null;
 		volver: { href: string; etiqueta: string };
-		estado?: { id: number; nombre: string | null; color: string | null } | null;
+		estado?: { id?: number; nombre: string | null; color: string | null } | null;
 		estados?: EstadoFlujo[];
 		transiciones?: Transicion[];
 		onTransicion?: (transicion: Transicion) => void;
@@ -62,8 +65,11 @@
 		actual?: keyof Proceso;
 		acciones?: Snippet;
 		menu?: Snippet;
+		insignias?: Snippet;
 		eliminar?: { modulo: string; mensaje: string; onConfirmar: () => Promise<unknown> };
 		editando?: boolean;
+		destacarAvance?: boolean;
+		class?: string;
 	} = $props();
 
 	const PASOS = [
@@ -109,7 +115,7 @@
 		eliminar && confirmarYEjecutar({ mensaje: eliminar.mensaje, ejecutar: eliminar.onConfirmar });
 </script>
 
-<header class="encabezado-fijo flex flex-col gap-3">
+<header class={['encabezado-fijo flex flex-col gap-3', clase]}>
 	<div class="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
 		<a
 			class="inline-flex w-fit items-center gap-1 text-sm text-suave hover:text-base-content"
@@ -143,7 +149,7 @@
 			{#if onTransicion && !editando}
 				{#each avances as transicion, indice (transicion.estado_destino_id)}
 					<button
-						class={['btn btn-sm', indice === 0 && 'btn-primary']}
+						class={['btn btn-sm', destacarAvance && indice === 0 && 'btn-primary']}
 						onclick={() => onTransicion(transicion)}
 					>
 						{transicion.destino_nombre}
@@ -153,7 +159,11 @@
 			{/if}
 			{@render acciones?.()}
 			{#if !editando && (menu || otras.length || puedeEliminar)}
-				<MenuDesplegable class="btn btn-square btn-sm" titulo="Más acciones" alFinal>
+				<MenuDesplegable
+					class="btn btn-square btn-sm [&:not(:has(+ul_li))]:hidden"
+					titulo="Más acciones"
+					alFinal
+				>
 					{#snippet etiqueta()}<Icono nombre="mas" class="size-5" />{/snippet}
 					{#if otras.length}
 						<li class="menu-title">Cambiar estado</li>
@@ -182,10 +192,17 @@
 	<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
 		<div class="flex min-w-0 flex-col gap-0.5">
 			<div class="flex flex-wrap items-center gap-3">
-				<h1 class="titulo-pagina">{titulo}</h1>
+				<h1 class="titulo-pagina">
+					{#if typeof titulo === 'string'}{titulo}{:else}{@render titulo()}{/if}
+				</h1>
 				<EstadoBadge {estado} class={etapas.length ? 'lg:hidden' : ''} />
+				{@render insignias?.()}
 			</div>
-			{#if subtitulo}<p class="truncate text-sm text-suave">{subtitulo}</p>{/if}
+			{#if typeof subtitulo === 'string'}
+				{#if subtitulo}<p class="truncate text-sm text-suave">{subtitulo}</p>{/if}
+			{:else if subtitulo}
+				<p class="text-sm text-suave">{@render subtitulo()}</p>
+			{/if}
 		</div>
 
 		{#if etapas.length}
