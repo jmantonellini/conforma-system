@@ -70,6 +70,33 @@ export async function marcaCanonica(
 	return existente?.marca ?? marca;
 }
 
+export const consultaInsumos = () =>
+	db
+		.select({
+			insumo: insumos,
+			nombre: nombreInsumo,
+			unidad: unidadInsumo,
+			tipo: {
+				id: tipos_insumo.id,
+				nombre: tipos_insumo.nombre
+			},
+			controla_stock: controlaStockInsumo,
+			categoria: {
+				id: categorias_insumos.id,
+				nombre: categorias_insumos.nombre
+			},
+			proveedor: {
+				id: proveedores.id,
+				nombre: contactos.razon_social
+			}
+		})
+		.from(insumos)
+		.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
+		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
+		.leftJoin(insumo_proveedores, esProveedorHabitual)
+		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
+		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id));
+
 export async function listarInsumos(
 	{
 		search,
@@ -101,31 +128,7 @@ export async function listarInsumos(
 		costo_unitario: insumos.costo_unitario
 	}[sort];
 	const orden = direction === 'desc' ? desc(columnaOrden) : asc(columnaOrden);
-	const data = await db
-		.select({
-			insumo: insumos,
-			nombre: nombreInsumo,
-			unidad: unidadInsumo,
-			tipo: {
-				id: tipos_insumo.id,
-				nombre: tipos_insumo.nombre
-			},
-			controla_stock: controlaStockInsumo,
-			categoria: {
-				id: categorias_insumos.id,
-				nombre: categorias_insumos.nombre
-			},
-			proveedor: {
-				id: proveedores.id,
-				nombre: contactos.razon_social
-			}
-		})
-		.from(insumos)
-		.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
-		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-		.leftJoin(insumo_proveedores, esProveedorHabitual)
-		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
-		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
+	const data = await consultaInsumos()
 		.where(where)
 		.orderBy(orden, asc(insumos.id))
 		.limit(limit)

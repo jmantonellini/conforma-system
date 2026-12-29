@@ -332,28 +332,31 @@ export async function getProductoByIdService(id: number) {
 	};
 }
 
+const insumosDeReceta = (productoId: number) =>
+	db
+		.select({
+			id: producto_insumos.id,
+			insumo_id: producto_insumos.insumo_id,
+			cantidad: producto_insumos.cantidad,
+			orden: producto_insumos.orden,
+			codigo: insumos.codigo,
+			nombre: nombreInsumo,
+			unidad: unidadInsumo,
+			costo_unitario: insumos.costo_unitario,
+			tipo: tipoInsumo
+		})
+		.from(producto_insumos)
+		.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
+		.where(eq(producto_insumos.producto_id, productoId))
+		.orderBy(producto_insumos.orden);
+
 export async function getProductoConRecetaService(productoId: number) {
 	const [producto] = await db.select().from(productos).where(eq(productos.id, productoId)).limit(1);
 	if (!producto) error(404, 'Producto no encontrado');
 	const costo_materiales = await calcularCostoMaterialesProducto(productoId);
 
 	const [receta, componentes] = await Promise.all([
-		db
-			.select({
-				id: producto_insumos.id,
-				insumo_id: producto_insumos.insumo_id,
-				cantidad: producto_insumos.cantidad,
-				orden: producto_insumos.orden,
-				codigo: insumos.codigo,
-				nombre: nombreInsumo,
-				unidad: unidadInsumo,
-				costo_unitario: insumos.costo_unitario,
-				tipo: tipoInsumo
-			})
-			.from(producto_insumos)
-			.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
-			.where(eq(producto_insumos.producto_id, productoId))
-			.orderBy(producto_insumos.orden),
+		insumosDeReceta(productoId),
 		db
 			.select({
 				id: producto_componentes.id,
@@ -377,22 +380,7 @@ export async function getProductoConRecetaService(productoId: number) {
 		if (visitados.has(id)) error(400, 'La receta contiene un ciclo de productos');
 		const siguiente = new Set(visitados).add(id);
 		const [directos, hijos] = await Promise.all([
-			db
-				.select({
-					id: producto_insumos.id,
-					insumo_id: producto_insumos.insumo_id,
-					cantidad: producto_insumos.cantidad,
-					orden: producto_insumos.orden,
-					codigo: insumos.codigo,
-					nombre: nombreInsumo,
-					unidad: unidadInsumo,
-					costo_unitario: insumos.costo_unitario,
-					tipo: tipoInsumo
-				})
-				.from(producto_insumos)
-				.innerJoin(insumos, eq(producto_insumos.insumo_id, insumos.id))
-				.where(eq(producto_insumos.producto_id, id))
-				.orderBy(producto_insumos.orden),
+			insumosDeReceta(id),
 			db
 				.select({
 					componente_id: producto_componentes.componente_id,

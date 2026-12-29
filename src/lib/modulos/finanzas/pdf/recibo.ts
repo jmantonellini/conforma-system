@@ -1,5 +1,12 @@
 import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '#lib/server/pdf/base.ts';
-import type { ImagenPdf } from '#lib/server/pdf/imagenes.ts';
+import {
+	bandaAnulado,
+	cuadroTercero,
+	decimales,
+	encabezado,
+	fecha,
+	type EmpresaPdf
+} from '#lib/server/pdf/comercial.ts';
 import { importeEnLetras } from '#lib/server/pdf/letras.ts';
 
 export type DatosPdfRecibo = {
@@ -11,14 +18,7 @@ export type DatosPdfRecibo = {
 	anulado: boolean;
 	comprobanteExterno: string | null;
 	observaciones: string | null;
-	empresa: {
-		razonSocial: string;
-		cuit: string | null;
-		direccion: string | null;
-		telefono: string | null;
-		email: string | null;
-		logo: ImagenPdf | null;
-	};
+	empresa: EmpresaPdf;
 	cliente: {
 		razonSocial: string;
 		cuit: string | null;
@@ -29,18 +29,6 @@ export type DatosPdfRecibo = {
 	aCuenta: number;
 };
 
-const fecha = (valor: Date) =>
-	valor.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
-const decimales = new Intl.NumberFormat('es-AR', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2
-});
-
-function encajar(imagen: ImagenPdf, anchoMax: number, altoMax: number) {
-	const escala = Math.min(anchoMax / imagen.ancho, altoMax / imagen.alto);
-	return { ancho: imagen.ancho * escala, alto: imagen.alto * escala };
-}
-
 export function renderizarRecibo(d: DatosPdfRecibo) {
 	const simbolo = d.moneda === 'USD' ? 'US$' : '$';
 	const importe = (valor: number) => `${simbolo} ${decimales.format(valor)}`;
@@ -48,81 +36,16 @@ export function renderizarRecibo(d: DatosPdfRecibo) {
 	const p = doc.actual;
 	const derecha = A4.ancho - MARGEN;
 
-	if (d.empresa.logo) {
-		const { ancho, alto } = encajar(d.empresa.logo, 55, 16);
-		p.imagen(MARGEN, MARGEN, ancho, alto, d.empresa.logo.datos);
-	} else {
-		p.texto(MARGEN, MARGEN, 90, 10, d.empresa.razonSocial, { tamano: 16 });
-	}
-	p.texto(derecha - 85, MARGEN - 1, 85, 9, 'RECIBO', {
-		tamano: 20,
-		color: COLOR.marca,
-		alinear: 'right',
-		espaciado: 1
-	});
-	p.texto(derecha - 85, MARGEN + 8, 85, 6, d.codigo, { tamano: 12, alinear: 'right' });
-
-	const meta: [string, string][] = [
+	let y = encabezado(p, d, { texto: 'RECIBO' }, (moneda) => [
 		['Fecha', fecha(d.fecha)],
-		['Moneda', d.moneda === 'USD' ? 'Dólares (USD)' : 'Pesos (ARS)'],
-		...(d.tipoCambio
-			? [['Tipo de cambio', `US$ 1 = $ ${decimales.format(d.tipoCambio)}`] as [string, string]]
-			: []),
-		...(d.comprobanteExterno
-			? [['Comprobante Manager', d.comprobanteExterno] as [string, string]]
-			: [])
-	];
-	meta.forEach(([etiqueta, valor], i) => {
-		const y = MARGEN + 16 + i * 4.6;
-		p.texto(derecha - 80, y, 35, 4.6, etiqueta, { tamano: 8, color: COLOR.tenue });
-		p.texto(derecha - 45, y, 45, 4.6, valor, { tamano: 8.5, alinear: 'right' });
-	});
+		moneda,
+		d.tipoCambio && ['Tipo de cambio', `US$ 1 = $ ${decimales.format(d.tipoCambio)}`],
+		d.comprobanteExterno && ['Comprobante Manager', d.comprobanteExterno]
+	]);
+	if (d.anulado) y = bandaAnulado(p, y, 'RECIBO ANULADO');
 
-	p.texto(MARGEN, MARGEN + 19, 95, 5, d.empresa.razonSocial, { tamano: 10 });
-	p.texto(
-		MARGEN,
-		MARGEN + 24.5,
-		95,
-		13,
-		[
-			d.empresa.cuit && `CUIT ${d.empresa.cuit}`,
-			d.empresa.direccion,
-			[d.empresa.telefono, d.empresa.email].filter(Boolean).join(' · ')
-		]
-			.filter(Boolean)
-			.join('\n'),
-		{ tamano: 8, color: COLOR.suave }
-	);
-
-	let y = MARGEN + 40;
-	p.linea(MARGEN, y, ANCHO_UTIL, COLOR.marca, 0.6);
-	y += 4;
-
-	if (d.anulado) {
-		p.rect(MARGEN, y, ANCHO_UTIL, 8, COLOR.marca);
-		p.texto(MARGEN, y, ANCHO_UTIL, 8, 'RECIBO ANULADO', {
-			tamano: 10,
-			color: COLOR.blanco,
-			alinear: 'center',
-			vertical: 'middle',
-			espaciado: 1
-		});
-		y += 11;
-	}
-
-	p.rect(MARGEN, y, ANCHO_UTIL, 27, COLOR.fondo);
+	cuadroTercero(p, y, { alto: 27, altoDatos: 12 }, 'Recibimos de', d.cliente);
 	const mitad = MARGEN + ANCHO_UTIL / 2 + 2;
-	p.etiqueta(MARGEN + 4, y + 3, 80, 'Recibimos de', COLOR.marca);
-	p.texto(MARGEN + 4, y + 7.5, 85, 6, d.cliente.razonSocial, { tamano: 11, ajustar: true });
-	p.texto(
-		MARGEN + 4,
-		y + 13.5,
-		85,
-		12,
-		[d.cliente.cuit && `CUIT ${d.cliente.cuit}`, d.cliente.direccion].filter(Boolean).join('\n') ||
-			'—',
-		{ tamano: 8, color: COLOR.suave, ajustar: true }
-	);
 	p.etiqueta(mitad, y + 3, 80, 'La suma de', COLOR.marca);
 	p.texto(mitad, y + 7.5, ANCHO_UTIL / 2 - 6, 7, importe(d.total), { tamano: 14 });
 	p.texto(

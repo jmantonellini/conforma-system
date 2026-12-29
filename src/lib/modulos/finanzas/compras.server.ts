@@ -97,7 +97,7 @@ export const pendienteDeProveedor = (proveedorId: number) =>
 		sql`${saldoComprobante} > 0.009`
 	);
 
-export function deudasPorProveedor(ejecutor: Tx | typeof db) {
+export function saldosDeComprobantes(ejecutor: Tx | typeof db) {
 	const pagos = ejecutor.$with('pagos_comprobante').as(
 		ejecutor
 			.select({
@@ -109,7 +109,15 @@ export function deudasPorProveedor(ejecutor: Tx | typeof db) {
 			.where(eq(ordenes_pago.anulado, false))
 			.groupBy(orden_pago_imputaciones.comprobante_id)
 	);
-	const saldo = sql<number>`(${comprobantes_compra.total} - ${comprobantes_compra.pagado_previo} - coalesce(${pagos.imputado}, 0))`;
+	const saldo =
+		sql<number>`(${comprobantes_compra.total} - ${comprobantes_compra.pagado_previo} - coalesce(${pagos.imputado}, 0))`.mapWith(
+			Number
+		);
+	return { pagos, saldo, conSaldo: and(comprobanteVigente, sql`${saldo} > 0.009`) };
+}
+
+export function deudasPorProveedor(ejecutor: Tx | typeof db) {
+	const { pagos, saldo, conSaldo } = saldosDeComprobantes(ejecutor);
 	return ejecutor
 		.with(pagos)
 		.select({
@@ -127,7 +135,7 @@ export function deudasPorProveedor(ejecutor: Tx | typeof db) {
 		})
 		.from(comprobantes_compra)
 		.leftJoin(pagos, eq(pagos.comprobante_id, comprobantes_compra.id))
-		.where(and(comprobanteVigente, sql`${saldo} > 0.009`))
+		.where(conSaldo)
 		.groupBy(comprobantes_compra.proveedor_id, comprobantes_compra.moneda);
 }
 

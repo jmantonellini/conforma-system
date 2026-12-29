@@ -67,6 +67,7 @@ import {
 	procesarReservasPedidoTx,
 	reservarStockParaLineaTx
 } from '#lib/modulos/stock/stock.server.ts';
+import { LineaCotizacionSchema } from '#lib/modulos/cotizaciones/cotizaciones.schema.ts';
 import { siguienteNumero } from '#lib/server/db/numeracion.ts';
 import { columnasEntrega } from './entrega.server';
 import {
@@ -105,36 +106,21 @@ const pagadoPedido = sql<number>`(coalesce(${pedidos.anticipo}, 0) + coalesce((
 	select sum(${pagos.monto_aplicado}) from ${pagos} where ${pagos.pedido_id} = ${pedidos.id}
 ), 0))`.mapWith(Number);
 
+const { nuevo_insumo, costo_materiales, insumos_asociados } = LineaCotizacionSchema.entries;
+
 export const LineaPedidoSchema = v.object({
 	tipo: v.optional(v.picklist(['producto', 'insumo', 'concepto']), 'producto'),
 	visible_cliente: v.optional(v.boolean(), true),
 	producto_id: v.optional(v.pipe(v.union([v.string(), v.number()]), v.transform(String))),
 	stock_ubicacion_id: idOpcional,
 	insumo_id: idOpcional,
-	nuevo_insumo: v.optional(
-		v.object({
-			nombre: v.pipe(v.string(), v.nonEmpty('El nombre del insumo es requerido')),
-			tipo_id: v.pipe(v.number(), v.toMinValue(1)),
-			categoria_id: v.optional(v.pipe(v.number(), v.toMinValue(1))),
-			unidad_id: v.pipe(v.number(), v.toMinValue(1)),
-			unidad: v.pipe(v.string(), v.nonEmpty('La unidad es requerida')),
-			costo_unitario: v.pipe(v.number(), v.toMinValue(0))
-		})
-	),
+	nuevo_insumo,
 	cantidad: v.pipe(v.number(), v.toMinValue(1)),
 	precio,
 	precio_lista: precio,
-	costo_materiales: v.optional(v.pipe(v.number(), v.toMinValue(0)), 0),
+	costo_materiales,
 	descripcion: v.optional(v.string()),
-	insumos_asociados: v.optional(
-		v.array(
-			v.object({
-				insumo_id: v.pipe(v.number(), v.toMinValue(1)),
-				cantidad: v.pipe(v.number(), v.toMinValue(0.000001))
-			})
-		),
-		[]
-	)
+	insumos_asociados
 });
 
 export const PedidoSchema = v.object({

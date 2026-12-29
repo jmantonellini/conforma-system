@@ -1,5 +1,12 @@
 import { A4, ANCHO_UTIL, COLOR, Documento, MARGEN, generarPdf } from '#lib/server/pdf/base.ts';
-import type { ImagenPdf } from '#lib/server/pdf/imagenes.ts';
+import {
+	bandaAnulado,
+	cuadroTercero,
+	decimales,
+	encabezado,
+	fecha,
+	type EmpresaPdf
+} from '#lib/server/pdf/comercial.ts';
 
 export type DatosPdfOrdenCompra = {
 	codigo: string;
@@ -15,14 +22,7 @@ export type DatosPdfOrdenCompra = {
 	generadaPor: string | null;
 	responsable: string | null;
 	total: number;
-	empresa: {
-		razonSocial: string;
-		cuit: string | null;
-		direccion: string | null;
-		telefono: string | null;
-		email: string | null;
-		logo: ImagenPdf | null;
-	};
+	empresa: EmpresaPdf;
 	proveedor: {
 		razonSocial: string;
 		cuit: string | null;
@@ -40,18 +40,6 @@ export type DatosPdfOrdenCompra = {
 
 const POR_BLOQUE = 18;
 
-const fecha = (valor: Date) =>
-	valor.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
-const decimales = new Intl.NumberFormat('es-AR', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2
-});
-
-function encajar(imagen: ImagenPdf, anchoMax: number, altoMax: number) {
-	const escala = Math.min(anchoMax / imagen.ancho, altoMax / imagen.alto);
-	return { ancho: imagen.ancho * escala, alto: imagen.alto * escala };
-}
-
 export function renderizarOrdenCompra(d: DatosPdfOrdenCompra) {
 	const simbolo = d.moneda === 'USD' ? 'US$' : '$';
 	const importe = (valor: number) => `${simbolo} ${decimales.format(valor)}`;
@@ -59,78 +47,16 @@ export function renderizarOrdenCompra(d: DatosPdfOrdenCompra) {
 	const p = doc.actual;
 	const derecha = A4.ancho - MARGEN;
 
-	if (d.empresa.logo) {
-		const { ancho, alto } = encajar(d.empresa.logo, 55, 16);
-		p.imagen(MARGEN, MARGEN, ancho, alto, d.empresa.logo.datos);
-	} else {
-		p.texto(MARGEN, MARGEN, 90, 10, d.empresa.razonSocial, { tamano: 16 });
-	}
-	p.texto(derecha - 95, MARGEN - 1, 95, 9, 'ORDEN DE COMPRA', {
-		tamano: 18,
-		color: COLOR.marca,
-		alinear: 'right',
-		espaciado: 1
-	});
-	p.texto(derecha - 85, MARGEN + 8, 85, 6, d.codigo, { tamano: 12, alinear: 'right' });
-
-	const meta: [string, string][] = [
+	let y = encabezado(p, d, { texto: 'ORDEN DE COMPRA', ancho: 95, tamano: 18 }, (moneda) => [
 		['Fecha', fecha(d.fecha)],
-		...(d.entrega ? [['Entrega', fecha(d.entrega)] as [string, string]] : []),
-		['Moneda', d.moneda === 'USD' ? 'Dólares (USD)' : 'Pesos (ARS)'],
-		...(d.responsable ? [['Responsable', d.responsable] as [string, string]] : [])
-	];
-	meta.forEach(([etiqueta, valor], i) => {
-		const y = MARGEN + 16 + i * 4.6;
-		p.texto(derecha - 80, y, 35, 4.6, etiqueta, { tamano: 8, color: COLOR.tenue });
-		p.texto(derecha - 45, y, 45, 4.6, valor, { tamano: 8.5, alinear: 'right' });
-	});
+		d.entrega && ['Entrega', fecha(d.entrega)],
+		moneda,
+		d.responsable && ['Responsable', d.responsable]
+	]);
+	if (d.cancelada) y = bandaAnulado(p, y, 'ORDEN CANCELADA');
 
-	p.texto(MARGEN, MARGEN + 19, 95, 5, d.empresa.razonSocial, { tamano: 10 });
-	p.texto(
-		MARGEN,
-		MARGEN + 24.5,
-		95,
-		13,
-		[
-			d.empresa.cuit && `CUIT ${d.empresa.cuit}`,
-			d.empresa.direccion,
-			[d.empresa.telefono, d.empresa.email].filter(Boolean).join(' · ')
-		]
-			.filter(Boolean)
-			.join('\n'),
-		{ tamano: 8, color: COLOR.suave }
-	);
-
-	let y = MARGEN + 40;
-	p.linea(MARGEN, y, ANCHO_UTIL, COLOR.marca, 0.6);
-	y += 4;
-
-	if (d.cancelada) {
-		p.rect(MARGEN, y, ANCHO_UTIL, 8, COLOR.marca);
-		p.texto(MARGEN, y, ANCHO_UTIL, 8, 'ORDEN CANCELADA', {
-			tamano: 10,
-			color: COLOR.blanco,
-			alinear: 'center',
-			vertical: 'middle',
-			espaciado: 1
-		});
-		y += 11;
-	}
-
-	p.rect(MARGEN, y, ANCHO_UTIL, 24, COLOR.fondo);
+	cuadroTercero(p, y, { alto: 24, altoDatos: 10 }, 'Proveedor', d.proveedor);
 	const mitad = MARGEN + ANCHO_UTIL / 2 + 2;
-	p.etiqueta(MARGEN + 4, y + 3, 80, 'Proveedor', COLOR.marca);
-	p.texto(MARGEN + 4, y + 7.5, 85, 6, d.proveedor.razonSocial, { tamano: 11, ajustar: true });
-	p.texto(
-		MARGEN + 4,
-		y + 13.5,
-		85,
-		10,
-		[d.proveedor.cuit && `CUIT ${d.proveedor.cuit}`, d.proveedor.direccion]
-			.filter(Boolean)
-			.join('\n') || '—',
-		{ tamano: 8, color: COLOR.suave, ajustar: true }
-	);
 	p.etiqueta(mitad, y + 3, 80, 'Condiciones', COLOR.marca);
 	p.texto(
 		mitad,

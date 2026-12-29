@@ -7,6 +7,7 @@ import {
 	orden_pago_imputaciones,
 	ordenes_pago
 } from '#lib/server/db/schema/index.ts';
+import { listarComprobantes, proveedoresConSaldo } from './compras-listado.server';
 import { anticiposPorProveedor, deudasPorProveedor } from './compras.server';
 
 vi.mock('#lib/server/db/index.ts', async (importar) =>
@@ -156,5 +157,77 @@ describe('anticipos a proveedores', () => {
 				{ proveedor_id: dos, moneda: 'ARS', saldo: 80 }
 			]);
 			expect(await anticipos(tx, uno)).toEqual(delUno);
+		}));
+});
+
+describe('listado de comprobantes de compra', () => {
+	const filtros = { busqueda: '', estado: 'todos', direction: 'asc', pagina: 1 } as const;
+
+	it('calcula saldos, filtra, ordena y totaliza sin mezclar empresas', () =>
+		conDb(async ({ tx, empresa, ajena }) => {
+			await comoEmpresa(tx, ajena, empresa, async () => {
+				await comprobante(tx, (await crearProveedorDePrueba(tx)).id);
+			});
+			const uno = (await crearProveedorDePrueba(tx)).id;
+			const dos = (await crearProveedorDePrueba(tx)).id;
+			const enTresDias = new Date(Date.now() + 3 * 86_400_000);
+			const vencida = await comprobante(tx, uno, { pagado_previo: 100, fecha_vencimiento: AYER });
+			const proxima = await comprobante(tx, dos, { total: 500, fecha_vencimiento: enTresDias });
+			const nota = await comprobante(tx, uno, { tipo: 'NCA', total: 200, fecha_vencimiento: AYER });
+			const paga = await comprobante(tx, uno, { total: 300 });
+			const anulada = await comprobante(tx, dos, { total: 70, anulado: true });
+			const dolares = await comprobante(tx, dos, { total: 50, moneda: 'USD' });
+			await pagar(tx, uno, 500.25, [
+				[vencida.id, 200.25],
+				[paga.id, 300]
+			]);
+			await pagar(tx, dos, 400, [[proxima.id, 400]], { anulado: true });
+			const listar = async (extra: Partial<Parameters<typeof listarComprobantes>[0]> = {}) => {
+				const resultado = await listarComprobantes({ ...filtros, ...extra });
+				expect(resultado.total).toBe(resultado.data.length);
+				expect(resultado.totales).toEqual({ pendiente: 999.75, vencido: 699.75, proximos: 500 });
+				return resultado.data.map((c) => [c.id, c.saldo]);
+			};
+			const todos = [
+				[dolares.id, 50],
+				[anulada.id, 70],
+				[paga.id, 0],
+				[nota.id, 200],
+				[proxima.id, 500],
+				[vencida.id, 699.75]
+			];
+			expect(await listar()).toEqual(todos);
+			expect(await listar({ sort: 'saldo' })).toEqual(todos.toSorted((a, b) => a[1] - b[1]));
+			expect(await listar({ estado: 'pendientes' })).toEqual([
+				todos[0],
+				todos[3],
+				todos[4],
+				todos[5]
+			]);
+			expect(await listar({ estado: 'vencidos' })).toEqual([todos[3], todos[5]]);
+			expect(await listar({ estado: 'pendientes', monedas: ['USD'] })).toEqual([todos[0]]);
+			const pagina = await listarComprobantes({ ...filtros, pagina: 2 });
+			expect([pagina.data, pagina.total, pagina.paginas]).toEqual([[], 6, 1]);
+		}));
+
+	it('el selector pone primero al elegido y a los que tienen deuda en pesos', () =>
+		conDb(async ({ tx }) => {
+			const [sin, conDeuda, soloDolares] = [
+				(await crearProveedorDePrueba(tx)).id,
+				(await crearProveedorDePrueba(tx)).id,
+				(await crearProveedorDePrueba(tx)).id
+			];
+			const factura = await comprobante(tx, conDeuda);
+			await comprobante(tx, conDeuda, { tipo: 'NCA', total: 100 });
+			await comprobante(tx, soloDolares, { moneda: 'USD' });
+			await pagar(tx, conDeuda, 250.5, [[factura.id, 250.5]]);
+			const saldos = async (incluir?: number) =>
+				(await proveedoresConSaldo('', incluir)).map((p) => [p.id, p.saldo]);
+			expect(await saldos()).toEqual([
+				[conDeuda, 649.5],
+				[sin, 0],
+				[soloDolares, 0]
+			]);
+			expect((await saldos(soloDolares))[0]).toEqual([soloDolares, 0]);
 		}));
 });

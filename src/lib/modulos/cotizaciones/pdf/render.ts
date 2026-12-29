@@ -1,7 +1,13 @@
 import { ANCHO_UTIL, A4, COLOR, Documento, MARGEN, generarPdf } from '../../../server/pdf/base';
+import {
+	cantidad,
+	cuadroTercero,
+	decimales,
+	encabezado,
+	fecha,
+	type EmpresaPdf
+} from '../../../server/pdf/comercial';
 import { importeEnLetras } from '../../../server/pdf/letras';
-
-export type Imagen = { datos: string; ancho: number; alto: number };
 
 export type DatosPdfCotizacion = {
 	numero: string;
@@ -10,14 +16,7 @@ export type DatosPdfCotizacion = {
 	validezDias: number;
 	moneda: 'USD' | 'ARS';
 	tipoCambio: { venta: number; fecha: string; hora: string } | null;
-	empresa: {
-		razonSocial: string;
-		cuit: string | null;
-		direccion: string | null;
-		telefono: string | null;
-		email: string | null;
-		logo: Imagen | null;
-	};
+	empresa: EmpresaPdf;
 	cliente: {
 		razonSocial: string;
 		contacto: string | null;
@@ -43,20 +42,6 @@ export type DatosPdfCotizacion = {
 	condicionesPago: string;
 };
 
-const fecha = (valor: Date) =>
-	valor.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
-
-const decimales = new Intl.NumberFormat('es-AR', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2
-});
-const cantidad = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
-
-function encajar(imagen: Imagen, anchoMax: number, altoMax: number) {
-	const escala = Math.min(anchoMax / imagen.ancho, altoMax / imagen.alto);
-	return { ancho: imagen.ancho * escala, alto: imagen.alto * escala };
-}
-
 export function renderizarCotizacion(d: DatosPdfCotizacion) {
 	const simbolo = d.moneda === 'USD' ? 'US$' : '$';
 	const importe = (valor: number) =>
@@ -65,65 +50,21 @@ export function renderizarCotizacion(d: DatosPdfCotizacion) {
 	const p = doc.actual;
 	const derecha = A4.ancho - MARGEN;
 
-	if (d.empresa.logo) {
-		const { ancho, alto } = encajar(d.empresa.logo, 55, 16);
-		p.imagen(MARGEN, MARGEN, ancho, alto, d.empresa.logo.datos);
-	} else {
-		p.texto(MARGEN, MARGEN, 90, 10, d.empresa.razonSocial, { tamano: 16 });
-	}
-	p.texto(derecha - 85, MARGEN - 1, 85, 9, 'COTIZACIÓN', {
-		tamano: 20,
-		color: COLOR.marca,
-		alinear: 'right',
-		espaciado: 1
-	});
-	p.texto(derecha - 85, MARGEN + 8, 85, 6, d.numero, { tamano: 12, alinear: 'right' });
-
-	const meta: [string, string][] = [
-		['Fecha', fecha(d.fecha)],
-		['Válida hasta', fecha(d.validoHasta)],
-		['Moneda', d.moneda === 'USD' ? 'Dólares (USD)' : 'Pesos (ARS)'],
-		...(d.responsable ? [['Atendido por', d.responsable] as [string, string]] : [])
-	];
-	meta.forEach(([etiqueta, valor], i) => {
-		const y = MARGEN + 16 + i * 4.6;
-		p.texto(derecha - 75, y, 30, 4.6, etiqueta, { tamano: 8, color: COLOR.tenue });
-		p.texto(derecha - 45, y, 45, 4.6, valor, { tamano: 8.5, alinear: 'right' });
-	});
-
-	p.texto(MARGEN, MARGEN + 19, 95, 5, d.empresa.razonSocial, { tamano: 10 });
-	p.texto(
-		MARGEN,
-		MARGEN + 24.5,
-		95,
-		13,
-		[
-			d.empresa.cuit && `CUIT ${d.empresa.cuit}`,
-			d.empresa.direccion,
-			[d.empresa.telefono, d.empresa.email].filter(Boolean).join(' · ')
-		]
-			.filter(Boolean)
-			.join('\n'),
-		{ tamano: 8, color: COLOR.suave }
+	let y = encabezado(
+		p,
+		{ ...d, codigo: d.numero },
+		{ texto: 'COTIZACIÓN' },
+		(moneda) => [
+			['Fecha', fecha(d.fecha)],
+			['Válida hasta', fecha(d.validoHasta)],
+			moneda,
+			d.responsable && ['Atendido por', d.responsable]
+		],
+		30
 	);
 
-	let y = MARGEN + 40;
-	p.linea(MARGEN, y, ANCHO_UTIL, COLOR.marca, 0.6);
-	y += 4;
-
-	p.rect(MARGEN, y, ANCHO_UTIL, 27, COLOR.fondo);
+	cuadroTercero(p, y, { alto: 27, altoDatos: 12 }, 'Cliente', d.cliente);
 	const mitad = MARGEN + ANCHO_UTIL / 2 + 2;
-	p.etiqueta(MARGEN + 4, y + 3, 80, 'Cliente', COLOR.marca);
-	p.texto(MARGEN + 4, y + 7.5, 85, 6, d.cliente.razonSocial, { tamano: 11, ajustar: true });
-	p.texto(
-		MARGEN + 4,
-		y + 13.5,
-		85,
-		12,
-		[d.cliente.cuit && `CUIT ${d.cliente.cuit}`, d.cliente.direccion].filter(Boolean).join('\n') ||
-			'—',
-		{ tamano: 8, color: COLOR.suave, ajustar: true }
-	);
 	p.etiqueta(mitad, y + 3, 80, 'Contacto', COLOR.marca);
 	p.texto(
 		mitad,

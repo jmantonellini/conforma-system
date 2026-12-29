@@ -8,6 +8,7 @@ import {
 	MARGEN,
 	generarPdf
 } from '../../../server/pdf/base';
+import { cantidad, dibujarLogo, encajar, fecha } from '../../../server/pdf/comercial';
 import type { ImagenPdf } from '../../../server/pdf/imagenes';
 
 export type DatosPdfOrden = {
@@ -52,15 +53,8 @@ type Material = {
 const unidades = (n: number) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
 
 const zona = { timeZone: 'America/Argentina/Buenos_Aires' } as const;
-const fecha = (valor: Date) => valor.toLocaleDateString('es-AR', zona);
 const fechaHora = (valor: Date) =>
 	valor.toLocaleString('es-AR', { ...zona, dateStyle: 'short', timeStyle: 'short' });
-const cantidad = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
-
-function encajar(imagen: ImagenPdf, anchoMax: number, altoMax: number) {
-	const escala = Math.min(anchoMax / imagen.ancho, altoMax / imagen.alto);
-	return { ancho: imagen.ancho * escala, alto: imagen.alto * escala };
-}
 
 function titulo(p: Lienzo, y: number, texto: string) {
 	p.etiqueta(MARGEN, y, ANCHO_UTIL, texto, COLOR.marca);
@@ -73,12 +67,7 @@ export function renderizarOrden(d: DatosPdfOrden) {
 	const p = doc.actual;
 	const derecha = A4.ancho - MARGEN;
 
-	if (d.empresa.logo) {
-		const { ancho, alto } = encajar(d.empresa.logo, 40, 11);
-		p.imagen(MARGEN, MARGEN, ancho, alto, d.empresa.logo.datos);
-	} else {
-		p.texto(MARGEN, MARGEN, 90, 10, d.empresa.razonSocial, { tamano: 16 });
-	}
+	dibujarLogo(p, d.empresa, 40, 11);
 	const anchoCabecera = ANCHO_UTIL;
 	p.texto(MARGEN, MARGEN + 13, anchoCabecera, 6, 'ORDEN DE FABRICACIÓN', {
 		tamano: 10,

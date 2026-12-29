@@ -13,7 +13,7 @@ import {
 	recibos
 } from '#lib/server/db/schema/index.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
-import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { datosEmpresa, fecha, unir } from '#lib/server/pdf/comercial.ts';
 import { formatearCuit } from '#lib/utils/cuit.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { renderizarRecibo } from './pdf/recibo';
@@ -24,15 +24,6 @@ import {
 	formatearFactura,
 	formatearRecibo
 } from './tipos';
-
-const fecha = (valor: Date) =>
-	valor.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
-
-const unir = (partes: (string | null | undefined | false)[], separador = ', ') =>
-	partes
-		.map((parte) => (parte || '').trim())
-		.filter(Boolean)
-		.join(separador);
 
 export async function generarPdfRecibo(id: number) {
 	const [[recibo], medios, imputaciones, imputacionesFacturas, empresa] = await Promise.all([
@@ -100,7 +91,6 @@ export async function generarPdfRecibo(id: number) {
 	if (!recibo) error(404, 'Recibo no encontrado');
 	if (recibo.ajuste)
 		error(400, 'Un ajuste de saldo no es un cobro y no tiene recibo para el cliente');
-	const logo = await logoEmpresa(empresa?.logo_key);
 	const moneda = recibo.moneda === 'USD' ? 'USD' : 'ARS';
 	const cliente = recibo.cliente;
 	const aplicadoFacturas = imputacionesFacturas.map((f) => ({
@@ -122,14 +112,7 @@ export async function generarPdfRecibo(id: number) {
 		anulado: recibo.anulado,
 		comprobanteExterno: recibo.comprobante_externo,
 		observaciones: recibo.observaciones,
-		empresa: {
-			razonSocial: empresa?.razon_social || 'Conforma',
-			cuit: empresa?.cuit ? formatearCuit(empresa.cuit) : null,
-			direccion: empresa?.direccion ?? null,
-			telefono: empresa?.telefono ?? null,
-			email: empresa?.email ?? null,
-			logo
-		},
+		empresa: await datosEmpresa(empresa),
 		cliente: {
 			razonSocial: cliente.razon_social,
 			cuit: cliente.cuit ? formatearCuit(cliente.cuit) : null,

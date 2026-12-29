@@ -1,8 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
-import { ORDEN_COMPRAS, type OrdenCompras } from './tipos';
-import type { AnyColumn, SQL } from 'drizzle-orm';
+import { direction } from '#lib/server/listados.ts';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
@@ -27,18 +25,24 @@ import { esCuitValido } from '#lib/utils/cuit.ts';
 import {
 	anularComprobanteTx,
 	categoriaDeCuentasTx,
-	esCredito,
 	guardarImputacionesTx,
 	anticiposPorProveedor,
 	deudasPorProveedor,
 	imputadoComprobante,
-	pendienteDeProveedor,
-	saldoComprobante
+	pendienteDeProveedor
 } from './compras.server';
+import {
+	columnasComprobante,
+	conCodigo,
+	datosProveedor,
+	listarComprobantes,
+	proveedoresConSaldo
+} from './compras-listado.server';
 import {
 	CATEGORIAS_COMPRA,
 	CONDICIONES_IVA,
 	ETIQUETA_CATEGORIA,
+	ORDEN_COMPRAS,
 	TIPOS_COMPROBANTE_COMPRA,
 	formatearComprobante,
 	formatearOrdenPago
@@ -51,71 +55,11 @@ const monto = v.optional(
 	0
 );
 
-const LIMITE_SELECTOR = 1000;
-
-const datosProveedor = {
-	id: proveedores.id,
-	contacto_id: proveedores.contacto_id,
-	razon_social: contactos.razon_social,
-	cuit: contactos.cuit,
-	condicion_iva: proveedores.condicion_iva,
-	regimen_ganancias: proveedores.regimen_ganancias,
-	excluido_ganancias: proveedores.excluido_ganancias,
-	plazo_pago_dias: proveedores.plazo_pago_dias,
-	categoria_gasto: proveedores.categoria_gasto,
-	cbu: proveedores.cbu,
-	alias: proveedores.alias,
-	email: contactos.email,
-	telefono: contactos.telefono
-};
-
 export const getProveedoresFinanzas = query(
 	v.object({ busqueda: v.optional(v.string(), ''), incluir: v.optional(v.number()) }),
 	async ({ busqueda, incluir }) => {
 		await requirePermission('finanzas', 'view');
-		const termino = busqueda ? `%${busqueda}%` : null;
-		const deuda = db.$with('deuda').as(
-			db
-				.select({
-					proveedor_id: comprobantes_compra.proveedor_id,
-					saldo:
-						sql<number>`sum(case when ${esCredito} then -${saldoComprobante} else ${saldoComprobante} end)`.as(
-							'saldo'
-						)
-				})
-				.from(comprobantes_compra)
-				.where(
-					and(
-						eq(comprobantes_compra.anulado, false),
-						eq(comprobantes_compra.moneda, 'ARS'),
-						sql`${saldoComprobante} > 0.009`
-					)
-				)
-				.groupBy(comprobantes_compra.proveedor_id)
-		);
-		return db
-			.with(deuda)
-			.select({
-				...datosProveedor,
-				saldo: sql<number>`coalesce(${deuda.saldo}, 0)`.mapWith(Number)
-			})
-			.from(proveedores)
-			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
-			.leftJoin(deuda, eq(deuda.proveedor_id, proveedores.id))
-			.where(
-				termino
-					? sql`(${contactos.razon_social} ilike ${termino} or ${contactos.cuit} ilike ${termino})`
-					: incluir
-						? sql`(${proveedores.activo} or ${proveedores.id} = ${incluir})`
-						: eq(proveedores.activo, true)
-			)
-			.orderBy(
-				sql`${proveedores.id} = ${incluir ?? 0} desc`,
-				desc(proveedores.activo),
-				sql`coalesce(${deuda.saldo}, 0) > 0.009 desc`,
-				asc(contactos.razon_social)
-			)
-			.limit(LIMITE_SELECTOR);
+		return proveedoresConSaldo(busqueda, incluir);
 	}
 );
 
@@ -524,34 +468,6 @@ export const anularComprobante = command(v.number(), async (id) => {
 	await Promise.all([getComprobante(id).refresh(), getCuentaProveedor(proveedorId).refresh()]);
 });
 
-const columnasComprobante = {
-	id: comprobantes_compra.id,
-	tipo: comprobantes_compra.tipo,
-	punto_venta: comprobantes_compra.punto_venta,
-	numero: comprobantes_compra.numero,
-	fecha: comprobantes_compra.fecha,
-	fecha_vencimiento: comprobantes_compra.fecha_vencimiento,
-	moneda: comprobantes_compra.moneda,
-	total: comprobantes_compra.total,
-	neto_gravado: comprobantes_compra.neto_gravado,
-	no_gravado: comprobantes_compra.no_gravado,
-	exento: comprobantes_compra.exento,
-	categoria: comprobantes_compra.categoria,
-	descripcion: comprobantes_compra.descripcion,
-	anulado: comprobantes_compra.anulado,
-	saldo: saldoComprobante
-};
-
-const conCodigo = <
-	T extends {
-		tipo: (typeof TIPOS_COMPROBANTE_COMPRA)[number];
-		punto_venta: number | null;
-		numero: number | null;
-	}
->(
-	fila: T
-) => ({ ...fila, codigo: formatearComprobante(fila.tipo, fila.punto_venta, fila.numero) });
-
 export const getComprobantesPendientes = query(v.number(), async (proveedorId) => {
 	await requirePermission('finanzas', 'view');
 	const filas = await db
@@ -575,84 +491,8 @@ const ComprobantesSchema = v.object({
 });
 
 export const getComprobantes = query(ComprobantesSchema, async (filtros) => {
-	const { busqueda, estado, pagina } = filtros;
 	await requirePermission('finanzas', 'view');
-	const limite = filtros.exportar ? 20000 : 50;
-	const termino = busqueda ? `%${busqueda}%` : null;
-	const condicion = and(
-		termino
-			? sql`(${contactos.razon_social} ilike ${termino} or ${comprobantes_compra.descripcion} ilike ${termino} or ${comprobantes_compra.numero}::text like ${termino})`
-			: undefined,
-		estado !== 'todos'
-			? and(eq(comprobantes_compra.anulado, false), sql`${saldoComprobante} > 0.009`)
-			: undefined,
-		estado === 'vencidos' ? sql`${comprobantes_compra.fecha_vencimiento} < now()` : undefined,
-		filtros.categorias?.length
-			? inArray(comprobantes_compra.categoria, filtros.categorias)
-			: undefined,
-		filtros.monedas?.length ? inArray(comprobantes_compra.moneda, filtros.monedas) : undefined,
-		condicionPeriodo(comprobantes_compra.fecha, filtros.fecha)
-	);
-	const columnasOrden: Record<OrdenCompras, (AnyColumn | SQL)[]> = {
-		fecha: [comprobantes_compra.fecha],
-		comprobante: [
-			comprobantes_compra.tipo,
-			comprobantes_compra.punto_venta,
-			comprobantes_compra.numero
-		],
-		proveedor: [sql`lower(${contactos.razon_social})`],
-		total: [comprobantes_compra.total],
-		saldo: [saldoComprobante]
-	};
-	const [filas, [{ total }], [totales]] = await Promise.all([
-		db
-			.select({
-				...columnasComprobante,
-				proveedor_id: comprobantes_compra.proveedor_id,
-				proveedor: contactos.razon_social
-			})
-			.from(comprobantes_compra)
-			.innerJoin(proveedores, eq(proveedores.id, comprobantes_compra.proveedor_id))
-			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
-			.where(condicion)
-			.orderBy(
-				...(ordenSegun(columnasOrden, filtros.sort, filtros.direction) ?? []),
-				desc(comprobantes_compra.fecha),
-				desc(comprobantes_compra.id)
-			)
-			.limit(limite)
-			.offset((pagina - 1) * limite),
-		db
-			.select({ total: sql<number>`count(*)`.mapWith(Number) })
-			.from(comprobantes_compra)
-			.innerJoin(proveedores, eq(proveedores.id, comprobantes_compra.proveedor_id))
-			.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
-			.where(condicion),
-		db
-			.select({
-				pendiente:
-					sql<number>`coalesce(sum(case when ${esCredito} then -${saldoComprobante} else ${saldoComprobante} end) filter (where ${comprobantes_compra.moneda} = 'ARS'), 0)`.mapWith(
-						Number
-					),
-				vencido:
-					sql<number>`coalesce(sum(${saldoComprobante}) filter (where ${comprobantes_compra.moneda} = 'ARS' and not (${esCredito}) and ${comprobantes_compra.fecha_vencimiento} < now()), 0)`.mapWith(
-						Number
-					),
-				proximos:
-					sql<number>`coalesce(sum(${saldoComprobante}) filter (where ${comprobantes_compra.moneda} = 'ARS' and not (${esCredito}) and ${comprobantes_compra.fecha_vencimiento} between now() and now() + interval '7 days'), 0)`.mapWith(
-						Number
-					)
-			})
-			.from(comprobantes_compra)
-			.where(and(eq(comprobantes_compra.anulado, false), sql`${saldoComprobante} > 0.009`))
-	]);
-	return {
-		data: filas.map(conCodigo),
-		total,
-		paginas: Math.max(1, Math.ceil(total / limite)),
-		pagina,
-		totales
-	};
+	return listarComprobantes(filtros);
 });
 
 export const getComprobante = query(v.number(), async (id) => {

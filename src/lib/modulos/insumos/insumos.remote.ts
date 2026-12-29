@@ -10,7 +10,6 @@ import {
 	depositos,
 	empleados,
 	insumo_presentaciones,
-	insumo_proveedores,
 	insumos,
 	lotes_consumo,
 	movimientos_insumos,
@@ -27,7 +26,13 @@ import {
 import { costoConFlete, enUnidadBase, textoPresentacion } from './presentaciones';
 import { ImportarInsumosSchema, InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
 import { hayInsumosConCodigo, importarInsumosTx, type FilaImportada } from './importar.server';
-import { listarInsumos, marcaCanonica, marcasYVariantes, opcionesInsumos } from './insumos.server';
+import {
+	consultaInsumos,
+	listarInsumos,
+	marcaCanonica,
+	marcasYVariantes,
+	opcionesInsumos
+} from './insumos.server';
 import {
 	ocultar,
 	requireImportes,
@@ -42,7 +47,7 @@ import {
 	verificarEmpleadoActivo
 } from '#lib/modulos/insumos/inventario.server.ts';
 import { verificarUnidadDeGrupo } from './reposicion.server';
-import { asignarProveedorHabitualTx, esProveedorHabitual } from './proveedores.server';
+import { asignarProveedorHabitualTx } from './proveedores.server';
 
 function normalizarCodigoCatalogo(valor: string, prefijo: string) {
 	const base = valor
@@ -505,24 +510,7 @@ export const registrarLoteIngreso = command(
 
 export const getInsumoById = query(v.number(), async (id) => {
 	await requirePermission('insumos', 'view');
-	const [resultado] = await db
-		.select({
-			insumo: insumos,
-			nombre_completo: nombreInsumo,
-			unidad: unidadInsumo,
-			tipo: { id: tipos_insumo.id, nombre: tipos_insumo.nombre },
-			controla_stock: controlaStockInsumo,
-			categoria: { id: categorias_insumos.id, nombre: categorias_insumos.nombre },
-			proveedor: { id: proveedores.id, nombre: contactos.razon_social }
-		})
-		.from(insumos)
-		.leftJoin(tipos_insumo, eq(insumos.tipo_id, tipos_insumo.id))
-		.leftJoin(categorias_insumos, eq(insumos.categoria_id, categorias_insumos.id))
-		.leftJoin(insumo_proveedores, esProveedorHabitual)
-		.leftJoin(proveedores, eq(insumo_proveedores.proveedor_id, proveedores.id))
-		.leftJoin(contactos, eq(proveedores.contacto_id, contactos.id))
-		.where(eq(insumos.id, id))
-		.limit(1);
+	const [resultado] = await consultaInsumos().where(eq(insumos.id, id)).limit(1);
 	if (!resultado) error(404, 'Insumo no encontrado');
 
 	const [[{ stock }], usos] = await Promise.all([
@@ -543,17 +531,13 @@ export const getInsumoById = query(v.number(), async (id) => {
 			.orderBy(productos.nombre)
 	]);
 
-	const conImportes = await veImportesSesion('insumos');
+	const { insumo, nombre, ...resto } = resultado;
 	return {
-		...(conImportes
-			? resultado.insumo
-			: ocultar(resultado.insumo, ['costo_unitario', 'flete_porcentaje'])),
-		nombre_completo: resultado.nombre_completo,
-		unidad: resultado.unidad,
-		tipo: resultado.tipo,
-		categoria: resultado.categoria,
-		proveedor: resultado.proveedor,
-		controla_stock: resultado.controla_stock,
+		...((await veImportesSesion('insumos'))
+			? insumo
+			: ocultar(insumo, ['costo_unitario', 'flete_porcentaje'])),
+		nombre_completo: nombre,
+		...resto,
 		stock,
 		usos
 	};

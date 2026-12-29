@@ -42,27 +42,29 @@ import {
 
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 
+const columnasCuenta = {
+	id: cuentas_fondos.id,
+	nombre: cuentas_fondos.nombre,
+	tipo: cuentas_fondos.tipo,
+	moneda: cuentas_fondos.moneda,
+	banco: cuentas_fondos.banco,
+	numero: cuentas_fondos.numero,
+	cbu: cuentas_fondos.cbu,
+	alias: cuentas_fondos.alias,
+	activa: cuentas_fondos.activa,
+	cuenta_contable_id: cuentas_fondos.cuenta_contable_id,
+	saldo: saldoCuenta,
+	saldo_hoy: saldoHoy,
+	saldo_conciliado: saldoConciliado,
+	pendientes: pendientesConciliar,
+	saldo_inicial: saldoInicial,
+	fecha_saldo: fechaSaldoInicial
+};
+
 export const getCuentas = query(async () => {
 	await requirePermission('finanzas', 'view');
 	return db
-		.select({
-			id: cuentas_fondos.id,
-			nombre: cuentas_fondos.nombre,
-			tipo: cuentas_fondos.tipo,
-			moneda: cuentas_fondos.moneda,
-			banco: cuentas_fondos.banco,
-			numero: cuentas_fondos.numero,
-			cbu: cuentas_fondos.cbu,
-			alias: cuentas_fondos.alias,
-			activa: cuentas_fondos.activa,
-			cuenta_contable_id: cuentas_fondos.cuenta_contable_id,
-			saldo: saldoCuenta,
-			saldo_hoy: saldoHoy,
-			saldo_conciliado: saldoConciliado,
-			pendientes: pendientesConciliar,
-			saldo_inicial: saldoInicial,
-			fecha_saldo: fechaSaldoInicial
-		})
+		.select(columnasCuenta)
 		.from(cuentas_fondos)
 		.leftJoin(movimientos_fondos, eq(movimientos_fondos.cuenta_id, cuentas_fondos.id))
 		.groupBy(cuentas_fondos.id)
@@ -78,24 +80,7 @@ export const guardarCuenta = command(CuentaSchema, async (data) => {
 export const getMovimientos = query(v.object({ cuenta_id: v.number() }), async ({ cuenta_id }) => {
 	await requirePermission('finanzas', 'view');
 	const [cuenta] = await db
-		.select({
-			id: cuentas_fondos.id,
-			nombre: cuentas_fondos.nombre,
-			tipo: cuentas_fondos.tipo,
-			moneda: cuentas_fondos.moneda,
-			banco: cuentas_fondos.banco,
-			numero: cuentas_fondos.numero,
-			cbu: cuentas_fondos.cbu,
-			alias: cuentas_fondos.alias,
-			activa: cuentas_fondos.activa,
-			cuenta_contable_id: cuentas_fondos.cuenta_contable_id,
-			saldo: saldoCuenta,
-			saldo_hoy: saldoHoy,
-			saldo_conciliado: saldoConciliado,
-			pendientes: pendientesConciliar,
-			saldo_inicial: saldoInicial,
-			fecha_saldo: fechaSaldoInicial
-		})
+		.select(columnasCuenta)
 		.from(cuentas_fondos)
 		.leftJoin(movimientos_fondos, eq(movimientos_fondos.cuenta_id, cuentas_fondos.id))
 		.where(eq(cuentas_fondos.id, cuenta_id))

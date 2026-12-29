@@ -10,7 +10,7 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
 import { obtenerCotizacionDolarBNA } from '#lib/server/integraciones/tipo-cambio-bna.ts';
-import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
+import { datosEmpresa, unir } from '#lib/server/pdf/comercial.ts';
 import { formatearCuit } from '#lib/utils/cuit.ts';
 import { calcularIva21, redondearPrecio } from '#lib/utils/precios.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
@@ -18,18 +18,12 @@ import { renderizarCotizacion } from './pdf/render';
 
 export type MonedaPDFCotizacion = Moneda;
 
-const unir = (partes: (string | null | undefined)[], separador = ', ') =>
-	partes
-		.map((p) => p?.trim())
-		.filter(Boolean)
-		.join(separador) || null;
-
 export async function generarPDFCotizacion(
 	cotizacionId: number,
 	moneda: MonedaPDFCotizacion = 'USD'
 ) {
 	const empresaPromesa = obtenerEmpresa();
-	const [[cot], lineas, empresa, logo] = await Promise.all([
+	const [[cot], lineas, empresa, datosEmpresaPdf] = await Promise.all([
 		db
 			.select({
 				numero: cotizaciones.numero_cotizacion,
@@ -70,7 +64,7 @@ export async function generarPDFCotizacion(
 			)
 			.orderBy(lineas_cotizacion.orden_linea, lineas_cotizacion.id),
 		empresaPromesa,
-		empresaPromesa.then((e) => logoEmpresa(e?.logo_key))
+		empresaPromesa.then(datosEmpresa)
 	]);
 	if (!cot) throw new Error('Cotización no encontrada');
 
@@ -105,14 +99,7 @@ export async function generarPDFCotizacion(
 		validezDias,
 		moneda,
 		tipoCambio,
-		empresa: {
-			razonSocial: empresa?.razon_social || 'Conforma',
-			cuit: empresa?.cuit ? formatearCuit(empresa.cuit) : null,
-			direccion: empresa?.direccion ?? null,
-			telefono: empresa?.telefono ?? null,
-			email: empresa?.email ?? null,
-			logo
-		},
+		empresa: datosEmpresaPdf,
 		cliente: {
 			razonSocial,
 			contacto: contacto && contacto !== razonSocial ? contacto : null,

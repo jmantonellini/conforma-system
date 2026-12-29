@@ -34,6 +34,55 @@ export function leerExcel(contenido: Buffer, opciones: XLSX.ParsingOptions = {})
 	return libro;
 }
 
+export const normalizar = (valor: unknown) =>
+	String(valor ?? '')
+		.trim()
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/[^a-z0-9]+/g, '_')
+		.replace(/^_|_$/g, '');
+
+export const numero = (valor: unknown) => {
+	const texto = String(valor ?? '')
+		.trim()
+		.replace(/%$/, '');
+	return Number(texto.includes(',') ? texto.replace(/\./g, '').replace(',', '.') : texto);
+};
+
+export const rechazar = (error: string) => Response.json({ error }, { status: 400 });
+
+export async function importarExcel(
+	request: Request,
+	procesar: (cabecera: unknown[], filas: unknown[][], errores: string[]) => Response | unknown[]
+) {
+	const archivo = (await request.formData()).get('archivo');
+	if (!(archivo instanceof File)) return rechazar('Seleccioná un archivo Excel');
+	if (!/\.(xlsx|xls)$/i.test(archivo.name)) return rechazar('El archivo debe ser .xlsx o .xls');
+	try {
+		const libro = leerExcel(Buffer.from(await archivo.arrayBuffer()), { raw: true });
+		const hoja = libro.Sheets[libro.SheetNames[0]];
+		if (!hoja) return rechazar('El Excel no contiene hojas');
+		const [cabecera = [], ...filas] = XLSX.utils.sheet_to_json<unknown[]>(hoja, {
+			header: 1,
+			raw: true,
+			defval: ''
+		});
+		const errores: string[] = [];
+		const datos = procesar(
+			cabecera,
+			filas.filter((fila) => fila.some((celda) => String(celda).trim() !== '')),
+			errores
+		);
+		if (datos instanceof Response) return datos;
+		if (errores.length)
+			return Response.json({ error: 'El archivo tiene errores', errores }, { status: 422 });
+		return Response.json({ filas: datos, cantidad: datos.length });
+	} catch {
+		return rechazar('No se pudo leer el archivo Excel');
+	}
+}
+
 const DIA = 86_400_000;
 const ORIGEN_EXCEL = Date.UTC(1899, 11, 30);
 

@@ -214,17 +214,7 @@ const construirCondicionContactoBase = ({
 	return condiciones.length > 1 ? and(...condiciones) : condiciones[0];
 };
 
-const ContactoSchema = v.object({
-	...ContactoBaseSchema,
-	rol: v.picklist(['ninguno', 'cliente', 'distribuidor', 'proveedor']),
-	es_distribuidor: CheckboxBooleanSchema,
-	porcentaje_compensacion: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100)), 0),
-	saldo_disponible: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
-	codigo: v.optional(v.string()),
-	contacto_nombre: v.optional(v.string()),
-	contacto_email: v.optional(v.string()),
-	contacto_telefono: v.optional(v.string()),
-	condiciones_pago: v.optional(v.string()),
+const DireccionSchema = {
 	pais: v.optional(v.string()),
 	provincia: v.optional(v.string()),
 	ciudad: v.optional(v.string()),
@@ -232,31 +222,34 @@ const ContactoSchema = v.object({
 	calle: v.optional(v.string()),
 	numero: v.optional(v.string()),
 	piso: v.optional(v.string()),
-	departamento: v.optional(v.string()),
+	departamento: v.optional(v.string())
+};
+
+const CuentaSchema = {
+	porcentaje_compensacion: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100)), 0),
+	saldo_disponible: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+	condiciones_pago: v.optional(v.string())
+};
+
+const RolSchema = v.picklist(['ninguno', 'cliente', 'distribuidor', 'proveedor']);
+
+const ContactoSchema = v.object({
+	...ContactoBaseSchema,
+	rol: RolSchema,
+	es_distribuidor: CheckboxBooleanSchema,
+	...CuentaSchema,
+	codigo: v.optional(v.string()),
+	contacto_nombre: v.optional(v.string()),
+	contacto_email: v.optional(v.string()),
+	contacto_telefono: v.optional(v.string()),
+	...DireccionSchema,
 	...CamposEntregaContactoSchema
 });
 
 const ContactoUpdateSchema = v.object({
-	...ContactoBaseSchema,
-	rol: v.optional(v.picklist(['ninguno', 'cliente', 'distribuidor', 'proveedor']), 'ninguno'),
+	...ContactoSchema.entries,
+	rol: v.optional(RolSchema, 'ninguno'),
 	es_cliente: v.optional(v.boolean()),
-	es_distribuidor: CheckboxBooleanSchema,
-	pais: v.optional(v.string()),
-	provincia: v.optional(v.string()),
-	ciudad: v.optional(v.string()),
-	codigo_postal: v.optional(v.string()),
-	calle: v.optional(v.string()),
-	numero: v.optional(v.string()),
-	piso: v.optional(v.string()),
-	departamento: v.optional(v.string()),
-	porcentaje_compensacion: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100)), 0),
-	codigo: v.optional(v.string()),
-	contacto_nombre: v.optional(v.string()),
-	contacto_email: v.optional(v.string()),
-	contacto_telefono: v.optional(v.string()),
-	condiciones_pago: v.optional(v.string()),
-	saldo_disponible: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
-	...CamposEntregaContactoSchema,
 	id: v.string()
 });
 
@@ -269,21 +262,12 @@ const ImportarContactosSchema = v.pipe(
 			cuit: v.optional(v.string()),
 			email: v.optional(v.string()),
 			telefono: v.optional(v.string()),
-			pais: v.optional(v.string()),
-			provincia: v.optional(v.string()),
-			ciudad: v.optional(v.string()),
-			codigo_postal: v.optional(v.string()),
-			calle: v.optional(v.string()),
-			numero: v.optional(v.string()),
-			piso: v.optional(v.string()),
-			departamento: v.optional(v.string()),
-			rol: v.optional(v.picklist(['ninguno', 'cliente', 'distribuidor', 'proveedor']), 'ninguno'),
+			...DireccionSchema,
+			rol: v.optional(RolSchema, 'ninguno'),
 			es_distribuidor: v.optional(v.boolean(), false),
-			porcentaje_compensacion: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100)), 0),
-			saldo_disponible: v.optional(v.pipe(v.number(), v.minValue(0)), 0),
+			...CuentaSchema,
 			codigo_proveedor: v.optional(v.string()),
-			contacto_proveedor: v.optional(v.string()),
-			condiciones_pago: v.optional(v.string())
+			contacto_proveedor: v.optional(v.string())
 		})
 	),
 	v.maxLength(5000, 'El archivo no puede superar 5000 filas')
