@@ -24,7 +24,7 @@ END $$;
 GRANT conforma_app TO CURRENT_USER;
 SQL
 docker compose -f "$PRODUCCION/docker-compose.yml" --project-directory "$PRODUCCION" exec -T postgres \
-	sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' |
+	sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exclude-table-data=public.sesiones' |
 	"${STAGING[@]}" exec -T postgres \
 		sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q' >/dev/null
 

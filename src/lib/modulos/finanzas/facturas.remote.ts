@@ -17,7 +17,7 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
-import { arcaConfigurada } from '#lib/server/integraciones/arca.ts';
+import { arcaConfigurada, esEmpresaArca } from '#lib/server/integraciones/arca.ts';
 import { facturacionSimulada } from '#lib/server/integraciones/arca-facturacion.ts';
 import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
@@ -30,6 +30,7 @@ import {
 	autorizarFactura,
 	eliminarSinCae,
 	exigirAcreditable,
+	exigirFacturacionPropia,
 	referenciasDeFacturaTx
 } from './facturas.server';
 import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
@@ -141,7 +142,7 @@ export const getConfigFacturacion = query(async () => {
 		punto_venta: empresa?.punto_venta_fe ?? null,
 		ingresos_brutos: empresa?.ingresos_brutos ?? null,
 		inicio_actividades: empresa?.inicio_actividades ?? null,
-		conectada: arcaConfigurada(),
+		conectada: arcaConfigurada() && esEmpresaArca(),
 		simulada: facturacionSimulada()
 	};
 });
@@ -480,6 +481,7 @@ const EmitirSchema = v.object({
 
 export const emitirFactura = command(EmitirSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
+	exigirFacturacionPropia();
 	const empresa = await obtenerEmpresa();
 	if (!empresa?.punto_venta_fe) {
 		error(400, 'Configurá el punto de venta de facturación electrónica');

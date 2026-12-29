@@ -11,6 +11,7 @@ import {
 	ultimoAutorizado,
 	type SolicitudArca
 } from '#lib/server/integraciones/arca-facturacion.ts';
+import { exigirEmpresaArca } from '#lib/server/integraciones/arca.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, fechaArca, fechaDesdeArca, ID_ARCA_ALICUOTA } from './facturas';
 import {
@@ -22,6 +23,10 @@ import {
 } from './tipos';
 
 type Factura = typeof facturas.$inferSelect;
+
+export function exigirFacturacionPropia() {
+	if (!facturacionSimulada()) exigirEmpresaArca();
+}
 
 export type ResultadoAutorizacion = {
 	estado: Factura['estado'];
@@ -257,6 +262,7 @@ async function autorizacionPerdida(tx: Tx, factura: Factura, intentado: number) 
 }
 
 export async function eliminarSinCae(id: number, usuarioId: number) {
+	exigirFacturacionPropia();
 	return db.transaction(async (tx) => {
 		await bloquearSerie(tx, id);
 		const [factura] = await tx.select().from(facturas).where(eq(facturas.id, id)).for('update');
@@ -288,6 +294,7 @@ export async function autorizarFactura(
 	id: number,
 	usuarioId: number
 ): Promise<ResultadoAutorizacion> {
+	exigirFacturacionPropia();
 	const simulada = facturacionSimulada();
 	return db.transaction(async (tx) => {
 		await bloquearSerie(tx, id);

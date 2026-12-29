@@ -30,7 +30,6 @@ export const load = (async ({ cookies, url }) => {
 		user,
 		permisos,
 		acceso,
-		empresa: empresa ? { razon_social: empresa.razon_social, logo: empresa.logo_key } : null,
-		session
+		empresa: empresa ? { razon_social: empresa.razon_social, logo: empresa.logo_key } : null
 	};
 }) satisfies LayoutServerLoad;

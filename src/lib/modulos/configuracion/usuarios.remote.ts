@@ -9,7 +9,11 @@ import { empleados, roles, usuarios } from '#lib/server/db/schema/index.ts';
 import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { getEmpleados, getEmpleadosSinUsuario } from './empleados.remote';
 import { ActualizarUsuarioSchema, CrearUsuarioSchema } from './usuarios.schema';
-import { exigirReferenciasUsuarioTx, exigirUsuarioModificableTx } from './usuarios.server';
+import {
+	actualizarUsuarioTx,
+	exigirReferenciasUsuarioTx,
+	exigirUsuarioModificableTx
+} from './usuarios.server';
 
 export const getCurrentUser = query(usuarioDeSesion);
 
@@ -94,15 +98,14 @@ export const actualizarUsuario = form(ActualizarUsuarioSchema, async ({ id, ...d
 		asegurarUsernameLibre(data.username, id),
 		asegurarEmpleadoLibre(empleadoId, id)
 	]);
-	await db
-		.update(usuarios)
-		.set({
+	await db.transaction((tx) =>
+		actualizarUsuarioTx(tx, actual.id, id, {
 			username: data.username,
 			empleado_id: empleadoId,
 			rol_id: data.rol_id || null,
 			...(data.password_hash && { password_hash: bcrypt.hashSync(data.password_hash, 10) })
 		})
-		.where(eq(usuarios.id, id));
+	);
 	refrescar();
 });
 

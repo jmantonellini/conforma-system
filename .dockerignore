@@ -4,3 +4,10 @@ node_modules
 build
 .env
 .env.*
+**/*.key
+**/*.pem
+**/*.csr
+**/*.crt
+**/*.cer
+**/*.p12
+**/*.pfx

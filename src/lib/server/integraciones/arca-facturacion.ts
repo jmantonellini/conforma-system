@@ -1,8 +1,13 @@
 import { dev } from '$app/env';
 import { ARCA_FACTURACION } from '$app/env/private';
-import { clienteArca } from './arca';
+import { clienteArca, exigirEmpresaArca } from './arca';
 
 export const facturacionSimulada = () => dev || ARCA_FACTURACION === 'simulada';
+
+async function clienteFacturacion() {
+	exigirEmpresaArca();
+	return clienteArca();
+}
 
 export type SolicitudArca = {
 	puntoVenta: number;
@@ -41,13 +46,13 @@ const unirMensajes = (...grupos: (Mensaje[] | undefined)[]) =>
 		.join(' · ') || null;
 
 export async function ultimoAutorizado(puntoVenta: number, tipo: number) {
-	const arca = await clienteArca();
+	const arca = await clienteFacturacion();
 	const resultado = await arca.electronicBillingService.getLastVoucher(puntoVenta, tipo);
 	return Number(resultado.cbteNro ?? 0);
 }
 
 export async function consultarComprobante(puntoVenta: number, tipo: number, numero: number) {
-	const arca = await clienteArca();
+	const arca = await clienteFacturacion();
 	return arca.electronicBillingService.getVoucherInfo(numero, puntoVenta, tipo);
 }
 
@@ -55,7 +60,7 @@ export async function autorizarComprobante(
 	numero: number,
 	s: SolicitudArca
 ): Promise<RespuestaArca> {
-	const arca = await clienteArca();
+	const arca = await clienteFacturacion();
 	const conFechas = s.concepto !== 1;
 	const { response, cae, caeFchVto } = await arca.electronicBillingService.createVoucher({
 		CantReg: 1,

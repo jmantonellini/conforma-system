@@ -1,16 +1,22 @@
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { comoSistema } from '#lib/server/db/contexto.ts';
+import { comoSistema, contextoActual } from '#lib/server/db/contexto.ts';
 import { db, type Tx } from '#lib/server/db/index.ts';
 import { conDatosConfirmados } from '#lib/server/db/prueba.ts';
 import { crearFacturaDePrueba } from '#lib/server/db/prueba-datos.ts';
 import { empresas, factura_lineas, facturas } from '#lib/server/db/schema/index.ts';
 import type { SolicitudArca } from '#lib/server/integraciones/arca-facturacion.ts';
 import { desvincularPedido } from './facturas-vinculo.server';
-import { acreditableDe, autorizarFactura, eliminarSinCae } from './facturas.server';
+import {
+	acreditableDe,
+	autorizarFactura,
+	eliminarSinCae,
+	exigirFacturacionPropia
+} from './facturas.server';
 
 const arca = vi.hoisted(() => ({
 	simulada: false,
+	ajena: false,
 	emitidos: new Map<number, SolicitudArca>(),
 	alEmitir: null as null | ((numero: number) => Promise<void> | void),
 	alConsultar: null as null | (() => void)
@@ -38,6 +44,14 @@ vi.mock('#lib/server/integraciones/arca-facturacion.ts', () => ({
 		await arca.alEmitir?.(numero);
 		arca.emitidos.set(numero, s);
 		return { aprobado: true, cae: caeDe(numero), vencimiento: s.fecha, mensaje: null };
+	}
+}));
+
+vi.mock('$app/env/private', async (original) => ({
+	...(await original<object>()),
+	get ARCA_EMPRESA_ID() {
+		const contexto = contextoActual();
+		return contexto.tipo === 'empresa' && !arca.ajena ? String(contexto.empresaId) : undefined;
 	}
 }));
 
@@ -85,9 +99,40 @@ function perderRespuesta() {
 beforeEach(() => {
 	vi.restoreAllMocks();
 	arca.simulada = false;
+	arca.ajena = false;
 	arca.emitidos.clear();
 	arca.alEmitir = null;
 	arca.alConsultar = null;
+});
+
+describe('empresa sin facturación propia', () => {
+	it('no emite, no reintenta ni descarta contra ARCA', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			const id = await pendiente(cliente.id, { numero_intentado: 1 });
+			arca.ajena = true;
+			const consultar = vi.fn();
+			arca.alConsultar = consultar;
+			const rechazo = {
+				status: 400,
+				body: { message: 'La facturación electrónica con ARCA no está habilitada para tu empresa' }
+			};
+			await expect((async () => exigirFacturacionPropia())()).rejects.toMatchObject(rechazo);
+			await expect(autorizarFactura(id, usuario.id)).rejects.toMatchObject(rechazo);
+			await expect(eliminarSinCae(id, usuario.id)).rejects.toMatchObject(rechazo);
+			expect(arca.emitidos.size).toBe(0);
+			expect(consultar).not.toHaveBeenCalled();
+			expect(await leer(id)).toMatchObject({ estado: 'pendiente', numero: null });
+		}));
+
+	it('en modo simulado factura como siempre', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			arca.ajena = true;
+			arca.simulada = true;
+			const id = await pendiente(cliente.id);
+			await expect(autorizarFactura(id, usuario.id)).resolves.toMatchObject({
+				estado: 'autorizada'
+			});
+		}));
 });
 
 describe('autorizarFactura sin respuesta de ARCA', () => {

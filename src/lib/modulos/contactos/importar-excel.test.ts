@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
 import { mapearFilaContactoExcel, normalizarCabecera } from './importar-excel.server';
 import { POST } from '../../../routes/(app)/contactos/importar/+server';
+
+vi.mock('#lib/server/auth/permissions.ts', () => ({ requirePermission: async () => ({}) }));
 
 describe('contactos excel import', () => {
 	it('maps address and postal headers used in contact spreadsheets', () => {

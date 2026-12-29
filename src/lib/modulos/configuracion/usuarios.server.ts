@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
-import { empleados, roles, usuarios } from '#lib/server/db/schema/index.ts';
+import { empleados, roles, sesiones, usuarios } from '#lib/server/db/schema/index.ts';
 
 export async function exigirReferenciasUsuarioTx(
 	tx: Pick<Tx, 'select'>,
@@ -24,5 +24,17 @@ export async function exigirUsuarioModificableTx(
 	if (!usuario) error(404, 'Usuario no encontrado');
 	if (usuario.es_plataforma && !actor.es_plataforma) {
 		error(403, 'Solo un usuario de plataforma puede modificar este usuario');
+	}
+}
+
+export async function actualizarUsuarioTx(
+	tx: Pick<Tx, 'update' | 'delete'>,
+	actorId: number,
+	usuarioId: number,
+	valores: Partial<typeof usuarios.$inferInsert>
+) {
+	await tx.update(usuarios).set(valores).where(eq(usuarios.id, usuarioId));
+	if (valores.password_hash && usuarioId !== actorId) {
+		await tx.delete(sesiones).where(eq(sesiones.user_id, usuarioId));
 	}
 }

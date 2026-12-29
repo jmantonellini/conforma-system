@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import * as XLSX from 'xlsx';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { leerExcel } from '#lib/server/excel.ts';
 import { leerExtracto, type Celda } from '#lib/modulos/finanzas/extractos.ts';
 import { proponerExtracto } from '#lib/modulos/finanzas/extractos.server.ts';
 
@@ -17,8 +18,7 @@ export async function POST({ request, params }) {
 
 	let filas: Celda[][];
 	try {
-		const libro = XLSX.read(Buffer.from(await archivo.arrayBuffer()), {
-			type: 'buffer',
+		const libro = leerExcel(Buffer.from(await archivo.arrayBuffer()), {
 			cellDates: true,
 			raw: /\.(csv|txt)$/i.test(archivo.name)
 		});

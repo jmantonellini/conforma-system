@@ -8,7 +8,7 @@ import {
 	productos,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
-import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { requirePermission, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { guardarObjeto } from '#lib/server/almacenamiento.ts';
 import {
 	achicarFoto,
@@ -85,6 +85,7 @@ async function entidadExiste(tipo: TipoEntidadAdjunto, id: number) {
 }
 
 export async function POST({ request }) {
+	await requireUsuario('No autorizado');
 	const formData = await request.formData();
 	const tipoValor = formData.get('tipo');
 	const entidadId = Number(formData.get('entidad_id'));

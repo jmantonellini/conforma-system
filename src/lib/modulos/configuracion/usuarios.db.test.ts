@@ -1,8 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { conBaseDePrueba } from '#lib/server/db/prueba.ts';
-import { usuarios } from '#lib/server/db/schema/index.ts';
-import { exigirReferenciasUsuarioTx, exigirUsuarioModificableTx } from './usuarios.server';
+import { sesiones, usuarios } from '#lib/server/db/schema/index.ts';
+import {
+	actualizarUsuarioTx,
+	exigirReferenciasUsuarioTx,
+	exigirUsuarioModificableTx
+} from './usuarios.server';
 
 describe('usuarios', () => {
 	it('solo otro usuario de plataforma puede modificar a uno de plataforma', () =>
@@ -36,5 +40,27 @@ describe('usuarios', () => {
 					empleado_id: empresa.empleado.id
 				})
 			).resolves.toBeUndefined();
+		}));
+
+	it('cambiar la clave de otro cierra sus sesiones; la propia o editar otros datos, no', () =>
+		conBaseDePrueba(async ({ tx, empresa, ajena }) => {
+			const { id } = empresa.usuario;
+			await tx.insert(sesiones).values(
+				[id, ajena.usuario.id].map((user_id) => ({
+					id: crypto.randomUUID(),
+					user_id,
+					expires_at: new Date(Date.now() + 60_000)
+				}))
+			);
+			const abiertas = async (usuarioId: number) =>
+				(await tx.select().from(sesiones).where(eq(sesiones.user_id, usuarioId))).length;
+
+			await actualizarUsuarioTx(tx, id + 1, id, { rol_id: null });
+			await actualizarUsuarioTx(tx, id, id, { password_hash: 'propia' });
+			expect(await abiertas(id)).toBe(1);
+
+			await actualizarUsuarioTx(tx, id + 1, id, { password_hash: 'nueva' });
+			expect(await abiertas(id)).toBe(0);
+			expect(await abiertas(ajena.usuario.id)).toBe(1);
 		}));
 });

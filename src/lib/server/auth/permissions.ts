@@ -13,7 +13,7 @@ import {
 	suscripciones,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
-import { and, eq, gt, or } from 'drizzle-orm';
+import { and, eq, gt, or, sql } from 'drizzle-orm';
 import { ROLES } from '#lib/utils/permissions.ts';
 import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 import {
@@ -71,7 +71,13 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 		.leftJoin(suscripciones, eq(suscripciones.empresa_id, usuarios.empresa_id))
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
-		.where(and(eq(sesiones.id, sessionId), gt(sesiones.expires_at, new Date())))
+		.where(
+			and(
+				eq(sesiones.id, sessionId),
+				gt(sesiones.expires_at, new Date()),
+				sql`${usuarios.activo} is not false`
+			)
+		)
 		.limit(1);
 
 	return user ?? null;

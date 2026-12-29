@@ -1,4 +1,6 @@
 import * as XLSX from 'xlsx';
+import { requireImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { leerExcel } from '#lib/server/excel.ts';
 import { LARGO_MARCA_VARIANTE } from '#lib/modulos/insumos/insumos.schema.ts';
 
 const normalizar = (valor: unknown) =>
@@ -82,6 +84,8 @@ const unidadCanonica = (valor: unknown) => {
 };
 
 export async function POST({ request }) {
+	await requirePermission('insumos', 'create');
+	await requireImportes('insumos');
 	const formData = await request.formData();
 	const archivo = formData.get('archivo');
 	if (!(archivo instanceof File))
@@ -91,10 +95,7 @@ export async function POST({ request }) {
 	}
 
 	try {
-		const workbook = XLSX.read(Buffer.from(await archivo.arrayBuffer()), {
-			type: 'buffer',
-			raw: true
-		});
+		const workbook = leerExcel(Buffer.from(await archivo.arrayBuffer()), { raw: true });
 		const primeraHoja = workbook.Sheets[workbook.SheetNames[0]];
 		if (!primeraHoja)
 			return Response.json({ error: 'El Excel no contiene hojas' }, { status: 400 });

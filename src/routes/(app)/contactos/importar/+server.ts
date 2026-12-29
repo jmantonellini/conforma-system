@@ -1,4 +1,6 @@
 import * as XLSX from 'xlsx';
+import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { leerExcel } from '#lib/server/excel.ts';
 import {
 	booleano,
 	mapearFilaContactoExcel,
@@ -8,6 +10,7 @@ import {
 } from '#lib/modulos/contactos/importar-excel.server.ts';
 
 export async function POST({ request }) {
+	await requirePermission('contactos', 'create');
 	const formData = await request.formData();
 	const archivo = formData.get('archivo');
 	if (!(archivo instanceof File))
@@ -17,10 +20,7 @@ export async function POST({ request }) {
 	}
 
 	try {
-		const workbook = XLSX.read(Buffer.from(await archivo.arrayBuffer()), {
-			type: 'buffer',
-			raw: true
-		});
+		const workbook = leerExcel(Buffer.from(await archivo.arrayBuffer()), { raw: true });
 		const hoja = workbook.Sheets[workbook.SheetNames[0]];
 		if (!hoja) return Response.json({ error: 'El Excel no contiene hojas' }, { status: 400 });
 		const filas = XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: '' });

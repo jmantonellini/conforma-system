@@ -39,12 +39,17 @@
 			const respuesta = await fetch('/contactos/importar', { method: 'POST', body: formData });
 			const resultado = (await respuesta.json()) as {
 				error?: string;
+				message?: string;
 				errores?: string[];
 				filas?: FilaContacto[];
 				cantidad?: number;
 			};
 			if (!respuesta.ok)
-				throw new Error([resultado.error, ...(resultado.errores ?? [])].filter(Boolean).join('. '));
+				throw new Error(
+					[resultado.error ?? resultado.message, ...(resultado.errores ?? [])]
+						.filter(Boolean)
+						.join('. ')
+				);
 			filas = resultado.filas ?? [];
 			toast.success(`${resultado.cantidad ?? 0} contactos listos para importar`);
 		} catch (error) {

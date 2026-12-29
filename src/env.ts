@@ -22,6 +22,7 @@ export const variables = defineEnvVars({
 	SENTRY_ENVIRONMENT: { schema: (input) => input },
 	ARCA_FACTURACION: { schema: (input) => input },
 	ARCA_CUIT: { schema: (input) => input },
+	ARCA_EMPRESA_ID: { schema: (input) => input },
 	ARCA_CERT: { schema: (input) => input },
 	ARCA_PRIVATE_KEY: { schema: (input) => input },
 	MP_ACCESS_TOKEN: { schema: (input) => input },

@@ -72,7 +72,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO usuarios (id, username, password_hash, rol_id, empleado_id, activo, created_at)
 SELECT 1, 'admin', '$2b$10$ZagFSe7xLEFVmWyZrmNeTe3WVwVeckKiwNyedjht0hmvOUryGf7M6', r.id, 1, true, to_timestamp(1781022983)
-FROM roles r WHERE r.nombre = 'admin'
+FROM roles r WHERE r.nombre = 'admin' AND NOT EXISTS (SELECT 1 FROM usuarios)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO categorias_productos (id, nombre, slug, descripcion, created_at) VALUES

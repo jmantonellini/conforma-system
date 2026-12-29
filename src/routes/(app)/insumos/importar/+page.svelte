@@ -42,12 +42,17 @@
 			const respuesta = await fetch('/insumos/importar', { method: 'POST', body: formData });
 			const resultado = (await respuesta.json()) as {
 				error?: string;
+				message?: string;
 				errores?: string[];
 				filas?: ImportacionFila[];
 				cantidad?: number;
 			};
 			if (!respuesta.ok)
-				throw new Error([resultado.error, ...(resultado.errores ?? [])].filter(Boolean).join('. '));
+				throw new Error(
+					[resultado.error ?? resultado.message, ...(resultado.errores ?? [])]
+						.filter(Boolean)
+						.join('. ')
+				);
 			filas = resultado.filas ?? [];
 			toast.success(`${resultado.cantidad ?? 0} filas listas para importar`);
 		} catch (error) {

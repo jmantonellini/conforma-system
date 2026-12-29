@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from './+server';
 
 const requirePermission = vi.hoisted(() => vi.fn());
-vi.mock('#lib/server/auth/permissions.ts', () => ({ requirePermission }));
+vi.mock('#lib/server/auth/permissions.ts', () => ({
+	requirePermission,
+	requireUsuario: async () => ({})
+}));
 
 const subir = (tipo: string) => {
 	const datos = new FormData();

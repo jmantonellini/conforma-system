@@ -1,6 +1,11 @@
 import * as XLSX from 'xlsx';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { POST } from './+server';
+
+vi.mock('#lib/server/auth/permissions.ts', () => ({
+	requirePermission: async () => ({}),
+	requireImportes: async () => ({})
+}));
 
 async function analizar(filas: unknown[][]) {
 	const libro = XLSX.utils.book_new();
