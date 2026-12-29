@@ -29,7 +29,7 @@
 </script>
 
 <div class="@container flex flex-col gap-4">
-	<div class="flex flex-col gap-4 @5xl:flex-row">
+	<div class="flex flex-col gap-4">
 		<fieldset class="fieldset seccion">
 			<legend class="fieldset-legend">Datos del contacto</legend>
 			<div class="grid gap-4 @2xl:grid-cols-3">

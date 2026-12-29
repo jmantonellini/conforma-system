@@ -11,7 +11,7 @@ import {
 	transferirInsumoTx,
 	verificarEmpleadoActivo
 } from './inventario.server';
-import { verificarDepositoSinLugaresTx } from './depositos.server';
+import { eliminarDepositoTx, guardarDepositoTx, marcarPredeterminadoTx } from './depositos.server';
 import { getInsumoById, getInsumosOpciones, getMovimientosInsumos } from './insumos.remote';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
@@ -102,24 +102,7 @@ export const guardarDeposito = command(DepositoSchema, async (datos) => {
 		direccion: datos.direccion || null,
 		activo: datos.activo
 	};
-	await db.transaction(async (tx) => {
-		if (!datos.id) {
-			await tx.insert(depositos).values(valores);
-			return;
-		}
-		const [actual] = await tx
-			.select({ predeterminado: depositos.predeterminado })
-			.from(depositos)
-			.where(eq(depositos.id, datos.id))
-			.for('update')
-			.limit(1);
-		if (!actual) error(404, 'Depósito no encontrado');
-		if (actual.predeterminado && !datos.activo) {
-			error(400, 'Elegí otro depósito predeterminado antes de desactivar este');
-		}
-		if (!datos.activo) await verificarDepositoSinLugaresTx(tx, datos.id, { soloActivos: true });
-		await tx.update(depositos).set(valores).where(eq(depositos.id, datos.id));
-	});
+	await db.transaction((tx) => guardarDepositoTx(tx, datos.id, valores));
 	getDepositos().refresh();
 	getDepositosOpciones().refresh();
 	return { success: true };
@@ -127,20 +110,7 @@ export const guardarDeposito = command(DepositoSchema, async (datos) => {
 
 export const marcarDepositoPredeterminado = command(id, async (depositoId) => {
 	await requirePermission('configuracion', 'edit');
-	await db.transaction(async (tx) => {
-		const [deposito] = await tx
-			.select({ activo: depositos.activo })
-			.from(depositos)
-			.where(eq(depositos.id, depositoId))
-			.limit(1);
-		if (!deposito) error(404, 'Depósito no encontrado');
-		if (!deposito.activo) error(400, 'Activá el depósito antes de hacerlo predeterminado');
-		await tx
-			.update(depositos)
-			.set({ predeterminado: false })
-			.where(eq(depositos.predeterminado, true));
-		await tx.update(depositos).set({ predeterminado: true }).where(eq(depositos.id, depositoId));
-	});
+	await db.transaction((tx) => marcarPredeterminadoTx(tx, depositoId));
 	getDepositos().refresh();
 	getDepositosOpciones().refresh();
 	return { success: true };
@@ -148,24 +118,7 @@ export const marcarDepositoPredeterminado = command(id, async (depositoId) => {
 
 export const eliminarDeposito = command(id, async (depositoId) => {
 	await requirePermission('configuracion', 'edit');
-	await db.transaction(async (tx) => {
-		const [deposito] = await tx
-			.select({ predeterminado: depositos.predeterminado })
-			.from(depositos)
-			.where(eq(depositos.id, depositoId))
-			.for('update')
-			.limit(1);
-		if (!deposito) error(404, 'Depósito no encontrado');
-		if (deposito.predeterminado) error(400, 'No se puede eliminar el depósito predeterminado');
-		const [usado] = await tx
-			.select({ id: movimientos_insumos.id })
-			.from(movimientos_insumos)
-			.where(eq(movimientos_insumos.deposito_id, depositoId))
-			.limit(1);
-		if (usado) error(400, 'El depósito tiene movimientos: desactivalo en lugar de eliminarlo');
-		await verificarDepositoSinLugaresTx(tx, depositoId, { soloActivos: false });
-		await tx.delete(depositos).where(eq(depositos.id, depositoId));
-	});
+	await db.transaction((tx) => eliminarDepositoTx(tx, depositoId));
 	getDepositos().refresh();
 	getDepositosOpciones().refresh();
 	return { success: true };

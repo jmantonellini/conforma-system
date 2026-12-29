@@ -11,9 +11,7 @@ import {
 	empleados,
 	insumo_presentaciones,
 	insumos,
-	lotes_consumo,
 	movimientos_insumos,
-	ordenes_fabricacion,
 	producto_insumos,
 	productos,
 	proveedores,
@@ -46,6 +44,7 @@ import {
 	registrarMovimientoInsumoTx,
 	verificarEmpleadoActivo
 } from '#lib/modulos/insumos/inventario.server.ts';
+import { registrarLoteConsumoTx } from './consumo.server';
 import { verificarUnidadDeGrupo } from './reposicion.server';
 import { asignarProveedorHabitualTx } from './proveedores.server';
 
@@ -387,46 +386,15 @@ export const registrarLoteConsumo = command(
 			motivo || (orden_fabricacion_id ? `Preparación de OF-${orden_fabricacion_id}` : '');
 		if (!motivoFinal) error(400, 'Indicá para qué se usan los insumos');
 
-		const agrupados = new Map<number, number>();
-		for (const item of items) {
-			agrupados.set(item.insumo_id, (agrupados.get(item.insumo_id) ?? 0) + item.cantidad);
-		}
-
-		const loteId = await db.transaction(async (tx) => {
-			if (!(await verificarEmpleadoActivo(tx, empleado_id))) {
-				error(400, 'Seleccioná un empleado activo');
-			}
-			if (orden_fabricacion_id) {
-				const [orden] = await tx
-					.select({ id: ordenes_fabricacion.id })
-					.from(ordenes_fabricacion)
-					.where(eq(ordenes_fabricacion.id, orden_fabricacion_id))
-					.limit(1);
-				if (!orden) error(404, 'Orden de fabricación no encontrada');
-			}
-			const [lote] = await tx
-				.insert(lotes_consumo)
-				.values({
-					empleado_id,
-					orden_fabricacion_id: orden_fabricacion_id ?? null,
-					usuario_id: user.id,
-					motivo: motivoFinal
-				})
-				.returning({ id: lotes_consumo.id });
-			for (const [insumo_id, cantidad] of agrupados) {
-				await registrarMovimientoInsumoTx(tx, {
-					insumo_id,
-					tipo: 'consumo',
-					cantidad,
-					orden_fabricacion_id,
-					empleado_id,
-					usuario_id: user.id,
-					lote_id: lote.id,
-					motivo: motivoFinal
-				});
-			}
-			return lote.id;
-		});
+		const { loteId, cantidad } = await db.transaction((tx) =>
+			registrarLoteConsumoTx(tx, {
+				empleado_id,
+				orden_fabricacion_id,
+				motivo: motivoFinal,
+				items,
+				usuarioId: user.id
+			})
+		);
 
 		requested(getInsumos, 1).refreshAll();
 		getInsumosOpciones().refresh();
@@ -435,7 +403,7 @@ export const registrarLoteConsumo = command(
 			getMovimientosInsumos({ orden_id: orden_fabricacion_id, limit: 100 }).refresh();
 			getPendientesReceta(orden_fabricacion_id).refresh();
 		}
-		return { success: true, loteId, cantidad: agrupados.size };
+		return { success: true, loteId, cantidad };
 	}
 );
 

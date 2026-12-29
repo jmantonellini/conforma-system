@@ -1,39 +1,25 @@
-import {
-	notificar,
-	participantesOrden
-} from '#lib/modulos/notificaciones/notificaciones.server.ts';
-import {
-	ESTADO_FABRICACION,
-	ETIQUETA_PRIORIDAD,
-	PRIORIDAD_FABRICACION,
-	etiquetaUnidad,
-	rangosNumeros
-} from './tipos';
-import { completarPedidoSiTermino } from './completar.server';
+import { notificar } from '#lib/modulos/notificaciones/notificaciones.server.ts';
+import { ETIQUETA_PRIORIDAD, PRIORIDAD_FABRICACION, rangosNumeros } from './tipos';
 import { siguientesNumeros } from './fabricacion.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { form, command, requested } from '$app/server';
-import { db, type Tx } from '#lib/server/db/index.ts';
+import { db } from '#lib/server/db/index.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
-	estados,
 	logs_cambios_estado,
-	movimientos_stock,
 	ordenes_fabricacion,
 	productos,
 	reservas_stock,
 	unidades_fabricacion,
 	lineas_pedido,
-	pedidos,
 	empleados
 } from '#lib/server/db/schema/index.ts';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { estadoPorSlug, registrarCambioEstado, validarTransicion } from '#lib/server/estados.ts';
+import { estadoPorSlug } from '#lib/server/estados.ts';
 import { clavesAdjuntos, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { moverPedidoAutomatico } from '#lib/modulos/pedidos/pedidos.server.ts';
-import { registrarIngresoProduccionTx } from '#lib/modulos/stock/stock.server.ts';
 import { PEDIDO_SLUG } from '#lib/modulos/pedidos/tipos.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { CrearOrdenSchema, EdicionOrdenSchema } from './fabricacion.schema';
@@ -48,6 +34,7 @@ import {
 } from './fabricacion-consultas.remote';
 import { getStockDisponibilidad } from '../stock/stock.remote';
 
+import { cambiarEstadoUnidadTx, exigirOrdenEliminableTx } from './unidades.server';
 const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.integer());
 
 export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
@@ -238,41 +225,6 @@ export const numerarUnidades = command(idDesdeTexto, async (ordenId) => {
 	return { numeros };
 });
 
-async function iniciarProduccionPedido(tx: Tx, ordenId: number, usuarioId: number) {
-	const [orden] = await tx
-		.select({ pedido_id: lineas_pedido.pedido_id })
-		.from(ordenes_fabricacion)
-		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.where(eq(ordenes_fabricacion.id, ordenId));
-	if (!orden) return;
-	await moverPedidoAutomatico(tx, orden.pedido_id, {
-		desde: [PEDIDO_SLUG.PENDIENTE, PEDIDO_SLUG.PREPARANDO_MATERIAL],
-		hacia: PEDIDO_SLUG.EN_PRODUCCION,
-		usuarioId,
-		comentario: `OF-${ordenId} en producción`
-	});
-}
-
-async function reabrirPedidoDeOrden(tx: Tx, ordenId: number, usuarioId: number, motivo: string) {
-	const [pedido] = await tx
-		.select({ id: pedidos.id, slug: estados.slug, numero: pedidos.numero_pedido })
-		.from(ordenes_fabricacion)
-		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.innerJoin(pedidos, eq(pedidos.id, lineas_pedido.pedido_id))
-		.innerJoin(estados, eq(estados.id, pedidos.estado_id))
-		.where(eq(ordenes_fabricacion.id, ordenId));
-	if (!pedido) return;
-	if (pedido.slug === PEDIDO_SLUG.ENTREGADO || pedido.slug === PEDIDO_SLUG.CANCELADO) {
-		error(409, `El pedido ${pedido.numero} ya está cerrado: no se puede reabrir la unidad`);
-	}
-	await moverPedidoAutomatico(tx, pedido.id, {
-		desde: [PEDIDO_SLUG.COMPLETADO],
-		hacia: PEDIDO_SLUG.EN_PRODUCCION,
-		usuarioId,
-		comentario: `OF-${ordenId} reabierta: ${motivo}`
-	});
-}
-
 async function cambiarEstado(
 	unidadId: number,
 	destinoId: number | null,
@@ -281,96 +233,15 @@ async function cambiarEstado(
 ) {
 	const user = await requirePermission('fabricacion', 'edit');
 
-	const ordenId = await db.transaction(async (tx) => {
-		const [unidad] = await tx
-			.select({
-				id: unidades_fabricacion.id,
-				numero_serie: unidades_fabricacion.numero_serie,
-				numero: unidades_fabricacion.numero,
-				estado_id: unidades_fabricacion.estado_id,
-				es_defectuoso: unidades_fabricacion.es_defectuoso,
-				orden_id: ordenes_fabricacion.id,
-				es_para_stock: ordenes_fabricacion.es_para_stock,
-				producto_id: ordenes_fabricacion.producto_id,
-				ingreso_stock: movimientos_stock.id
-			})
-			.from(unidades_fabricacion)
-			.innerJoin(
-				ordenes_fabricacion,
-				eq(ordenes_fabricacion.id, unidades_fabricacion.orden_fabricacion_id)
-			)
-			.leftJoin(
-				movimientos_stock,
-				eq(movimientos_stock.unidad_fabricacion_id, unidades_fabricacion.id)
-			)
-			.where(eq(unidades_fabricacion.id, unidadId))
-			.for('update', { of: unidades_fabricacion });
-		if (!unidad) error(404, `Unidad ${unidadId} no encontrada`);
-
-		let destino;
-		if (reapertura) {
-			const [origen] = await tx
-				.select({ es_final: estados.es_final })
-				.from(estados)
-				.where(eq(estados.id, unidad.estado_id));
-			if (!origen?.es_final) error(409, `La unidad ${etiquetaUnidad(unidad)} no está terminada`);
-			destino = await estadoPorSlug('fabricacion', ESTADO_FABRICACION.EN_PRODUCCION, tx);
-		} else {
-			destino = await validarTransicion(tx, unidad.estado_id, destinoId!);
-		}
-		if (unidad.ingreso_stock && !destino.es_final) {
-			error(409, 'No se puede reabrir una unidad que ya ingresó al stock');
-		}
-		if (reapertura) {
-			await reabrirPedidoDeOrden(tx, unidad.orden_id, user.id, comentario ?? '');
-		}
-
-		await tx
-			.update(unidades_fabricacion)
-			.set({ estado_id: destino.id, comentario_estado: comentario?.trim() || null })
-			.where(eq(unidades_fabricacion.id, unidadId));
-		await registrarCambioEstado(tx, {
-			flujo: 'fabricacion',
-			entidadId: unidadId,
-			usuarioId: user.id,
-			anteriorId: unidad.estado_id,
-			nuevoId: destino.id,
-			comentario
-		});
-
-		if (
-			destino.es_final ||
-			destino.slug === ESTADO_FABRICACION.EN_PRODUCCION ||
-			destino.slug === ESTADO_FABRICACION.LIMPIEZA
-		) {
-			await iniciarProduccionPedido(tx, unidad.orden_id, user.id);
-		}
-
-		if (destino.slug === ESTADO_FABRICACION.PAUSADO) {
-			await notificar(
-				await participantesOrden(unidad.orden_id, tx),
-				{
-					modulo: 'fabricacion',
-					titulo: `Producción pausada en OF-${unidad.orden_id}`,
-					mensaje: `Unidad ${etiquetaUnidad(unidad)}${comentario ? ` · ${comentario}` : ''}`,
-					link: `/fabricacion/${unidad.orden_id}`
-				},
-				{ actor: user.id, ejecutor: tx }
-			);
-		}
-
-		if (destino.es_final) {
-			if (unidad.es_para_stock && unidad.producto_id && !unidad.es_defectuoso) {
-				await registrarIngresoProduccionTx(tx, {
-					productoId: unidad.producto_id,
-					unidadId,
-					usuarioId: user.id
-				});
-			}
-			await completarPedidoSiTermino(tx, unidad.orden_id, user.id);
-		}
-		return unidad.orden_id;
-	});
+	const ordenId = await db.transaction((tx) =>
+		cambiarEstadoUnidadTx(tx, {
+			unidadId,
+			destinoId,
+			comentario,
+			reapertura,
+			usuarioId: user.id
+		})
+	);
 
 	requested(getPedidos, 1).refreshAll();
 	getStockDisponibilidad().refresh();
@@ -438,13 +309,7 @@ export const reanudarUnidad = command(
 
 export const eliminarOrdenFabricacion = command(idDesdeTexto, async (id) => {
 	await requirePermission('fabricacion', 'delete');
-	const [terminada] = await db
-		.select({ id: unidades_fabricacion.id })
-		.from(unidades_fabricacion)
-		.innerJoin(estados, eq(estados.id, unidades_fabricacion.estado_id))
-		.where(and(eq(unidades_fabricacion.orden_fabricacion_id, id), eq(estados.es_final, true)))
-		.limit(1);
-	if (terminada) error(409, 'No se puede eliminar una orden con unidades terminadas');
+	await db.transaction((tx) => exigirOrdenEliminableTx(tx, id));
 
 	const claves = await clavesAdjuntos('fabricacion', id);
 	await db.delete(ordenes_fabricacion).where(eq(ordenes_fabricacion.id, id));
