@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { CampoFecha, FormFieldWrapper, Icono, SearchSelect, Seccion } from '#lib/ui/index.ts';
+	import { FormFecha, FormSelect, FormTexto, Icono, SearchSelect, Seccion } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
@@ -269,55 +269,38 @@
 					}}
 				/>
 			</div>
-			<FormFieldWrapper label="Fecha" id="orden-fecha">
-				<CampoFecha id="orden-fecha" required bind:value={fecha} />
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Entrega esperada" id="orden-entrega">
-				<CampoFecha id="orden-entrega" bind:value={entrega} />
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Responsable" id="orden-responsable">
-				<select id="orden-responsable" class="select" bind:value={responsable}>
-					<option value="">Sin asignar</option>
-					{#each empleados as empleado (empleado.id)}
-						<option value={String(empleado.id)}>
-							{[empleado.nombre, empleado.apellido].filter(Boolean).join(' ')}
-						</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Moneda" id="orden-moneda">
-				<select id="orden-moneda" class="select" bind:value={moneda}>
-					{#each MONEDAS as opcion (opcion)}
-						<option value={opcion}>{NOMBRE_MONEDA[opcion]}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Condiciones de pago" id="orden-condiciones">
-				<input
-					id="orden-condiciones"
-					class="input"
-					maxlength="300"
-					placeholder="Ej.: 30 días fecha factura"
-					bind:value={condiciones}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Lugar de entrega" id="orden-lugar">
-				<input
-					id="orden-lugar"
-					class="input"
-					maxlength="300"
-					placeholder="Planta, retira el proveedor..."
-					bind:value={lugar}
-				/>
-			</FormFieldWrapper>
+			<FormFecha label="Fecha" id="orden-fecha" bind:value={fecha} asterisco={false} required />
+			<FormFecha label="Entrega esperada" id="orden-entrega" bind:value={entrega} />
+			<FormSelect
+				label="Responsable"
+				id="orden-responsable"
+				bind:value={responsable}
+				vacia="Sin asignar"
+				lista={empleados}
+			/>
+			<FormSelect
+				label="Moneda"
+				id="orden-moneda"
+				bind:value={moneda}
+				opciones={MONEDAS}
+				etiquetas={NOMBRE_MONEDA}
+			/>
+			<FormTexto
+				label="Condiciones de pago"
+				id="orden-condiciones"
+				maxlength={300}
+				placeholder="Ej.: 30 días fecha factura"
+				bind:value={condiciones}
+			/>
+			<FormTexto
+				label="Lugar de entrega"
+				id="orden-lugar"
+				maxlength={300}
+				placeholder="Planta, retira el proveedor..."
+				bind:value={lugar}
+			/>
 			{#if depositos.length > 1}
-				<FormFieldWrapper label="Depósito" id="orden-deposito">
-					<select id="orden-deposito" class="select" bind:value={deposito}>
-						{#each depositos as opcion (opcion.id)}
-							<option value={String(opcion.id)}>{opcion.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect label="Depósito" id="orden-deposito" bind:value={deposito} lista={depositos} />
 			{/if}
 		</div>
 	</Seccion>

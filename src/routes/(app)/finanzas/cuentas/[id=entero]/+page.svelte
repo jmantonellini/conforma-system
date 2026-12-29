@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -43,7 +43,7 @@
 	let busqueda = $state('');
 	let seleccion = $state<number[]>([]);
 	let fechaConciliacion = $state('');
-	let conciliando = $state(false);
+	const conciliacion = new Envio();
 	let dialogoCuenta = $state<CuentaDialog>();
 	let dialogoMovimiento = $state<MovimientoDialog>();
 	let dialogoChequeras = $state<ChequerasDialog>();
@@ -71,15 +71,11 @@
 		([...MOVIMIENTOS_MANUALES, 'transferencia'] as string[]).includes(movimiento.tipo);
 
 	async function conciliar(ids: number[], conciliado: boolean, fecha?: string) {
-		if (conciliando) return;
-		await intentar(
-			{ error: 'No se pudo conciliar', pendiente: (activo) => (conciliando = activo) },
-			async () => {
-				await conciliarMovimientos({ ids, conciliado, fecha });
-				seleccion = seleccion.filter((id) => !ids.includes(id));
-				toast.success(conciliado ? 'Conciliado' : 'Marcado como pendiente');
-			}
-		);
+		await conciliacion.intentar({ error: 'No se pudo conciliar' }, async () => {
+			await conciliarMovimientos({ ids, conciliado, fecha });
+			seleccion = seleccion.filter((id) => !ids.includes(id));
+			toast.success(conciliado ? 'Conciliado' : 'Marcado como pendiente');
+		});
 	}
 
 	function eliminar(movimiento: Movimiento) {
@@ -194,7 +190,7 @@
 						/>
 						<button
 							class="btn btn-primary btn-sm"
-							disabled={conciliando}
+							disabled={conciliacion.activo}
 							onclick={() => conciliar(seleccion, true, fechaConciliacion || undefined)}
 						>
 							Conciliar

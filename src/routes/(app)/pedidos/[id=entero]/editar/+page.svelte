@@ -4,22 +4,19 @@
 	import { resolve } from '$app/paths';
 	import {
 		EncabezadoPagina,
+		FormFecha,
+		FormTexto,
 		FormFieldWrapper,
 		PageLayout,
-		Seccion,
-		CampoFecha
+		Seccion
 	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { deRuta } from '#lib/ui/de-ruta.svelte.ts';
 	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
-	import {
-		insumosAsociados,
-		type LineaEdicion,
-		type ProductoOpcion
-	} from '#lib/modulos/cotizaciones/tipos.ts';
+	import { sumarLineas, type LineaEdicion } from '#lib/modulos/cotizaciones/tipos.ts';
 	import { editarPedido, getPedidoParaEditar } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import { getDatosCreacionPedido } from '#lib/modulos/pedidos/pedidos-consultas.remote.ts';
-	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
+	import { catalogoLineas, lineaParaGuardar } from '#lib/modulos/pedidos/catalogo-lineas.svelte.ts';
 	import { NOMBRE_MONEDA, SIMBOLO_MONEDA, factorDesdeUsd } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
@@ -29,10 +26,11 @@
 	} from '#lib/utils/precios.ts';
 
 	const id = deRuta('/(app)/pedidos/[id=entero]/editar', ({ id }) => id)();
-	const [edicion, catalogo] = await Promise.all([
+	const [edicion, datosCatalogo] = await Promise.all([
 		getPedidoParaEditar(id),
 		getDatosCreacionPedido({})
 	]);
+	const catalogo = catalogoLineas(datosCatalogo);
 	const { pedido } = edicion;
 	const moneda = pedido.moneda;
 	const factor = factorDesdeUsd(pedido);
@@ -81,33 +79,7 @@
 		}))
 	];
 
-	const sumarLineas = (lineas: LineaEdicion[]) =>
-		redondearPrecio(
-			lineas
-				.filter((linea) => linea.visible_cliente)
-				.reduce((suma, linea) => suma + linea.cantidad * linea.precio_unitario, 0)
-		);
-
 	let lineas = $state(lineasIniciales);
-	let productos = $state<ProductoOpcion[]>(
-		catalogo.productos.data.map((producto) => {
-			const detalle = producto as Partial<ProductoOpcion>;
-			return {
-				id: producto.id,
-				nombre: producto.nombre,
-				costo_materiales: detalle.costo_materiales ?? null,
-				precio_venta: detalle.precio_venta ?? null,
-				receta_pendiente: producto.receta_pendiente
-			};
-		})
-	);
-	const insumos = catalogo.insumos.data.map((insumo) => ({
-		id: insumo.id,
-		codigo: insumo.codigo,
-		nombre: insumo.nombre,
-		unidad: insumo.unidad,
-		costo_unitario: insumo.costo_unitario ?? 0
-	}));
 
 	const totalOriginal = pedido.total ?? 0;
 	let totalManual = $state(totalOriginal !== sumarLineas(lineasIniciales));
@@ -116,24 +88,11 @@
 	let entrega = $state(fechaInput(pedido.fecha_entrega_prometida));
 	let observaciones = $state(pedido.observaciones ?? '');
 	let guardando = $state(false);
-	let solicitudProductos = 0;
 
 	const suma = $derived(sumarLineas(lineas));
 	const total = $derived(totalManual ? parsearNumeroDecimal(totalTexto) : suma);
 	const anticipo = $derived(parsearNumeroDecimal(anticipoTexto) ?? 0);
 	const fijas = $derived(lineas.filter((linea) => linea.bloqueo).length);
-
-	async function buscarProductos(search: string) {
-		const solicitud = ++solicitudProductos;
-		const resultado = await getProductosCatalogo({ search: search || undefined, limit: 100 });
-		if (solicitud !== solicitudProductos) return;
-		productos = resultado.data.map((producto) => ({
-			id: producto.id,
-			nombre: producto.nombre,
-			costo_materiales: null,
-			precio_venta: null
-		}));
-	}
 
 	function usarSuma() {
 		totalManual = false;
@@ -152,20 +111,7 @@
 					anticipo: redondearPrecio(anticipo),
 					fecha_entrega_prometida: entrega || null,
 					observaciones: observaciones.trim() || null,
-					lineas: lineas.map((linea) => ({
-						ref: linea.ref,
-						tipo: linea.tipo,
-						visible_cliente: linea.visible_cliente,
-						producto_id: linea.producto_id || undefined,
-						insumo_id: linea.tipo === 'insumo' ? Number(linea.insumo_id) || undefined : undefined,
-						nuevo_insumo: linea.nuevo_insumo,
-						cantidad: linea.cantidad,
-						precio: linea.precio_unitario,
-						precio_lista: linea.precio_lista_unitario,
-						costo_materiales: linea.costo_materiales,
-						descripcion: linea.descripcion,
-						insumos_asociados: insumosAsociados(linea)
-					}))
+					lineas: lineas.map((linea) => ({ ref: linea.ref, ...lineaParaGuardar(linea) }))
 				});
 				toast.success('Pedido actualizado');
 				await goto(resolve(`pedidos/${pedido.id}`));
@@ -196,21 +142,10 @@
 		<LineasConceptosEditor
 			documento="pedidos"
 			bind:lineas
-			{productos}
-			onBuscarProducto={buscarProductos}
-			{insumos}
-			tiposInsumo={catalogo.tiposInsumo}
-			categoriasInsumo={catalogo.categoriasInsumo}
-			unidadesInsumo={catalogo.unidadesInsumo}
+			{...catalogo}
 			bloqueada={guardando}
 			{moneda}
 			{factor}
-			contexto="pedido"
-			descuentoGlobal={0}
-			totalBase={suma}
-			importeDescuento={0}
-			incluirIva={false}
-			importeIva={0}
 		/>
 
 		<Seccion titulo="Datos del pedido">
@@ -236,26 +171,22 @@
 						{/if}
 					</div>
 				</FormFieldWrapper>
-				<FormFieldWrapper id="anticipo" label={`Anticipo (${SIMBOLO_MONEDA[moneda]})`}>
-					<input
-						id="anticipo"
-						class="input w-full text-right"
-						inputmode="decimal"
-						bind:value={anticipoTexto}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="entrega" label="Entrega prometida">
-					<CampoFecha id="entrega" class="w-full" bind:value={entrega} />
-				</FormFieldWrapper>
+				<FormTexto
+					id="anticipo"
+					label={`Anticipo (${SIMBOLO_MONEDA[moneda]})`}
+					class="text-right"
+					inputmode="decimal"
+					bind:value={anticipoTexto}
+				/>
+				<FormFecha id="entrega" label="Entrega prometida" bind:value={entrega} />
 				<div class="md:col-span-3">
-					<FormFieldWrapper id="observaciones" label="Observaciones">
-						<textarea
-							id="observaciones"
-							class="textarea w-full"
-							rows="3"
-							maxlength="2000"
-							bind:value={observaciones}></textarea>
-					</FormFieldWrapper>
+					<FormTexto
+						id="observaciones"
+						label="Observaciones"
+						rows={3}
+						maxlength={2000}
+						bind:value={observaciones}
+					/>
 				</div>
 			</div>
 		</Seccion>

@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormTexto } from '#lib/ui/index.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { MONEDAS, type Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
+	import { cobrables } from '../cobrables';
 	import { darDeBajaSaldo } from '../cobranzas.remote';
 
 	let {
@@ -17,28 +18,11 @@
 	} = $props();
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let motivo = $state('');
 	let elegidos = $state<string[]>([]);
 
-	const filas = $derived(
-		[
-			...facturas.map((f) => ({
-				clave: `f${f.id}`,
-				codigo: f.codigo,
-				fecha: f.fecha,
-				moneda: 'ARS' as Moneda,
-				saldo: f.saldo
-			})),
-			...pedidos.map((p) => ({
-				clave: `p${p.id}`,
-				codigo: p.numero,
-				fecha: p.fecha,
-				moneda: p.moneda,
-				saldo: p.saldo
-			}))
-		].sort((a, b) => a.fecha.getTime() - b.fecha.getTime())
-	);
+	const filas = $derived(cobrables(facturas, pedidos));
 	const totales = $derived(
 		MONEDAS.map((moneda) => ({
 			moneda,
@@ -58,13 +42,8 @@
 		elegidos.filter((c) => c.startsWith(prefijo)).map((c) => Number(c.slice(1)));
 
 	async function guardar() {
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Saldo dado de baja',
-				error: 'No se pudo dar de baja el saldo',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Saldo dado de baja', error: 'No se pudo dar de baja el saldo' },
 			async () => {
 				await darDeBajaSaldo({
 					contacto_id: contactoId,
@@ -86,7 +65,7 @@
 	accion={{
 		etiqueta: 'Dar de baja',
 		onclick: guardar,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		peligro: true,
 		deshabilitada: !elegidos.length || !motivo.trim()
 	}}
@@ -117,12 +96,12 @@
 							<input
 								type="checkbox"
 								class="checkbox checkbox-sm"
-								aria-label={`Elegir ${fila.codigo}`}
+								aria-label={`Elegir ${fila.numero}`}
 								value={fila.clave}
 								bind:group={elegidos}
 							/>
 						</td>
-						<td class="font-mono">{fila.codigo}</td>
+						<td class="font-mono">{fila.numero}</td>
 						<td class="text-suave">{formatearFecha(fila.fecha)}</td>
 						<td class="numero">{formatearMoneda(fila.saldo, fila.moneda)}</td>
 					</tr>
@@ -138,13 +117,11 @@
 			</strong>
 		</p>
 	{/if}
-	<FormFieldWrapper label="Motivo" id="baja-motivo" required>
-		<input
-			id="baja-motivo"
-			class="input"
-			maxlength="200"
-			placeholder="Ej.: cobrada en 2024, sin registrar en el sistema anterior"
-			bind:value={motivo}
-		/>
-	</FormFieldWrapper>
+	<FormTexto
+		label="Motivo"
+		asterisco
+		maxlength={200}
+		placeholder="Ej.: cobrada en 2024, sin registrar en el sistema anterior"
+		bind:value={motivo}
+	/>
 </Modal>

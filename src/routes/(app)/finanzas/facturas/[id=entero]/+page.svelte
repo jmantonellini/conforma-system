@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, Icono, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
@@ -30,7 +30,7 @@
 	const idRuta = deRuta('/(app)/finanzas/facturas/[id=entero]', ({ id }) => id);
 	const id = $derived(idRuta());
 	const factura = $derived(await getFactura(id));
-	let reintentando = $state(false);
+	const reintento = new Envio();
 	let dialogoVinculo = $state<VincularPedidoDialog>();
 
 	const vinculadaAMano = $derived(
@@ -46,15 +46,11 @@
 	);
 
 	async function reintentar() {
-		if (reintentando) return;
-		await intentar(
-			{ error: 'No se pudo reintentar', pendiente: (activo) => (reintentando = activo) },
-			async () => {
-				const resultado = await reintentarFactura(factura.id);
-				if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
-				else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
-			}
-		);
+		await reintento.intentar({ error: 'No se pudo reintentar' }, async () => {
+			const resultado = await reintentarFactura(factura.id);
+			if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
+			else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
+		});
 	}
 
 	async function desvincular() {
@@ -158,8 +154,8 @@
 		{#snippet acciones()}
 			{#if factura.estado !== 'autorizada'}
 				<Can modulo="finanzas" accion="create">
-					<button class="btn btn-primary btn-sm" disabled={reintentando} onclick={reintentar}>
-						{#if reintentando}
+					<button class="btn btn-primary btn-sm" disabled={reintento.activo} onclick={reintentar}>
+						{#if reintento.activo}
 							<span class="loading loading-sm loading-spinner"></span>
 						{/if}
 						Reintentar en ARCA

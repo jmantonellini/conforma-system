@@ -2,6 +2,7 @@
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
+		EncabezadoPagina,
 		Icono,
 		MenuDesplegable,
 		PageLayout,
@@ -67,14 +68,11 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Impuestos</h1>
-			<p class="text-sm text-suave">
-				Libros de IVA, retenciones y percepciones del mes para el estudio contable
-			</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+	<EncabezadoPagina
+		titulo="Impuestos"
+		descripcion="Libros de IVA, retenciones y percepciones del mes para el estudio contable"
+	>
+		{#snippet acciones()}
 			<div class="join">
 				<button class="btn join-item btn-sm" aria-label="Mes anterior" onclick={() => mover(-1)}>
 					<Icono nombre="izquierda" />
@@ -108,8 +106,8 @@
 					</a>
 				</li>
 			</MenuDesplegable>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<TarjetaDato etiqueta="Débito fiscal" valor={formatearMoneda(p.debito, 'ARS')}>

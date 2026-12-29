@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, EncabezadoDetalle, Icono, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
@@ -25,8 +25,8 @@
 	const moneda = $derived(cuenta?.moneda ?? 'ARS');
 
 	let archivo = $state<File | undefined>();
-	let leyendo = $state(false);
-	let aplicando = $state(false);
+	const lectura = new Envio();
+	const aplicacion = new Envio();
 	let propuesta = $state<PropuestaExtracto | null>(null);
 	let decisiones = $state<Record<string, Decision>>({});
 
@@ -48,57 +48,51 @@
 		}
 		propuesta = null;
 		const extracto = archivo;
-		await intentar(
-			{ error: 'No se pudo leer el extracto', pendiente: (activo) => (leyendo = activo) },
-			async () => {
-				const datos = new FormData();
-				datos.set('archivo', extracto);
-				const respuesta = await fetch(resolve(`finanzas/cuentas/${cuentaId}/extracto/leer`), {
-					method: 'POST',
-					body: datos
-				});
-				const cuerpo = await respuesta.json().catch(() => null);
-				if (!respuesta.ok) throw new Error(cuerpo?.message || 'No se pudo leer el extracto');
-				propuesta = cuerpo as PropuestaExtracto;
-				decisiones = Object.fromEntries(
-					propuesta.lineas.map((linea) => [
-						linea.referencia,
-						{
-							accion: linea.estado === 'coincide' ? 'conciliar' : 'crear',
-							tipo: linea.tipo ?? (linea.importe > 0 ? 'ingreso' : 'egreso')
-						} satisfies Decision
-					])
-				);
-			}
-		);
+		await lectura.intentar({ error: 'No se pudo leer el extracto' }, async () => {
+			const datos = new FormData();
+			datos.set('archivo', extracto);
+			const respuesta = await fetch(resolve(`finanzas/cuentas/${cuentaId}/extracto/leer`), {
+				method: 'POST',
+				body: datos
+			});
+			const cuerpo = await respuesta.json().catch(() => null);
+			if (!respuesta.ok) throw new Error(cuerpo?.message || 'No se pudo leer el extracto');
+			propuesta = cuerpo as PropuestaExtracto;
+			decisiones = Object.fromEntries(
+				propuesta.lineas.map((linea) => [
+					linea.referencia,
+					{
+						accion: linea.estado === 'coincide' ? 'conciliar' : 'crear',
+						tipo: linea.tipo ?? (linea.importe > 0 ? 'ingreso' : 'egreso')
+					} satisfies Decision
+				])
+			);
+		});
 	}
 
 	async function aplicar() {
-		if (!propuesta || aplicando || !aCargar.length) return;
-		await intentar(
-			{ error: 'No se pudo importar el extracto', pendiente: (activo) => (aplicando = activo) },
-			async () => {
-				const resultado = await aplicarExtracto({
-					cuenta_id: cuentaId,
-					lineas: aCargar.map((linea) => {
-						const decision = decisiones[linea.referencia];
-						return {
-							referencia: linea.referencia,
-							fecha: linea.fecha,
-							descripcion: linea.descripcion,
-							importe: linea.importe,
-							accion: decision.accion === 'conciliar' ? 'conciliar' : 'crear',
-							movimiento_id: decision.accion === 'conciliar' ? linea.movimiento?.id : undefined,
-							tipo: decision.accion === 'crear' ? decision.tipo : undefined
-						};
-					})
-				});
-				toast.success(
-					`${resultado.conciliados} conciliados y ${resultado.creados} movimientos nuevos`
-				);
-				await goto(resolve(`finanzas/cuentas/${cuentaId}`));
-			}
-		);
+		if (!propuesta || aplicacion.activo || !aCargar.length) return;
+		await aplicacion.intentar({ error: 'No se pudo importar el extracto' }, async () => {
+			const resultado = await aplicarExtracto({
+				cuenta_id: cuentaId,
+				lineas: aCargar.map((linea) => {
+					const decision = decisiones[linea.referencia];
+					return {
+						referencia: linea.referencia,
+						fecha: linea.fecha,
+						descripcion: linea.descripcion,
+						importe: linea.importe,
+						accion: decision.accion === 'conciliar' ? 'conciliar' : 'crear',
+						movimiento_id: decision.accion === 'conciliar' ? linea.movimiento?.id : undefined,
+						tipo: decision.accion === 'crear' ? decision.tipo : undefined
+					};
+				})
+			});
+			toast.success(
+				`${resultado.conciliados} conciliados y ${resultado.creados} movimientos nuevos`
+			);
+			await goto(resolve(`finanzas/cuentas/${cuentaId}`));
+		});
 	}
 
 	function cambiarAccion(referencia: string, accion: Decision['accion']) {
@@ -132,8 +126,8 @@
 						propuesta = null;
 					}}
 				/>
-				<button class="btn btn-sm" onclick={leer} disabled={leyendo || !archivo}>
-					{leyendo ? 'Leyendo…' : 'Leer extracto'}
+				<button class="btn btn-sm" onclick={leer} disabled={lectura.activo || !archivo}>
+					{lectura.activo ? 'Leyendo…' : 'Leer extracto'}
 				</button>
 			</div>
 		</Seccion>
@@ -272,9 +266,9 @@
 					<button
 						class="btn btn-primary btn-sm"
 						onclick={aplicar}
-						disabled={aplicando || !aCargar.length}
+						disabled={aplicacion.activo || !aCargar.length}
 					>
-						{aplicando ? 'Importando…' : 'Importar extracto'}
+						{aplicacion.activo ? 'Importando…' : 'Importar extracto'}
 					</button>
 				</div>
 			</section>

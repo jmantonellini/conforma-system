@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
 		EstadoBadge,
-		FormFieldWrapper,
 		Historial,
 		Icono,
 		Modal,
 		PageLayout,
 		Seccion,
 		deRuta,
-		EncabezadoDetalle
+		EncabezadoDetalle,
+		FormTexto
 	} from '#lib/ui/index.ts';
 	import ChequePropioDialog from '#lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
 	import { anularOrdenPago, getOrdenPago } from '#lib/modulos/finanzas/pagos.remote.ts';
@@ -35,21 +35,13 @@
 	let dialogoCheque = $state<ChequePropioDialog>();
 	let anulando = $state(false);
 	let motivo = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	async function anular() {
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Orden anulada',
-				error: 'No se pudo anular',
-				pendiente: (activo) => (guardando = activo)
-			},
-			async () => {
-				await anularOrdenPago({ orden_id: orden.id, motivo });
-				anulando = false;
-			}
-		);
+		await envio.intentar({ exito: 'Orden anulada', error: 'No se pudo anular' }, async () => {
+			await anularOrdenPago({ orden_id: orden.id, motivo });
+			anulando = false;
+		});
 	}
 
 	const etiquetaMedio = (medio: (typeof orden.medios)[number]) =>
@@ -340,12 +332,10 @@
 	accion={{
 		etiqueta: 'Anular orden',
 		onclick: anular,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		peligro: true,
 		deshabilitada: !motivo.trim()
 	}}
 >
-	<FormFieldWrapper label="Motivo" id="anular-op-motivo" required>
-		<input id="anular-op-motivo" class="input" maxlength="200" bind:value={motivo} />
-	</FormFieldWrapper>
+	<FormTexto label="Motivo" asterisco maxlength={200} bind:value={motivo} />
 </Modal>

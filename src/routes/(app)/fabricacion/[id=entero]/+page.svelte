@@ -20,7 +20,7 @@
 		EncabezadoDetalle,
 		EstadoBadge,
 		FormActions,
-		FormFieldWrapper,
+		FormTexto,
 		Historial,
 		Icono,
 		Modal,
@@ -472,14 +472,13 @@
 		onclick: confirmarPausa
 	}}
 >
-	<FormFieldWrapper id="motivo-pausa" label="Motivo">
-		<textarea
-			id="motivo-pausa"
-			class="textarea"
-			rows="3"
-			bind:value={motivoPausa}
-			placeholder="Ej.: falta de material"></textarea>
-	</FormFieldWrapper>
+	<FormTexto
+		id="motivo-pausa"
+		label="Motivo"
+		rows={3}
+		bind:value={motivoPausa}
+		placeholder="Ej.: falta de material"
+	/>
 </Modal>
 
 <Modal
@@ -493,14 +492,14 @@
 		onclick: confirmarReapertura
 	}}
 >
-	<FormFieldWrapper id="motivo-reapertura" label="Motivo" required>
-		<textarea
-			id="motivo-reapertura"
-			class="textarea"
-			rows="3"
-			bind:value={motivoReapertura}
-			placeholder="Ej.: se marcó como terminada por error"></textarea>
-	</FormFieldWrapper>
+	<FormTexto
+		id="motivo-reapertura"
+		label="Motivo"
+		rows={3}
+		bind:value={motivoReapertura}
+		placeholder="Ej.: se marcó como terminada por error"
+		asterisco
+	/>
 </Modal>
 
 <Modal

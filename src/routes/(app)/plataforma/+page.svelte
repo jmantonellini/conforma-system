@@ -1,7 +1,16 @@
 <script lang="ts">
 	import { mensajeServidor } from '#lib/utils/errores.ts';
-	import { alEnviar, intentar } from '#lib/ui/acciones.ts';
-	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import { alEnviar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import {
+		EncabezadoPagina,
+		FormErrors,
+		FormFieldWrapper,
+		Icono,
+		Modal,
+		PageLayout,
+		Table
+	} from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, fechaRelativa, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -32,7 +41,7 @@
 	let facturacionEdicion = $state<'suscripcion' | 'exenta'>('suscripcion');
 	let precioEdicion = $state<number | null>(null);
 	let pruebaEdicion = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	const ETIQUETA_ACCESO = {
 		libre: { texto: 'Exenta', clase: 'badge-ghost' },
@@ -82,11 +91,8 @@
 		if (!precioEdicion || precioEdicion <= 0) return toast.error('Poné el precio mensual');
 		const empresaId = editando.id;
 		const precio = precioEdicion;
-		await intentar(
-			{
-				error: (causa) => mensajeServidor(causa, 'No se pudo guardar la empresa'),
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ error: (causa) => mensajeServidor(causa, 'No se pudo guardar la empresa') },
 			async () => {
 				await guardarEmpresaPlataforma({
 					empresa_id: empresaId,
@@ -171,15 +177,17 @@
 {/snippet}
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Empresas</h1>
-			<p class="text-sm text-suave">Empresas que usan el sistema. Solo vos ves esta pantalla.</p>
-		</div>
-		<button class="btn btn-primary btn-sm" onclick={abrirNueva}>
-			<Icono nombre="mas_simple" /> Nueva empresa
-		</button>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Empresas"
+		descripcion="Empresas que usan el sistema. Solo vos ves esta pantalla."
+	>
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={abrirNueva}>
+				<Icono nombre="mas_simple" /> Nueva empresa
+			</button>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="card overflow-hidden">
 		<Table data={empresas} header={encabezado} row={fila} emptyMessage="No hay empresas" />
@@ -320,7 +328,7 @@
 	accion={{
 		etiqueta: 'Guardar cambios',
 		onclick: guardarEdicion,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		deshabilitada: !!errorSubdominio
 	}}
 >

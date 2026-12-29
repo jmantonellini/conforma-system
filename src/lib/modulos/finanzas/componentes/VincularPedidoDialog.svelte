@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormSelect } from '#lib/ui/index.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { getPedidosVinculables, vincularFacturaPedido } from '../facturas.remote';
@@ -8,7 +8,7 @@
 	let { facturaId }: { facturaId: number } = $props();
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let elegido = $state('');
 	const pedidos = $derived(abierto ? await getPedidosVinculables(facturaId) : []);
 
@@ -18,13 +18,8 @@
 	}
 
 	async function guardar() {
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Factura vinculada al pedido',
-				error: 'No se pudo vincular la factura',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Factura vinculada al pedido', error: 'No se pudo vincular la factura' },
 			async () => {
 				await vincularFacturaPedido({ factura_id: facturaId, pedido_id: Number(elegido) });
 				abierto = false;
@@ -40,23 +35,21 @@
 	accion={{
 		etiqueta: 'Vincular',
 		onclick: guardar,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		deshabilitada: !elegido
 	}}
 >
-	<FormFieldWrapper label="Pedido del cliente" id="vincular-pedido" required>
-		<select id="vincular-pedido" class="select w-full" bind:value={elegido}>
-			<option value="" disabled>
-				{pedidos.length ? 'Elegí un pedido' : 'El cliente no tiene pedidos'}
+	<FormSelect label="Pedido del cliente" asterisco class="w-full" bind:value={elegido}>
+		<option value="" disabled>
+			{pedidos.length ? 'Elegí un pedido' : 'El cliente no tiene pedidos'}
+		</option>
+		{#each pedidos as pedido (pedido.id)}
+			<option value={String(pedido.id)}>
+				{pedido.numero} · {pedido.fecha ? formatearFecha(pedido.fecha) : ''} · {formatearMoneda(
+					pedido.total ?? 0,
+					pedido.moneda
+				)}
 			</option>
-			{#each pedidos as pedido (pedido.id)}
-				<option value={String(pedido.id)}>
-					{pedido.numero} · {pedido.fecha ? formatearFecha(pedido.fecha) : ''} · {formatearMoneda(
-						pedido.total ?? 0,
-						pedido.moneda
-					)}
-				</option>
-			{/each}
-		</select>
-	</FormFieldWrapper>
+		{/each}
+	</FormSelect>
 </Modal>

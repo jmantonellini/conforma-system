@@ -16,6 +16,7 @@
 	} from '#lib/utils/precios.ts';
 	import {
 		insumosAsociados,
+		sumarLineas,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type LineaInicial,
@@ -131,13 +132,7 @@
 	}
 
 	let lineas = $derived.by(cargarLineasIniciales);
-	let totalBase = $derived(
-		redondearPrecio(
-			lineas
-				.filter((linea) => linea.visible_cliente)
-				.reduce((suma, linea) => suma + linea.cantidad * linea.precio_unitario, 0)
-		)
-	);
+	let totalBase = $derived(sumarLineas(lineas));
 	let importeDescuento = $derived(redondearPrecio(totalBase * (descuentoGlobal / 100)));
 	let baseImponible = $derived(redondearPrecio(totalBase - importeDescuento));
 	let importeIva = $derived(incluirIva ? calcularIva21(baseImponible) : 0);
@@ -204,9 +199,7 @@
 	{categoriasInsumo}
 	{unidadesInsumo}
 	{bloqueada}
-	contexto="cotización"
 	{descuentoGlobal}
-	{totalBase}
 	{importeDescuento}
 	{incluirIva}
 	{importeIva}

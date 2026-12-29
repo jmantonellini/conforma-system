@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper } from '#lib/ui/index.ts';
+	import { FormTexto } from '#lib/ui/index.ts';
 	import { agruparAtributos, type DefinicionAtributo, type ValoresAtributos } from '../atributos';
 
 	let {
@@ -24,20 +24,15 @@
 			<legend class="mb-3 text-sm font-semibold">{grupo.nombre}</legend>
 			<div class="grid grid-cols-2 items-end gap-4">
 				{#each grupo.atributos as atributo (atributo.clave)}
-					<FormFieldWrapper
+					<FormTexto
 						label={etiqueta(atributo)}
 						id="atributo-{atributo.clave}"
-						class={atributo.tipo === 'texto' ? 'col-span-2' : ''}
-					>
-						<input
-							id="atributo-{atributo.clave}"
-							class="input"
-							type={atributo.tipo === 'numero' ? 'number' : 'text'}
-							step="any"
-							value={atributo.valor ?? ''}
-							oninput={(e) => (valores = { ...valores, [atributo.clave]: e.currentTarget.value })}
-						/>
-					</FormFieldWrapper>
+						contenedor={atributo.tipo === 'texto' ? 'col-span-2' : ''}
+						type={atributo.tipo === 'numero' ? 'number' : 'text'}
+						step="any"
+						value={atributo.valor ?? ''}
+						oninput={(e) => (valores = { ...valores, [atributo.clave]: e.currentTarget.value })}
+					/>
 				{/each}
 			</div>
 		</fieldset>

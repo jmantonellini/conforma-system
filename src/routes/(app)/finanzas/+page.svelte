@@ -1,7 +1,15 @@
 <script lang="ts">
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
-	import { Can, Icono, MenuDesplegable, PageLayout, Seccion, Table } from '#lib/ui/index.ts';
+	import {
+		EncabezadoPagina,
+		Can,
+		Icono,
+		MenuDesplegable,
+		PageLayout,
+		Seccion,
+		Table
+	} from '#lib/ui/index.ts';
 	import CuentaDialog from '#lib/modulos/finanzas/componentes/CuentaDialog.svelte';
 	import MovimientoDialog from '#lib/modulos/finanzas/componentes/MovimientoDialog.svelte';
 	import {
@@ -34,12 +42,8 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Tesorería</h1>
-			<p class="text-sm text-suave">Cajas, bancos y cheques de la empresa</p>
-		</div>
-		<div class="flex flex-wrap gap-2">
+	<EncabezadoPagina titulo="Tesorería" descripcion="Cajas, bancos y cheques de la empresa">
+		{#snippet acciones()}
 			<Can modulo="finanzas" accion="edit">
 				<button class="btn btn-ghost btn-sm" onclick={() => dialogoCuenta?.abrir()}>
 					Nueva cuenta
@@ -57,8 +61,8 @@
 					<Icono nombre="mas_simple" /> Nuevo recibo
 				</a>
 			</Can>
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<TarjetaDato etiqueta="Disponible en pesos" valor={formatearMoneda(totalPesos, 'ARS')} />

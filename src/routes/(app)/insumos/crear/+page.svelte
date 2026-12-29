@@ -8,6 +8,8 @@
 		EncabezadoDetalle,
 		FormActions,
 		FormErrors,
+		FormSelect,
+		FormTexto,
 		FormFieldWrapper,
 		PageLayout
 	} from '#lib/ui/index.ts';
@@ -105,12 +107,13 @@
 			<fieldset class="fieldset seccion">
 				<legend class="fieldset-legend">Datos del insumo</legend>
 				<div class="grid gap-4 md:grid-cols-2">
-					<FormFieldWrapper label="Código" id="codigo" required>
-						<input class="input" {...form.fields.codigo.as('text')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Descripción" id="nombre" required>
-						<input class="input" {...form.fields.nombre.as('text', origen?.nombre ?? '')} />
-					</FormFieldWrapper>
+					<FormTexto label="Código" id="codigo" campo={form.fields.codigo.as('text')} asterisco />
+					<FormTexto
+						label="Descripción"
+						id="nombre"
+						campo={form.fields.nombre.as('text', origen?.nombre ?? '')}
+						asterisco
+					/>
 					<CamposMarcaVariante
 						campoMarca={form.fields.marca.as('text')}
 						campoVariante={form.fields.variante.as('text')}
@@ -130,66 +133,50 @@
 							/>
 						{/if}
 					</FormFieldWrapper>
-					<FormFieldWrapper label="Tipo" id="tipo" required>
-						<select
-							class="select"
-							{...form.fields.tipo.as('select', origen?.tipo?.id?.toString() ?? '')}
-						>
-							{#each await getTiposInsumo() as tipo (tipo.id)}
-								<option value={String(tipo.id)}>{tipo.nombre}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Categoría" id="categoria_id">
-						<select
-							class="select"
-							{...form.fields.categoria_id.as('select', origen?.categoria_id?.toString() ?? '')}
-						>
-							<option value="">Sin categoría</option>
-							{#each await getCategoriasInsumo() as categoria (categoria.id)}
-								<option value={String(categoria.id)}>{categoria.nombre}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Proveedor" id="proveedor_id">
-						<select
-							class="select"
-							{...form.fields.proveedor_id.as('select', origen?.proveedor?.id?.toString() ?? '')}
-						>
-							<option value="">Sin proveedor</option>
-							{#each await obtenerProveedores() as proveedor (proveedor.id)}
-								<option value={String(proveedor.id)}>{proveedor.nombre}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Unidad" id="unidad" required>
-						<select
-							class="select"
-							{...form.fields.unidad.as('select', origen?.unidad_id?.toString() ?? '')}
-						>
-							{#each await getUnidadesInsumo() as unidad (unidad.id)}
-								<option value={String(unidad.id)}>{unidad.nombre}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+					<FormSelect
+						label="Tipo"
+						id="tipo"
+						campo={form.fields.tipo.as('select', origen?.tipo?.id?.toString() ?? '')}
+						asterisco
+						lista={await getTiposInsumo()}
+					/>
+					<FormSelect
+						label="Categoría"
+						id="categoria_id"
+						campo={form.fields.categoria_id.as('select', origen?.categoria_id?.toString() ?? '')}
+						vacia="Sin categoría"
+						lista={await getCategoriasInsumo()}
+					/>
+					<FormSelect
+						label="Proveedor"
+						id="proveedor_id"
+						campo={form.fields.proveedor_id.as('select', origen?.proveedor?.id?.toString() ?? '')}
+						vacia="Sin proveedor"
+						lista={await obtenerProveedores()}
+					/>
+					<FormSelect
+						label="Unidad"
+						id="unidad"
+						campo={form.fields.unidad.as('select', origen?.unidad_id?.toString() ?? '')}
+						asterisco
+						lista={await getUnidadesInsumo()}
+					/>
 					{#if veImportes}
-						<FormFieldWrapper label="Costo unitario" id="costo_unitario" required>
-							<input
-								class="input"
-								min="0"
-								step="any"
-								required
-								{...form.fields.costo_unitario.as('number', costoOrigen)}
-							/>
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
-							<input
-								class="input"
-								min="0"
-								step="any"
-								{...form.fields.flete_porcentaje.as('number', origen ? fleteOrigen : undefined)}
-							/>
-						</FormFieldWrapper>
+						<FormTexto
+							label="Costo unitario"
+							id="costo_unitario"
+							min="0"
+							step="any"
+							campo={form.fields.costo_unitario.as('number', costoOrigen)}
+							required
+						/>
+						<FormTexto
+							label="Flete (%)"
+							id="flete_porcentaje"
+							min="0"
+							step="any"
+							campo={form.fields.flete_porcentaje.as('number', origen ? fleteOrigen : undefined)}
+						/>
 					{/if}
 				</div>
 			</fieldset>

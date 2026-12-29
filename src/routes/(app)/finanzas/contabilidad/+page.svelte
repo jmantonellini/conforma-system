@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Path } from '$app/types';
@@ -87,10 +88,10 @@
 	const cuentaDeRol = (rol: RolContable) => plan.find((c) => c.roles.includes(rol))?.id ?? null;
 
 	let dialogo = $state<CuentaContableDialog>();
-	let creando = $state(false);
+	const creacion = new Envio();
 	let asignando = $state<{ id: number; concepto: string } | null>(null);
 	let cuentaElegida = $state<number | null>(null);
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	const moneda = (valor: number) => (valor ? formatearMoneda(valor, 'ARS') : '');
 	const movimientoDe = (asiento: { clave: string; renglones: { falta?: string }[] }) =>
@@ -100,12 +101,8 @@
 			: null;
 
 	async function cargarBasico() {
-		await intentar(
-			{
-				exito: 'Plan de cuentas creado',
-				error: 'No se pudo crear el plan',
-				pendiente: (activo) => (creando = activo)
-			},
+		await creacion.intentar(
+			{ exito: 'Plan de cuentas creado', error: 'No se pudo crear el plan' },
 			async () => {
 				await crearPlanBasico();
 			}
@@ -119,15 +116,11 @@
 	}
 
 	async function asignar() {
-		if (!asignando || guardando) return;
+		if (!asignando || envio.activo) return;
 		if (!cuentaElegida) return toast.error('Elegí la cuenta contable');
 		const movimiento = { id: asignando.id, cuenta_id: cuentaElegida };
-		await intentar(
-			{
-				exito: 'Cuenta asignada',
-				error: 'No se pudo asignar la cuenta',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Cuenta asignada', error: 'No se pudo asignar la cuenta' },
 			async () => {
 				await asignarCuentaMovimiento(movimiento);
 				await consultaDiario.refresh();
@@ -168,8 +161,12 @@
 			descripcion="Podés empezar con uno básico y después agregar o cambiar cuentas."
 		>
 			<Can modulo="finanzas" accion="edit">
-				<button class="btn w-fit btn-primary btn-sm" disabled={creando} onclick={cargarBasico}>
-					{#if creando}<span class="loading loading-xs loading-spinner"></span>{/if}
+				<button
+					class="btn w-fit btn-primary btn-sm"
+					disabled={creacion.activo}
+					onclick={cargarBasico}
+				>
+					{#if creacion.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
 					Crear plan básico
 				</button>
 			</Can>
@@ -428,7 +425,7 @@
 	bind:open={() => !!asignando, (abierto) => !abierto && (asignando = null)}
 	titulo="Elegir cuenta contable"
 	descripcion={asignando?.concepto}
-	accion={{ etiqueta: 'Guardar', onclick: asignar, pendiente: guardando }}
+	accion={{ etiqueta: 'Guardar', onclick: asignar, pendiente: envio.activo }}
 >
 	<SelectorCuentaContable id="movimiento-asignar" bind:valor={cuentaElegida} />
 </Modal>

@@ -7,7 +7,8 @@
 		EncabezadoDetalle,
 		FormActions,
 		FormErrors,
-		FormFieldWrapper,
+		FormSelect,
+		FormTexto,
 		PageLayout,
 		Seccion
 	} from '#lib/ui/index.ts';
@@ -216,61 +217,47 @@
 						<input {...form.fields.id.as('hidden', String(insumo.id))} />
 						<Seccion titulo="Datos del insumo">
 							<div class="grid gap-4 sm:grid-cols-2">
-								<FormFieldWrapper label="Descripción" id="nombre" required class="sm:col-span-2">
-									<input
-										id="nombre"
-										class="input"
-										{...form.fields.nombre.as('text', insumo.nombre)}
-									/>
-								</FormFieldWrapper>
+								<FormTexto
+									label="Descripción"
+									id="nombre"
+									contenedor="sm:col-span-2"
+									campo={form.fields.nombre.as('text', insumo.nombre)}
+									asterisco
+								/>
 								<CamposMarcaVariante
 									campoMarca={form.fields.marca.as('text', insumo.marca ?? '')}
 									campoVariante={form.fields.variante.as('text', insumo.variante ?? '')}
 								/>
-								<FormFieldWrapper label="Código" id="codigo" required>
-									<input
-										id="codigo"
-										class="input font-mono"
-										{...form.fields.codigo.as('text', insumo.codigo)}
-									/>
-								</FormFieldWrapper>
-								<FormFieldWrapper label="Unidad" id="unidad" required>
-									<select
-										id="unidad"
-										class="select"
-										{...form.fields.unidad.as('select', insumo.unidad_id?.toString() ?? '')}
-									>
-										{#each await getUnidadesInsumo() as unidad (unidad.id)}
-											<option value={String(unidad.id)}>{unidad.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
-								<FormFieldWrapper label="Tipo" id="tipo">
-									<select
-										id="tipo"
-										class="select"
-										{...form.fields.tipo.as('select', insumo.tipo?.id?.toString() ?? '')}
-									>
-										{#each await getTiposInsumo() as tipo (tipo.id)}
-											<option value={String(tipo.id)}>{tipo.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
-								<FormFieldWrapper label="Categoría" id="categoria_id">
-									<select
-										id="categoria_id"
-										class="select"
-										{...form.fields.categoria_id.as(
-											'select',
-											insumo.categoria_id?.toString() ?? ''
-										)}
-									>
-										<option value="">Sin categoría</option>
-										{#each await getCategoriasInsumo() as categoria (categoria.id)}
-											<option value={String(categoria.id)}>{categoria.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
+								<FormTexto
+									label="Código"
+									id="codigo"
+									class="font-mono"
+									campo={form.fields.codigo.as('text', insumo.codigo)}
+									asterisco
+								/>
+								<FormSelect
+									label="Unidad"
+									id="unidad"
+									campo={form.fields.unidad.as('select', insumo.unidad_id?.toString() ?? '')}
+									asterisco
+									lista={await getUnidadesInsumo()}
+								/>
+								<FormSelect
+									label="Tipo"
+									id="tipo"
+									campo={form.fields.tipo.as('select', insumo.tipo?.id?.toString() ?? '')}
+									lista={await getTiposInsumo()}
+								/>
+								<FormSelect
+									label="Categoría"
+									id="categoria_id"
+									campo={form.fields.categoria_id.as(
+										'select',
+										insumo.categoria_id?.toString() ?? ''
+									)}
+									vacia="Sin categoría"
+									lista={await getCategoriasInsumo()}
+								/>
 							</div>
 						</Seccion>
 
@@ -280,24 +267,21 @@
 								descripcion="El costo final (con flete) es el que usan las recetas."
 							>
 								<div class="grid gap-4 sm:grid-cols-3">
-									<FormFieldWrapper label="Costo base" id="costo_unitario" required>
-										<input
-											id="costo_unitario"
-											class="input"
-											min="0"
-											step="any"
-											{...form.fields.costo_unitario.as('number', costoBaseGuardado)}
-										/>
-									</FormFieldWrapper>
-									<FormFieldWrapper label="Flete (%)" id="flete_porcentaje">
-										<input
-											id="flete_porcentaje"
-											class="input"
-											min="0"
-											step="any"
-											{...form.fields.flete_porcentaje.as('number', fleteGuardado)}
-										/>
-									</FormFieldWrapper>
+									<FormTexto
+										label="Costo base"
+										id="costo_unitario"
+										min="0"
+										step="any"
+										campo={form.fields.costo_unitario.as('number', costoBaseGuardado)}
+										asterisco
+									/>
+									<FormTexto
+										label="Flete (%)"
+										id="flete_porcentaje"
+										min="0"
+										step="any"
+										campo={form.fields.flete_porcentaje.as('number', fleteGuardado)}
+									/>
 									<div class="campo">
 										<span class="text-sm font-medium text-fuerte">Costo final</span>
 										<p class="flex h-10 items-center text-lg font-semibold tabular-nums">

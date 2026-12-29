@@ -2,6 +2,7 @@
 	import { SearchSelect } from '#lib/ui/index.ts';
 	import {
 		llevaComposicion,
+		type AccionesLinea,
 		type InsumoOpcion,
 		type LineaEdicion,
 		type ProductoOpcion
@@ -21,22 +22,8 @@
 		moneda?: Moneda;
 		cantidadLineas: number;
 		productos: ProductoOpcion[];
-		onBuscarProducto?: (search: string) => Promise<void>;
 		insumos: InsumoOpcion[];
-		onEliminar: (lineaId: number) => void;
-		onSeleccionarProducto: (lineaId: number, productoId: string) => void;
-		onSeleccionarInsumo: (lineaId: number, insumoId: string) => void;
-		onActualizarCantidad: (lineaId: number, cantidad: number) => void;
-		onActualizarDescripcion: (lineaId: number, descripcion: string) => void;
-		onActualizarPrecio: (lineaId: number, precio: string) => void;
-		onCambiarVisibilidad: (lineaId: number, visible: boolean) => void;
-		onActualizarCostoInterno: (lineaId: number, costo: number) => void;
-		onActualizarMargen: (lineaId: number, margen: string) => void;
-		onAgregarInsumoAsociado: (lineaId: number, insumoId: number, cantidad: number) => void;
-		onQuitarInsumoAsociado: (lineaId: number, indice: number) => void;
-		onCargarPlantilla?: (lineaId: number) => void;
-		onCrearProducto?: (lineaId: number, texto: string) => void;
-		onCrearInsumo?: (lineaId: number, texto: string) => void;
+		acciones: AccionesLinea;
 	};
 
 	let {
@@ -45,22 +32,8 @@
 		moneda = 'USD',
 		cantidadLineas,
 		productos,
-		onBuscarProducto,
 		insumos,
-		onEliminar,
-		onSeleccionarProducto,
-		onSeleccionarInsumo,
-		onActualizarCantidad,
-		onActualizarDescripcion,
-		onActualizarPrecio,
-		onCambiarVisibilidad,
-		onActualizarCostoInterno,
-		onActualizarMargen,
-		onAgregarInsumoAsociado,
-		onQuitarInsumoAsociado,
-		onCargarPlantilla,
-		onCrearProducto,
-		onCrearInsumo
+		acciones
 	}: Props = $props();
 	let estructuraFija = $derived(bloqueada || Boolean(linea.bloqueo));
 	let costoBorrador = $state<string | null>(null);
@@ -80,7 +53,7 @@
 	function agregarMaterialAsociado() {
 		const insumoId = Number(insumoSeleccionado);
 		if (!insumoId || !Number.isFinite(cantidadInsumo) || cantidadInsumo <= 0) return;
-		onAgregarInsumoAsociado(linea.idx, insumoId, cantidadInsumo);
+		acciones.onAgregarInsumoAsociado(linea.idx, insumoId, cantidadInsumo);
 		insumoSeleccionado = '';
 		cantidadInsumo = 1;
 	}
@@ -107,10 +80,10 @@
 					value: String(producto.id),
 					label: producto.nombre
 				}))}
-				onChange={(value: string) => onSeleccionarProducto(linea.idx, value)}
-				onSearch={onBuscarProducto}
-				onCreate={onCrearProducto && !estructuraFija
-					? (texto: string) => onCrearProducto(linea.idx, texto)
+				onChange={(value: string) => acciones.onSeleccionarProducto(linea.idx, value)}
+				onSearch={acciones.onBuscarProducto}
+				onCreate={acciones.onCrearProducto && !estructuraFija
+					? (texto: string) => acciones.onCrearProducto?.(linea.idx, texto)
 					: undefined}
 				createLabel="Crear producto"
 			/>
@@ -141,9 +114,9 @@
 					value: String(insumo.id),
 					label: `${insumo.codigo} - ${insumo.nombre}`
 				}))}
-				onChange={(value: string) => onSeleccionarInsumo(linea.idx, value)}
-				onCreate={onCrearInsumo && !estructuraFija
-					? (texto: string) => onCrearInsumo(linea.idx, texto)
+				onChange={(value: string) => acciones.onSeleccionarInsumo(linea.idx, value)}
+				onCreate={acciones.onCrearInsumo && !estructuraFija
+					? (texto: string) => acciones.onCrearInsumo?.(linea.idx, texto)
 					: undefined}
 				createLabel="Crear insumo"
 			/>
@@ -156,7 +129,8 @@
 				placeholder={linea.visible_cliente
 					? 'Trabajo, reparación u obra para el cliente'
 					: 'Trabajo interno'}
-				oninput={(event) => onActualizarDescripcion(linea.idx, event.currentTarget.value)}
+				oninput={(event) =>
+					acciones.onActualizar(linea.idx, { descripcion: event.currentTarget.value })}
 			/>
 		{/if}
 	</td>
@@ -171,10 +145,9 @@
 				value={linea.cantidad}
 				aria-label="Cantidad"
 				oninput={(event) =>
-					onActualizarCantidad(
-						linea.idx,
-						Math.max(1, Math.round(Number(event.currentTarget.value) || 1))
-					)}
+					acciones.onActualizar(linea.idx, {
+						cantidad: Math.max(1, Math.round(Number(event.currentTarget.value) || 1))
+					})}
 			/>
 			{#if linea.unidad}<span class="text-xs text-suave">{linea.unidad}</span>{/if}
 		</div>
@@ -195,7 +168,7 @@
 					costoBorrador = event.currentTarget.value;
 					const costo = parsearNumeroDecimal(costoBorrador);
 					if (costo !== null)
-						onActualizarCostoInterno(linea.idx, Math.max(redondearPrecio(costo), 0));
+						acciones.onActualizarCostoInterno(linea.idx, Math.max(redondearPrecio(costo), 0));
 				}}
 				onblur={() => (costoBorrador = null)}
 			/>
@@ -221,7 +194,7 @@
 					aria-label="Margen de ganancia"
 					oninput={(event) => {
 						margenBorrador = event.currentTarget.value;
-						onActualizarMargen(linea.idx, margenBorrador);
+						acciones.onActualizarMargen(linea.idx, margenBorrador);
 					}}
 					onblur={() => (margenBorrador = null)}
 				/>
@@ -242,7 +215,7 @@
 				aria-label="Precio unitario"
 				oninput={(event) => {
 					precioBorrador = event.currentTarget.value;
-					onActualizarPrecio(linea.idx, precioBorrador);
+					acciones.onActualizarPrecio(linea.idx, precioBorrador);
 				}}
 				onblur={() => (precioBorrador = null)}
 			/>
@@ -263,7 +236,8 @@
 			checked={linea.visible_cliente}
 			disabled={estructuraFija}
 			aria-label={linea.visible_cliente ? 'Visible para el cliente' : 'Solo interno'}
-			onchange={(event) => onCambiarVisibilidad(linea.idx, event.currentTarget.checked)}
+			onchange={(event) =>
+				acciones.onActualizar(linea.idx, { visible_cliente: event.currentTarget.checked })}
 		/>
 	</td>
 	<td>
@@ -272,7 +246,7 @@
 			class="btn btn-square btn-ghost btn-xs"
 			disabled={estructuraFija || cantidadLineas === 1}
 			title={linea.bloqueo ?? 'Quitar línea'}
-			onclick={() => onEliminar(linea.idx)}
+			onclick={() => acciones.onEliminar(linea.idx)}
 		>
 			✕
 		</button>
@@ -336,12 +310,12 @@
 						>
 							Agregar
 						</button>
-						{#if onCargarPlantilla}
+						{#if acciones.onCargarPlantilla}
 							<button
 								type="button"
 								class="btn btn-ghost btn-sm"
 								disabled={estructuraFija}
-								onclick={() => onCargarPlantilla(linea.idx)}
+								onclick={() => acciones.onCargarPlantilla?.(linea.idx)}
 							>
 								Usar plantilla
 							</button>
@@ -364,7 +338,7 @@
 										disabled={estructuraFija}
 										aria-label={`Quitar ${material.nombre} de la composición`}
 										title="Quitar insumo"
-										onclick={() => onQuitarInsumoAsociado(linea.idx, index)}
+										onclick={() => acciones.onQuitarInsumoAsociado(linea.idx, index)}
 									>
 										✕
 									</button>

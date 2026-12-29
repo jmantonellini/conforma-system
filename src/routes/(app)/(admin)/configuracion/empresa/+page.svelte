@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
+	import { alEnviar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
@@ -12,7 +13,7 @@
 
 	let config = $derived(await getConfiguracionEmpresa());
 	const espacio = $derived(await getEspacioOcupado());
-	let guardandoLogo = $state(false);
+	const envioLogo = new Envio();
 
 	const formatearTamano = (bytes: number) => {
 		const enGb = bytes >= 1024 ** 3;
@@ -21,27 +22,21 @@
 	};
 
 	async function cambiarLogo(archivo?: File) {
-		await intentar(
-			{
-				error: () => 'No se pudo actualizar el logo',
-				pendiente: (activo) => (guardandoLogo = activo)
-			},
-			async () => {
-				const cuerpo = new FormData();
-				if (archivo) cuerpo.set('logo', archivo);
-				const respuesta = await fetch(resolve('configuracion/empresa'), {
-					method: archivo ? 'POST' : 'DELETE',
-					body: archivo ? cuerpo : undefined
-				});
-				if (!respuesta.ok) {
-					const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
-					toast.error(error || 'No se pudo actualizar el logo');
-					return;
-				}
-				toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
-				await refreshAll();
+		await envioLogo.intentar({ error: () => 'No se pudo actualizar el logo' }, async () => {
+			const cuerpo = new FormData();
+			if (archivo) cuerpo.set('logo', archivo);
+			const respuesta = await fetch(resolve('configuracion/empresa'), {
+				method: archivo ? 'POST' : 'DELETE',
+				body: archivo ? cuerpo : undefined
+			});
+			if (!respuesta.ok) {
+				const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
+				toast.error(error || 'No se pudo actualizar el logo');
+				return;
 			}
-		);
+			toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
+			await refreshAll();
+		});
 	}
 </script>
 
@@ -125,7 +120,7 @@
 						accept="image/png,image/jpeg,image/webp"
 						aria-label="Elegir logo"
 						class="file-input"
-						disabled={guardandoLogo}
+						disabled={envioLogo.activo}
 						onchange={(e) => {
 							const entrada = e.currentTarget;
 							const archivo = entrada.files?.[0];
@@ -136,7 +131,7 @@
 						<button
 							type="button"
 							class="btn btn-ghost btn-sm"
-							disabled={guardandoLogo}
+							disabled={envioLogo.activo}
 							onclick={() => cambiarLogo()}
 						>
 							Quitar

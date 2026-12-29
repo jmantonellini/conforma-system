@@ -3,7 +3,7 @@
 	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 	import ContactoRapido from '#lib/modulos/contactos/componentes/ContactoRapido.svelte';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal, SearchSelect } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto, Modal, SearchSelect } from '#lib/ui/index.ts';
 	import { provincias } from '#lib/ui/direcciones.ts';
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
@@ -133,62 +133,54 @@
 			onCreate={puedeCrearCliente ? (texto) => contactoRapido?.abrir(texto) : undefined}
 			createLabel="Crear nuevo cliente"
 		/>
-		<FormFieldWrapper id="lugar-nombre" label="Nombre del lugar" required>
-			<input
-				id="lugar-nombre"
-				class="input w-full"
-				maxlength="120"
-				placeholder="Sucursal Centro"
-				bind:value={datos.nombre}
-			/>
-		</FormFieldWrapper>
-		<FormFieldWrapper id="lugar-deposito" label="Depósito que lo abastece" required>
-			<select id="lugar-deposito" class="select w-full" bind:value={datos.deposito}>
-				{#each opcionesDeposito as opcion (opcion.id)}
-					<option value={String(opcion.id)}>{opcion.nombre}</option>
-				{/each}
-			</select>
-		</FormFieldWrapper>
-		<FormFieldWrapper id="lugar-direccion" label="Dirección">
-			<input
-				id="lugar-direccion"
-				class="input w-full"
-				maxlength="200"
-				placeholder="Av. Colón 1234"
-				bind:value={datos.direccion}
-			/>
-		</FormFieldWrapper>
+		<FormTexto
+			id="lugar-nombre"
+			label="Nombre del lugar"
+			maxlength={120}
+			placeholder="Sucursal Centro"
+			bind:value={datos.nombre}
+			asterisco
+		/>
+		<FormSelect
+			id="lugar-deposito"
+			label="Depósito que lo abastece"
+			bind:value={datos.deposito}
+			asterisco
+			lista={opcionesDeposito}
+		/>
+		<FormTexto
+			id="lugar-direccion"
+			label="Dirección"
+			maxlength={200}
+			placeholder="Av. Colón 1234"
+			bind:value={datos.direccion}
+		/>
 		<div class="grid gap-x-3 sm:grid-cols-2">
-			<FormFieldWrapper id="lugar-localidad" label="Localidad">
-				<input
-					id="lugar-localidad"
-					class="input w-full"
-					maxlength="100"
-					bind:value={datos.localidad}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper id="lugar-provincia" label="Provincia">
-				<select id="lugar-provincia" class="select w-full" bind:value={datos.provincia}>
-					<option value="">Sin indicar</option>
-					{#each provincias as provincia (provincia)}
-						<option value={provincia}>{provincia}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+			<FormTexto
+				id="lugar-localidad"
+				label="Localidad"
+				maxlength={100}
+				bind:value={datos.localidad}
+			/>
+			<FormSelect
+				id="lugar-provincia"
+				label="Provincia"
+				bind:value={datos.provincia}
+				vacia="Sin indicar"
+			>
+				{#each provincias as provincia (provincia)}
+					<option value={provincia}>{provincia}</option>
+				{/each}
+			</FormSelect>
 		</div>
-		<FormFieldWrapper
+		<FormTexto
 			id="lugar-coordenadas"
 			label="Coordenadas"
 			ayuda="Opcional, si la dirección no alcanza para ubicarlo. Se copian de Google Maps."
 			error={coordenadasInvalidas ? 'Tienen que ser como -31.4201, -64.1888' : undefined}
-		>
-			<input
-				id="lugar-coordenadas"
-				class="input w-full"
-				placeholder="-31.4201, -64.1888"
-				bind:value={datos.coordenadas}
-			/>
-		</FormFieldWrapper>
+			placeholder="-31.4201, -64.1888"
+			bind:value={datos.coordenadas}
+		/>
 		<fieldset class="fieldset">
 			<legend class="fieldset-legend">Supervisores</legend>
 			<div class="max-h-48 overflow-y-auto rounded-field border border-base-300 p-2">
@@ -205,15 +197,14 @@
 				{/each}
 			</div>
 		</fieldset>
-		<FormFieldWrapper id="lugar-observaciones" label="Observaciones">
-			<textarea
-				id="lugar-observaciones"
-				class="textarea w-full"
-				rows="2"
-				maxlength="1000"
-				placeholder="Horario de recepción, por dónde se entra..."
-				bind:value={datos.observaciones}></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			id="lugar-observaciones"
+			label="Observaciones"
+			rows={2}
+			maxlength={1000}
+			placeholder="Horario de recepción, por dónde se entra..."
+			bind:value={datos.observaciones}
+		/>
 		{#if editando}
 			<label class="label gap-2 text-base-content">
 				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={datos.activo} />

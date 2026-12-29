@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
-	import { Can, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Can, Modal, FormTexto } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
@@ -15,7 +16,7 @@
 	let abierto = $state(false);
 	let desde = $state('');
 	let hasta = $state('');
-	let guardando = $state(false);
+	const envio = new Envio();
 	let inutilizar = $state<Record<number, string>>({});
 
 	const chequeras = $derived(abierto ? await getChequeras(cuentaId) : []);
@@ -29,13 +30,8 @@
 
 	async function agregar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Chequera cargada',
-				error: 'No se pudo cargar la chequera',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Chequera cargada', error: 'No se pudo cargar la chequera' },
 			async () => {
 				await crearChequera({ cuenta_id: cuentaId, desde, hasta });
 				desde = '';
@@ -141,26 +137,22 @@
 			<form class="flex flex-col gap-3 border-t border-base-300 pt-4" onsubmit={agregar}>
 				<h3 class="font-medium">Cargar chequera</h3>
 				<div class="grid gap-4 sm:grid-cols-3">
-					<FormFieldWrapper label="Primer número" id="chequera-desde" required>
-						<input
-							id="chequera-desde"
-							class="input font-mono"
-							inputmode="numeric"
-							required
-							bind:value={desde}
-						/>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Último número" id="chequera-hasta" required>
-						<input
-							id="chequera-hasta"
-							class="input font-mono"
-							inputmode="numeric"
-							required
-							bind:value={hasta}
-						/>
-					</FormFieldWrapper>
-					<button class="btn self-end btn-primary" disabled={guardando}>
-						{#if guardando}<span class="loading loading-xs loading-spinner"></span>{/if}
+					<FormTexto
+						label="Primer número"
+						required
+						class="font-mono"
+						inputmode="numeric"
+						bind:value={desde}
+					/>
+					<FormTexto
+						label="Último número"
+						required
+						class="font-mono"
+						inputmode="numeric"
+						bind:value={hasta}
+					/>
+					<button class="btn self-end btn-primary" disabled={envio.activo}>
+						{#if envio.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
 						Agregar
 					</button>
 				</div>

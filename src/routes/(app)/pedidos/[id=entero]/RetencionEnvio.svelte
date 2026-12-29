@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Icono, Modal } from '#lib/ui/index.ts';
+	import { FormTexto, Icono, Modal } from '#lib/ui/index.ts';
 	import { liberarEnvio, retenerEnvio } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import {
 		MOTIVOS_RETENCION_ENVIO,
@@ -102,20 +102,15 @@
 				</label>
 			{/each}
 		</fieldset>
-		<FormFieldWrapper
+		<FormTexto
 			id="retener-nota"
 			label="Detalle"
-			required={motivo === 'otro'}
 			ayuda="Lo ve quien vaya a despachar el pedido."
-		>
-			<textarea
-				id="retener-nota"
-				class="textarea w-full"
-				rows="3"
-				maxlength="500"
-				required={motivo === 'otro'}
-				placeholder="Ej.: el cliente confirma el color el lunes"
-				bind:value={nota}></textarea>
-		</FormFieldWrapper>
+			rows={3}
+			maxlength={500}
+			placeholder="Ej.: el cliente confirma el color el lunes"
+			bind:value={nota}
+			required={motivo === 'otro'}
+		/>
 	</form>
 </Modal>

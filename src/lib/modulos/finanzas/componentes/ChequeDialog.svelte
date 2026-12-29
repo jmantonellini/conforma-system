@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormSelect, FormFecha, FormTexto } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import type { Moneda } from '#lib/utils/moneda.ts';
@@ -35,7 +35,7 @@
 	};
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let accion = $state<Accion>('depositar');
 	let cheque = $state<Cheque | null>(null);
 	let cuentaId = $state('');
@@ -72,31 +72,28 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (!cheque || guardando) return;
+		if (!cheque || envio.activo) return;
 		const chequeId = cheque.id;
-		await intentar(
-			{ error: 'No se pudo registrar', pendiente: (activo) => (guardando = activo) },
-			async () => {
-				if (accion === 'depositar') {
-					await depositarCheque({ cheque_id: chequeId, cuenta_id: Number(cuentaId), fecha });
-					toast.success('Cheque depositado. Se acredita al conciliar el banco.');
-				} else if (accion === 'vender') {
-					await venderCheque({
-						cheque_id: chequeId,
-						cuenta_id: Number(cuentaId),
-						fecha,
-						acreditado: Number(acreditado.replace(',', '.')),
-						entidad
-					});
-					toast.success('Venta registrada');
-				} else {
-					await rechazarCheque({ cheque_id: chequeId, fecha, motivo });
-					toast.success('Rechazo registrado. El importe vuelve a la deuda del cliente.');
-				}
-				abierto = false;
-				await alTerminar?.();
+		await envio.intentar({ error: 'No se pudo registrar' }, async () => {
+			if (accion === 'depositar') {
+				await depositarCheque({ cheque_id: chequeId, cuenta_id: Number(cuentaId), fecha });
+				toast.success('Cheque depositado. Se acredita al conciliar el banco.');
+			} else if (accion === 'vender') {
+				await venderCheque({
+					cheque_id: chequeId,
+					cuenta_id: Number(cuentaId),
+					fecha,
+					acreditado: Number(acreditado.replace(',', '.')),
+					entidad
+				});
+				toast.success('Venta registrada');
+			} else {
+				await rechazarCheque({ cheque_id: chequeId, fecha, motivo });
+				toast.success('Rechazo registrado. El importe vuelve a la deuda del cliente.');
 			}
-		);
+			abierto = false;
+			await alTerminar?.();
+		});
 	}
 </script>
 
@@ -109,42 +106,38 @@
 	accion={{
 		etiqueta: TITULO[accion],
 		form: 'cheque-form',
-		pendiente: guardando,
+		pendiente: envio.activo,
 		peligro: accion === 'rechazar'
 	}}
 >
 	<form id="cheque-form" onsubmit={guardar}>
 		{#if accion !== 'rechazar'}
-			<FormFieldWrapper
+			<FormSelect
 				label={accion === 'depositar' ? 'Cuenta donde se deposita' : 'Cuenta donde se acredita'}
-				id="cheque-cuenta"
 				required
+				bind:value={cuentaId}
+				vacia="Seleccionar..."
 			>
-				<select id="cheque-cuenta" class="select" required bind:value={cuentaId}>
-					<option value="">Seleccionar...</option>
-					{#each opciones as cuenta (cuenta.id)}
-						<option value={String(cuenta.id)}>{cuenta.nombre}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+				{#each opciones as cuenta (cuenta.id)}
+					<option value={String(cuenta.id)}>{cuenta.nombre}</option>
+				{/each}
+			</FormSelect>
 		{/if}
-		<FormFieldWrapper label="Fecha" id="cheque-fecha">
-			<CampoFecha id="cheque-fecha" required bind:value={fecha} />
-		</FormFieldWrapper>
+		<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
 		{#if accion === 'vender'}
 			<div class="grid gap-4 sm:grid-cols-2">
-				<FormFieldWrapper label="Importe acreditado" id="cheque-acreditado" required>
-					<input
-						id="cheque-acreditado"
-						class="input"
-						inputmode="decimal"
-						required
-						bind:value={acreditado}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper label="Comprador" id="cheque-entidad" ayuda="Financiera o banco">
-					<input id="cheque-entidad" class="input" maxlength="80" bind:value={entidad} />
-				</FormFieldWrapper>
+				<FormTexto
+					label="Importe acreditado"
+					required
+					inputmode="decimal"
+					bind:value={acreditado}
+				/>
+				<FormTexto
+					label="Comprador"
+					ayuda="Financiera o banco"
+					maxlength={80}
+					bind:value={entidad}
+				/>
 			</div>
 			{#if cheque && costo > 0}
 				<p class="text-sm text-suave">
@@ -153,16 +146,13 @@
 				</p>
 			{/if}
 		{:else if accion === 'rechazar'}
-			<FormFieldWrapper label="Motivo" id="cheque-motivo" required>
-				<input
-					id="cheque-motivo"
-					class="input"
-					maxlength="200"
-					required
-					placeholder="Ej.: sin fondos"
-					bind:value={motivo}
-				/>
-			</FormFieldWrapper>
+			<FormTexto
+				label="Motivo"
+				required
+				maxlength={200}
+				placeholder="Ej.: sin fondos"
+				bind:value={motivo}
+			/>
 			<p class="text-sm text-suave">
 				El importe vuelve a figurar como deuda en la cuenta corriente del cliente.
 			</p>

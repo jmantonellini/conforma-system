@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
 		Can,
 		EstadoBadge,
-		FormFieldWrapper,
 		Icono,
 		Modal,
 		PageLayout,
 		deRuta,
-		EncabezadoDetalle
+		EncabezadoDetalle,
+		FormTexto
 	} from '#lib/ui/index.ts';
 	import {
 		anularRecibo,
@@ -19,6 +19,7 @@
 		getRecibo,
 		imputarRecibo
 	} from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import { cobrables, imputacionesDe, repartir } from '#lib/modulos/finanzas/cobrables.ts';
 	import { ESTADO_CHEQUE, ETIQUETA_IMPUESTO, ETIQUETA_MEDIO } from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -41,30 +42,13 @@
 			? await getFacturasConSaldo(recibo.contacto_id)
 			: []
 	);
-	const pedidos = $derived(
-		[
-			...facturasCliente.map((f) => ({
-				clave: `f${f.id}`,
-				numero: f.codigo,
-				fecha: f.fecha,
-				moneda: 'ARS' as const,
-				saldo: f.saldo
-			})),
-			...pedidosCliente.map((p) => ({
-				clave: `p${p.id}`,
-				numero: p.numero,
-				fecha: p.fecha,
-				moneda: p.moneda,
-				saldo: p.saldo
-			}))
-		].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime())
-	);
+	const pedidos = $derived(cobrables(facturasCliente, pedidosCliente));
 
 	let anulando = $state(false);
 	let motivo = $state('');
 	let imputando = $state(false);
 	let importes = $state<Record<string, string>>({});
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	const totalImputar = $derived(
 		redondearPrecio(
@@ -79,63 +63,25 @@
 	}
 
 	function abrirImputacion() {
-		let resto = recibo.disponible;
-		const nuevos: Record<string, string> = {};
-		for (const pedido of pedidos) {
-			const saldo = saldoEnRecibo(pedido);
-			if (saldo === null || resto <= 0) continue;
-			const parte = Math.min(saldo, resto);
-			nuevos[pedido.clave] = formatearDosDecimales(parte);
-			resto = redondearPrecio(resto - parte);
-		}
-		importes = nuevos;
+		importes = repartir(pedidos, recibo.disponible, saldoEnRecibo);
 		imputando = true;
 	}
 
 	async function imputar() {
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Imputación registrada',
-				error: 'No se pudo imputar',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Imputación registrada', error: 'No se pudo imputar' },
 			async () => {
-				await imputarRecibo({
-					recibo_id: recibo.id,
-					imputaciones: Object.entries(importes)
-						.filter(([clave]) => clave.startsWith('p'))
-						.map(([clave, valor]) => ({
-							pedido_id: Number(clave.slice(1)),
-							importe: parsearNumeroDecimal(valor) ?? 0
-						}))
-						.filter((imputacion) => imputacion.importe > 0),
-					facturas: Object.entries(importes)
-						.filter(([clave]) => clave.startsWith('f'))
-						.map(([clave, valor]) => ({
-							factura_id: Number(clave.slice(1)),
-							importe: parsearNumeroDecimal(valor) ?? 0
-						}))
-						.filter((imputacion) => imputacion.importe > 0)
-				});
+				await imputarRecibo({ recibo_id: recibo.id, ...imputacionesDe(importes) });
 				imputando = false;
 			}
 		);
 	}
 
 	async function anular() {
-		if (guardando) return;
-		await intentar(
-			{
-				exito: 'Recibo anulado',
-				error: 'No se pudo anular',
-				pendiente: (activo) => (guardando = activo)
-			},
-			async () => {
-				await anularRecibo({ recibo_id: recibo.id, motivo });
-				anulando = false;
-			}
-		);
+		await envio.intentar({ exito: 'Recibo anulado', error: 'No se pudo anular' }, async () => {
+			await anularRecibo({ recibo_id: recibo.id, motivo });
+			anulando = false;
+		});
 	}
 
 	const etiquetaMedio = (medio: (typeof recibo.medios)[number]) =>
@@ -378,14 +324,12 @@
 	accion={{
 		etiqueta: 'Anular recibo',
 		onclick: anular,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		peligro: true,
 		deshabilitada: !motivo.trim()
 	}}
 >
-	<FormFieldWrapper label="Motivo" id="anular-motivo" required>
-		<input id="anular-motivo" class="input" maxlength="200" bind:value={motivo} />
-	</FormFieldWrapper>
+	<FormTexto label="Motivo" asterisco maxlength={200} bind:value={motivo} />
 </Modal>
 
 <Modal
@@ -396,7 +340,7 @@
 	accion={{
 		etiqueta: 'Imputar',
 		onclick: imputar,
-		pendiente: guardando,
+		pendiente: envio.activo,
 		deshabilitada: !totalImputar || totalImputar > recibo.disponible + 0.01
 	}}
 >

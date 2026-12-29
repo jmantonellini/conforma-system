@@ -2,15 +2,7 @@
 	import { confirmarEntrega } from '#lib/modulos/pedidos/entregar.ts';
 	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
-	import {
-		Can,
-		EstadoBadge,
-		FormErrors,
-		Icono,
-		Modal,
-		FormFieldWrapper,
-		Seccion
-	} from '#lib/ui/index.ts';
+	import { Can, EstadoBadge, FormErrors, Icono, Modal, FormTexto, Seccion } from '#lib/ui/index.ts';
 	import { crearEnvio, getEnviosByPedido } from '#lib/modulos/pedidos/envios.remote.ts';
 	import SelectTransportista from '#lib/modulos/pedidos/componentes/SelectTransportista.svelte';
 	import {
@@ -229,16 +221,19 @@
 			/>
 		{/if}
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper label="N° de guía" id="numero_guia">
-				<input class="input" {...form.fields.numero_guia.as('text')} />
-			</FormFieldWrapper>
-			<FormFieldWrapper label="Bultos" id="cantidad_bultos">
-				<input class="input" {...form.fields.cantidad_bultos.as('number')} />
-			</FormFieldWrapper>
+			<FormTexto label="N° de guía" id="numero_guia" campo={form.fields.numero_guia.as('text')} />
+			<FormTexto
+				label="Bultos"
+				id="cantidad_bultos"
+				campo={form.fields.cantidad_bultos.as('number')}
+			/>
 		</div>
-		<FormFieldWrapper label="Observaciones" id="observaciones">
-			<textarea class="textarea" rows="2" {...form.fields.observaciones.as('text')}></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			label="Observaciones"
+			id="observaciones"
+			rows={2}
+			campo={form.fields.observaciones.as('text')}
+		/>
 		<FormErrors {form} />
 	</form>
 </Modal>

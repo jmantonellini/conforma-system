@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
+		EncabezadoPagina,
 		Can,
-		FormFieldWrapper,
 		Icono,
 		MenuDesplegable,
 		Modal,
-		PageLayout
+		PageLayout,
+		FormTexto
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
@@ -43,7 +44,7 @@
 		borrador.size !== original.size || [...borrador].some((c) => !original.has(c))
 	);
 	const editable = $derived(puedeEditar && !!rol && !rol.esAdministrador);
-	let guardando = $state(false);
+	const envio = new Envio();
 
 	function alternar(modulo: string, accion: Accion) {
 		const c = clave(modulo, accion);
@@ -67,44 +68,38 @@
 
 	async function guardar() {
 		if (!rol) return;
-		await intentar(
-			{ error: 'No se pudieron guardar los permisos', pendiente: (activo) => (guardando = activo) },
-			async () => {
-				await guardarPermisosRol({
-					rol_id: rol.id,
-					permisos: [...borrador].map((c) => {
-						const [modulo, accion] = c.split('.');
-						return { modulo, accion };
-					})
-				});
-				toast.success(`Permisos de «${rol.nombre}» guardados`);
-				if (page.data.user?.rol?.id === rol.id) await refreshAll();
-			}
-		);
+		await envio.intentar({ error: 'No se pudieron guardar los permisos' }, async () => {
+			await guardarPermisosRol({
+				rol_id: rol.id,
+				permisos: [...borrador].map((c) => {
+					const [modulo, accion] = c.split('.');
+					return { modulo, accion };
+				})
+			});
+			toast.success(`Permisos de «${rol.nombre}» guardados`);
+			if (page.data.user?.rol?.id === rol.id) await refreshAll();
+		});
 	}
 
 	let edicion = $state<{ id: number | null; nombre: string; descripcion: string } | null>(null);
-	let guardandoRol = $state(false);
+	const envioRol = new Envio();
 
 	async function guardarRol(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!edicion) return;
 		const { id, nombre, descripcion } = edicion;
-		await intentar(
-			{ error: 'No se pudo guardar el rol', pendiente: (activo) => (guardandoRol = activo) },
-			async () => {
-				const datos = { nombre, descripcion };
-				if (id) {
-					await actualizarRol({ id, ...datos });
-					toast.success('Rol actualizado');
-				} else {
-					const nuevo = await crearRol(datos);
-					toast.success('Rol creado. Elegí sus permisos.');
-					seleccionar(nuevo.id);
-				}
-				edicion = null;
+		await envioRol.intentar({ error: 'No se pudo guardar el rol' }, async () => {
+			const datos = { nombre, descripcion };
+			if (id) {
+				await actualizarRol({ id, ...datos });
+				toast.success('Rol actualizado');
+			} else {
+				const nuevo = await crearRol(datos);
+				toast.success('Rol creado. Elegí sus permisos.');
+				seleccionar(nuevo.id);
 			}
-		);
+			edicion = null;
+		});
 	}
 
 	const eliminar = (objetivo: RolListado) =>
@@ -119,22 +114,22 @@
 </script>
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Roles y permisos</h1>
-			<p class="text-sm text-suave">
-				Cada usuario tiene un rol; el rol define qué puede ver y hacer en cada módulo.
-			</p>
-		</div>
-		<Can modulo="configuracion" accion="edit">
-			<button
-				class="btn btn-primary btn-sm"
-				onclick={() => (edicion = { id: null, nombre: '', descripcion: '' })}
-			>
-				<Icono nombre="mas_simple" /> Nuevo rol
-			</button>
-		</Can>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Roles y permisos"
+		descripcion="Cada usuario tiene un rol; el rol define qué puede ver y hacer en cada módulo."
+	>
+		{#snippet acciones()}
+			<Can modulo="configuracion" accion="edit">
+				<button
+					class="btn btn-primary btn-sm"
+					onclick={() => (edicion = { id: null, nombre: '', descripcion: '' })}
+				>
+					<Icono nombre="mas_simple" /> Nuevo rol
+				</button>
+			</Can>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="grid items-start gap-pagina lg:grid-cols-[16rem_1fr]">
 		<nav class="card overflow-hidden" aria-label="Roles">
@@ -276,17 +271,17 @@
 							<div class="flex gap-2">
 								<button
 									class="btn btn-ghost btn-sm"
-									disabled={!sinGuardar || guardando}
+									disabled={!sinGuardar || envio.activo}
 									onclick={() => (borrador = new Set(original))}
 								>
 									Descartar
 								</button>
 								<button
 									class="btn btn-primary btn-sm"
-									disabled={!sinGuardar || guardando}
+									disabled={!sinGuardar || envio.activo}
 									onclick={guardar}
 								>
-									{#if guardando}<span class="loading loading-xs loading-spinner"></span>{/if}
+									{#if envio.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
 									Guardar cambios
 								</button>
 							</div>
@@ -312,17 +307,13 @@
 	accion={{
 		etiqueta: edicion?.id ? 'Guardar' : 'Crear rol',
 		form: 'rol-form',
-		pendiente: guardandoRol
+		pendiente: envioRol.activo
 	}}
 >
 	{#if edicion}
 		<form id="rol-form" onsubmit={guardarRol}>
-			<FormFieldWrapper id="rol-nombre" label="Nombre" required>
-				<input id="rol-nombre" class="input" required maxlength="60" bind:value={edicion.nombre} />
-			</FormFieldWrapper>
-			<FormFieldWrapper id="rol-descripcion" label="Descripción">
-				<input id="rol-descripcion" class="input" bind:value={edicion.descripcion} />
-			</FormFieldWrapper>
+			<FormTexto label="Nombre" required maxlength={60} bind:value={edicion.nombre} />
+			<FormTexto label="Descripción" bind:value={edicion.descripcion} />
 		</form>
 	{/if}
 </Modal>

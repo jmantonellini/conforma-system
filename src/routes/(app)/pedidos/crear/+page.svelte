@@ -6,23 +6,18 @@
 	import { page } from '$app/state';
 	import { crearPedido } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import { getDatosCreacionPedido } from '#lib/modulos/pedidos/pedidos-consultas.remote.ts';
-	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
+	import { catalogoLineas, lineaParaGuardar } from '#lib/modulos/pedidos/catalogo-lineas.svelte.ts';
 	import { obtenerContactosCliente } from '#lib/modulos/contactos/contactos.remote.ts';
 	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
 	import ContactoRapido from '#lib/modulos/contactos/componentes/ContactoRapido.svelte';
 	import SearchSelect from '#lib/ui/SearchSelect.svelte';
 	import FormFieldWrapper from '#lib/ui/FormFieldWrapper.svelte';
 	import { ETIQUETA_TIPO_TRABAJO, TIPOS_TRABAJO } from '#lib/modulos/ventas/trabajo.ts';
-	import { FormActions, FormErrors, PageLayout } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto, FormActions, FormErrors, PageLayout } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { Modulos } from '#lib/tipos.ts';
 	import { can } from '#lib/utils/permissions.ts';
-	import {
-		insumosAsociados,
-		type InsumoOpcion,
-		type LineaEdicion,
-		type ProductoOpcion
-	} from '#lib/modulos/cotizaciones/tipos.ts';
+	import { sumarLineas, type LineaEdicion } from '#lib/modulos/cotizaciones/tipos.ts';
 	import {
 		formatearDosDecimales,
 		formatearMoneda,
@@ -44,37 +39,13 @@
 		stockUbicacionId: ubicacionInicialId || undefined,
 		incluirStock: puedeReservarStock
 	});
-	let clientes = datosCreacion.clientes;
-	let productosResultado = datosCreacion.productos;
-	let stockDisponibilidad = datosCreacion.stock;
+	const { clientes, stock: stockDisponibilidad } = datosCreacion;
+	const catalogo = catalogoLineas(datosCreacion);
 	const contactoInicialId = clientes.data.some(
 		(cliente) => String(cliente.id) === contactoSolicitadoId
 	)
 		? contactoSolicitadoId
 		: '';
-	let insumosResultado = datosCreacion.insumos;
-	let tiposInsumo = datosCreacion.tiposInsumo;
-	let categoriasInsumo = datosCreacion.categoriasInsumo;
-	let unidadesInsumo = datosCreacion.unidadesInsumo;
-	let productos = $state<ProductoOpcion[]>(
-		productosResultado.data.map((producto) => {
-			const detalle = producto as Partial<ProductoOpcion>;
-			return {
-				id: producto.id,
-				nombre: producto.nombre,
-				costo_materiales:
-					typeof detalle.costo_materiales === 'number' ? detalle.costo_materiales : null,
-				precio_venta: typeof detalle.precio_venta === 'number' ? detalle.precio_venta : null
-			};
-		})
-	);
-	const insumos: InsumoOpcion[] = insumosResultado.data.map((insumo) => ({
-		id: insumo.id,
-		codigo: insumo.codigo,
-		nombre: insumo.nombre,
-		unidad: insumo.unidad,
-		costo_unitario: insumo.costo_unitario ?? 0
-	}));
 	const dolar = await getDolarBNA().catch(() => null);
 	let moneda = $state<Moneda>('USD');
 	let tipoCambioTexto = $state(dolar ? formatearDosDecimales(dolar.venta) : '');
@@ -87,24 +58,13 @@
 	let vistasPrevias = $state<{ archivo: File; url: string }[]>([]);
 	let subiendoArchivos = $state(false);
 
-	function serializarLineas(lineas: LineaEdicion[]) {
-		return JSON.stringify(
+	const serializarLineas = (lineas: LineaEdicion[]) =>
+		JSON.stringify(
 			lineas.map((linea) => ({
-				tipo: linea.tipo,
-				visible_cliente: linea.visible_cliente,
-				producto_id: linea.producto_id || undefined,
 				stock_ubicacion_id: Number(linea.stock_ubicacion_id) || undefined,
-				insumo_id: linea.tipo === 'insumo' ? Number(linea.insumo_id) || undefined : undefined,
-				nuevo_insumo: linea.nuevo_insumo,
-				cantidad: linea.cantidad,
-				precio: linea.precio_unitario,
-				precio_lista: linea.precio_lista_unitario,
-				costo_materiales: linea.costo_materiales,
-				descripcion: linea.descripcion,
-				insumos_asociados: insumosAsociados(linea)
+				...lineaParaGuardar(linea)
 			}))
 		);
-	}
 
 	const lineaInicial: LineaEdicion = {
 		idx: 0,
@@ -186,35 +146,26 @@
 	}
 	if (contactoInicialId) form.fields.contacto_id.set(contactoInicialId);
 
-	let total = $derived(
-		redondearPrecio(
-			lineas
-				.filter((linea) => linea.visible_cliente)
-				.reduce((sum, linea) => sum + linea.cantidad * linea.precio_unitario, 0)
-		)
-	);
-	let clientesOptions = $state(
-		clientes.data.length > 0
-			? clientes.data.map((c) => ({
-					value: c.id.toString(),
-					label: [c.nombre, c.apellido].filter(Boolean).join(' ') || c.razon_social
-				}))
-			: []
-	);
+	const total = $derived(sumarLineas(lineas));
+
+	type Cliente = (typeof clientes.data)[number];
+	const nombreCliente = (cliente: Cliente) =>
+		[cliente.nombre, cliente.apellido].filter(Boolean).join(' ') || cliente.razon_social;
+	const opcionCliente = (cliente: Cliente) => ({
+		value: String(cliente.id),
+		label: nombreCliente(cliente)
+	});
+	const opcionDistribuidor = (cliente: Cliente) => ({
+		value: String(cliente.id),
+		label: `${nombreCliente(cliente)} (distribuidor)`
+	});
+	let clientesOptions = $state(clientes.data.map(opcionCliente));
 	let distribuidoresOptions = $state(
-		clientes.data.filter((c) => c.es_distribuidor).length > 0
-			? clientes.data
-					.filter((c) => c.es_distribuidor)
-					.map((c) => ({
-						value: c.id.toString(),
-						label: `${[c.nombre, c.apellido].filter(Boolean).join(' ') || c.razon_social} (distribuidor)`
-					}))
-			: []
+		clientes.data.filter((cliente) => cliente.es_distribuidor).map(opcionDistribuidor)
 	);
 
 	let solicitudClientes = 0;
 	let solicitudDistribuidores = 0;
-	let solicitudProductos = 0;
 
 	let altaContacto: ContactoRapido;
 
@@ -228,10 +179,7 @@
 		const solicitud = ++solicitudClientes;
 		const resultado = await obtenerContactosCliente({ search: search || undefined, limit: 100 });
 		if (solicitud !== solicitudClientes) return;
-		clientesOptions = resultado.data.map((cliente) => ({
-			value: String(cliente.id),
-			label: [cliente.nombre, cliente.apellido].filter(Boolean).join(' ') || cliente.razon_social
-		}));
+		clientesOptions = resultado.data.map(opcionCliente);
 	}
 
 	async function buscarDistribuidores(search: string) {
@@ -242,22 +190,7 @@
 			soloDistribuidores: true
 		});
 		if (solicitud !== solicitudDistribuidores) return;
-		distribuidoresOptions = resultado.data.map((distribuidor) => ({
-			value: String(distribuidor.id),
-			label: `${[distribuidor.nombre, distribuidor.apellido].filter(Boolean).join(' ') || distribuidor.razon_social} (distribuidor)`
-		}));
-	}
-
-	async function buscarProductos(search: string) {
-		const solicitud = ++solicitudProductos;
-		const resultado = await getProductosCatalogo({ search: search || undefined, limit: 100 });
-		if (solicitud !== solicitudProductos) return;
-		productos = resultado.data.map((producto) => ({
-			id: producto.id,
-			nombre: producto.nombre,
-			costo_materiales: null,
-			precio_venta: null
-		}));
+		distribuidoresOptions = resultado.data.map(opcionDistribuidor);
 	}
 
 	function seleccionarArchivos(event: Event) {
@@ -402,29 +335,26 @@
 					</FormFieldWrapper>
 				{/if}
 
-				<FormFieldWrapper label="Tipo de trabajo" id="tipo_trabajo">
-					<select
-						id="tipo_trabajo"
-						class="select select-sm"
-						{...form.fields.tipo_trabajo.as('select', 'fabricacion')}
-					>
-						{#each TIPOS_TRABAJO as tipo (tipo)}
-							<option value={tipo}>{ETIQUETA_TIPO_TRABAJO[tipo]}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect
+					label="Tipo de trabajo"
+					id="tipo_trabajo"
+					class="select-sm"
+					campo={form.fields.tipo_trabajo.as('select', 'fabricacion')}
+					opciones={TIPOS_TRABAJO}
+					etiquetas={ETIQUETA_TIPO_TRABAJO}
+				/>
 
-				<FormFieldWrapper label="Moneda" id="moneda">
-					<select
-						class="select select-sm"
-						{...form.fields.moneda.as('select', moneda)}
-						onchange={(event) => cambiarMoneda(event.currentTarget.value as Moneda)}
-					>
-						{#each MONEDAS as opcion (opcion)}
-							<option value={opcion}>{NOMBRE_MONEDA[opcion]} ({opcion})</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect
+					label="Moneda"
+					id="moneda"
+					class="select-sm"
+					campo={form.fields.moneda.as('select', moneda)}
+					onchange={(event) => cambiarMoneda(event.currentTarget.value as Moneda)}
+				>
+					{#each MONEDAS as opcion (opcion)}
+						<option value={opcion}>{NOMBRE_MONEDA[opcion]} ({opcion})</option>
+					{/each}
+				</FormSelect>
 
 				{#if moneda === 'ARS'}
 					<FormFieldWrapper
@@ -444,22 +374,22 @@
 					</FormFieldWrapper>
 				{/if}
 
-				<FormFieldWrapper label="Fecha de entrega prometida" id="fecha_entrega_prometida">
-					<input
-						class="input input-sm"
-						{...form.fields?.fecha_entrega_prometida?.as('date', fechaInputManana())}
-						min={fechaInputManana()}
-					/>
-				</FormFieldWrapper>
+				<FormTexto
+					label="Fecha de entrega prometida"
+					id="fecha_entrega_prometida"
+					class="input-sm"
+					campo={form.fields?.fecha_entrega_prometida?.as('date', fechaInputManana())}
+					min={fechaInputManana()}
+				/>
 
-				<FormFieldWrapper label="Anticipo (opcional)" id="anticipo">
-					<input
-						class="input input-sm"
-						placeholder="0"
-						min="0"
-						{...form.fields?.anticipo?.as('number')}
-					/>
-				</FormFieldWrapper>
+				<FormTexto
+					label="Anticipo (opcional)"
+					id="anticipo"
+					class="input-sm"
+					placeholder="0"
+					min="0"
+					campo={form.fields?.anticipo?.as('number')}
+				/>
 
 				<FormFieldWrapper label="Usar saldo del distribuidor" id="usar_credito_distribuidor">
 					<label class="label cursor-pointer justify-start gap-3">
@@ -477,15 +407,15 @@
 
 			{#if usarCreditoDistribuidor}
 				<div class="mt-4 max-w-md">
-					<FormFieldWrapper label="Monto a usar del distribuidor" id="monto_credito_distribuidor">
-						<input
-							class="input input-sm"
-							placeholder="0.00"
-							min="0"
-							step="0.01"
-							{...form.fields?.monto_credito_distribuidor?.as('number')}
-						/>
-					</FormFieldWrapper>
+					<FormTexto
+						label="Monto a usar del distribuidor"
+						id="monto_credito_distribuidor"
+						class="input-sm"
+						placeholder="0.00"
+						min="0"
+						step="0.01"
+						campo={form.fields?.monto_credito_distribuidor?.as('number')}
+					/>
 				</div>
 			{/if}
 		</fieldset>
@@ -494,22 +424,11 @@
 		<LineasConceptosEditor
 			documento="pedidos"
 			bind:lineas
-			{productos}
-			onBuscarProducto={buscarProductos}
+			{...catalogo}
 			stockDisponibilidad={stockDisponibilidad.balances}
-			{insumos}
-			{tiposInsumo}
-			{categoriasInsumo}
-			{unidadesInsumo}
 			bloqueada={!!form.pending || factor <= 0}
 			{moneda}
 			{factor}
-			contexto="pedido"
-			descuentoGlobal={0}
-			totalBase={total}
-			importeDescuento={0}
-			incluirIva={false}
-			importeIva={0}
 		/>
 		<div class="divider"></div>
 		<div class="flex justify-end">
@@ -522,13 +441,14 @@
 		<fieldset class="fieldset seccion">
 			<legend class="fieldset-legend">Observaciones</legend>
 
-			<FormFieldWrapper label="Observaciones" id="observaciones">
-				<textarea
-					placeholder="Notas adicionales sobre el pedido..."
-					rows={3}
-					{...form.fields?.observaciones?.as('text')}
-					class="textarea w-full resize-none"></textarea>
-			</FormFieldWrapper>
+			<FormTexto
+				label="Observaciones"
+				id="observaciones"
+				placeholder="Notas adicionales sobre el pedido..."
+				rows={3}
+				campo={form.fields?.observaciones?.as('text')}
+				class="resize-none"
+			/>
 		</fieldset>
 
 		<fieldset class="fieldset seccion">

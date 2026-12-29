@@ -1,7 +1,15 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
-	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
+	import {
+		Can,
+		FormFieldWrapper,
+		Modal,
+		PageLayout,
+		Table,
+		FormTexto,
+		FormSelect
+	} from '#lib/ui/index.ts';
 	import { Edit, Delete } from '#lib/ui/icons/index.ts';
 	import { OPCIONES_COLOR, claseBadge } from '#lib/ui/colores.ts';
 	import {
@@ -326,36 +334,27 @@
 			guardar();
 		}}
 	>
-		<FormFieldWrapper label="Nombre" id="nombre" required>
-			<input id="nombre" class="input" bind:value={nombre} />
-		</FormFieldWrapper>
+		<FormTexto label="Nombre" asterisco bind:value={nombre} />
 		{#if esCategoriasModal}
-			<FormFieldWrapper label="Descripción" id="descripcion">
-				<textarea id="descripcion" class="textarea" rows="3" bind:value={descripcion}></textarea>
-			</FormFieldWrapper>
+			<FormTexto label="Descripción" rows={3} bind:value={descripcion} />
 		{:else}
 			<div class="grid gap-4 sm:grid-cols-2">
-				<FormFieldWrapper
+				<FormTexto
 					label="Slug"
-					id="slug"
-					required
 					ayuda="Identificador interno, sin espacios."
-				>
-					<input id="slug" class="input font-mono" bind:value={slug} />
-				</FormFieldWrapper>
-				<FormFieldWrapper label="Grupo" id="grupo" required>
-					<input id="grupo" class="input" bind:value={grupo} />
-				</FormFieldWrapper>
+					asterisco
+					class="font-mono"
+					bind:value={slug}
+				/>
+				<FormTexto label="Grupo" asterisco bind:value={grupo} />
 				<FormFieldWrapper label="Orden" id="orden" required>
 					<input id="orden" class="input" type="number" min="0" bind:value={orden} />
 				</FormFieldWrapper>
-				<FormFieldWrapper label="Color" id="color">
-					<select id="color" class="select" bind:value={color}>
-						{#each OPCIONES_COLOR as opcion (opcion.valor)}
-							<option value={opcion.valor}>{opcion.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				<FormSelect label="Color" bind:value={color}>
+					{#each OPCIONES_COLOR as opcion (opcion.valor)}
+						<option value={opcion.valor}>{opcion.nombre}</option>
+					{/each}
+				</FormSelect>
 			</div>
 			<label class="label gap-2 text-sm text-base-content">
 				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={esFinal} />
@@ -375,20 +374,14 @@
 		onclick: guardarTransicion
 	}}
 >
-	<FormFieldWrapper label="Desde" id="estado-origen" required>
-		<select id="estado-origen" class="select" bind:value={estadoOrigenId}>
-			<option value="">Seleccionar estado</option>
-			{#each estadosSeleccionados as estado (estado.id)}
-				<option value={String(estado.id)}>{estado.nombre}</option>
-			{/each}
-		</select>
-	</FormFieldWrapper>
-	<FormFieldWrapper label="Hacia" id="estado-destino" required>
-		<select id="estado-destino" class="select" bind:value={estadoDestinoId}>
-			<option value="">Seleccionar estado</option>
-			{#each estadosSeleccionados as estado (estado.id)}
-				<option value={String(estado.id)}>{estado.nombre}</option>
-			{/each}
-		</select>
-	</FormFieldWrapper>
+	<FormSelect label="Desde" asterisco bind:value={estadoOrigenId} vacia="Seleccionar estado">
+		{#each estadosSeleccionados as estado (estado.id)}
+			<option value={String(estado.id)}>{estado.nombre}</option>
+		{/each}
+	</FormSelect>
+	<FormSelect label="Hacia" asterisco bind:value={estadoDestinoId} vacia="Seleccionar estado">
+		{#each estadosSeleccionados as estado (estado.id)}
+			<option value={String(estado.id)}>{estado.nombre}</option>
+		{/each}
+	</FormSelect>
 </Modal>

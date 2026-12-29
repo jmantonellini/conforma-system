@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
+	import { Modal, FormSelect, FormFecha, FormTexto } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
@@ -31,7 +31,7 @@
 	];
 
 	let abierto = $state(false);
-	let guardando = $state(false);
+	const envio = new Envio();
 	let tipo = $state<Tipo>('gasto_bancario');
 	let cuentaId = $state('');
 	let destinoId = $state('');
@@ -81,14 +81,10 @@
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
-		if (guardando) return;
+		if (envio.activo) return;
 		if (conPlan && exigeCuenta && !contable) return toast.error('Elegí la cuenta contable');
-		await intentar(
-			{
-				exito: 'Movimiento registrado',
-				error: 'No se pudo registrar el movimiento',
-				pendiente: (activo) => (guardando = activo)
-			},
+		await envio.intentar(
+			{ exito: 'Movimiento registrado', error: 'No se pudo registrar el movimiento' },
 			async () => {
 				if (tipo === 'transferencia') {
 					await transferirEntreCuentas({
@@ -129,89 +125,60 @@
 <Modal
 	bind:open={abierto}
 	titulo="Nuevo movimiento"
-	accion={{ etiqueta: 'Registrar', form: 'movimiento-form', pendiente: guardando }}
+	accion={{ etiqueta: 'Registrar', form: 'movimiento-form', pendiente: envio.activo }}
 >
 	<form id="movimiento-form" onsubmit={guardar}>
-		<FormFieldWrapper label="Tipo" id="movimiento-tipo">
-			<select id="movimiento-tipo" class="select" bind:value={tipo}>
-				{#each TIPOS as opcion (opcion.valor)}
-					<option value={opcion.valor}>{opcion.etiqueta}</option>
-				{/each}
-			</select>
-		</FormFieldWrapper>
+		<FormSelect label="Tipo" bind:value={tipo}>
+			{#each TIPOS as opcion (opcion.valor)}
+				<option value={opcion.valor}>{opcion.etiqueta}</option>
+			{/each}
+		</FormSelect>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper
+			<FormSelect
 				label={tipo === 'transferencia' ? 'Desde' : 'Cuenta'}
-				id="movimiento-cuenta"
 				required
+				bind:value={cuentaId}
+				vacia="Seleccionar..."
 			>
-				<select id="movimiento-cuenta" class="select" required bind:value={cuentaId}>
-					<option value="">Seleccionar...</option>
-					{#each activas as cuenta (cuenta.id)}
+				{#each activas as cuenta (cuenta.id)}
+					<option value={String(cuenta.id)}>{cuenta.nombre} ({cuenta.moneda})</option>
+				{/each}
+			</FormSelect>
+			{#if tipo === 'transferencia'}
+				<FormSelect label="Hacia" required bind:value={destinoId} vacia="Seleccionar...">
+					{#each activas.filter((cuenta) => String(cuenta.id) !== cuentaId) as cuenta (cuenta.id)}
 						<option value={String(cuenta.id)}>{cuenta.nombre} ({cuenta.moneda})</option>
 					{/each}
-				</select>
-			</FormFieldWrapper>
-			{#if tipo === 'transferencia'}
-				<FormFieldWrapper label="Hacia" id="movimiento-destino" required>
-					<select id="movimiento-destino" class="select" required bind:value={destinoId}>
-						<option value="">Seleccionar...</option>
-						{#each activas.filter((cuenta) => String(cuenta.id) !== cuentaId) as cuenta (cuenta.id)}
-							<option value={String(cuenta.id)}>{cuenta.nombre} ({cuenta.moneda})</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+				</FormSelect>
 			{:else if tipo === 'ajuste'}
-				<FormFieldWrapper label="Sentido" id="movimiento-sentido">
-					<select id="movimiento-sentido" class="select" bind:value={sentido}>
-						<option value="entrada">Suma al saldo</option>
-						<option value="salida">Resta al saldo</option>
-					</select>
-				</FormFieldWrapper>
+				<FormSelect label="Sentido" bind:value={sentido}>
+					<option value="entrada">Suma al saldo</option>
+					<option value="salida">Resta al saldo</option>
+				</FormSelect>
 			{:else}
-				<FormFieldWrapper label="Fecha" id="movimiento-fecha">
-					<CampoFecha id="movimiento-fecha" required bind:value={fecha} />
-				</FormFieldWrapper>
+				<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
 			{/if}
 		</div>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<FormFieldWrapper
+			<FormTexto
 				label={`Importe${origen ? ` (${SIMBOLO_MONEDA[origen.moneda]})` : ''}`}
-				id="movimiento-importe"
 				required
-			>
-				<input
-					id="movimiento-importe"
-					class="input"
-					inputmode="decimal"
-					required
-					bind:value={importe}
-				/>
-			</FormFieldWrapper>
+				inputmode="decimal"
+				bind:value={importe}
+			/>
 			{#if conCambio && destino}
-				<FormFieldWrapper
+				<FormTexto
 					label={`Ingresa en destino (${SIMBOLO_MONEDA[destino.moneda]})`}
-					id="movimiento-importe-destino"
 					required
-				>
-					<input
-						id="movimiento-importe-destino"
-						class="input"
-						inputmode="decimal"
-						required
-						bind:value={importeDestino}
-					/>
-				</FormFieldWrapper>
+					inputmode="decimal"
+					bind:value={importeDestino}
+				/>
 			{:else if tipo === 'transferencia' || tipo === 'ajuste'}
-				<FormFieldWrapper label="Fecha" id="movimiento-fecha-2">
-					<CampoFecha id="movimiento-fecha-2" required bind:value={fecha} />
-				</FormFieldWrapper>
+				<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
 			{/if}
 		</div>
 		{#if conCambio}
-			<FormFieldWrapper label="Fecha" id="movimiento-fecha-3">
-				<CampoFecha id="movimiento-fecha-3" required bind:value={fecha} />
-			</FormFieldWrapper>
+			<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
 		{/if}
 		{#if admiteCheque}
 			<label class="label">
@@ -226,9 +193,7 @@
 						{electronico}
 						bind:value={numeroCheque}
 					/>
-					<FormFieldWrapper label="Fecha de pago" id="movimiento-cheque-fecha" required>
-						<CampoFecha id="movimiento-cheque-fecha" required bind:value={fechaPagoCheque} />
-					</FormFieldWrapper>
+					<FormFecha label="Fecha de pago" required bind:value={fechaPagoCheque} />
 					<label class="label self-end pb-2">
 						<input type="checkbox" class="checkbox checkbox-sm" bind:checked={electronico} />
 						E-cheq
@@ -243,23 +208,16 @@
 				bind:valor={contable}
 			/>
 		{/if}
-		<FormFieldWrapper
+		<FormTexto
 			label="Descripción"
-			id="movimiento-descripcion"
 			required={tipo !== 'transferencia'}
-		>
-			<input
-				id="movimiento-descripcion"
-				class="input"
-				maxlength="200"
-				required={tipo !== 'transferencia'}
-				placeholder={tipo === 'gasto_bancario'
-					? 'Ej.: Comisión mantenimiento de cuenta'
-					: conCheque && admiteCheque
-						? 'Ej.: Cuota Asociación de Industriales Metalúrgicos'
-						: ''}
-				bind:value={descripcion}
-			/>
-		</FormFieldWrapper>
+			maxlength={200}
+			placeholder={tipo === 'gasto_bancario'
+				? 'Ej.: Comisión mantenimiento de cuenta'
+				: conCheque && admiteCheque
+					? 'Ej.: Cuota Asociación de Industriales Metalúrgicos'
+					: ''}
+			bind:value={descripcion}
+		/>
 	</form>
 </Modal>

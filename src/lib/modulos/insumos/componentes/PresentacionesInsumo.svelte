@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
+	import { FormTexto, Modal, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
@@ -119,24 +119,22 @@
 >
 	<form id="presentacion-form" class="modal-cuerpo" onsubmit={guardar}>
 		<div class="grid gap-bloque sm:grid-cols-2">
-			<FormFieldWrapper id="presentacion-nombre" label="Nombre" required>
-				<input
-					id="presentacion-nombre"
-					class="input w-full"
-					maxlength="40"
-					placeholder="Caja x 100"
-					bind:value={nombre}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper id="presentacion-factor" label="Cuánto trae ({unidad})" required>
-				<input
-					id="presentacion-factor"
-					class="input w-full"
-					inputmode="decimal"
-					placeholder="100"
-					bind:value={factor}
-				/>
-			</FormFieldWrapper>
+			<FormTexto
+				id="presentacion-nombre"
+				label="Nombre"
+				maxlength={40}
+				placeholder="Caja x 100"
+				bind:value={nombre}
+				asterisco
+			/>
+			<FormTexto
+				id="presentacion-factor"
+				label="Cuánto trae ({unidad})"
+				inputmode="decimal"
+				placeholder="100"
+				bind:value={factor}
+				asterisco
+			/>
 		</div>
 		{#if editando}
 			<p class="text-sm text-suave">

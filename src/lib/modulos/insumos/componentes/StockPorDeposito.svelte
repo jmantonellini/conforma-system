@@ -2,7 +2,7 @@
 	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto, Modal, Seccion } from '#lib/ui/index.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { getDepositos, getStockPorDeposito, transferirInsumo } from '../depositos.remote';
@@ -104,58 +104,44 @@
 	>
 		<form id="transferencia-form" class="modal-cuerpo" onsubmit={transferir}>
 			<div class="grid gap-bloque sm:grid-cols-2">
-				<FormFieldWrapper
+				<FormSelect
 					id="transferencia-origen"
 					label="Desde"
 					ayuda={origen ? `Disponible: ${formato.format(disponible)} ${unidad}` : undefined}
-				>
-					<select id="transferencia-origen" class="select w-full" bind:value={origen}>
-						<option value="">Elegir...</option>
-						{#each activos as deposito (deposito.id)}
-							<option value={String(deposito.id)}>{deposito.nombre}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="transferencia-destino" label="Hacia">
-					<select id="transferencia-destino" class="select w-full" bind:value={destino}>
-						<option value="">Elegir...</option>
-						{#each activos as deposito (deposito.id)}
-							<option value={String(deposito.id)} disabled={String(deposito.id) === origen}>
-								{deposito.nombre}
-							</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="transferencia-cantidad" label="Cantidad ({unidad})">
-					<input
-						id="transferencia-cantidad"
-						class="input w-full"
-						type="number"
-						min="0"
-						step="any"
-						bind:value={cantidad}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="transferencia-empleado" label="Quién la hace">
-					<select id="transferencia-empleado" class="select w-full" bind:value={empleado}>
-						<option value="">Elegir...</option>
-						{#each empleados as opcion (opcion.id)}
-							<option value={String(opcion.id)}>
-								{[opcion.nombre, opcion.apellido].filter(Boolean).join(' ')}
-							</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-			</div>
-			<FormFieldWrapper id="transferencia-motivo" label="Motivo">
-				<input
-					id="transferencia-motivo"
-					class="input w-full"
-					maxlength="500"
-					placeholder="Transferencia entre depósitos"
-					bind:value={motivo}
+					bind:value={origen}
+					vacia="Elegir..."
+					lista={activos}
 				/>
-			</FormFieldWrapper>
+				<FormSelect id="transferencia-destino" label="Hacia" bind:value={destino} vacia="Elegir...">
+					{#each activos as deposito (deposito.id)}
+						<option value={String(deposito.id)} disabled={String(deposito.id) === origen}>
+							{deposito.nombre}
+						</option>
+					{/each}
+				</FormSelect>
+				<FormTexto
+					id="transferencia-cantidad"
+					label="Cantidad ({unidad})"
+					type="number"
+					min="0"
+					step="any"
+					bind:value={cantidad}
+				/>
+				<FormSelect
+					id="transferencia-empleado"
+					label="Quién la hace"
+					bind:value={empleado}
+					vacia="Elegir..."
+					lista={empleados}
+				/>
+			</div>
+			<FormTexto
+				id="transferencia-motivo"
+				label="Motivo"
+				maxlength={500}
+				placeholder="Transferencia entre depósitos"
+				bind:value={motivo}
+			/>
 		</form>
 	</Modal>
 {/if}

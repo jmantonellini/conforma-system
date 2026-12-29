@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormFieldWrapper, Icono } from '#lib/ui/index.ts';
+	import { Icono, FormTexto } from '#lib/ui/index.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
@@ -82,21 +82,16 @@
 			</div>
 			{#if dividido}
 				<div class="w-36">
-					<FormFieldWrapper
+					<FormTexto
 						label={`Importe (${SIMBOLO_MONEDA[moneda]})`}
-						id={`compra-cuenta-importe-${indice}`}
-					>
-						<input
-							id={`compra-cuenta-importe-${indice}`}
-							class="numero input"
-							inputmode="decimal"
-							bind:value={
-								() => fila.importe,
-								(importe) =>
-									(filas = filas.map((f) => (f.clave === fila.clave ? { ...f, importe } : f)))
-							}
-						/>
-					</FormFieldWrapper>
+						class="numero"
+						inputmode="decimal"
+						bind:value={
+							() => fila.importe,
+							(importe) =>
+								(filas = filas.map((f) => (f.clave === fila.clave ? { ...f, importe } : f)))
+						}
+					/>
 				</div>
 				<button
 					type="button"

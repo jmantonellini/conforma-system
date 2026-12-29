@@ -8,7 +8,8 @@
 		Can,
 		EncabezadoDetalle,
 		FormActions,
-		FormFieldWrapper,
+		FormSelect,
+		FormTexto,
 		Historial,
 		Modal,
 		PageLayout,
@@ -264,50 +265,45 @@
 				</div>
 			{/if}
 			{#if editando}
-				<FormFieldWrapper id="cotizacion-canal" label="Canal">
-					<select id="cotizacion-canal" class="select w-full" bind:value={borrador.canal}>
-						{#each Object.entries(CANALES_COTIZACION) as [valor, etiqueta] (valor)}
-							<option value={valor}>{etiqueta}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="cotizacion-tipo" label="Tipo de trabajo">
-					<select id="cotizacion-tipo" class="select w-full" bind:value={borrador.tipo}>
-						{#each TIPOS_TRABAJO as tipo (tipo)}
-							<option value={tipo}>{ETIQUETA_TIPO_TRABAJO[tipo]}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="cotizacion-asignado" label="Asignada a">
-					<select id="cotizacion-asignado" class="select w-full" bind:value={borrador.asignado}>
-						{#if !cotizacion.asignado}<option value="">Sin asignar</option>{/if}
-						{#each data.empleados as empleado (empleado.id)}
-							<option value={String(empleado.id)}>
-								{empleado.nombre}
-								{empleado.apellido ?? ''}
-							</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
-				<FormFieldWrapper class="col-span-full" id="cotizacion-consulta" label="Consulta" required>
-					<textarea
-						id="cotizacion-consulta"
-						class="textarea w-full"
-						rows="3"
-						bind:value={borrador.descripcion}></textarea>
-				</FormFieldWrapper>
-				<FormFieldWrapper
-					class="col-span-full"
+				<FormSelect
+					id="cotizacion-canal"
+					label="Canal"
+					bind:value={borrador.canal}
+					opciones={Object.keys(CANALES_COTIZACION)}
+					etiquetas={CANALES_COTIZACION}
+				/>
+				<FormSelect
+					id="cotizacion-tipo"
+					label="Tipo de trabajo"
+					bind:value={borrador.tipo}
+					opciones={TIPOS_TRABAJO}
+					etiquetas={ETIQUETA_TIPO_TRABAJO}
+				/>
+				<FormSelect id="cotizacion-asignado" label="Asignada a" bind:value={borrador.asignado}>
+					{#if !cotizacion.asignado}<option value="">Sin asignar</option>{/if}
+					{#each data.empleados as empleado (empleado.id)}
+						<option value={String(empleado.id)}>
+							{empleado.nombre}
+							{empleado.apellido ?? ''}
+						</option>
+					{/each}
+				</FormSelect>
+				<FormTexto
+					contenedor="col-span-full"
+					id="cotizacion-consulta"
+					label="Consulta"
+					rows={3}
+					bind:value={borrador.descripcion}
+					asterisco
+				/>
+				<FormTexto
+					contenedor="col-span-full"
 					id="cotizacion-observaciones"
 					label="Observaciones internas"
-				>
-					<textarea
-						id="cotizacion-observaciones"
-						class="textarea w-full"
-						rows="2"
-						placeholder="Notas que no ve el cliente"
-						bind:value={borrador.observaciones}></textarea>
-				</FormFieldWrapper>
+					rows={2}
+					placeholder="Notas que no ve el cliente"
+					bind:value={borrador.observaciones}
+				/>
 			{:else}
 				<div>
 					<dt>Canal</dt>
@@ -443,14 +439,14 @@
 	}}
 >
 	{#if rechazo}
-		<FormFieldWrapper id="motivo-rechazo" label="Motivo" required>
-			<textarea
-				id="motivo-rechazo"
-				class="textarea"
-				rows="3"
-				maxlength="5000"
-				bind:value={rechazo.motivo}
-				placeholder="Ej.: el cliente consiguió mejor precio"></textarea>
-		</FormFieldWrapper>
+		<FormTexto
+			id="motivo-rechazo"
+			label="Motivo"
+			rows={3}
+			maxlength={5000}
+			bind:value={rechazo.motivo}
+			placeholder="Ej.: el cliente consiguió mejor precio"
+			asterisco
+		/>
 	{/if}
 </Modal>

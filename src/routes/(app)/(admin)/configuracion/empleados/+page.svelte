@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import {
+		EncabezadoPagina,
 		FormErrors,
 		FormFieldWrapper,
 		Icono,
@@ -109,17 +110,17 @@
 {/snippet}
 
 <PageLayout>
-	<header class="encabezado-fijo flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Empleados</h1>
-			<p class="text-sm text-suave">
-				El equipo de la empresa. Vinculá un usuario para que pueda ingresar al sistema.
-			</p>
-		</div>
-		<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
-			<Icono nombre="mas_simple" /> Nuevo empleado
-		</button>
-	</header>
+	<EncabezadoPagina
+		fijo
+		titulo="Empleados"
+		descripcion="El equipo de la empresa. Vinculá un usuario para que pueda ingresar al sistema."
+	>
+		{#snippet acciones()}
+			<button class="btn btn-primary btn-sm" onclick={() => abrir(null)}>
+				<Icono nombre="mas_simple" /> Nuevo empleado
+			</button>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<div class="card overflow-hidden">
 		<Table data={await empleados} {header} {row} emptyMessage="No hay empleados" />

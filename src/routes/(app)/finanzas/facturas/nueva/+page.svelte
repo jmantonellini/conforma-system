@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
-	import { FormFieldWrapper, Icono, PageLayout, SearchSelect, CampoFecha } from '#lib/ui/index.ts';
+	import { Icono, PageLayout, FormTexto, FormSelect, FormFecha } from '#lib/ui/index.ts';
 	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { getClientes } from '#lib/modulos/finanzas/cobranzas.remote.ts';
+	import SelectorCliente from '#lib/modulos/finanzas/componentes/SelectorCliente.svelte';
 	import ConfigFacturacionDialog from '#lib/modulos/finanzas/componentes/ConfigFacturacionDialog.svelte';
 	import {
 		emitirFactura,
@@ -65,7 +66,7 @@
 				? 'credito'
 				: 'factura';
 
-	const [config, borrador, clientesIniciales] = $derived(
+	const [config, borrador] = $derived(
 		await Promise.all([
 			getConfigFacturacion(),
 			getBorradorFactura({
@@ -73,8 +74,7 @@
 				asociada_id: asociadaId,
 				copiar_id: copiarId,
 				contacto_id: clienteParam
-			}),
-			getClientes({ incluir: clienteParam })
+			})
 		])
 	);
 
@@ -134,9 +134,7 @@
 	let cotizacion = $state(inicio.cotizacion);
 	let observaciones = $state(inicio.observaciones);
 	let lineas = $state<Linea[]>(inicio.lineas);
-	let emitiendo = $state(false);
-	let opcionesBuscadas = $state<{ value: string; label: string }[] | null>(null);
-	let solicitud = 0;
+	const emision = new Envio();
 	let dialogo = $state<ConfigFacturacionDialog>();
 
 	function aplicarCliente(cliente: {
@@ -172,25 +170,6 @@
 			preciosConIva
 		)
 	);
-	const opciones = $derived(
-		opcionesBuscadas ??
-			clientesIniciales.map((c) => ({
-				value: String(c.id),
-				label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social,
-				detalle: c.con_saldo ? 'Con saldo pendiente' : undefined
-			}))
-	);
-
-	async function buscar(termino: string) {
-		const propia = ++solicitud;
-		const resultado = await getClientes({ busqueda: termino });
-		if (propia !== solicitud) return;
-		opcionesBuscadas = resultado.map((c) => ({
-			value: String(c.id),
-			label: c.cuit ? `${c.razon_social} · ${c.cuit}` : c.razon_social,
-			detalle: c.con_saldo ? 'Con saldo pendiente' : undefined
-		}));
-	}
 
 	async function cambiarCliente(id: string) {
 		contactoId = id;
@@ -251,7 +230,7 @@
 
 	async function emitir(event: SubmitEvent) {
 		event.preventDefault();
-		if (emitiendo) return;
+		if (emision.activo) return;
 		if (!contactoId) return toast.error('Elegí el cliente');
 		if (!config.punto_venta) return dialogo?.abrir(config);
 		const confirmado = await confirmar({
@@ -263,45 +242,42 @@
 				: `Se envía a ARCA para obtener el CAE por ${formatearMoneda(totales.total, 'ARS')} a ${razonSocial}. Una vez autorizada no se puede borrar: solo se anula con una nota de crédito.`
 		});
 		if (!confirmado) return;
-		await intentar(
-			{ error: 'No se pudo emitir', pendiente: (activo) => (emitiendo = activo) },
-			async () => {
-				const resultado = await emitirFactura({
-					clase,
-					contacto_id: Number(contactoId),
-					pedido_id: borrador?.pedido_id ?? null,
-					factura_asociada_id: borrador?.asociada?.id ?? null,
-					razon_social: razonSocial,
-					condicion_iva: condicion,
-					documento_tipo: documentoTipo as 80 | 96 | 99,
-					documento,
-					domicilio,
-					fecha,
-					concepto,
-					servicio_desde: concepto === 1 ? undefined : servicioDesde,
-					servicio_hasta: concepto === 1 ? undefined : servicioHasta,
-					vencimiento_pago: concepto === 1 ? undefined : vencimientoPago,
-					condicion_venta: condicionVenta,
-					precios_con_iva: preciosConIva,
-					cotizacion_usd: desdeUsd ? valor(cotizacion) || null : null,
-					observaciones,
-					lineas: lineas
-						.filter((l) => l.descripcion.trim() || valor(l.precio))
-						.map((l) => ({
-							descripcion: l.descripcion,
-							cantidad: valor(l.cantidad),
-							precio_unitario: valor(l.precio),
-							alicuota: l.alicuota,
-							linea_pedido_id: l.linea_pedido_id
-						}))
-				});
-				if (resultado.estado === 'autorizada') toast.success(`Autorizada · CAE obtenido`);
-				else if (resultado.estado === 'rechazada')
-					toast.error(resultado.mensaje ?? 'ARCA rechazó el comprobante');
-				else toast.warning(resultado.mensaje ?? 'Quedó sin CAE. Reintentá desde la factura.');
-				goto(resolve(`finanzas/facturas/${resultado.id}`));
-			}
-		);
+		await emision.intentar({ error: 'No se pudo emitir' }, async () => {
+			const resultado = await emitirFactura({
+				clase,
+				contacto_id: Number(contactoId),
+				pedido_id: borrador?.pedido_id ?? null,
+				factura_asociada_id: borrador?.asociada?.id ?? null,
+				razon_social: razonSocial,
+				condicion_iva: condicion,
+				documento_tipo: documentoTipo as 80 | 96 | 99,
+				documento,
+				domicilio,
+				fecha,
+				concepto,
+				servicio_desde: concepto === 1 ? undefined : servicioDesde,
+				servicio_hasta: concepto === 1 ? undefined : servicioHasta,
+				vencimiento_pago: concepto === 1 ? undefined : vencimientoPago,
+				condicion_venta: condicionVenta,
+				precios_con_iva: preciosConIva,
+				cotizacion_usd: desdeUsd ? valor(cotizacion) || null : null,
+				observaciones,
+				lineas: lineas
+					.filter((l) => l.descripcion.trim() || valor(l.precio))
+					.map((l) => ({
+						descripcion: l.descripcion,
+						cantidad: valor(l.cantidad),
+						precio_unitario: valor(l.precio),
+						alicuota: l.alicuota,
+						linea_pedido_id: l.linea_pedido_id
+					}))
+			});
+			if (resultado.estado === 'autorizada') toast.success(`Autorizada · CAE obtenido`);
+			else if (resultado.estado === 'rechazada')
+				toast.error(resultado.mensaje ?? 'ARCA rechazó el comprobante');
+			else toast.warning(resultado.mensaje ?? 'Quedó sin CAE. Reintentá desde la factura.');
+			goto(resolve(`finanzas/facturas/${resultado.id}`));
+		});
 	}
 </script>
 
@@ -355,85 +331,54 @@
 				<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 					<div class="md:col-span-2">
 						{#if bloqueado}
-							<FormFieldWrapper label="Razón social" id="factura-razon">
-								<input
-									id="factura-razon"
-									class="input"
-									required
-									maxlength="200"
-									bind:value={razonSocial}
-								/>
-							</FormFieldWrapper>
-						{:else}
-							<SearchSelect
-								id="factura-cliente"
-								label="Cliente"
-								placeholder="Buscar cliente..."
-								options={opciones}
-								field={{ value: () => contactoId, set: cambiarCliente }}
-								onChange={cambiarCliente}
-								onSearch={buscar}
+							<FormTexto
+								label="Razón social"
+								required
+								asterisco={false}
+								maxlength={200}
+								bind:value={razonSocial}
 							/>
+						{:else}
+							<SelectorCliente id="factura-cliente" valor={contactoId} alCambiar={cambiarCliente} />
 						{/if}
 					</div>
-					<FormFieldWrapper
+					<FormSelect
 						label="Condición frente al IVA"
-						id="factura-condicion"
 						ayuda={borrador?.asociada
 							? 'Igual que la factura original'
 							: `Corresponde factura ${letra}`}
-					>
-						<select
-							id="factura-condicion"
-							class="select"
-							disabled={Boolean(borrador?.asociada)}
-							bind:value={condicion}
-							onchange={cambiarCondicion}
-						>
-							{#each CONDICIONES_IVA as opcion (opcion)}
-								<option value={opcion}>{ETIQUETA_CONDICION_IVA_CLIENTE[opcion]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+						disabled={Boolean(borrador?.asociada)}
+						bind:value={condicion}
+						onchange={cambiarCondicion}
+						opciones={CONDICIONES_IVA}
+						etiquetas={ETIQUETA_CONDICION_IVA_CLIENTE}
+					/>
 					<div class="grid grid-cols-[6rem_1fr] gap-2">
-						<FormFieldWrapper label="Documento" id="factura-doc-tipo">
-							<select
-								id="factura-doc-tipo"
-								class="select"
-								bind:value={documentoTipo}
-								disabled={letra === 'A'}
-							>
-								<option value={DOCUMENTOS_RECEPTOR.CUIT}>CUIT</option>
-								<option value={DOCUMENTOS_RECEPTOR.DNI}>DNI</option>
-								<option value={DOCUMENTOS_RECEPTOR.SIN_IDENTIFICAR}>Sin doc.</option>
-							</select>
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Número" id="factura-doc">
-							<input
-								id="factura-doc"
-								class="input font-mono"
-								inputmode="numeric"
-								maxlength="13"
-								disabled={documentoTipo === DOCUMENTOS_RECEPTOR.SIN_IDENTIFICAR}
-								bind:value={documento}
-							/>
-						</FormFieldWrapper>
+						<FormSelect label="Documento" bind:value={documentoTipo} disabled={letra === 'A'}>
+							<option value={DOCUMENTOS_RECEPTOR.CUIT}>CUIT</option>
+							<option value={DOCUMENTOS_RECEPTOR.DNI}>DNI</option>
+							<option value={DOCUMENTOS_RECEPTOR.SIN_IDENTIFICAR}>Sin doc.</option>
+						</FormSelect>
+						<FormTexto
+							label="Número"
+							class="font-mono"
+							inputmode="numeric"
+							maxlength={13}
+							disabled={documentoTipo === DOCUMENTOS_RECEPTOR.SIN_IDENTIFICAR}
+							bind:value={documento}
+						/>
 					</div>
 					{#if !bloqueado && contactoId}
-						<FormFieldWrapper label="Razón social en la factura" id="factura-razon-libre">
-							<input
-								id="factura-razon-libre"
-								class="input"
-								required
-								maxlength="200"
-								bind:value={razonSocial}
-							/>
-						</FormFieldWrapper>
+						<FormTexto
+							label="Razón social en la factura"
+							required
+							asterisco={false}
+							maxlength={200}
+							bind:value={razonSocial}
+						/>
 					{/if}
 					<div class={!bloqueado && contactoId ? 'xl:col-span-3' : 'md:col-span-2 xl:col-span-4'}>
-						<FormFieldWrapper label="Domicilio" id="factura-domicilio">
-							<input id="factura-domicilio" class="input" maxlength="300" bind:value={domicilio} />
-						</FormFieldWrapper>
+						<FormTexto label="Domicilio" maxlength={300} bind:value={domicilio} />
 					</div>
 				</div>
 			</div>
@@ -443,37 +388,44 @@
 			<div class="card-body">
 				<h2 class="card-title">Comprobante</h2>
 				<div class="grid gap-4 md:grid-cols-4">
-					<FormFieldWrapper
+					<FormFecha
 						label="Fecha"
-						id="factura-fecha"
 						ayuda="ARCA acepta hasta 10 días atrás"
-					>
-						<CampoFecha id="factura-fecha" required bind:value={fecha} />
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Concepto" id="factura-concepto">
-						<select id="factura-concepto" class="select" bind:value={concepto}>
-							{#each CONCEPTOS_FACTURA as opcion (opcion)}
-								<option value={opcion}>{ETIQUETA_CONCEPTO[opcion]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Condición de venta" id="factura-condicion-venta">
-						<select id="factura-condicion-venta" class="select" bind:value={condicionVenta}>
-							{#each CONDICIONES_VENTA as opcion (opcion)}
-								<option value={opcion}>{ETIQUETA_CONDICION_VENTA[opcion]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+						required
+						asterisco={false}
+						bind:value={fecha}
+					/>
+					<FormSelect
+						label="Concepto"
+						bind:value={concepto}
+						opciones={CONCEPTOS_FACTURA}
+						etiquetas={ETIQUETA_CONCEPTO}
+					/>
+					<FormSelect
+						label="Condición de venta"
+						bind:value={condicionVenta}
+						opciones={CONDICIONES_VENTA}
+						etiquetas={ETIQUETA_CONDICION_VENTA}
+					/>
 					{#if concepto !== 1}
-						<FormFieldWrapper label="Vencimiento del pago" id="factura-vto">
-							<CampoFecha id="factura-vto" required bind:value={vencimientoPago} />
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Período desde" id="factura-desde">
-							<CampoFecha id="factura-desde" required bind:value={servicioDesde} />
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Período hasta" id="factura-hasta">
-							<CampoFecha id="factura-hasta" required bind:value={servicioHasta} />
-						</FormFieldWrapper>
+						<FormFecha
+							label="Vencimiento del pago"
+							required
+							asterisco={false}
+							bind:value={vencimientoPago}
+						/>
+						<FormFecha
+							label="Período desde"
+							required
+							asterisco={false}
+							bind:value={servicioDesde}
+						/>
+						<FormFecha
+							label="Período hasta"
+							required
+							asterisco={false}
+							bind:value={servicioHasta}
+						/>
 					{/if}
 				</div>
 			</div>
@@ -496,14 +448,12 @@
 
 				{#if desdeUsd}
 					<div class="flex flex-wrap items-end gap-2 rounded-box bg-base-200 p-3 text-sm">
-						<FormFieldWrapper label="Dólar para convertir" id="factura-cambio">
-							<input
-								id="factura-cambio"
-								class="input w-32 input-sm"
-								inputmode="decimal"
-								bind:value={cotizacion}
-							/>
-						</FormFieldWrapper>
+						<FormTexto
+							label="Dólar para convertir"
+							class="w-32 input-sm"
+							inputmode="decimal"
+							bind:value={cotizacion}
+						/>
 						<button type="button" class="btn btn-sm" onclick={recalcularCambio}>
 							Recalcular precios
 						</button>
@@ -596,27 +546,15 @@
 
 				<div class="grid gap-4 md:grid-cols-2">
 					<div class="flex flex-col gap-3">
-						<FormFieldWrapper label="Observaciones" id="factura-observaciones">
-							<textarea
-								id="factura-observaciones"
-								class="textarea"
-								rows="2"
-								maxlength="500"
-								bind:value={observaciones}></textarea>
-						</FormFieldWrapper>
-						<FormFieldWrapper
+						<FormTexto label="Observaciones" rows={2} maxlength={500} bind:value={observaciones} />
+						<FormTexto
 							label="Llevar el total a"
-							id="factura-objetivo"
 							ayuda="Redondea los precios para que el total quede justo"
-						>
-							<input
-								id="factura-objetivo"
-								class="input w-48"
-								inputmode="decimal"
-								placeholder="Ej.: 4.264.000"
-								onchange={(event) => ajustarTotal(event.currentTarget.value)}
-							/>
-						</FormFieldWrapper>
+							class="w-48"
+							inputmode="decimal"
+							placeholder="Ej.: 4.264.000"
+							onchange={(event) => ajustarTotal(event.currentTarget.value)}
+						/>
 					</div>
 					<div class="flex min-w-0 flex-col gap-2 self-start">
 						<table class="table table-sm">
@@ -682,9 +620,9 @@
 			<a class="btn btn-ghost btn-sm" href={resolve('finanzas/facturas')}>Cancelar</a>
 			<button
 				class="btn btn-primary btn-sm"
-				disabled={emitiendo || !totales.total || !config.punto_venta}
+				disabled={emision.activo || !totales.total || !config.punto_venta}
 			>
-				{#if emitiendo}<span class="loading loading-sm loading-spinner"></span>{/if}
+				{#if emision.activo}<span class="loading loading-sm loading-spinner"></span>{/if}
 				{config.simulada ? 'Simular emisión' : 'Emitir y pedir CAE'}
 			</button>
 		</div>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
-	import { FormFieldWrapper, Icono, Modal, SearchSelect } from '#lib/ui/index.ts';
+	import { FormTexto, Icono, Modal, SearchSelect } from '#lib/ui/index.ts';
 	import { guardarPlantillaInsumos } from '#lib/modulos/cotizaciones/plantillas.remote.ts';
 	import type { PlantillaInsumos } from '#lib/modulos/cotizaciones/tipos.ts';
 	import { getInsumosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
@@ -85,18 +85,15 @@
 		onclick: guardar
 	}}
 >
-	<FormFieldWrapper label="Nombre" id="plantilla-nombre" required>
-		<input
-			id="plantilla-nombre"
-			class="input"
-			maxlength="120"
-			placeholder="Ej.: Escape completo, materiales base"
-			bind:value={nombre}
-		/>
-	</FormFieldWrapper>
-	<FormFieldWrapper label="Descripción (opcional)" id="plantilla-descripcion">
-		<input id="plantilla-descripcion" class="input" bind:value={descripcion} />
-	</FormFieldWrapper>
+	<FormTexto
+		label="Nombre"
+		id="plantilla-nombre"
+		maxlength={120}
+		placeholder="Ej.: Escape completo, materiales base"
+		bind:value={nombre}
+		asterisco
+	/>
+	<FormTexto label="Descripción (opcional)" id="plantilla-descripcion" bind:value={descripcion} />
 
 	<SearchSelect
 		id="plantilla-agregar"

@@ -1,7 +1,5 @@
 <script lang="ts">
 	import {
-		getModelos,
-		getCategoriasComp,
 		crearProducto,
 		getProductos,
 		getProductosOpciones,
@@ -11,6 +9,8 @@
 	import {
 		Can,
 		PageLayout,
+		FormSelect,
+		FormTexto,
 		FormFieldWrapper,
 		FormActions,
 		SearchSelect,
@@ -23,22 +23,15 @@
 	import { afterNavigate, goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+	import CamposVehiculo from '#lib/modulos/productos/componentes/CamposVehiculo.svelte';
 	import MargenPrecio from '#lib/modulos/productos/componentes/MargenPrecio.svelte';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
-	import {
-		esAutoparte,
-		ETIQUETA_TIPO_PIEZA,
-		TIPOS_PIEZA,
-		TIPOS_USO_PRODUCTO
-	} from '#lib/modulos/productos/tipos.ts';
+	import { esAutoparte, ETIQUETA_TIPO_PIEZA, TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 	import AtributosCampos from '#lib/modulos/productos/componentes/AtributosCampos.svelte';
 	import type { ValoresAtributos } from '#lib/modulos/productos/atributos.ts';
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
 	let categorias: { id: number; nombre: string; slug: string }[] = page.data.categorias;
-	let marcas = page.data.marcas;
-	let tiposDeUso: { id: number; nombre: string; slug: string }[] = page.data.tiposDeUso;
-	let tiposVehiculo = page.data.tiposVehiculo;
 	let form = crearProducto;
 	let planosSeleccionados = $state<File[]>([]);
 	let referenciasSeleccionadas = $state<File[]>([]);
@@ -84,9 +77,6 @@
 			: []
 	);
 	let autoparte = $derived(esAutoparte(page.data.user?.modulos, categoriaSeleccionada?.slug));
-	let tipoUsoSeleccionado = $derived(
-		tiposDeUso.find((tipoUso) => String(tipoUso.id) === crearProducto.fields.tipo_uso_id.value())
-	);
 
 	function buscarInsumos(search: string) {
 		filtroInsumos = search;
@@ -133,12 +123,6 @@
 			throw new Error(fallidos.map((archivo) => `${archivo.nombre}: ${archivo.error}`).join(' · '));
 		}
 	}
-
-	let modelos = $derived(
-		crearProducto.fields.marca_id.value()
-			? await getModelos(Number(crearProducto.fields.marca_id.value()))
-			: []
-	);
 
 	afterNavigate(({ shallow, type }) => {
 		if (shallow && type === 'goto') return;
@@ -189,36 +173,38 @@
 				<legend class="fieldset-legend">Datos básicos</legend>
 
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-7">
-					<FormFieldWrapper label="Código" id="codigo">
-						<input class="input input-sm" {...crearProducto.fields.codigo.as('text')} />
-					</FormFieldWrapper>
-					<FormFieldWrapper class="lg:col-span-2" label="Nombre" id="nombre">
-						<input class="input input-sm" {...crearProducto.fields.nombre.as('text')} />
-					</FormFieldWrapper>
+					<FormTexto
+						label="Código"
+						id="codigo"
+						class="input-sm"
+						campo={crearProducto.fields.codigo.as('text')}
+					/>
+					<FormTexto
+						contenedor="lg:col-span-2"
+						label="Nombre"
+						id="nombre"
+						class="input-sm"
+						campo={crearProducto.fields.nombre.as('text')}
+					/>
 
-					<FormFieldWrapper label="Categoría de producto" id="categoria_id">
-						<select
-							{...crearProducto.fields.categoria_id.as('select')}
-							class="select w-full select-sm"
-						>
-							<option value="">Seleccionar...</option>
-							{#each categorias as cat (cat.id)}
-								<option value={String(cat.id)}>{cat.nombre}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+					<FormSelect
+						label="Categoría de producto"
+						id="categoria_id"
+						campo={crearProducto.fields.categoria_id.as('select')}
+						class="select-sm"
+						vacia="Seleccionar..."
+						lista={categorias}
+					/>
 					{#if autoparte}
-						<FormFieldWrapper label="Tipo de pieza" id="tipo_pieza">
-							<select
-								{...crearProducto.fields.tipo_pieza.as('select')}
-								class="select w-full select-sm"
-							>
-								<option value="">Sin definir</option>
-								{#each TIPOS_PIEZA as tipo (tipo)}
-									<option value={tipo}>{ETIQUETA_TIPO_PIEZA[tipo]}</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
+						<FormSelect
+							label="Tipo de pieza"
+							id="tipo_pieza"
+							campo={crearProducto.fields.tipo_pieza.as('select')}
+							class="select-sm"
+							vacia="Sin definir"
+							opciones={TIPOS_PIEZA}
+							etiquetas={ETIQUETA_TIPO_PIEZA}
+						/>
 					{/if}
 					{#if veImportes}
 						<div class="stat rounded-box border border-base-300 bg-base-100 p-3">
@@ -236,116 +222,7 @@
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<fieldset class="fieldset space-y-3 rounded-box border border-base-300 bg-base-200 p-4">
 						<legend class="fieldset-legend">Vehículo</legend>
-
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-							<FormFieldWrapper label="Tipo" id="tipo_vehiculo_id">
-								<select
-									{...crearProducto.fields.tipo_vehiculo_id.as('select')}
-									class="select w-full select-sm"
-								>
-									<option value="">Seleccionar...</option>
-									{#each tiposVehiculo as tv (tv.id)}
-										<option value={String(tv.id)}>{tv.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							<FormFieldWrapper label="Marca" id="marca_id">
-								<select
-									{...crearProducto.fields.marca_id.as('select')}
-									class="select w-full select-sm"
-									disabled={!crearProducto.fields.tipo_vehiculo_id}
-								>
-									<option value="">Seleccionar...</option>
-									{#each marcas as m (m.id)}
-										<option value={String(m.id)}>
-											{#if m.logo_url}<img
-													src={m.logo_url}
-													alt={m.nombre}
-													class="h-5 w-5 object-contain"
-												/>
-											{/if}
-											{m.nombre}
-										</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							<FormFieldWrapper label="Modelo" id="modelo_id">
-								<select
-									{...crearProducto.fields.modelo_id.as('select')}
-									class="select w-full select-sm"
-									disabled={!crearProducto.fields.marca_id}
-								>
-									<option value="">Seleccionar...</option>
-									{#each modelos as mod (mod.id)}
-										<option value={String(mod.id)}>{mod.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-						</div>
-
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-							<FormFieldWrapper
-								label="Año desde"
-								id="anio_desde"
-								error={crearProducto.fields.anio_desde.issues()?.[0]?.message}
-							>
-								<input
-									{...crearProducto.fields.anio_desde.as('number')}
-									id="anio_desde"
-									class="input w-full input-sm"
-									min="1900"
-									max="2100"
-									step="1"
-									placeholder="Ej: 2010"
-								/>
-							</FormFieldWrapper>
-							<FormFieldWrapper
-								label="Año hasta"
-								id="anio_hasta"
-								ayuda="Vacío si sigue vigente"
-								error={crearProducto.fields.anio_hasta.issues()?.[0]?.message}
-							>
-								<input
-									{...crearProducto.fields.anio_hasta.as('number')}
-									id="anio_hasta"
-									class="input w-full input-sm"
-									min="1900"
-									max="2100"
-									step="1"
-									placeholder="Ej: 2016"
-								/>
-							</FormFieldWrapper>
-						</div>
-
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-							<FormFieldWrapper label="Tipo de uso" id="tipo_uso_id">
-								<select
-									{...crearProducto.fields.tipo_uso_id.as('select')}
-									class="select w-full select-sm"
-								>
-									<option value="">Seleccionar...</option>
-									{#each tiposDeUso as tu (tu.id)}
-										<option value={String(tu.id)}>{tu.nombre}</option>
-									{/each}
-								</select>
-							</FormFieldWrapper>
-
-							{#if tipoUsoSeleccionado?.slug === TIPOS_USO_PRODUCTO.COMPETENCIA}
-								<FormFieldWrapper label="Categoría de competencia" id="categoria_competencia_id">
-									<select
-										{...crearProducto.fields.categoria_competencia_id.as('select')}
-										class="select w-full select-sm"
-									>
-										<option value="">Seleccionar...</option>
-										{#each await getCategoriasComp(Number(crearProducto.fields.tipo_vehiculo_id.value())) as cat (cat.id)}
-											<option value={String(cat.id)}>{cat.nombre}</option>
-										{/each}
-									</select>
-								</FormFieldWrapper>
-							{/if}
-						</div>
+						<CamposVehiculo campos={crearProducto.fields} />
 					</fieldset>
 				</div>
 			{/if}

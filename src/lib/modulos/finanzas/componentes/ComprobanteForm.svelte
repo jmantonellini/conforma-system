@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { intentar } from '#lib/ui/acciones.ts';
+	import { Envio } from '#lib/ui/envio.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, PageLayout, CampoFecha } from '#lib/ui/index.ts';
+	import { PageLayout, FormTexto, FormSelect, FormFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import ImputacionesCompra from '#lib/modulos/finanzas/componentes/ImputacionesCompra.svelte';
 	import SelectorProveedor from '#lib/modulos/finanzas/componentes/SelectorProveedor.svelte';
@@ -76,7 +76,7 @@
 	);
 	let descripcion = $state(inicial?.descripcion ?? '');
 	let regimen = $state(inicial?.regimen_ganancias ?? '');
-	let guardando = $state(false);
+	const envio = new Envio();
 	let cuentas = $state<ImputacionesCompra>();
 	let ordenId = $state(
 		inicial ? String(inicial.orden_compra_id ?? '') : (page.url.searchParams.get('orden') ?? '')
@@ -147,51 +147,44 @@
 	}
 
 	async function guardar(pagar: boolean) {
-		if (guardando) return;
+		if (envio.activo) return;
 		if (!proveedorId) return toast.error('Elegí el proveedor');
-		await intentar(
-			{ error: 'No se pudo guardar el comprobante', pendiente: (activo) => (guardando = activo) },
-			async () => {
-				const numeros = Object.fromEntries(
-					CAMPOS.map((c) => [
-						c.clave,
-						visibles.some((v) => v.clave === c.clave) ? valor(c.clave) : 0
-					])
-				) as Record<Campo, number>;
-				if (!conIva) numeros.neto_gravado = 0;
-				if (!conIva) numeros.no_gravado += valor('neto_gravado');
-				const datos = {
-					proveedor_id: Number(proveedorId),
-					tipo,
-					punto_venta: Number(puntoVenta) || undefined,
-					numero: Number(numero) || undefined,
-					fecha,
-					fecha_vencimiento: vencimiento || undefined,
-					moneda,
-					tipo_cambio:
-						moneda === 'USD' ? (parsearNumeroDecimal(tipoCambio) ?? undefined) : undefined,
-					...numeros,
-					categoria,
-					descripcion,
-					regimen_ganancias: regimen,
-					orden_compra_id: orden ? orden.id : undefined,
-					imputaciones: cuentas?.leer() ?? []
-				};
-				if (inicial) {
-					await editarComprobante({ id: inicial.id, ...datos });
-					toast.success('Comprobante actualizado');
-					goto(resolve(`finanzas/compras/${inicial.id}`));
-					return;
-				}
-				const { id } = await crearComprobante(datos);
-				toast.success('Comprobante cargado');
-				goto(
-					pagar
-						? resolve(`finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
-						: resolve(`finanzas/compras/${id}`)
-				);
+		await envio.intentar({ error: 'No se pudo guardar el comprobante' }, async () => {
+			const numeros = Object.fromEntries(
+				CAMPOS.map((c) => [c.clave, visibles.some((v) => v.clave === c.clave) ? valor(c.clave) : 0])
+			) as Record<Campo, number>;
+			if (!conIva) numeros.neto_gravado = 0;
+			if (!conIva) numeros.no_gravado += valor('neto_gravado');
+			const datos = {
+				proveedor_id: Number(proveedorId),
+				tipo,
+				punto_venta: Number(puntoVenta) || undefined,
+				numero: Number(numero) || undefined,
+				fecha,
+				fecha_vencimiento: vencimiento || undefined,
+				moneda,
+				tipo_cambio: moneda === 'USD' ? (parsearNumeroDecimal(tipoCambio) ?? undefined) : undefined,
+				...numeros,
+				categoria,
+				descripcion,
+				regimen_ganancias: regimen,
+				orden_compra_id: orden ? orden.id : undefined,
+				imputaciones: cuentas?.leer() ?? []
+			};
+			if (inicial) {
+				await editarComprobante({ id: inicial.id, ...datos });
+				toast.success('Comprobante actualizado');
+				goto(resolve(`finanzas/compras/${inicial.id}`));
+				return;
 			}
-		);
+			const { id } = await crearComprobante(datos);
+			toast.success('Comprobante cargado');
+			goto(
+				pagar
+					? resolve(`finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
+					: resolve(`finanzas/compras/${id}`)
+			);
+		});
 	}
 </script>
 
@@ -227,72 +220,58 @@
 				<div class="grid gap-4 md:grid-cols-4">
 					<div class="md:col-span-2">
 						{#if inicial}
-							<FormFieldWrapper label="Proveedor" id="compra-proveedor">
-								<input id="compra-proveedor" class="input" disabled value={inicial.proveedor} />
-							</FormFieldWrapper>
+							<FormTexto label="Proveedor" disabled value={inicial.proveedor} />
 						{:else}
 							<SelectorProveedor bind:valor={proveedorId} alCambiar={cargarCondiciones} />
 						{/if}
 					</div>
-					<FormFieldWrapper label="Tipo" id="compra-tipo">
-						<select id="compra-tipo" class="select" disabled={conPagos} bind:value={tipo}>
-							{#each TIPOS_COMPROBANTE_COMPRA as opcion (opcion)}
-								<option value={opcion}>{ETIQUETA_COMPROBANTE[opcion]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
+					<FormSelect
+						label="Tipo"
+						disabled={conPagos}
+						bind:value={tipo}
+						opciones={TIPOS_COMPROBANTE_COMPRA}
+						etiquetas={ETIQUETA_COMPROBANTE}
+					/>
 					<div class="grid grid-cols-[5rem_1fr] gap-2">
-						<FormFieldWrapper label="P. venta" id="compra-pv">
-							<input
-								id="compra-pv"
-								class="input font-mono"
-								inputmode="numeric"
-								maxlength="5"
-								placeholder="0001"
-								bind:value={puntoVenta}
-							/>
-						</FormFieldWrapper>
-						<FormFieldWrapper label="Número" id="compra-numero">
-							<input
-								id="compra-numero"
-								class="input font-mono"
-								inputmode="numeric"
-								maxlength="8"
-								bind:value={numero}
-							/>
-						</FormFieldWrapper>
-					</div>
-					<FormFieldWrapper label="Fecha" id="compra-fecha">
-						<CampoFecha id="compra-fecha" required bind:value={fecha} />
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Vencimiento" id="compra-vencimiento">
-						<CampoFecha
-							id="compra-vencimiento"
-							bind:value={() => vencimiento, (valor) => (vencimientoElegido = valor)}
+						<FormTexto
+							label="P. venta"
+							class="font-mono"
+							inputmode="numeric"
+							maxlength={5}
+							placeholder="0001"
+							bind:value={puntoVenta}
 						/>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Moneda" id="compra-moneda">
-						<select id="compra-moneda" class="select" disabled={conPagos} bind:value={moneda}>
-							<option value="ARS">{NOMBRE_MONEDA.ARS}</option>
-							<option value="USD">{NOMBRE_MONEDA.USD}</option>
-						</select>
-					</FormFieldWrapper>
+						<FormTexto
+							label="Número"
+							class="font-mono"
+							inputmode="numeric"
+							maxlength={8}
+							bind:value={numero}
+						/>
+					</div>
+					<FormFecha label="Fecha" required asterisco={false} bind:value={fecha} />
+					<FormFecha
+						label="Vencimiento"
+						bind:value={() => vencimiento, (valor) => (vencimientoElegido = valor)}
+					/>
+					<FormSelect
+						label="Moneda"
+						disabled={conPagos}
+						opciones={['ARS', 'USD']}
+						etiquetas={NOMBRE_MONEDA}
+						bind:value={moneda}
+					/>
 					{#if moneda === 'USD'}
-						<FormFieldWrapper label="Tipo de cambio" id="compra-cambio">
-							<input id="compra-cambio" class="input" inputmode="decimal" bind:value={tipoCambio} />
-						</FormFieldWrapper>
+						<FormTexto label="Tipo de cambio" inputmode="decimal" bind:value={tipoCambio} />
 					{/if}
 					{#if ordenes.length}
-						<FormFieldWrapper label="Orden de compra" id="compra-orden">
-							<select id="compra-orden" class="select" bind:value={ordenId}>
-								<option value="">Sin orden</option>
-								{#each ordenes as opcion (opcion.id)}
-									<option value={String(opcion.id)}>
-										{opcion.codigo} · {ESTADO_ORDEN_COMPRA[opcion.estado].nombre}
-									</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
+						<FormSelect label="Orden de compra" bind:value={ordenId} vacia="Sin orden">
+							{#each ordenes as opcion (opcion.id)}
+								<option value={String(opcion.id)}>
+									{opcion.codigo} · {ESTADO_ORDEN_COMPRA[opcion.estado].nombre}
+								</option>
+							{/each}
+						</FormSelect>
 					{/if}
 				</div>
 				{#if orden}
@@ -320,19 +299,14 @@
 				</div>
 				<div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
 					{#each visibles as campo (campo.clave)}
-						<FormFieldWrapper
+						<FormTexto
 							label={!conIva && campo.clave === 'neto_gravado' ? 'Importe' : campo.etiqueta}
-							id={`compra-${campo.clave}`}
-						>
-							<input
-								id={`compra-${campo.clave}`}
-								class="numero input"
-								inputmode="decimal"
-								placeholder="0"
-								disabled={conPagos}
-								bind:value={importes[campo.clave]}
-							/>
-						</FormFieldWrapper>
+							class="numero"
+							inputmode="decimal"
+							placeholder="0"
+							disabled={conPagos}
+							bind:value={importes[campo.clave]}
+						/>
 					{/each}
 				</div>
 				<p class="text-right text-lg">
@@ -355,39 +329,30 @@
 				{/if}
 				<div class={['grid gap-4', conPlan ? 'md:grid-cols-2' : 'md:grid-cols-3']}>
 					{#if !conPlan}
-						<FormFieldWrapper label="Categoría de gasto" id="compra-categoria">
-							<select
-								id="compra-categoria"
-								class="select"
-								bind:value={() => categoria, (valor) => (categoriaElegida = valor)}
-							>
-								{#each CATEGORIAS_COMPRA as opcion (opcion)}
-									<option value={opcion}>{ETIQUETA_CATEGORIA[opcion]}</option>
-								{/each}
-							</select>
-						</FormFieldWrapper>
-					{/if}
-					<FormFieldWrapper
-						label="Régimen de Ganancias"
-						id="compra-regimen"
-						ayuda="Vacío = el del proveedor"
-					>
-						<select id="compra-regimen" class="select" disabled={conPagos} bind:value={regimen}>
-							<option value="">El del proveedor</option>
-							{#each regimenes.filter((r) => r.activo) as opcion (opcion.id)}
-								<option value={opcion.codigo}>{opcion.codigo} · {opcion.descripcion}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-					<FormFieldWrapper label="Detalle" id="compra-descripcion">
-						<input
-							id="compra-descripcion"
-							class="input"
-							maxlength="300"
-							placeholder="Ej.: chapa inoxidable 304 1,5 mm"
-							bind:value={descripcion}
+						<FormSelect
+							label="Categoría de gasto"
+							bind:value={() => categoria, (valor) => (categoriaElegida = valor)}
+							opciones={CATEGORIAS_COMPRA}
+							etiquetas={ETIQUETA_CATEGORIA}
 						/>
-					</FormFieldWrapper>
+					{/if}
+					<FormSelect
+						label="Régimen de Ganancias"
+						ayuda="Vacío = el del proveedor"
+						disabled={conPagos}
+						bind:value={regimen}
+						vacia="El del proveedor"
+					>
+						{#each regimenes.filter((r) => r.activo) as opcion (opcion.id)}
+							<option value={opcion.codigo}>{opcion.codigo} · {opcion.descripcion}</option>
+						{/each}
+					</FormSelect>
+					<FormTexto
+						label="Detalle"
+						maxlength={300}
+						placeholder="Ej.: chapa inoxidable 304 1,5 mm"
+						bind:value={descripcion}
+					/>
 				</div>
 			</div>
 		</section>
@@ -403,14 +368,14 @@
 				<button
 					type="button"
 					class="btn btn-sm"
-					disabled={guardando || !total}
+					disabled={envio.activo || !total}
 					onclick={() => guardar(true)}
 				>
 					Guardar y pagar
 				</button>
 			{/if}
-			<button class="btn btn-primary btn-sm" disabled={guardando || !total}>
-				{#if guardando}<span class="loading loading-sm loading-spinner"></span>{/if}
+			<button class="btn btn-primary btn-sm" disabled={envio.activo || !total}>
+				{#if envio.activo}<span class="loading loading-sm loading-spinner"></span>{/if}
 				Guardar
 			</button>
 		</div>

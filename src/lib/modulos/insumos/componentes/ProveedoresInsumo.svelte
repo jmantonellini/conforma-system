@@ -2,7 +2,7 @@
 	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { FormFieldWrapper, Modal, SearchSelect, Seccion } from '#lib/ui/index.ts';
+	import { FormSelect, FormTexto, Modal, SearchSelect, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
@@ -193,47 +193,39 @@
 			required
 		/>
 		<div class="grid gap-bloque sm:grid-cols-2">
-			<FormFieldWrapper id="proveedor-insumo-codigo" label="Código del proveedor">
-				<input
-					id="proveedor-insumo-codigo"
-					class="input w-full font-mono"
-					maxlength="60"
-					bind:value={codigo}
-				/>
-			</FormFieldWrapper>
-			<FormFieldWrapper id="proveedor-insumo-presentacion" label="Cómo lo vende">
-				<select
-					id="proveedor-insumo-presentacion"
-					class="select w-full"
-					value={presentacionId}
-					onchange={(evento) => cambiarPresentacion(evento.currentTarget.value)}
-				>
-					<option value="">Por {unidad}</option>
-					{#each elegibles as opcion (opcion.id)}
-						<option value={String(opcion.id)}>{opcion.nombre}</option>
-					{/each}
-				</select>
-			</FormFieldWrapper>
+			<FormTexto
+				id="proveedor-insumo-codigo"
+				label="Código del proveedor"
+				class="font-mono"
+				maxlength={60}
+				bind:value={codigo}
+			/>
+			<FormSelect
+				id="proveedor-insumo-presentacion"
+				label="Cómo lo vende"
+				value={presentacionId}
+				onchange={(evento) => cambiarPresentacion(evento.currentTarget.value)}
+			>
+				<option value="">Por {unidad}</option>
+				{#each elegibles as opcion (opcion.id)}
+					<option value={String(opcion.id)}>{opcion.nombre}</option>
+				{/each}
+			</FormSelect>
 			{#if veImportes}
-				<FormFieldWrapper
+				<FormTexto
 					id="proveedor-insumo-precio"
 					label="Precio por {presentacion?.nombre ?? unidad}"
-				>
-					<input
-						id="proveedor-insumo-precio"
-						class="input w-full"
-						inputmode="decimal"
-						value={precio}
-						oninput={(evento) => cambiarPrecio(evento.currentTarget.value)}
-					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper id="proveedor-insumo-moneda" label="Moneda">
-					<select id="proveedor-insumo-moneda" class="select w-full" bind:value={moneda}>
-						{#each MONEDAS as opcion (opcion)}
-							<option value={opcion}>{NOMBRE_MONEDA[opcion]}</option>
-						{/each}
-					</select>
-				</FormFieldWrapper>
+					inputmode="decimal"
+					value={precio}
+					oninput={(evento) => cambiarPrecio(evento.currentTarget.value)}
+				/>
+				<FormSelect
+					id="proveedor-insumo-moneda"
+					label="Moneda"
+					bind:value={moneda}
+					opciones={MONEDAS}
+					etiquetas={NOMBRE_MONEDA}
+				/>
 			{/if}
 		</div>
 		<div class="flex flex-wrap items-center justify-between gap-grupo">

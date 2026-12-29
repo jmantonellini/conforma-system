@@ -2,6 +2,7 @@
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
+		EncabezadoPagina,
 		Can,
 		EstadoBadge,
 		Icono,
@@ -78,15 +79,14 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Cheques de terceros</h1>
-			<p class="text-sm text-suave">
-				Los cheques y e-cheqs que entran con los recibos de los clientes
-			</p>
-		</div>
-		<PestanasCheques actual="terceros" />
-	</header>
+	<EncabezadoPagina
+		titulo="Cheques de terceros"
+		descripcion="Los cheques y e-cheqs que entran con los recibos de los clientes"
+	>
+		{#snippet acciones()}
+			<PestanasCheques actual="terceros" />
+		{/snippet}
+	</EncabezadoPagina>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<TarjetaDato etiqueta="En cartera" valor={formatearMoneda(resumen.total, 'ARS')}>

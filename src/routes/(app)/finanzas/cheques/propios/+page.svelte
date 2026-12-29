@@ -2,6 +2,7 @@
 	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
+		EncabezadoPagina,
 		Can,
 		EstadoBadge,
 		Icono,
@@ -37,14 +38,11 @@
 </script>
 
 <PageLayout>
-	<header class="flex flex-wrap items-end justify-between gap-3">
-		<div>
-			<h1 class="titulo-pagina">Cheques propios</h1>
-			<p class="text-sm text-suave">
-				Los cheques y e-cheqs que entregó la empresa. Se marcan debitados al conciliar el banco.
-			</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+	<EncabezadoPagina
+		titulo="Cheques propios"
+		descripcion="Los cheques y e-cheqs que entregó la empresa. Se marcan debitados al conciliar el banco."
+	>
+		{#snippet acciones()}
 			<Can modulo="finanzas" accion="create">
 				<button
 					class="btn btn-sm"
@@ -54,8 +52,8 @@
 				</button>
 			</Can>
 			<PestanasCheques actual="propios" />
-		</div>
-	</header>
+		{/snippet}
+	</EncabezadoPagina>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<TarjetaDato etiqueta="Emitidos sin debitar" valor={formatearMoneda(total, 'ARS')} />

@@ -9,12 +9,13 @@
 		Can,
 		EncabezadoDetalle,
 		FormActions,
-		FormFieldWrapper,
+		FormFecha,
+		FormSelect,
+		FormTexto,
 		Historial,
 		PageLayout,
 		Seccion,
 		Table,
-		CampoFecha,
 		Modal,
 		deRuta
 	} from '#lib/ui/index.ts';
@@ -309,45 +310,40 @@
 			{/if}
 			{#if editando}
 				{#if !pedido.estado.es_final}
-					<FormFieldWrapper id="pedido-tipo" label="Tipo de trabajo">
-						<select id="pedido-tipo" class="select w-full" bind:value={borrador.tipo}>
-							{#each TIPOS_TRABAJO as tipo (tipo)}
-								<option value={tipo}>{ETIQUETA_TIPO_TRABAJO[tipo]}</option>
-							{/each}
-						</select>
-					</FormFieldWrapper>
-				{/if}
-				<FormFieldWrapper id="pedido-entrega" label="Entrega prometida">
-					<CampoFecha id="pedido-entrega" class="w-full" bind:value={borrador.entrega} />
-				</FormFieldWrapper>
-				{#if pedido.fecha_entrega_real}
-					<FormFieldWrapper id="pedido-entregado" label="Fecha de entrega">
-						<CampoFecha
-							id="pedido-entregado"
-							class="w-full"
-							required
-							min={fechaInput(pedido.fecha)}
-							max={fechaInput()}
-							bind:value={borrador.entregado}
-						/>
-					</FormFieldWrapper>
-				{/if}
-				<FormFieldWrapper id="pedido-factura" label="Factura">
-					<input
-						id="pedido-factura"
-						class="input w-full"
-						maxlength="100"
-						placeholder="Ej: A-0001-00001234"
-						bind:value={borrador.factura}
+					<FormSelect
+						id="pedido-tipo"
+						label="Tipo de trabajo"
+						bind:value={borrador.tipo}
+						opciones={TIPOS_TRABAJO}
+						etiquetas={ETIQUETA_TIPO_TRABAJO}
 					/>
-				</FormFieldWrapper>
-				<FormFieldWrapper class="col-span-full" id="pedido-observaciones" label="Observaciones">
-					<textarea
-						id="pedido-observaciones"
-						class="textarea w-full"
-						rows="3"
-						bind:value={borrador.observaciones}></textarea>
-				</FormFieldWrapper>
+				{/if}
+				<FormFecha id="pedido-entrega" label="Entrega prometida" bind:value={borrador.entrega} />
+				{#if pedido.fecha_entrega_real}
+					<FormFecha
+						id="pedido-entregado"
+						label="Fecha de entrega"
+						min={fechaInput(pedido.fecha)}
+						max={fechaInput()}
+						bind:value={borrador.entregado}
+						asterisco={false}
+						required
+					/>
+				{/if}
+				<FormTexto
+					id="pedido-factura"
+					label="Factura"
+					maxlength={100}
+					placeholder="Ej: A-0001-00001234"
+					bind:value={borrador.factura}
+				/>
+				<FormTexto
+					contenedor="col-span-full"
+					id="pedido-observaciones"
+					label="Observaciones"
+					rows={3}
+					bind:value={borrador.observaciones}
+				/>
 			{:else}
 				<div>
 					<dt>Tipo de trabajo</dt>
@@ -592,16 +588,14 @@
 	}}
 >
 	{#if entregando}
-		<FormFieldWrapper id="fecha-entregado" label="Fecha de entrega" required>
-			<CampoFecha
-				id="fecha-entregado"
-				class="w-full"
-				required
-				min={fechaInput(pedido.fecha)}
-				max={fechaInput()}
-				bind:value={entregando.fecha}
-			/>
-		</FormFieldWrapper>
+		<FormFecha
+			id="fecha-entregado"
+			label="Fecha de entrega"
+			min={fechaInput(pedido.fecha)}
+			max={fechaInput()}
+			bind:value={entregando.fecha}
+			required
+		/>
 	{/if}
 </Modal>
 
