@@ -26,6 +26,7 @@ import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, urlQrArca } from './facturas';
 import { autorizarFactura } from './facturas.server';
+import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
 import { ref } from './sql.server';
 import {
 	ALICUOTAS,
@@ -616,6 +617,26 @@ export const eliminarFactura = command(v.number(), async (id) => {
 	}
 	await db.delete(facturas).where(and(eq(facturas.id, id), ne(facturas.estado, 'autorizada')));
 	if (factura.pedido_id) await getFacturasDePedido(factura.pedido_id).refresh();
+});
+
+export const getPedidosVinculables = query(v.number(), async (facturaId) => {
+	await requirePermission('finanzas', 'edit');
+	return pedidosVinculables(facturaId);
+});
+
+export const vincularFacturaPedido = command(
+	v.object({ factura_id: v.number(), pedido_id: v.number() }),
+	async (data) => {
+		const user = await requirePermission('finanzas', 'edit');
+		await vincularPedido(data.factura_id, data.pedido_id, user.id);
+		await refrescar(data.factura_id, data.pedido_id);
+	}
+);
+
+export const desvincularFacturaPedido = command(v.number(), async (facturaId) => {
+	const user = await requirePermission('finanzas', 'edit');
+	const pedidoId = await desvincularPedido(facturaId, user.id);
+	await refrescar(facturaId, pedidoId);
 });
 
 async function refrescar(id: number, pedidoId: number | null, asociadaId?: number | null) {

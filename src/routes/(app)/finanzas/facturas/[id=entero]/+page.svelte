@@ -4,7 +4,9 @@
 	import { Can, EstadoBadge, Icono, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
+	import VincularPedidoDialog from '#lib/modulos/finanzas/componentes/VincularPedidoDialog.svelte';
 	import {
+		desvincularFacturaPedido,
 		eliminarFactura,
 		getFactura,
 		reintentarFactura
@@ -28,6 +30,11 @@
 	const id = $derived(idRuta());
 	const factura = $derived(await getFactura(id));
 	let reintentando = $state(false);
+	let dialogoVinculo = $state<VincularPedidoDialog>();
+
+	const vinculadaAMano = $derived(
+		!!factura.pedido_id && factura.lineas.every((linea) => !linea.linea_pedido_id)
+	);
 
 	const etiquetaDocumento = $derived(
 		factura.receptor_documento_tipo === DOCUMENTOS_RECEPTOR.CUIT
@@ -49,6 +56,16 @@
 		} finally {
 			reintentando = false;
 		}
+	}
+
+	async function desvincular() {
+		await confirmarYEjecutar({
+			titulo: 'Desvincular del pedido',
+			accion: 'Desvincular',
+			mensaje: `La factura vuelve a contar como una deuda aparte del pedido ${factura.pedido}.`,
+			ejecutar: () => desvincularFacturaPedido(factura.id),
+			exito: 'Factura desvinculada'
+		});
 	}
 
 	async function eliminar() {
@@ -106,6 +123,17 @@
 			{:else}
 				<VerAsiento libro="ventas" id={factura.id} />
 				{#if factura.clase === 'factura'}
+					<Can modulo="finanzas" accion="edit">
+						{#if !factura.pedido_id}
+							<button class="btn btn-ghost btn-sm" onclick={() => dialogoVinculo?.abrir()}>
+								Vincular a pedido
+							</button>
+						{:else if vinculadaAMano}
+							<button class="btn btn-ghost btn-sm" onclick={desvincular}>
+								Desvincular del pedido
+							</button>
+						{/if}
+					</Can>
 					<Can modulo="finanzas" accion="create">
 						<a
 							class="btn btn-ghost btn-sm"
@@ -320,3 +348,5 @@
 		</div>
 	</div>
 </PageLayout>
+
+<VincularPedidoDialog bind:this={dialogoVinculo} facturaId={factura.id} />

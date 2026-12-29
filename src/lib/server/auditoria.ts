@@ -16,6 +16,8 @@ export type AccionAuditada =
 	| 'producto'
 	| 'numeracion'
 	| 'factura'
+	| 'factura_vinculada'
+	| 'factura_desvinculada'
 	| 'cheque'
 	| 'envio';
 
@@ -31,6 +33,8 @@ export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	producto: 'Producto cambiado',
 	numeracion: 'Unidades numeradas',
 	factura: 'Factura emitida',
+	factura_vinculada: 'Factura vinculada',
+	factura_desvinculada: 'Factura desvinculada',
 	cheque: 'Cheque modificado',
 	envio: 'Envío'
 };
