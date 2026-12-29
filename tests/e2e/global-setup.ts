@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 export default async function globalSetup() {
 	const connectionString = process.env.TEST_DATABASE_URL;
@@ -37,10 +38,10 @@ export default async function globalSetup() {
 		const passwordHash = await bcrypt.hash('e2e-test-password', 4);
 
 		const { rows: users } = await client.query<{ id: number }>(
-			`INSERT INTO usuarios (username, password_hash, rol_id, activo)
-			 VALUES ('e2e-admin', $1, $2, true)
+			`INSERT INTO usuarios (username, password_hash, rol_id, activo, es_plataforma)
+			 VALUES ('e2e-admin', $1, $2, true, true)
 			 ON CONFLICT (username) DO UPDATE
-			 SET password_hash = EXCLUDED.password_hash, rol_id = EXCLUDED.rol_id, activo = true
+			 SET password_hash = EXCLUDED.password_hash, rol_id = EXCLUDED.rol_id, activo = true, es_plataforma = true
 			 RETURNING id`,
 			[passwordHash, adminRoleId]
 		);
@@ -60,6 +61,7 @@ export default async function globalSetup() {
 		await client.query(
 			"INSERT INTO contactos (razon_social, es_cliente) VALUES ('E2E Cliente', true)"
 		);
+		await client.query(readFileSync(new URL('./datos-humo.sql', import.meta.url), 'utf8'));
 	} finally {
 		await client.end();
 	}
