@@ -1,4 +1,5 @@
 import { avisarPedidoNuevo } from './avisos.server';
+import { cambiarClientePedido } from './cliente.server';
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, query, requested } from '$app/server';
@@ -271,6 +272,19 @@ export const cambiarMonedaPedido = command(CambioMonedaSchema, async (cambio) =>
 	refrescarPedidos(cambio.id);
 	return { success: true };
 });
+
+export const cambiarCliente = command(
+	v.object({
+		pedido_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+		contacto_id: v.pipe(v.number(), v.integer(), v.minValue(1))
+	}),
+	async ({ pedido_id, contacto_id }) => {
+		const user = await requirePermission('pedidos', 'edit');
+		await cambiarClientePedido(pedido_id, contacto_id, user.id);
+		refrescarPedidos(pedido_id);
+		return { success: true };
+	}
+);
 
 export const editarDatosPedido = command(
 	v.object({

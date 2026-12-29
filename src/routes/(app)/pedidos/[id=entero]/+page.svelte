@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
+	import CambiarClienteDialog from '#lib/modulos/pedidos/componentes/CambiarClienteDialog.svelte';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -85,6 +86,7 @@
 	let editando = $state(false);
 	let guardando = $state(false);
 	let retencionEnvio = $state<RetencionEnvio>();
+	let dialogoCliente = $state<CambiarClienteDialog>();
 	const puedeRetener = $derived(
 		puedeEditarDatos && !pedido.retencion && pedido.estado.slug !== PEDIDO_SLUG.ENTREGADO
 	);
@@ -235,6 +237,8 @@
 		{/snippet}
 	</EncabezadoDetalle>
 
+	<CambiarClienteDialog bind:this={dialogoCliente} pedidoId={pedido.id} />
+
 	<RetencionEnvio
 		bind:this={retencionEnvio}
 		pedidoId={pedido.id}
@@ -250,6 +254,11 @@
 					<EditarContacto id={pedido.cliente?.id}>
 						{pedido.cliente?.razon_social ?? '-'}
 					</EditarContacto>
+					{#if puedeEditarDatos && !editando}
+						<button class="btn mt-1 btn-ghost btn-xs" onclick={() => dialogoCliente?.abrir()}>
+							Cambiar cliente
+						</button>
+					{/if}
 				</dd>
 			</div>
 			{#if contacto}
