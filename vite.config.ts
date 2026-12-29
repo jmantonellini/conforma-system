@@ -6,7 +6,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import { variablesDePrueba } from './tests/base-de-prueba.ts';
 
-if (process.env.VITEST) Object.assign(process.env, variablesDePrueba());
+const pruebaConBase = Boolean(process.env.VITEST && process.env.TEST_DATABASE_URL);
+if (pruebaConBase) Object.assign(process.env, variablesDePrueba());
 
 const subirSourcemaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
 
@@ -32,6 +33,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			outDir: pruebaConBase ? '.svelte-kit/pruebas' : '.svelte-kit',
 			experimental: { remoteFunctions: true }
 		})
 	],
@@ -62,7 +64,7 @@ export default defineConfig({
 				}
 			},
 
-			...(process.env.TEST_DATABASE_URL
+			...(pruebaConBase
 				? [
 						{
 							extends: './vite.config.ts' as const,
