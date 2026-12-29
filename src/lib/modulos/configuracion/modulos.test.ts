@@ -28,6 +28,11 @@ describe('módulos por empresa', () => {
 		expect(moduloHabilitado(['productos'], 'autopartes')).toBe(false);
 	});
 
+	it('entregas necesita insumos', () => {
+		expect(moduloHabilitado(['entregas'], 'entregas')).toBe(false);
+		expect(moduloHabilitado(['insumos', 'entregas'], 'entregas')).toBe(true);
+	});
+
 	it('todos los módulos juntos quedan activos', () => {
 		expect(modulosActivos(TODOS_LOS_MODULOS).size).toBe(TODOS_LOS_MODULOS.length);
 	});

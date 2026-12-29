@@ -18,6 +18,7 @@
 		Rocket,
 		Settings,
 		Stock,
+		Truck,
 		Users
 	} from '#lib/ui/icons/index.ts';
 	import { usaAutopartes } from '#lib/modulos/productos/tipos.ts';
@@ -114,6 +115,9 @@
 			},
 			{ href: Paths.STOCK, label: 'Stock de productos', modulo: Modulos.STOCK },
 			{ href: Paths.ENVIOS, label: 'Envíos', modulo: Modulos.ENVIOS }
+		]),
+		...area('Entregas', Truck, [
+			{ href: Paths.ENTREGAS_LUGARES, label: 'Lugares', modulo: Modulos.ENTREGAS }
 		]),
 		...(puede(Modulos.CONTACTOS)
 			? [{ href: Paths.CONTACTOS, label: 'Contactos', icon: Users }]

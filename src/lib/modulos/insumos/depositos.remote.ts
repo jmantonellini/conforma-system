@@ -11,6 +11,7 @@ import {
 	transferirInsumoTx,
 	verificarEmpleadoActivo
 } from './inventario.server';
+import { verificarDepositoSinLugaresTx } from './depositos.server';
 import { getInsumoById, getInsumosOpciones, getMovimientosInsumos } from './insumos.remote';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
@@ -110,11 +111,13 @@ export const guardarDeposito = command(DepositoSchema, async (datos) => {
 			.select({ predeterminado: depositos.predeterminado })
 			.from(depositos)
 			.where(eq(depositos.id, datos.id))
+			.for('update')
 			.limit(1);
 		if (!actual) error(404, 'Depósito no encontrado');
 		if (actual.predeterminado && !datos.activo) {
 			error(400, 'Elegí otro depósito predeterminado antes de desactivar este');
 		}
+		if (!datos.activo) await verificarDepositoSinLugaresTx(tx, datos.id, { soloActivos: true });
 		await tx.update(depositos).set(valores).where(eq(depositos.id, datos.id));
 	});
 	getDepositos().refresh();
@@ -150,6 +153,7 @@ export const eliminarDeposito = command(id, async (depositoId) => {
 			.select({ predeterminado: depositos.predeterminado })
 			.from(depositos)
 			.where(eq(depositos.id, depositoId))
+			.for('update')
 			.limit(1);
 		if (!deposito) error(404, 'Depósito no encontrado');
 		if (deposito.predeterminado) error(400, 'No se puede eliminar el depósito predeterminado');
@@ -159,6 +163,7 @@ export const eliminarDeposito = command(id, async (depositoId) => {
 			.where(eq(movimientos_insumos.deposito_id, depositoId))
 			.limit(1);
 		if (usado) error(400, 'El depósito tiene movimientos: desactivalo en lugar de eliminarlo');
+		await verificarDepositoSinLugaresTx(tx, depositoId, { soloActivos: false });
 		await tx.delete(depositos).where(eq(depositos.id, depositoId));
 	});
 	getDepositos().refresh();

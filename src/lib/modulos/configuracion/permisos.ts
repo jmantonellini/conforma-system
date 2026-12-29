@@ -64,9 +64,15 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 	},
 	{
 		modulo: 'stock',
-		etiqueta: 'Stock',
+		etiqueta: 'Stock de productos',
 		descripcion: 'Existencias y movimientos de productos',
 		acciones: ['view', 'edit']
+	},
+	{
+		modulo: 'entregas',
+		etiqueta: 'Entregas',
+		descripcion: 'Lugares donde se entregan insumos, con su cliente y sus supervisores',
+		acciones: COMPLETO
 	},
 	{
 		modulo: 'reportes',

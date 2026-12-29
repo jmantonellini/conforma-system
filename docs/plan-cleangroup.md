@@ -73,7 +73,7 @@ Done:
 Left for when something needs it:
 
 - Offline queue with an idempotency key for delivery photos and signatures: with deliveries.
-- One nullable FK column per new owner in `adjuntos` (empleado, orden de entrega, destino): with each module.
+- One nullable FK column per new owner in `adjuntos` (empleado, orden de entrega): with each module.
 - Storage quota per plan: with the second paying client.
 - Moving the existing files to the `e1/` prefix: only needed to export or delete Conforma's files as a unit.
 
@@ -142,11 +142,13 @@ Every brand/size combination is **its own insumo**, with its own code, stock and
 
 ## Part B: Cleangroup modules (new contratable modules)
 
-### B1. Destinos (client sites)
+### B1. Lugares (client sites, done)
 
-- `destinos`: `nombre`, `contacto_id` (the client), `direccion`, `localidad`, `provincia`, `latitud`, `longitud`, `deposito_id` (who supplies it), `activo`.
-- `destino_responsables`: `destino_id`, `usuario_id`. The supervisors of a site.
-- Lives inside the `entregas` module. A site, branch, building or job site are all the same thing.
+- `lugares`: `nombre` (unique per client), `contacto_id` (the client), `deposito_id` (who supplies it), `direccion`, `localidad`, `provincia`, optional `latitud`/`longitud`, `observaciones`, `activo`. A site, branch, building or job site are all the same thing.
+- `lugar_responsables`: `lugar_id`, `usuario_id`. The supervisors of a site.
+- "Lugares" (`/entregas/lugares`): list with search and filters by state, depósito and supervisor, and a link to the map.
+- New contratable module `entregas`, which needs `insumos`. Only new companies get it by default: existing ones turn it on in Plataforma.
+- A depósito that supplies active sites can't be deactivated, and one with any site can't be deleted.
 
 ### B2. Órdenes de entrega
 
@@ -160,7 +162,7 @@ Odoo's flow, which they already use daily:
 | `entregada`    | Received and signed                         | none                                  |
 | `anulada`      | Cancelled                                   | reversed if it was already subtracted |
 
-- `ordenes_entrega`: `numero` (correlative per company), `destino_id`, `deposito_id` (copied from the destino, editable), `supervisor_id`, `estado`, `fecha`, `observaciones`, `recibio` (name), `entregado_por`, `entregada_at`.
+- `ordenes_entrega`: `numero` (correlative per company), `lugar_id`, `deposito_id` (copied from the lugar, editable), `supervisor_id`, `estado`, `fecha`, `observaciones`, `recibio` (name), `entregado_por`, `entregada_at`.
 - `orden_entrega_lineas`: either `insumo_id` or `grupo_reposicion_id`, plus `presentacion_id`, `factor`, `cantidad`, `cantidad_entregada`, `tipo` (`consumo` or `venta`). `tipo` starts from the insumo's setting and can be changed on the line. A group line is ordered generically and resolved to one or more real insumos when the order is prepared, which is what Odoo's substitution groups do today.
 - `movimientos_insumos.orden_entrega_id`.
 - **Shortage check** on preparar and en_vehiculo: if the depósito lacks stock, the transition fails and lists what's missing (same as Odoo).
@@ -191,7 +193,7 @@ Odoo doesn't record which deliveries are sales, so today someone has to work tha
 - Extend `empleados`: `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja`, `notas`. `fecha_ingreso` already exists.
 - `departamentos`, `puestos`: name and active only.
 - New contratable module `personal`: employee list with filters, employee file, and an altas/bajas report by period.
-- Weekday schedules per site (`empleado_horarios`: `empleado_id`, `destino_id`, `dia`, `desde`, `hasta`) only if Cleangroup confirms they use them. Odoo has just 13 rows.
+- Weekday schedules per site (`empleado_horarios`: `empleado_id`, `lugar_id`, `dia`, `desde`, `hasta`) only if Cleangroup confirms they use them. Odoo has just 13 rows.
 - Payroll, leave and attendance are out of scope.
 
 ---
@@ -211,7 +213,7 @@ Odoo doesn't record which deliveries are sales, so today someone has to work tha
 | `stock_quant`                                             | opening `ajuste_entrada` per insumo and depósito                                                                                                                                                    |
 | `stock_warehouse_orderpoint`, `cleangroup_substitution_*` | `reglas_reposicion`, `grupos_reposicion`                                                                                                                                                            |
 | `res_partner`                                             | `contactos`                                                                                                                                                                                         |
-| `cleangroup_location` + supervisors                       | `destinos`, `destino_responsables`                                                                                                                                                                  |
+| `cleangroup_location` + supervisors                       | `lugares`, `lugar_responsables`                                                                                                                                                                     |
 | `cleangroup_supply_order(_line)`                          | historical `ordenes_entrega`, without stock movements (the opening stock already includes them). All lines as `consumo` and never listed in "Por facturar", since Odoo doesn't say which were sales |
 | signatures and photos                                     | `adjuntos` (≈104 MB)                                                                                                                                                                                |
 | `hr_employee`, `hr_department`, `hr_job`                  | `empleados`, `departamentos`, `puestos`                                                                                                                                                             |

@@ -372,6 +372,13 @@
 			"when": 1798491006718,
 			"tag": "0052_catalogos_iniciales_insumos",
 			"breakpoints": true
+		},
+		{
+			"idx": 53,
+			"version": "7",
+			"when": 1798506284271,
+			"tag": "0053_lugares_entrega",
+			"breakpoints": true
 		}
 	]
 }
