@@ -1,0 +1,218 @@
+:root[data-estilo='taller'] {
+	--fuente-rotulo: 'Bahnschrift', 'DIN Alternate', 'Inter Variable', sans-serif;
+	--color-senal: oklch(83% 0.16 88);
+	--radius-selector: 0.125rem;
+	--radius-field: 0.125rem;
+	--radius-box: 0.1875rem;
+	--text-sm: 0.8125rem;
+	--text-titulo: 1.625rem;
+	--text-titulo--letter-spacing: 0;
+	--text-titulo--font-weight: 700;
+	--spacing-seccion: 0.875rem;
+	--spacing-bloque: 0.875rem;
+	--spacing-barra: 0.5rem;
+	--spacing-celda: 0.4375rem;
+	font-feature-settings:
+		'ss02',
+		'zero' 0;
+
+	.titulo-pagina,
+	.seccion h2,
+	.seccion > legend,
+	.modal-box h3,
+	main :is(.text-xl, .text-2xl, .text-3xl) {
+		font-family: var(--fuente-rotulo);
+	}
+
+	.seccion h2,
+	.seccion > legend,
+	.modal-box h3 {
+		font-size: 1.0625rem;
+		font-weight: 700;
+	}
+
+	:is(.card, .seccion):not(.modal-cuerpo *) {
+		border-top: 2px solid var(--color-regla);
+	}
+
+	header.sticky {
+		background-color: var(--color-base-100);
+		border-bottom-color: var(--color-regla);
+		backdrop-filter: none;
+	}
+
+	.encabezado-fijo {
+		background-color: var(--color-base-200);
+		backdrop-filter: none;
+	}
+
+	.modal-backdrop {
+		backdrop-filter: none;
+	}
+
+	.drawer-side > aside {
+		--color-base-100: var(--color-lateral);
+		--color-base-200: oklch(33% 0.022 195);
+		--color-base-300: oklch(38% 0.022 195);
+		--color-base-content: oklch(91% 0.012 180);
+		--color-primary: var(--color-senal);
+		color: var(--color-base-content);
+	}
+
+	.drawer-side > aside .menu {
+		padding-inline: 0;
+	}
+
+	.drawer-side > aside .menu :where(a) {
+		border-radius: 0;
+	}
+
+	.drawer-side > aside .menu .menu-active {
+		box-shadow: inset 3px 0 0 var(--color-senal);
+	}
+
+	.drawer-side > aside .submenu {
+		margin-inline-start: 1.25rem;
+	}
+
+	:is(.shadow-xs, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) {
+		--tw-shadow: 0 0 #0000;
+	}
+
+	:is([popover].menu, .dropdown-content, [role='tooltip'], .modal-box) {
+		border: 1px solid var(--color-regla);
+	}
+
+	.table :where(thead) th {
+		font-family: var(--fuente-rotulo);
+		letter-spacing: 0.04em;
+		color: var(--color-base-content);
+		background-color: var(--color-base-200);
+		border-bottom: 1px solid var(--color-regla);
+	}
+
+	.table :where(tfoot) th,
+	.table :where(tfoot) td {
+		border-top: 1px solid var(--color-regla);
+	}
+
+	.table :where(tbody tr:not(:last-child)) {
+		border-color: var(--color-base-300);
+	}
+
+	.datos dt {
+		font-family: var(--fuente-rotulo);
+	}
+
+	.datos dd {
+		margin-top: 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.btn:not(
+		[class*='btn-ghost'],
+		[class*='btn-link'],
+		[class*='btn-primary'],
+		[class*='btn-error'],
+		[class*='btn-neutral'],
+		[class*='btn-success'],
+		[class*='btn-warning'],
+		:disabled
+	) {
+		border-color: var(--color-borde-campo);
+	}
+
+	:is(.input, .select, .textarea, .file-input):not(
+		:focus,
+		:focus-within,
+		:disabled,
+		[class*='-error'],
+		[class*='-ghost'],
+		[aria-invalid='true']
+	) {
+		--input-color: var(--color-borde-campo);
+	}
+
+	.checkbox:not(:checked, :indeterminate, :disabled) {
+		--input-color: var(--color-borde-campo);
+	}
+
+	.badge {
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.badge-soft {
+		border-color: color-mix(
+			in oklab,
+			var(--badge-color, var(--color-base-content)) 45%,
+			var(--color-base-100)
+		);
+	}
+
+	:is(.badge-primary, .status-primary) {
+		--color-primary: var(--color-estado-azul);
+	}
+
+	ol[aria-label='Etapas'] .rounded-full {
+		border-radius: var(--radius-selector);
+	}
+
+	.btn .rounded-full.bg-primary {
+		border-radius: var(--radius-field);
+	}
+}
+
+:root[data-estilo='taller'][data-theme='light'] {
+	--color-base-100: oklch(99.3% 0.002 180);
+	--color-base-200: oklch(94.6% 0.006 185);
+	--color-base-300: oklch(86% 0.01 190);
+	--color-base-content: oklch(24% 0.015 200);
+	--color-primary: oklch(39% 0.065 185);
+	--color-primary-content: oklch(98% 0.01 180);
+	--color-secondary: oklch(46% 0.11 310);
+	--color-secondary-content: oklch(98% 0.01 310);
+	--color-accent: oklch(50% 0.09 210);
+	--color-accent-content: oklch(98% 0.01 210);
+	--color-neutral: oklch(32% 0.018 200);
+	--color-neutral-content: oklch(97% 0.004 180);
+	--color-info: oklch(50% 0.1 235);
+	--color-info-content: oklch(98% 0.01 235);
+	--color-success: oklch(48% 0.12 145);
+	--color-success-content: oklch(98% 0.01 145);
+	--color-warning: oklch(53% 0.11 70);
+	--color-warning-content: oklch(99% 0.01 70);
+	--color-error: oklch(50% 0.18 28);
+	--color-error-content: oklch(98% 0.01 28);
+	--color-regla: oklch(45% 0.02 195);
+	--color-borde-campo: oklch(68% 0.014 190);
+	--color-estado-azul: oklch(45% 0.12 255);
+	--color-lateral: oklch(28% 0.024 195);
+}
+
+:root[data-estilo='taller'][data-theme='dark'] {
+	--color-base-100: oklch(25% 0.01 195);
+	--color-base-200: oklch(20.5% 0.009 195);
+	--color-base-300: oklch(36% 0.012 195);
+	--color-base-content: oklch(92% 0.008 180);
+	--color-primary: oklch(77% 0.085 180);
+	--color-primary-content: oklch(20% 0.03 185);
+	--color-secondary: oklch(75% 0.1 310);
+	--color-secondary-content: oklch(20% 0.03 310);
+	--color-accent: oklch(77% 0.09 210);
+	--color-accent-content: oklch(20% 0.03 210);
+	--color-neutral: oklch(42% 0.016 200);
+	--color-neutral-content: oklch(95% 0.005 180);
+	--color-info: oklch(76% 0.09 235);
+	--color-info-content: oklch(20% 0.03 235);
+	--color-success: oklch(76% 0.13 145);
+	--color-success-content: oklch(20% 0.03 145);
+	--color-warning: oklch(81% 0.13 80);
+	--color-warning-content: oklch(22% 0.03 80);
+	--color-error: oklch(71% 0.15 26);
+	--color-error-content: oklch(20% 0.04 26);
+	--color-regla: oklch(56% 0.018 195);
+	--color-borde-campo: oklch(47% 0.014 195);
+	--color-estado-azul: oklch(75% 0.1 255);
+	--color-lateral: oklch(17% 0.012 195);
+}

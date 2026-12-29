@@ -31,6 +31,7 @@ services:
       FILE_STORAGE_PROVIDER: local
       SENTRY_ENVIRONMENT: staging
       PUBLIC_SENTRY_ENVIRONMENT: staging
+      ESTILO_UI: taller
       ARCA_CUIT: ''
       ARCA_CERT: ''
       ARCA_PRIVATE_KEY: ''

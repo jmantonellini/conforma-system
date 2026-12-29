@@ -1,3 +1,5 @@
+import { ESTILO_UI } from '$app/env/private';
+import { aplicarEstilo, usaEstiloTaller } from '#lib/server/estilo.ts';
 import { calentarMotorPdf } from '#lib/server/pdf/base.ts';
 import { precargarCotizacionDolarBNA } from '#lib/server/integraciones/tipo-cambio-bna.ts';
 import { programarLimpiezaNotificaciones } from '#lib/modulos/notificaciones/notificaciones.server.ts';
@@ -183,8 +185,14 @@ const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 	}
 };
 
+const conEstilo: Handle = ({ event, resolve }) =>
+	usaEstiloTaller(ESTILO_UI)
+		? resolve(event, { transformPageChunk: ({ html }) => aplicarEstilo(html) })
+		: resolve(event);
+
 export const handle = sequence(
 	Sentry.sentryHandle(),
+	conEstilo,
 	resolverHost,
 	aislarEmpresa,
 	registrarRequest,
