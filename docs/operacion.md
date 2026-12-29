@@ -141,7 +141,6 @@ Staging nunca toca nada real:
 - Los archivos quedan en el disco de staging, nunca en Spaces. Los adjuntos de producción no abren.
 - ARCA y Mercado Pago quedan apagados aunque `.env` tenga claves: `docker-compose.staging.yml` las vacía.
 - Sentry marca sus errores como `staging`.
-- La interfaz usa el estilo nuevo: `docker-compose.staging.yml` define `ESTILO_UI=taller`. Sin esa variable (producción) se ve el estilo actual.
 - Contenedores propios (`conforma-staging-*`), puerto 3001 y límite de memoria (384 MB la app, 256 MB Postgres).
 
 Comandos útiles en el droplet:

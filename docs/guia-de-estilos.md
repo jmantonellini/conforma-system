@@ -36,8 +36,6 @@ Los tokens que cambian con el ancho de pantalla (`pagina`, `seccion`) se redefin
 
 Para espacios chicos sin token (por ejemplo `gap-1.5` o `mt-1`) se usa la escala de Tailwind, siempre en múltiplos de 4 px. Si un mismo valor se repite con un mismo propósito en varias pantallas, se convierte en token.
 
-**Estilo "taller":** identidad nueva, en prueba solo en staging. Se activa con `ESTILO_UI=taller`, que agrega `data-estilo="taller"` a `<html>`. Vive entera en `src/routes/estilo-taller.css`, siempre dentro de ese atributo, y redefine estos mismos tokens; las pantallas no cambian su markup.
-
 ## Espaciado
 
 - **Página:** siempre `PageLayout` (`max-w-7xl`, `p-pagina`, `gap-pagina`). No se agregan `mb-*` ni `mt-*` entre bloques de primer nivel: la separación la da el `gap`. Las grillas y columnas de primer nivel dentro de la página también usan `gap-pagina`.

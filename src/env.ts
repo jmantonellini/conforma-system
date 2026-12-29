@@ -32,6 +32,5 @@ export const variables = defineEnvVars({
 	DB_USER: { schema: (input) => input },
 	DB_PASSWORD: { schema: (input) => input },
 	DB_NAME: { schema: (input) => input },
-	PRECIO_MENSUAL_ARS: { schema: (input) => input },
-	ESTILO_UI: { schema: (input) => input }
+	PRECIO_MENSUAL_ARS: { schema: (input) => input }
 });
