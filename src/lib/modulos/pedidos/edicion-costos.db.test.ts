@@ -10,7 +10,7 @@ import {
 	crearPedidoDePrueba
 } from '#lib/server/db/prueba-datos.ts';
 import { insumos, lineas_pedido, pedido_insumos } from '#lib/server/db/schema/index.ts';
-import { editarPedidoServicio, EdicionPedidoSchema } from './edicion.server';
+import { bloqueosLineasPedido, editarPedidoServicio, EdicionPedidoSchema } from './edicion.server';
 
 vi.mock('#lib/server/db/index.ts', async (importar) =>
 	(await import('#lib/server/db/prueba-mock.ts')).baseEnTransaccion(importar)
@@ -140,3 +140,20 @@ it('editar un concepto solo recalcula el costo si cambia la composición', () =>
 		await editar({ ...linea, insumos_asociados: [{ insumo_id: insumo.id, cantidad: 3 }] });
 		expect(await leer()).toMatchObject({ costo_materiales: 360 });
 	}));
+
+it('consulta los bloqueos de a uno sobre la transacción', async () => {
+	let enCurso = 0;
+	let maximo = 0;
+	const consulta = {
+		from: () => consulta,
+		innerJoin: () => consulta,
+		where: async () => {
+			maximo = Math.max(maximo, ++enCurso);
+			await Promise.resolve();
+			enCurso--;
+			return [];
+		}
+	};
+	await bloqueosLineasPedido(1, { select: () => consulta } as unknown as Tx);
+	expect(maximo).toBe(1);
+});

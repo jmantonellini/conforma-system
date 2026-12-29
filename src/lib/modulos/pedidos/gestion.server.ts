@@ -12,8 +12,8 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
-import { clavesAdjuntos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import { bloquearPedidoTx } from './envios.server';
 import { fechaDeEntrega } from './pedidos.server';
 import { MOTIVOS_RETENCION_ENVIO, type MotivoRetencionEnvio } from './tipos';
 
@@ -50,18 +50,13 @@ async function motivoParaNoEliminar(ejecutor: Ejecutor, pedidoId: number) {
 	return null;
 }
 
-export async function eliminarPedidoServicio(ejecutor: Ejecutor, pedidoId: number) {
-	const motivo = await motivoParaNoEliminar(ejecutor, pedidoId);
+export async function eliminarPedidoServicio(tx: Tx, pedidoId: number) {
+	await bloquearPedidoTx(tx, pedidoId);
+	const motivo = await motivoParaNoEliminar(tx, pedidoId);
 	if (motivo) {
 		error(400, `No se puede eliminar porque ${motivo}. Si el pedido no va más, cancelalo.`);
 	}
-	const claves = await clavesAdjuntos('pedido', pedidoId);
-	const [eliminado] = await ejecutor
-		.delete(pedidos)
-		.where(eq(pedidos.id, pedidoId))
-		.returning({ id: pedidos.id });
-	if (!eliminado) error(404, 'Pedido no encontrado');
-	return claves;
+	await tx.delete(pedidos).where(eq(pedidos.id, pedidoId));
 }
 
 export async function editarDatosPedidoTx(

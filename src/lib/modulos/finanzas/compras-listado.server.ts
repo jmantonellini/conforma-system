@@ -4,7 +4,14 @@ import { db } from '#lib/server/db/index.ts';
 import { comprobantes_compra, contactos, proveedores } from '#lib/server/db/schema/index.ts';
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
-import { esCredito, saldoComprobante, saldosDeComprobantes } from './compras.server';
+import { redondearPrecio } from '#lib/utils/precios.ts';
+import {
+	anticiposPorProveedor,
+	deudasPorProveedor,
+	esCredito,
+	saldoComprobante,
+	saldosDeComprobantes
+} from './compras.server';
 import {
 	formatearComprobante,
 	type CategoriaCompra,
@@ -193,4 +200,67 @@ export async function listarComprobantes(filtros: FiltrosComprobantes) {
 		pagina,
 		totales
 	};
+}
+
+export async function cuentasDeProveedores(busqueda: string) {
+	const termino = busqueda ? `%${busqueda}%` : null;
+	const [deudas, anticipos] = await Promise.all([
+		deudasPorProveedor(db),
+		anticiposPorProveedor(db)
+	]);
+	type Fila = {
+		proveedor_id: number;
+		saldo: Record<Moneda, number>;
+		vencido: number;
+		comprobantes: number;
+		proximo_vencimiento: Date | null;
+	};
+	const filas = new Map<number, Fila>();
+	const fila = (id: number) => {
+		if (!filas.has(id)) {
+			filas.set(id, {
+				proveedor_id: id,
+				saldo: { USD: 0, ARS: 0 },
+				vencido: 0,
+				comprobantes: 0,
+				proximo_vencimiento: null
+			});
+		}
+		return filas.get(id)!;
+	};
+	for (const d of deudas) {
+		const f = fila(d.proveedor_id);
+		f.saldo[d.moneda] += d.saldo;
+		f.vencido += d.moneda === 'ARS' ? d.vencido : 0;
+		f.comprobantes += d.comprobantes;
+		const fecha = d.proximo_vencimiento ? new Date(d.proximo_vencimiento) : null;
+		if (fecha && (!f.proximo_vencimiento || fecha < f.proximo_vencimiento)) {
+			f.proximo_vencimiento = fecha;
+		}
+	}
+	for (const a of anticipos) fila(a.proveedor_id).saldo[a.moneda] -= a.saldo;
+	const ids = [...filas.keys()];
+	if (!ids.length) return [];
+	const nombres = await db
+		.select({ id: proveedores.id, razon_social: contactos.razon_social, cuit: contactos.cuit })
+		.from(proveedores)
+		.innerJoin(contactos, eq(contactos.id, proveedores.contacto_id))
+		.where(
+			and(
+				inArray(proveedores.id, ids),
+				termino ? sql`${contactos.razon_social} ilike ${termino}` : undefined
+			)
+		);
+	return nombres
+		.map((p) => {
+			const f = filas.get(p.id)!;
+			return {
+				...f,
+				proveedor: p.razon_social,
+				cuit: p.cuit,
+				saldo: { USD: redondearPrecio(f.saldo.USD), ARS: redondearPrecio(f.saldo.ARS) }
+			};
+		})
+		.filter((f) => Math.abs(f.saldo.ARS) >= 0.01 || Math.abs(f.saldo.USD) >= 0.01)
+		.sort((a, b) => b.saldo.ARS - a.saldo.ARS || b.saldo.USD - a.saldo.USD);
 }

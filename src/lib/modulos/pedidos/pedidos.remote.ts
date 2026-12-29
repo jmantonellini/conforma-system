@@ -10,7 +10,7 @@ import {
 	requirePermission
 } from '#lib/server/auth/permissions.ts';
 import { listarEstados } from '#lib/server/estados.ts';
-import { eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
+import { clavesAdjuntos, eliminarArchivos } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { getInsumosVenta } from '#lib/modulos/ventas/catalogo.remote.ts';
 import {
 	PedidoSchema,
@@ -157,7 +157,8 @@ export const cambiarEstadoPedido = command(
 
 export const eliminarPedido = command(v.number(), async (pedidoId) => {
 	await requirePermission('pedidos', 'delete');
-	const claves = await eliminarPedidoServicio(db, pedidoId);
+	const claves = await clavesAdjuntos('pedido', pedidoId);
+	await db.transaction((tx) => eliminarPedidoServicio(tx, pedidoId));
 	await eliminarArchivos(claves);
 	refrescarPedidos();
 	return { success: true };

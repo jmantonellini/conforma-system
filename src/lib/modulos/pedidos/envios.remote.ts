@@ -4,9 +4,8 @@ import { query, form, command } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
-import { despacharPedidoTx } from './despacho.server';
+import { despacharConTransportistaTx } from './despacho.server';
 import { describirContenido, entregarEnvio, enviosDePedido, listarEnvios } from './envios.server';
-import { activarOCrearTransportista } from './transportistas.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
 export const getEnvios = query(
@@ -61,14 +60,11 @@ const refrescarCachesEnvio = async (pedidoId?: number) => {
 
 export const crearEnvio = form(EnvioSchema, async (data) => {
 	const user = await requirePermission('envios', 'edit');
-	const transportista = await activarOCrearTransportista(db, data.transportista);
-	if (transportista.creado) {
+	const resultado = await db.transaction((tx) => despacharConTransportistaTx(tx, data, user.id));
+	if (resultado.transportistaCreado) {
 		getNombresTransportistas().refresh();
 		getTransportistasGestion().refresh();
 	}
-	const resultado = await db.transaction((tx) =>
-		despacharPedidoTx(tx, { ...data, transportista_id: transportista.id }, user.id)
-	);
 
 	await avisarEnvio(data.pedido_id, false, user.id, {
 		parcial: !resultado.completo,
@@ -85,11 +81,11 @@ export const marcarEntregado = command(
 	v.pipe(v.string(), v.transform(Number), v.number()),
 	async (envioId) => {
 		const user = await requirePermission('envios', 'edit');
-		const pedidoId = await entregarEnvio(db, envioId);
+		const { pedidoId, entregado } = await entregarEnvio(db, envioId);
 
-		if (pedidoId) await avisarEnvio(pedidoId, true, user.id);
-		await refrescarCachesEnvio(pedidoId ?? undefined);
-		if (pedidoId) getHistorialPedido(pedidoId).refresh();
+		if (entregado) await avisarEnvio(pedidoId, true, user.id);
+		await refrescarCachesEnvio(pedidoId);
+		getHistorialPedido(pedidoId).refresh();
 		return { success: true };
 	}
 );

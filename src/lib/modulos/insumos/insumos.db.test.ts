@@ -8,7 +8,7 @@ import {
 } from '#lib/server/db/prueba.ts';
 import { comoEmpresa, conDb } from '#lib/server/db/prueba-datos.ts';
 import { insumo_presentaciones, insumos } from '#lib/server/db/schema/index.ts';
-import { resolverCatalogos } from './catalogos.server';
+import { tiposInsumo, unidadesInsumo } from './catalogos.server';
 import { InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
 import {
 	actualizarInsumoTx,
@@ -26,6 +26,34 @@ vi.mock('#lib/server/db/index.ts', async (importar) =>
 const base = { codigo: 'A-1', nombre: 'Lona', tipo: 'material', unidad: 'metro' };
 
 describe('alta y cambios de insumos', () => {
+	it('rechaza tipos y unidades inexistentes o ajenos sin crear catálogos', () =>
+		conDb(async ({ tx, empresa, ajena }) => {
+			const otro = await comoEmpresa(tx, ajena, empresa, () => crearInsumoDePrueba(tx));
+			const propio = await crearInsumoDePrueba(tx);
+			const antes = [await tiposInsumo(tx), await unidadesInsumo(tx)];
+			const crear = (cambios: object) =>
+				tx.transaction((sp) =>
+					crearInsumoTx(sp, v.parse(InsumoSchema, { ...base, ...cambios }), true)
+				);
+			await expect(crear({ tipo: String(otro.tipo_id) })).rejects.toMatchObject({ status: 404 });
+			await expect(crear({ unidad: String(otro.unidad_id) })).rejects.toMatchObject({
+				status: 404
+			});
+			await expect(crear({ tipo: '0' })).rejects.toMatchObject({ status: 400 });
+			await expect(crear({ unidad: '1.5' })).rejects.toMatchObject({ status: 400 });
+			await expect(
+				tx.transaction((sp) =>
+					actualizarInsumoTx(
+						sp,
+						v.parse(InsumoSchemaUpdate, { ...base, tipo: '999999', id: String(propio.id) }),
+						true
+					)
+				)
+			).rejects.toMatchObject({ status: 404 });
+			await expect(crear({ codigo: propio.codigo })).rejects.toThrow();
+			expect([await tiposInsumo(tx), await unidadesInsumo(tx)]).toEqual(antes);
+		}));
+
 	it('copia las presentaciones y solo carga importes con permiso', () =>
 		conDb(async ({ tx }) => {
 			const origen = await crearInsumoDePrueba(tx);
@@ -33,12 +61,10 @@ describe('alta y cambios de insumos', () => {
 				{ insumo_id: origen.id, nombre: 'Rollo', factor: 50 },
 				{ insumo_id: origen.id, nombre: 'Vieja', factor: 2, activo: false }
 			]);
-			const catalogo = await resolverCatalogos(tx, base.tipo, base.unidad);
 			const datos = { ...base, costo_unitario: 100, flete_porcentaje: 10 };
 			const creado = await crearInsumoTx(
 				tx,
 				v.parse(InsumoSchema, { ...datos, copiar_de: String(origen.id) }),
-				catalogo,
 				true
 			);
 			expect(creado).toMatchObject({ costo_unitario: 110, flete_porcentaje: 10 });
@@ -52,7 +78,6 @@ describe('alta y cambios de insumos', () => {
 			const cambiado = await actualizarInsumoTx(
 				tx,
 				v.parse(InsumoSchemaUpdate, { ...datos, costo_unitario: 999, id: String(creado.id) }),
-				catalogo,
 				false
 			);
 			expect(cambiado).toMatchObject({ costo_unitario: 110, flete_porcentaje: 10 });
@@ -74,19 +99,16 @@ describe('alta y cambios de insumos', () => {
 					.values({ insumo_id: insumo.id, nombre: 'Rollo', factor: 50 });
 				return { insumo, proveedor: await crearProveedorDePrueba(tx) };
 			});
-			const catalogo = await resolverCatalogos(tx, base.tipo, base.unidad);
 			await expect(
 				crearInsumoTx(
 					tx,
 					v.parse(InsumoSchema, { ...base, proveedor_id: String(otro.proveedor.id) }),
-					catalogo,
 					true
 				)
 			).rejects.toMatchObject({ status: 404 });
 			const copia = await crearInsumoTx(
 				tx,
 				v.parse(InsumoSchema, { ...base, copiar_de: String(otro.insumo.id) }),
-				catalogo,
 				true
 			);
 			expect(

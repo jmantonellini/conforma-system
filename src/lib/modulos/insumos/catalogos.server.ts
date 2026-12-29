@@ -1,4 +1,7 @@
+import { error } from '@sveltejs/kit';
 import { eq, ilike, or } from 'drizzle-orm';
+import { secuencial, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	categorias_insumos,
@@ -110,35 +113,52 @@ async function crearProveedorSiFalta(ejecutor: Ejecutor, nombre: string) {
 export async function resolverCatalogos(ejecutor: Ejecutor, tipo: string, unidad: string) {
 	const tipoId = Number(tipo);
 	const unidadId = Number(unidad);
-	const [tipoCatalogo, unidadCatalogo] = await Promise.all([
-		ejecutor
-			.select({ id: tipos_insumo.id, codigo: tipos_insumo.codigo, nombre: tipos_insumo.nombre })
-			.from(tipos_insumo)
-			.where(
-				tipoId > 0
-					? eq(tipos_insumo.id, tipoId)
-					: or(eq(tipos_insumo.codigo, tipo), ilike(tipos_insumo.nombre, tipo))
-			)
-			.limit(1),
-		ejecutor
-			.select({
-				id: unidades_medida.id,
-				codigo: unidades_medida.codigo,
-				nombre: unidades_medida.nombre
-			})
-			.from(unidades_medida)
-			.where(
-				unidadId > 0
-					? eq(unidades_medida.id, unidadId)
-					: or(eq(unidades_medida.codigo, unidad), ilike(unidades_medida.nombre, unidad))
-			)
-			.limit(1)
-	]);
+	const [tipoCatalogo, unidadCatalogo] = await secuencial(
+		() =>
+			ejecutor
+				.select({ id: tipos_insumo.id, codigo: tipos_insumo.codigo, nombre: tipos_insumo.nombre })
+				.from(tipos_insumo)
+				.where(
+					tipoId > 0
+						? eq(tipos_insumo.id, tipoId)
+						: or(eq(tipos_insumo.codigo, tipo), ilike(tipos_insumo.nombre, tipo))
+				)
+				.limit(1),
+		() =>
+			ejecutor
+				.select({
+					id: unidades_medida.id,
+					codigo: unidades_medida.codigo,
+					nombre: unidades_medida.nombre
+				})
+				.from(unidades_medida)
+				.where(
+					unidadId > 0
+						? eq(unidades_medida.id, unidadId)
+						: or(eq(unidades_medida.codigo, unidad), ilike(unidades_medida.nombre, unidad))
+				)
+				.limit(1)
+	);
 
 	const tipoResolvido = tipoCatalogo[0] ?? (await crearTipoInsumoSiFalta(ejecutor, tipo));
 	const unidadResolvida = unidadCatalogo[0] ?? (await crearUnidadMedidaSiFalta(ejecutor, unidad));
 
 	return { tipo_id: tipoResolvido?.id, unidad_id: unidadResolvida?.id };
+}
+
+const idElegido = (valor: string) => {
+	const id = Number(valor);
+	if (!valor.trim() || Number.isNaN(id)) return null;
+	if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+		error(400, 'Tipo o unidad inválidos');
+	}
+	return id;
+};
+
+export async function resolverCatalogosElegidos(tx: Tx, tipo: string, unidad: string) {
+	await exigirExistentes(tx, tipos_insumo, idElegido(tipo), 'Tipo no encontrado');
+	await exigirExistentes(tx, unidades_medida, idElegido(unidad), 'Unidad no encontrada');
+	return resolverCatalogos(tx, tipo, unidad);
 }
 
 export async function resolverImportacion(

@@ -3,6 +3,7 @@ import { envio_lineas, envios } from '#lib/server/db/schema/index.ts';
 import { completarPedidoSiCorresponde } from '#lib/modulos/fabricacion/completar.server.ts';
 import { fijarEntregaDelCliente } from './entrega.server';
 import { bloquearPedidoTx, validarContenidoEnvio } from './envios.server';
+import { activarOCrearTransportista } from './transportistas.server';
 
 type Despacho = {
 	pedido_id: number;
@@ -40,4 +41,18 @@ export async function despacharPedidoTx(tx: Tx, data: Despacho, usuarioId: numbe
 	}
 	await completarPedidoSiCorresponde(tx, data.pedido_id, usuarioId);
 	return validado;
+}
+
+export async function despacharConTransportistaTx(
+	tx: Tx,
+	data: Omit<Despacho, 'transportista_id'> & { transportista: string },
+	usuarioId: number
+) {
+	const transportista = await activarOCrearTransportista(tx, data.transportista);
+	const despacho = await despacharPedidoTx(
+		tx,
+		{ ...data, transportista_id: transportista.id },
+		usuarioId
+	);
+	return { ...despacho, transportistaCreado: transportista.creado };
 }

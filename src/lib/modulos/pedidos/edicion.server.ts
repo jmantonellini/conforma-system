@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray, ne } from 'drizzle-orm';
-import { db, type Tx } from '#lib/server/db/index.ts';
+import { db, secuencial, type Tx } from '#lib/server/db/index.ts';
 import {
 	estados,
 	lineas_pedido,
@@ -43,17 +43,19 @@ export const MOTIVO_LINEA_FIJA = {
 } as const;
 
 export async function bloqueosLineasPedido(pedidoId: number, ejecutor: Tx | typeof db = db) {
-	const [conOrden, conReserva] = await Promise.all([
-		ejecutor
-			.select({ id: lineas_pedido.id })
-			.from(lineas_pedido)
-			.where(and(eq(lineas_pedido.pedido_id, pedidoId), lineaTieneOrden(lineas_pedido.id))),
-		ejecutor
-			.select({ id: lineas_pedido.id })
-			.from(lineas_pedido)
-			.innerJoin(reservas_stock, eq(reservas_stock.linea_pedido_id, lineas_pedido.id))
-			.where(and(eq(lineas_pedido.pedido_id, pedidoId), ne(reservas_stock.estado, 'liberada')))
-	]);
+	const [conOrden, conReserva] = await secuencial(
+		() =>
+			ejecutor
+				.select({ id: lineas_pedido.id })
+				.from(lineas_pedido)
+				.where(and(eq(lineas_pedido.pedido_id, pedidoId), lineaTieneOrden(lineas_pedido.id))),
+		() =>
+			ejecutor
+				.select({ id: lineas_pedido.id })
+				.from(lineas_pedido)
+				.innerJoin(reservas_stock, eq(reservas_stock.linea_pedido_id, lineas_pedido.id))
+				.where(and(eq(lineas_pedido.pedido_id, pedidoId), ne(reservas_stock.estado, 'liberada')))
+	);
 	const bloqueos = new Map<number, string>();
 	for (const { id } of conReserva) bloqueos.set(id, MOTIVO_LINEA_FIJA.reserva);
 	for (const { id } of conOrden) bloqueos.set(id, MOTIVO_LINEA_FIJA.orden);

@@ -1,15 +1,16 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import type { Tx } from '#lib/server/db/index.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import {
 	comoEmpresa,
 	conDb,
 	crearEstado,
 	crearPedidoDePrueba
 } from '#lib/server/db/prueba-datos.ts';
-import type { EmpresaDePrueba } from '#lib/server/db/prueba.ts';
+import { conDatosConfirmados, type EmpresaDePrueba } from '#lib/server/db/prueba.ts';
 import { contactos, pagos, pedidos } from '#lib/server/db/schema/index.ts';
 import { cambiarTipoTrabajoTx, guardarEntregaTx } from './entrega.server';
+import { bloquearPedidoTx } from './envios.server';
 import {
 	editarDatosPedidoTx,
 	eliminarPedidoServicio,
@@ -59,8 +60,25 @@ describe('gestión del pedido', () => {
 			await tx.insert(pagos).values({ pedido_id: id, monto: 1, moneda: 'ARS', monto_aplicado: 1 });
 			await expect(eliminarPedidoServicio(tx, id)).rejects.toMatchObject({ status: 400 });
 			await tx.delete(pagos).where(eq(pagos.pedido_id, id));
-			await expect(eliminarPedidoServicio(tx, id)).resolves.toEqual([]);
+			await eliminarPedidoServicio(tx, id);
 			expect(await leer(tx, id)).toBeUndefined();
+		}));
+
+	it('espera a quien tiene el pedido antes de decidir si se puede borrar', () =>
+		conDatosConfirmados(async (empresa) => {
+			const { id } = await db.transaction((tx) => crear(tx, empresa));
+			let borrado: Promise<unknown> = Promise.resolve();
+			await db.transaction(async (tx) => {
+				await bloquearPedidoTx(tx, id);
+				await tx
+					.insert(pagos)
+					.values({ pedido_id: id, monto: 1, moneda: 'ARS', monto_aplicado: 1 });
+				borrado = db
+					.transaction((otra) => eliminarPedidoServicio(otra, id))
+					.catch((error: unknown) => error);
+				await new Promise((listo) => setTimeout(listo, 300));
+			});
+			expect(await borrado).toMatchObject({ status: 400 });
 		}));
 
 	it('guarda la entrega en el contacto solo con permiso', () =>

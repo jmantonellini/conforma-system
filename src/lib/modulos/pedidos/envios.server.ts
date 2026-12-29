@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
 import {
@@ -201,11 +201,13 @@ export async function entregarEnvio(ejecutor: Tx | typeof db, envioId: number) {
 		.from(envios)
 		.where(eq(envios.id, envioId))
 		.limit(1);
+	if (!envio) error(404, 'Envío no encontrado');
 
-	await ejecutor
+	const actualizados = await ejecutor
 		.update(envios)
 		.set({ estado: 'entregado', fecha_entrega: new Date() })
-		.where(eq(envios.id, envioId));
+		.where(and(eq(envios.id, envioId), ne(envios.estado, 'entregado')))
+		.returning({ id: envios.id });
 
-	return envio?.pedido_id;
+	return { pedidoId: envio.pedido_id, entregado: actualizados.length > 0 };
 }

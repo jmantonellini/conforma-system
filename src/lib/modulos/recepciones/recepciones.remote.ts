@@ -1,15 +1,9 @@
 import * as v from 'valibot';
-import { error } from '@sveltejs/kit';
 import { form, query } from '$app/server';
-import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { cotizaciones, pedidos, recepciones_pieza } from '#lib/server/db/schema/index.ts';
 import { tienePermiso, requireAlguno } from '#lib/server/auth/permissions.ts';
-import { registrarAuditoria } from '#lib/server/auditoria.ts';
-import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { parsearNumeroDecimal, redondearPrecio } from '#lib/utils/precios.ts';
-import { buscarRecepcion, recepcionDeEntidadTx } from './recepciones.server';
-import { aplicarFleteRecepcion } from './flete.server';
+import { buscarRecepcion, guardarRecepcionTx } from './recepciones.server';
 import {
 	getCotizacionById,
 	getHistorialCotizacion
@@ -67,16 +61,8 @@ export const guardarRecepcion = form(
 			''
 		)
 	}),
-	async ({
-		tipo,
-		entidad_id,
-		recepcion_id,
-		fecha_recepcion,
-		llego_por,
-		numero_guia,
-		estado_pieza,
-		flete_pagado
-	}) => {
+	async (data) => {
+		const { tipo, entidad_id } = data;
 		const user =
 			tipo === 'cotizacion'
 				? await requireAlguno([
@@ -84,87 +70,23 @@ export const guardarRecepcion = form(
 						['cotizaciones', 'create']
 					])
 				: await requireAlguno([['pedidos', 'edit']]);
-		const tabla = tipo === 'cotizacion' ? cotizaciones : pedidos;
-		const columna =
-			tipo === 'cotizacion' ? recepciones_pieza.cotizacion_id : recepciones_pieza.pedido_id;
 		const cargaFlete = await tienePermiso(
 			user,
 			tipo === 'cotizacion' ? 'cotizaciones' : 'pedidos',
 			'importes'
 		);
-		const valores = {
-			fecha_recepcion: fechaDesdeInput(fecha_recepcion),
-			llego_por: llego_por || null,
-			numero_guia: numero_guia || null,
-			estado_pieza,
-			...(cargaFlete && { flete_pagado: flete_pagado || null })
-		};
 
-		let flete = null as Awaited<ReturnType<typeof aplicarFleteRecepcion>>;
-		await db.transaction(async (tx) => {
-			const [entidad] = await tx
-				.select({ id: tabla.id })
-				.from(tabla)
-				.where(eq(tabla.id, entidad_id))
-				.for('update');
-			if (!entidad)
-				error(404, tipo === 'cotizacion' ? 'Cotización no encontrada' : 'Pedido no encontrado');
-
-			let fleteAnterior: number | null = null;
-			if (recepcion_id) {
-				const previa = await recepcionDeEntidadTx(tx, recepcion_id, columna, entidad_id);
-				fleteAnterior = previa.flete;
-				await tx
-					.update(recepciones_pieza)
-					.set(valores)
-					.where(eq(recepciones_pieza.id, recepcion_id));
-			} else {
-				const [existente] = await tx
-					.select({ id: recepciones_pieza.id })
-					.from(recepciones_pieza)
-					.where(eq(columna, entidad_id));
-				if (existente) error(409, 'La pieza ya tiene una recepción registrada');
-				await tx.insert(recepciones_pieza).values({
-					...valores,
-					[columna.name]: entidad_id,
-					recibido_por: user.id
-				});
-			}
-
-			const fleteNuevo = cargaFlete ? (flete_pagado ?? 0) : (fleteAnterior ?? 0);
-			if ((fleteAnterior ?? 0) !== fleteNuevo) {
-				flete = await aplicarFleteRecepcion(tx, { tipo, id: entidad_id }, fleteNuevo || null);
-				if (flete) {
-					const permiso =
-						flete.documento.tipo === 'pedido'
-							? await tienePermiso(user, 'pedidos', 'edit')
-							: (await tienePermiso(user, 'cotizaciones', 'edit')) ||
-								(await tienePermiso(user, 'cotizaciones', 'create'));
-					if (!permiso) error(403, 'No tenés permiso para sumar el flete al trabajo');
-					await registrarAuditoria(tx, {
-						entidad: flete.documento.tipo,
-						entidadId: flete.documento.id,
-						usuarioId: user.id,
-						accion: 'recepcion',
-						detalle: flete.detalle
-					});
-				}
-			}
-
-			await registrarAuditoria(tx, {
-				entidad: tipo,
-				entidadId: entidad_id,
+		const flete = await db.transaction((tx) =>
+			guardarRecepcionTx(tx, data, {
 				usuarioId: user.id,
-				accion: 'recepcion',
-				detalle: [
-					llego_por && `Llegó por ${llego_por}`,
-					numero_guia && `guía ${numero_guia}`,
-					estado_pieza
-				]
-					.filter(Boolean)
-					.join(' · ')
-			});
-		});
+				cargaFlete,
+				puedeSumarFlete: async (destino) =>
+					destino === 'pedido'
+						? tienePermiso(user, 'pedidos', 'edit')
+						: (await tienePermiso(user, 'cotizaciones', 'edit')) ||
+							(await tienePermiso(user, 'cotizaciones', 'create'))
+			})
+		);
 		if (tipo === 'cotizacion') getHistorialCotizacion(entidad_id).refresh();
 		else getHistorialPedido(entidad_id).refresh();
 		if (flete?.documento.tipo === 'pedido') {

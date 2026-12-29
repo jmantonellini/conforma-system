@@ -24,6 +24,7 @@ import {
 import { ocultar } from '#lib/server/auth/permissions.ts';
 import { saldoMovimientos } from '#lib/modulos/insumos/inventario.server.ts';
 import { palabrasBusqueda } from '#lib/utils/busqueda.ts';
+import { resolverCatalogosElegidos } from './catalogos.server';
 import { asignarProveedorHabitualTx, esProveedorHabitual } from './proveedores.server';
 import type * as v from 'valibot';
 import type { InsumoSchema, InsumoSchemaUpdate } from './insumos.schema';
@@ -279,8 +280,6 @@ async function exigirReferenciasInsumo(
 	);
 }
 
-type Catalogo = { tipo_id?: number; unidad_id?: number };
-
 function valoresInsumo(
 	data: v.InferOutput<typeof InsumoSchema> | v.InferOutput<typeof InsumoSchemaUpdate>
 ) {
@@ -297,10 +296,10 @@ function valoresInsumo(
 export async function crearInsumoTx(
 	tx: Tx,
 	data: v.InferOutput<typeof InsumoSchema>,
-	catalogo: Catalogo,
 	conImportes: boolean
 ) {
 	await exigirReferenciasInsumo(tx, data);
+	const catalogo = await resolverCatalogosElegidos(tx, data.tipo, data.unidad);
 	const [creado] = await tx
 		.insert(insumos)
 		.values({
@@ -335,11 +334,11 @@ export async function crearInsumoTx(
 export async function actualizarInsumoTx(
 	tx: Tx,
 	data: v.InferOutput<typeof InsumoSchemaUpdate>,
-	catalogo: Catalogo,
 	conImportes: boolean
 ) {
 	const id = Number(data.id);
 	await exigirReferenciasInsumo(tx, data);
+	const catalogo = await resolverCatalogosElegidos(tx, data.tipo, data.unidad);
 	await verificarUnidadDeGrupo({ id }, catalogo.unidad_id, tx);
 	const [insumo] = await tx
 		.update(insumos)

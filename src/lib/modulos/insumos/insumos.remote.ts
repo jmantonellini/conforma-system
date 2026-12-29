@@ -18,7 +18,6 @@ import {
 import {
 	categoriasInsumo,
 	proveedoresActivos,
-	resolverCatalogos,
 	tiposInsumo,
 	unidadesInsumo
 } from './catalogos.server';
@@ -164,11 +163,8 @@ export const getInsumoById = query(v.number(), async (id) => {
 export const crearInsumo = form(InsumoSchema, async (data) => {
 	await requirePermission('insumos', 'create');
 	const conImportes = await veImportesSesion('insumos');
-	const catalogo = await resolverCatalogos(db, data.tipo, data.unidad);
 	const marca = await marcaCanonica(data.marca);
-	const insumo = await db.transaction((tx) =>
-		crearInsumoTx(tx, { ...data, marca }, catalogo, conImportes)
-	);
+	const insumo = await db.transaction((tx) => crearInsumoTx(tx, { ...data, marca }, conImportes));
 	getInsumos({}).refresh();
 	getMarcasYVariantes().refresh();
 	return { success: true, insumo };
@@ -177,8 +173,7 @@ export const crearInsumo = form(InsumoSchema, async (data) => {
 export const actualizarInsumo = form(InsumoSchemaUpdate, async (data) => {
 	await requirePermission('insumos', 'edit');
 	const conImportes = await veImportesSesion('insumos');
-	const catalogo = await resolverCatalogos(db, data.tipo, data.unidad);
-	const insumo = await db.transaction((tx) => actualizarInsumoTx(tx, data, catalogo, conImportes));
+	const insumo = await db.transaction((tx) => actualizarInsumoTx(tx, data, conImportes));
 	getInsumos({}).refresh();
 	getMarcasYVariantes().refresh();
 	return { success: true, insumo };

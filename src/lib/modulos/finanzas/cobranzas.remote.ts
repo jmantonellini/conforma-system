@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
 import { condicionPeriodo, direction, ordenSegun } from '#lib/server/listados.ts';
 import { ORDEN_RECIBOS, TIPOS_MEDIO } from './tipos';
-import { and, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -19,7 +19,7 @@ import {
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
-import { MONEDAS, type Moneda } from '#lib/utils/moneda.ts';
+import { MONEDAS } from '#lib/utils/moneda.ts';
 import { redondearPrecio } from '#lib/utils/precios.ts';
 import { avisarPago } from '#lib/modulos/pedidos/avisos.server.ts';
 import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
@@ -29,11 +29,13 @@ import {
 	ENTREGAS,
 	esCreditoVenta,
 	facturasConSaldo,
-	imputadoFacturasRecibo,
 	pagadoDelPedido,
 	pedidoCobrable,
 	pedidosConSaldo,
 	pendientesDeClientes,
+	cuentasDeClientes,
+	imputadoRecibo,
+	pendientesPorCliente,
 	crearReciboTx,
 	darDeBajaSaldoTx,
 	imputarReciboTx,
@@ -147,11 +149,6 @@ const RecibosSchema = v.object({
 	exportar: v.optional(v.boolean()),
 	pagina: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 });
-
-const imputadoRecibo =
-	sql<number>`(coalesce((select sum(${ref(pagos.monto)}) from ${pagos} where ${ref(pagos.recibo_id)} = ${ref(recibos.id)}), 0) + ${imputadoFacturasRecibo(ref(recibos.id))})`.mapWith(
-		Number
-	);
 
 export const getRecibos = query(RecibosSchema, async (filtros) => {
 	const { busqueda, contacto_id, pagina } = filtros;
@@ -331,172 +328,14 @@ const CuentasCorrientesSchema = v.object({
 	antiguedad: v.optional(v.picklist(ANTIGUEDADES))
 });
 
-function recibosACuenta() {
-	return db
-		.select({
-			id: recibos.id,
-			contacto_id: recibos.contacto_id,
-			numero: recibos.numero,
-			fecha: recibos.fecha,
-			moneda: recibos.moneda,
-			total: recibos.total,
-			saldo: sql<number>`${recibos.total} - ${imputadoRecibo}`.mapWith(Number)
-		})
-		.from(recibos)
-		.where(and(eq(recibos.anulado, false), sql`${recibos.total} - ${imputadoRecibo} > 0.009`));
-}
-
 export const getPendientesClientes = query(CuentasCorrientesSchema, async (filtros) => {
 	await requirePermission('finanzas', 'view');
-	const filtrado = !!filtros.entrega || !!filtros.antiguedad;
-	const [pendientes, aCuenta] = await Promise.all([
-		pendientesDeClientes(filtros),
-		filtrado ? [] : recibosACuenta()
-	]);
-	const filas = [
-		...pendientes.map((p) => ({ ...p, saldo: p.credito ? -p.saldo : p.saldo })),
-		...aCuenta.map((r) => ({
-			clase: 'recibo' as const,
-			id: r.id,
-			contacto_id: r.contacto_id,
-			codigo: formatearRecibo(r.numero),
-			fecha: r.fecha,
-			moneda: r.moneda,
-			total: r.total,
-			saldo: -r.saldo,
-			credito: true,
-			entregado: false,
-			estado: 'A cuenta',
-			vencimiento: null,
-			fecha_prometida: null,
-			fecha_entrega: null
-		}))
-	];
-	const ids = [...new Set(filas.map((f) => f.contacto_id))];
-	if (!ids.length) return [];
-	const clientes = await db
-		.select({ id: contactos.id, razon_social: contactos.razon_social, cuit: contactos.cuit })
-		.from(contactos)
-		.where(
-			and(
-				inArray(contactos.id, ids),
-				filtros.busqueda ? ilike(contactos.razon_social, `%${filtros.busqueda}%`) : undefined
-			)
-		);
-	const porId = new Map(clientes.map((c) => [c.id, c]));
-	return filas
-		.filter((f) => porId.has(f.contacto_id))
-		.map((f) => {
-			const cliente = porId.get(f.contacto_id)!;
-			return { ...f, cliente: cliente.razon_social, cuit: cliente.cuit };
-		})
-		.sort((a, b) => a.cliente.localeCompare(b.cliente) || a.fecha.getTime() - b.fecha.getTime());
+	return pendientesPorCliente(filtros);
 });
 
 export const getCuentasCorrientes = query(CuentasCorrientesSchema, async (filtros) => {
 	await requirePermission('finanzas', 'view');
-	const filtrado = !!filtros.entrega || !!filtros.antiguedad;
-	const termino = filtros.busqueda ? `%${filtros.busqueda}%` : null;
-	const [pendientes, favor, rechazados, cartera] = await Promise.all([
-		pendientesDeClientes(filtros),
-		filtrado ? [] : recibosACuenta(),
-		filtrado
-			? []
-			: db
-					.select({
-						contacto_id: cheques.contacto_id,
-						moneda: cheques.moneda,
-						saldo: sql<number>`sum(${cheques.importe})`.mapWith(Number)
-					})
-					.from(cheques)
-					.where(and(eq(cheques.tipo, 'tercero'), eq(cheques.estado, 'rechazado')))
-					.groupBy(cheques.contacto_id, cheques.moneda),
-		db
-			.select({
-				contacto_id: cheques.contacto_id,
-				saldo: sql<number>`sum(${cheques.importe})`.mapWith(Number)
-			})
-			.from(cheques)
-			.where(
-				and(eq(cheques.tipo, 'tercero'), inArray(cheques.estado, ['en_cartera', 'depositado']))
-			)
-			.groupBy(cheques.contacto_id)
-	]);
-
-	type Fila = {
-		contacto_id: number;
-		deuda: Record<Moneda, number>;
-		a_favor: Record<Moneda, number>;
-		sin_entregar: Record<Moneda, number>;
-		rechazados: number;
-		pedidos: number;
-		facturas: number;
-		mas_antiguo: Date | null;
-		cheques: number;
-	};
-	const filas = new Map<number, Fila>();
-	const fila = (id: number) => {
-		if (!filas.has(id)) {
-			filas.set(id, {
-				contacto_id: id,
-				deuda: { USD: 0, ARS: 0 },
-				a_favor: { USD: 0, ARS: 0 },
-				sin_entregar: { USD: 0, ARS: 0 },
-				rechazados: 0,
-				pedidos: 0,
-				facturas: 0,
-				mas_antiguo: null,
-				cheques: 0
-			});
-		}
-		return filas.get(id)!;
-	};
-	for (const p of pendientes) {
-		const f = fila(p.contacto_id);
-		if (p.credito) {
-			f.a_favor[p.moneda] += p.saldo;
-			continue;
-		}
-		f.deuda[p.moneda] += p.saldo;
-		if (!p.entregado) f.sin_entregar[p.moneda] += p.saldo;
-		if (p.clase === 'pedido') f.pedidos += 1;
-		else f.facturas += 1;
-		if (!f.mas_antiguo || p.fecha < f.mas_antiguo) f.mas_antiguo = p.fecha;
-	}
-	for (const r of favor) fila(r.contacto_id).a_favor[r.moneda] += r.saldo;
-	for (const c of rechazados) if (c.contacto_id) fila(c.contacto_id).deuda[c.moneda] += c.saldo;
-	for (const c of rechazados) if (c.contacto_id) fila(c.contacto_id).rechazados += c.saldo;
-	for (const c of cartera) {
-		if (c.contacto_id && (!filtrado || filas.has(c.contacto_id))) {
-			fila(c.contacto_id).cheques = c.saldo;
-		}
-	}
-	const ids = [...filas.keys()];
-	const nombres = ids.length
-		? await db
-				.select({ id: contactos.id, razon_social: contactos.razon_social, cuit: contactos.cuit })
-				.from(contactos)
-				.where(
-					and(
-						inArray(contactos.id, ids),
-						termino ? ilike(contactos.razon_social, termino) : undefined
-					)
-				)
-		: [];
-	return nombres
-		.map((contacto) => {
-			const f = filas.get(contacto.id)!;
-			return {
-				...f,
-				cliente: contacto.razon_social,
-				cuit: contacto.cuit,
-				neto: {
-					USD: redondearPrecio(f.deuda.USD - f.a_favor.USD),
-					ARS: redondearPrecio(f.deuda.ARS - f.a_favor.ARS)
-				}
-			};
-		})
-		.sort((a, b) => b.neto.USD - a.neto.USD || b.neto.ARS - a.neto.ARS);
+	return cuentasDeClientes(filtros);
 });
 
 export const getCuentaCorriente = query(v.number(), async (contactoId) => {
