@@ -20,7 +20,7 @@ test('user listing remote query requires configuration permission', async ({ pag
 	await page.goto('/login');
 
 	const errorMessage = await page.evaluate(async () => {
-		const remoteModulePath = '/src/lib/remote/usuarios.remote.ts';
+		const remoteModulePath = '/src/lib/modulos/configuracion/usuarios.remote.ts';
 		const { getUsuarios } = await import(/* @vite-ignore */ remoteModulePath);
 		try {
 			await getUsuarios();

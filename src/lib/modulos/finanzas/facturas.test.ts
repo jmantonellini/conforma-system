@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularFactura, fechaArca, urlQrArca } from './facturas';
+import { calcularFactura, fechaArca, fechaDesdeArca, urlQrArca } from './facturas';
 
 describe('calcularFactura', () => {
 	it('desarma el precio final igual que Manager', () => {
@@ -88,5 +88,28 @@ describe('fechas y QR', () => {
 			tipoCodAut: 'E',
 			codAut: 76123456789012
 		});
+	});
+});
+
+describe('alícuotas especiales', () => {
+	it('desarma precios finales al 10,5 y 27 e informa la tasa cero', () => {
+		const t = calcularFactura(
+			[
+				{ cantidad: 1, precio_unitario: 110.5, alicuota: '10.5' },
+				{ cantidad: 1, precio_unitario: 127, alicuota: '27' },
+				{ cantidad: 1, precio_unitario: 40, alicuota: '0' }
+			],
+			true
+		);
+		expect(t.alicuotas).toEqual([
+			{ alicuota: '10.5', base: 100, iva: 10.5 },
+			{ alicuota: '27', base: 100, iva: 27 },
+			{ alicuota: '0', base: 40, iva: 0 }
+		]);
+		expect(t.total).toBe(277.5);
+	});
+
+	it('lee la fecha de ARCA sin correrla de día', () => {
+		expect(fechaArca(fechaDesdeArca('20261231'))).toBe('20261231');
 	});
 });

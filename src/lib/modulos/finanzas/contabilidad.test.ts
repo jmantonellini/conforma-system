@@ -8,6 +8,7 @@ import {
 	partidasMovimiento,
 	partidasPago,
 	partidasRecibo,
+	partidasRechazo,
 	partidasVenta,
 	sumasYSaldos,
 	type Asiento,
@@ -238,5 +239,45 @@ describe('orden del plan de cuentas', () => {
 			['000261', 1],
 			['000999', 0]
 		]);
+	});
+});
+
+describe('casos especiales de asientos', () => {
+	it('la nota de crédito de venta invierte los lados', () => {
+		const { renglones } = armarRenglones(
+			partidasVenta({ credito: true, total: 121, iva: 21 }, cuentas),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: 169, debe: 100, haber: 0 },
+			{ cuenta_id: 110, debe: 21, haber: 0 },
+			{ cuenta_id: 21, debe: 0, haber: 121 }
+		]);
+	});
+
+	it('un recibo de ajuste va entero a ajustes', () => {
+		const { renglones } = armarRenglones(
+			partidasRecibo(
+				{ total: 80, cambio: 1, ajuste: true, medios: [medio({ importe: 80 })] },
+				cuentas
+			),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: 174, debe: 80, haber: 0 },
+			{ cuenta_id: 21, debe: 0, haber: 80 }
+		]);
+	});
+
+	it('el cheque rechazado sale de la cartera y avisa si falta su cuenta', () => {
+		const { renglones, problemas } = armarRenglones(
+			partidasRechazo({ importe: 500, electronico: true }, cuentas),
+			cuentas
+		);
+		expect(renglones).toEqual([
+			{ cuenta_id: null, debe: 500, haber: 0, falta: 'Cheques rechazados' },
+			{ cuenta_id: 248, debe: 0, haber: 500 }
+		]);
+		expect(problemas).toEqual(['Falta la cuenta: Cheques rechazados']);
 	});
 });

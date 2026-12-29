@@ -13,7 +13,12 @@ import { eq, desc, count, sql } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
 import { fijarEntregaDelCliente } from './entrega.server';
-import { contenidoDeEnvios, describirContenido, validarContenidoEnvio } from './envios.server';
+import {
+	bloquearPedidoTx,
+	contenidoDeEnvios,
+	describirContenido,
+	validarContenidoEnvio
+} from './envios.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
 export const getTransportistas = query(async () => {
@@ -143,11 +148,7 @@ export const crearEnvio = form(EnvioSchema, async (data) => {
 	const user = await requirePermission('envios', 'edit');
 	const transportistaId = await transportistaPorNombre(data.transportista);
 	const resultado = await db.transaction(async (tx) => {
-		await tx
-			.select({ id: pedidos.id })
-			.from(pedidos)
-			.where(eq(pedidos.id, data.pedido_id))
-			.for('update');
+		await bloquearPedidoTx(tx, data.pedido_id);
 		const validado = await validarContenidoEnvio(tx, data.pedido_id, data.lineas);
 		await fijarEntregaDelCliente(tx, data.pedido_id);
 		const [envio] = await tx

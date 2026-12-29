@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	pedidos,
 	lineas_pedido,
@@ -658,6 +659,12 @@ export async function crearPedidoServicio(data: NuevoPedido, usuarioId: number) 
 		const credito = usaCredito ? Math.min(data.monto_credito_distribuidor, precioTotal) : 0;
 		const anticipo = data.anticipo ?? 0;
 
+		await exigirExistentes(
+			tx,
+			contactos,
+			[data.contacto_id, distribuidorId],
+			'Cliente no encontrado'
+		);
 		const numeroPedido = await siguienteNumero(tx, pedidos.numero_pedido, 'P');
 		const [pedido] = await tx
 			.insert(pedidos)

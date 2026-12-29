@@ -3,9 +3,12 @@ import { command, form, query, requested } from '$app/server';
 import { and, asc, count, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { contactos, proveedores, pedidos, estados } from '#lib/server/db/schema/index.ts';
-import { requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { requirePermission, tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { consultarCuitARCA } from '#lib/server/integraciones/arca-padron.ts';
-import { listarContactosCliente } from '#lib/modulos/contactos/contactos.server.ts';
+import {
+	listarContactosCliente,
+	sinCuentaComercial
+} from '#lib/modulos/contactos/contactos.server.ts';
 import { esCuitValido } from '#lib/utils/cuit.ts';
 import { MODALIDADES_ENTREGA } from '#lib/modulos/ventas/trabajo.ts';
 import { redirect, error } from '@sveltejs/kit';
@@ -233,15 +236,6 @@ const ContactoSchema = v.object({
 	...CamposEntregaContactoSchema
 });
 
-const ProveedorSchema = v.object({
-	contacto_id: v.pipe(v.string(), v.transform(Number), v.number()),
-	codigo: v.optional(v.string()),
-	contacto_nombre: v.optional(v.string()),
-	contacto_email: v.optional(v.string()),
-	contacto_telefono: v.optional(v.string()),
-	condiciones_pago: v.optional(v.string())
-});
-
 const ContactoUpdateSchema = v.object({
 	...ContactoBaseSchema,
 	rol: v.optional(v.picklist(['ninguno', 'cliente', 'distribuidor', 'proveedor']), 'ninguno'),
@@ -265,7 +259,6 @@ const ContactoUpdateSchema = v.object({
 	...CamposEntregaContactoSchema,
 	id: v.string()
 });
-const ProveedorUpdateSchema = v.object({ ...ProveedorSchema.entries, id: v.string() });
 
 const ImportarContactosSchema = v.pipe(
 	v.array(
@@ -335,9 +328,26 @@ export const obtenerContactos = query(
 				.offset((page - 1) * limit),
 			db.select({ total: count() }).from(contactos).where(where)
 		]);
-		return { data, total, totalPages: Math.ceil(total / limit), currentPage: page };
+		const user = await usuarioDeSesion();
+		const visible = Boolean(user) && (await tienePermiso(user!, 'contactos', 'importes'));
+		return {
+			data: sinCuentaComercial(data, visible),
+			total,
+			totalPages: Math.ceil(total / limit),
+			currentPage: page
+		};
 	}
 );
+
+async function veCuentaEnPedidos() {
+	const user = await usuarioDeSesion();
+	if (!user) return false;
+	return (
+		(await tienePermiso(user, 'contactos', 'importes')) ||
+		(await tienePermiso(user, 'pedidos', 'importes')) ||
+		(await tienePermiso(user, 'pedidos', 'create'))
+	);
+}
 
 export const obtenerContactosCliente = query(
 	v.object({
@@ -346,7 +356,11 @@ export const obtenerContactosCliente = query(
 		soloDistribuidores: v.optional(v.boolean(), false)
 	}),
 	async ({ search, limit, soloDistribuidores }) => {
-		return listarContactosCliente({ search, limit, soloDistribuidores });
+		const [resultado, visible] = await Promise.all([
+			listarContactosCliente({ search, limit, soloDistribuidores }),
+			veCuentaEnPedidos()
+		]);
+		return { ...resultado, data: sinCuentaComercial(resultado.data, visible) };
 	}
 );
 
@@ -370,6 +384,7 @@ export const obtenerProveedores = query(async () =>
 );
 
 export const crearContacto = form(ContactoSchema, async (data) => {
+	await requirePermission('contactos', 'create');
 	const {
 		rol,
 		es_distribuidor,
@@ -417,12 +432,6 @@ export const crearContacto = form(ContactoSchema, async (data) => {
 	obtenerContactos({}).refresh();
 	obtenerProveedores().refresh();
 	redirect(303, resolve('contactos'));
-});
-
-export const crearProveedor = form(ProveedorSchema, async (data) => {
-	const [proveedor] = await db.insert(proveedores).values(data).returning();
-	obtenerProveedores().refresh();
-	return proveedor;
 });
 
 export const importarContactos = command(ImportarContactosSchema, async (filas) => {
@@ -577,16 +586,6 @@ export const eliminarContacto = command(v.number(), async (id) => {
 	return { success: true };
 });
 
-export const actualizarProveedor = form(ProveedorUpdateSchema, async ({ id, ...data }) => {
-	const [proveedor] = await db
-		.update(proveedores)
-		.set({ ...data, updated_at: new Date() })
-		.where(eq(proveedores.id, Number(id)))
-		.returning();
-	obtenerProveedores().refresh();
-	return proveedor;
-});
-
 export const obtenerContactoPorId = query(v.number(), async (id) => {
 	const user = await requirePermission('contactos', 'view');
 	const [contacto] = await db.select().from(contactos).where(eq(contactos.id, id)).limit(1);
@@ -623,10 +622,4 @@ export const obtenerPedidosContacto = query(v.number(), async (contactoId) => {
 		.orderBy(sql`${pedidos.fecha_pedido} DESC`);
 	if (await tienePermiso(user, 'contactos', 'importes')) return pedidosContacto;
 	return pedidosContacto.map((pedido) => ({ ...pedido, precio_total: null }));
-});
-
-export const obtenerProveedorPorId = query(v.number(), async (id) => {
-	const [proveedor] = await db.select().from(proveedores).where(eq(proveedores.id, id)).limit(1);
-	if (!proveedor) error(404, 'Proveedor no encontrado');
-	return proveedor;
 });

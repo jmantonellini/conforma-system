@@ -8,7 +8,7 @@ import { tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { parsearNumeroDecimal, redondearPrecio } from '#lib/utils/precios.ts';
-import { buscarRecepcion } from './recepciones.server';
+import { buscarRecepcion, recepcionDeEntidadTx } from './recepciones.server';
 import { aplicarFleteRecepcion } from './flete.server';
 import {
 	getCotizacionById,
@@ -121,12 +121,7 @@ export const guardarRecepcion = form(
 
 			let fleteAnterior: number | null = null;
 			if (recepcion_id) {
-				const [previa] = await tx
-					.select({ flete: recepciones_pieza.flete_pagado })
-					.from(recepciones_pieza)
-					.where(eq(recepciones_pieza.id, recepcion_id))
-					.for('update');
-				if (!previa) error(404, 'Recepción no encontrada');
+				const previa = await recepcionDeEntidadTx(tx, recepcion_id, columna, entidad_id);
 				fleteAnterior = previa.flete;
 				await tx
 					.update(recepciones_pieza)

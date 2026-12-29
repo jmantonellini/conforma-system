@@ -1,5 +1,6 @@
 import { and, count, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
+import { ocultar } from '#lib/server/auth/permissions.ts';
 import { contactos } from '#lib/server/db/schema/index.ts';
 
 export async function listarContactosCliente({
@@ -34,3 +35,13 @@ export async function listarContactosCliente({
 	]);
 	return { data: datos, total };
 }
+
+export const sinCuentaComercial = <
+	T extends { saldo_disponible: number | null; porcentaje_compensacion: number | null }
+>(
+	filas: T[],
+	visible: boolean
+) =>
+	visible
+		? filas
+		: filas.map((fila) => ocultar(fila, ['saldo_disponible', 'porcentaje_compensacion']));

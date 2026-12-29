@@ -248,6 +248,7 @@ export async function bloquearPedidos(tx: Tx, contactoId: number, ids: number[])
 	for (const fila of filas) {
 		if (fila.contacto_id !== contactoId) error(400, `${fila.numero} es de otro cliente`);
 		if (fila.estado === PEDIDO_SLUG.CANCELADO) error(400, `${fila.numero} está cancelado`);
+		if (fila.historico) error(400, `${fila.numero} es histórico y no admite cobros`);
 		const saldo = redondearPrecio(
 			(fila.total ?? 0) - (fila.anticipo ?? 0) - (pagadoPor.get(fila.id) ?? 0)
 		);

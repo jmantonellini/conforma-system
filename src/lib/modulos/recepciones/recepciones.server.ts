@@ -1,5 +1,6 @@
-import { eq, or, type SQL } from 'drizzle-orm';
-import { db } from '#lib/server/db/index.ts';
+import { error } from '@sveltejs/kit';
+import { and, eq, or, type SQL } from 'drizzle-orm';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import { empleados, recepciones_pieza, usuarios } from '#lib/server/db/schema/index.ts';
 
 export type DuenoRecepcion = { cotizacionId?: number | null; pedidoId?: number | null };
@@ -31,4 +32,19 @@ export async function buscarRecepcion({ cotizacionId, pedidoId }: DuenoRecepcion
 	if (!recepcion) return null;
 	const { usuario, ...datos } = recepcion;
 	return { ...datos, recibido_por: datos.recibido_por ?? usuario };
+}
+
+export async function recepcionDeEntidadTx(
+	tx: Tx,
+	recepcionId: number,
+	columna: typeof recepciones_pieza.cotizacion_id | typeof recepciones_pieza.pedido_id,
+	entidadId: number
+) {
+	const [previa] = await tx
+		.select({ flete: recepciones_pieza.flete_pagado })
+		.from(recepciones_pieza)
+		.where(and(eq(recepciones_pieza.id, recepcionId), eq(columna, entidadId)))
+		.for('update');
+	if (!previa) error(404, 'Recepción no encontrada');
+	return previa;
 }

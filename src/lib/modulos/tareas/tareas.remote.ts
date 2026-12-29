@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import { and, asc, desc, eq, inArray, max, or, sql } from 'drizzle-orm';
 import { command, form, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import { empleados, tareas, tareasComentarios, usuarios } from '#lib/server/db/schema/index.ts';
 import { usuarioDeSesion, type UsuarioSesion } from '#lib/server/auth/permissions.ts';
 import { notificar } from '#lib/modulos/notificaciones/notificaciones.server.ts';
@@ -89,6 +90,8 @@ export const guardarTarea = form(TareaSchema, async ({ id, fecha_entrega, ...dat
 		asignado_a: datos.asignado_a ?? null,
 		fecha_entrega: fechaDe(fecha_entrega)
 	};
+
+	await exigirExistentes(db, empleados, valores.asignado_a, 'Empleado no encontrado');
 
 	let asignadoAnterior: number | null = null;
 	if (id) {

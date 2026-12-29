@@ -14,6 +14,7 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { form, command, requested } from '$app/server';
 import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	estados,
 	logs_cambios_estado,
@@ -23,7 +24,8 @@ import {
 	reservas_stock,
 	unidades_fabricacion,
 	lineas_pedido,
-	pedidos
+	pedidos,
+	empleados
 } from '#lib/server/db/schema/index.ts';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
@@ -135,6 +137,7 @@ export const crearOrdenFabricacion = form(CrearOrdenSchema, async (data) => {
 			error(400, 'La cantidad debe ser un entero mayor a cero');
 		}
 
+		await exigirExistentes(tx, empleados, data.asignado_a || null, 'Empleado no encontrado');
 		const [creada] = await tx
 			.insert(ordenes_fabricacion)
 			.values({

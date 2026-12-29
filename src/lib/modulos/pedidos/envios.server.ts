@@ -6,9 +6,19 @@ import {
 	estados,
 	lineas_pedido,
 	ordenes_fabricacion,
+	pedidos,
 	productos,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
+
+export async function bloquearPedidoTx(tx: Tx, pedidoId: number) {
+	const [pedido] = await tx
+		.select({ id: pedidos.id })
+		.from(pedidos)
+		.where(eq(pedidos.id, pedidoId))
+		.for('update');
+	if (!pedido) error(404, 'Pedido no encontrado');
+}
 
 export type ContenidoEnvio = { linea_pedido_id: number; descripcion: string; cantidad: number };
 

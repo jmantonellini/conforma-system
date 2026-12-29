@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, form, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	cotizaciones,
 	contactos,
@@ -11,7 +12,8 @@ import {
 	lineas_pedido,
 	pedido_insumos,
 	insumos,
-	unidadInsumo
+	unidadInsumo,
+	empleados
 } from '#lib/server/db/schema/index.ts';
 import { and, eq, isNull } from 'drizzle-orm';
 import {
@@ -164,6 +166,13 @@ export const crearCotizacion = form(CotizacionSchema, async (data) => {
 
 	const cotizacion = await db.transaction(async (tx) => {
 		const avanza = !!asignadaA && (await transicionPermitida(tx, ingresada.id, asignada.id));
+		await exigirExistentes(
+			tx,
+			contactos,
+			[data.contacto_id, data.contacto_distribuidor_id || null],
+			'Cliente no encontrado'
+		);
+		await exigirExistentes(tx, empleados, asignadaA, 'Empleado no encontrado');
 		const [creada] = await tx
 			.insert(cotizaciones)
 			.values({
@@ -213,6 +222,7 @@ export const asignarCotizacion = command(
 
 		const numero = await db.transaction(async (tx) => {
 			const cotizacion = await bloquearCotizacion(tx, cotizacion_id);
+			await exigirExistentes(tx, empleados, empleado_id, 'Empleado no encontrado');
 			const avanza =
 				cotizacion.estado_id !== asignada.id &&
 				(await transicionPermitida(tx, cotizacion.estado_id, asignada.id));

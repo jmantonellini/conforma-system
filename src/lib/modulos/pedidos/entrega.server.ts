@@ -11,6 +11,7 @@ import {
 } from '#lib/modulos/ventas/trabajo.ts';
 
 export const columnasEntrega = (tabla: typeof pedidos | typeof contactos) => ({
+	consumidor_final: tabla.entrega_consumidor_final,
 	transportista: tabla.entrega_transportista,
 	direccion: tabla.entrega_direccion,
 	localidad: tabla.entrega_localidad,
@@ -19,8 +20,7 @@ export const columnasEntrega = (tabla: typeof pedidos | typeof contactos) => ({
 	codigo_postal: tabla.entrega_codigo_postal,
 	recibe: tabla.entrega_recibe,
 	telefono: tabla.entrega_telefono,
-	indicaciones: tabla.entrega_indicaciones,
-	consumidor_final: tabla.entrega_consumidor_final
+	indicaciones: tabla.entrega_indicaciones
 });
 
 export const valoresEntrega = (entrega: Partial<DatosEntrega>) => ({

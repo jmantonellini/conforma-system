@@ -56,7 +56,7 @@ async function requirePermiso(
 	} catch (error) {
 		const permiteCrear = tipo === ENTIDAD_ADJUNTO.COTIZACION || tipo === ENTIDAD_ADJUNTO.PEDIDO;
 		if (!permiteCrear || accion !== ACCION_ADJUNTO.CREAR) throw error;
-		await requirePermission(tipo, ACCION_ADJUNTO.CREAR);
+		await requirePermission(ENTIDADES_ADJUNTO[tipo].modulo, ACCION_ADJUNTO.CREAR);
 	}
 }
 

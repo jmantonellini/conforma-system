@@ -37,3 +37,14 @@ describe('parsearTipoCambio', () => {
 		expect(parsearTipoCambio('')).toBeNull();
 	});
 });
+
+describe('redondeo entre monedas', () => {
+	it('redondea a centavos aun sin convertir', () => {
+		expect(convertirEntreMonedas(10.005, 'ARS', 'ARS', 1400)).toBe(10.01);
+		expect(aUsd(1000, { moneda: 'ARS', tipo_cambio: 1400 })).toBe(0.71);
+	});
+
+	it('rechaza un tipo de cambio negativo', () => {
+		expect(() => factorDesdeUsd({ moneda: 'ARS', tipo_cambio: -1 })).toThrow();
+	});
+});

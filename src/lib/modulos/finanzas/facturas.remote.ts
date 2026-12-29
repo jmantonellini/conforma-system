@@ -25,7 +25,7 @@ import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, urlQrArca } from './facturas';
-import { autorizarFactura } from './facturas.server';
+import { autorizarFactura, referenciasDeFacturaTx } from './facturas.server';
 import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
 import { ref } from './sql.server';
 import {
@@ -530,12 +530,18 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 
 	const fecha = fechaDesdeInput(data.fecha);
 	const tipo = tipoFactura(data.clase, letra);
-	const id = await db.transaction(async (tx) => {
+	const { id, pedidoId } = await db.transaction(async (tx) => {
 		const [cliente] = await tx
 			.select({ id: contactos.id })
 			.from(contactos)
 			.where(eq(contactos.id, data.contacto_id));
 		if (!cliente) error(404, 'Cliente no encontrado');
+		const referencias = await referenciasDeFacturaTx(tx, {
+			contacto_id: data.contacto_id,
+			pedido_id: data.pedido_id ?? asociada?.pedido_id ?? null,
+			pedidoAsociado: asociada?.pedido_id ?? null,
+			lineas: data.lineas
+		});
 		await tx
 			.update(contactos)
 			.set({ condicion_iva: data.condicion_iva })
@@ -553,7 +559,7 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 					? fechaDesdeInput(data.vencimiento_pago)
 					: null,
 				contacto_id: data.contacto_id,
-				pedido_id: data.pedido_id ?? asociada?.pedido_id ?? null,
+				pedido_id: referencias.pedido_id,
 				factura_asociada_id: asociada?.id ?? null,
 				receptor_razon_social: data.razon_social,
 				receptor_documento_tipo: data.documento_tipo,
@@ -582,14 +588,14 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 				precio_unitario: linea.precio_unitario,
 				alicuota: linea.alicuota,
 				importe: totales.lineas[i].importe,
-				linea_pedido_id: linea.linea_pedido_id ?? null
+				linea_pedido_id: referencias.lineas[i]
 			}))
 		);
-		return factura.id;
+		return { id: factura.id, pedidoId: referencias.pedido_id };
 	});
 
 	const resultado = await autorizarFactura(id, user.id);
-	await refrescar(id, data.pedido_id ?? asociada?.pedido_id ?? null, asociada?.id);
+	await refrescar(id, pedidoId, asociada?.id);
 	return { id, ...resultado };
 });
 

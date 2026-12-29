@@ -5,6 +5,7 @@ import { causaRaiz, iniciarMonitoreo } from '#lib/server/monitoreo/sentry.ts';
 import { accesoDe, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { comoAnonimo, conEmpresa } from '#lib/server/db/contexto.ts';
 import { resolverInquilino } from '#lib/server/inquilino.ts';
+import { remotaInvocada } from '#lib/server/remota.ts';
 import * as Sentry from '@sentry/sveltekit';
 import {
 	sequence,
@@ -71,19 +72,13 @@ function parsePgError(err: ErrorPostgres): { message: string; field?: string } {
 
 const REMOTAS_PUBLICAS = new Set(['login']);
 
-function remotaInvocada(url: URL) {
-	const prefijo = '/_app/remote/';
-	if (url.pathname.startsWith(prefijo)) return url.pathname.slice(prefijo.length);
-	return url.searchParams.get('/remote');
-}
-
 const RUTAS_SIN_REGISTRO = new Set(['/salud']);
 const REMOTAS_DE_SONDEO = new Set(['getNotificaciones']);
 
 const registrarRequest: Handle = async ({ event, resolve }) => {
 	if (RUTAS_SIN_REGISTRO.has(event.url.pathname)) return resolve(event);
 	const inicio = performance.now();
-	const remota = remotaInvocada(new URL(event.request.url))?.split('/').pop();
+	const remota = remotaInvocada(new URL(event.request.url));
 	if (remota) Sentry.setTag('remota', remota);
 	const usuario = await usuarioDeSesion().catch(() => null);
 	if (usuario) Sentry.setUser({ id: String(usuario.id), username: usuario.username });
@@ -133,7 +128,7 @@ const REMOTAS_SIN_SUSCRIPCION = new Set([
 ]);
 
 const exigirSuscripcion: Handle = async ({ event, resolve }) => {
-	const remota = remotaInvocada(new URL(event.request.url))?.split('/').pop();
+	const remota = remotaInvocada(new URL(event.request.url));
 	if (!remota || REMOTAS_SIN_SUSCRIPCION.has(remota)) return resolve(event);
 	const usuario = await usuarioDeSesion().catch(() => null);
 	if (!usuario || accesoDe(usuario).tipo !== 'bloqueada') return resolve(event);
@@ -149,11 +144,7 @@ const exigirSuscripcion: Handle = async ({ event, resolve }) => {
 
 const protegerYTraducirErrores: Handle = async ({ event, resolve }) => {
 	const remota = remotaInvocada(new URL(event.request.url));
-	if (
-		remota &&
-		!REMOTAS_PUBLICAS.has(remota.split('/').pop() ?? '') &&
-		!(await usuarioDeSesion())
-	) {
+	if (remota && !REMOTAS_PUBLICAS.has(remota) && !(await usuarioDeSesion())) {
 		return new Response(
 			JSON.stringify({
 				type: 'error',

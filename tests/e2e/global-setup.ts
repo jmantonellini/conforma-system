@@ -13,11 +13,13 @@ export default async function globalSetup() {
 		throw new Error('E2E tests may only connect to a loopback test database.');
 	}
 
-	const migration = spawnSync('pnpm', ['exec', 'drizzle-kit', 'migrate'], {
-		stdio: 'inherit',
-		env: { ...process.env, DATABASE_URL: connectionString }
-	});
-	if (migration.status !== 0) throw new Error('Could not migrate the E2E test database.');
+	for (const script of ['db:migrate', 'db:seed']) {
+		const resultado = spawnSync('pnpm', [script], {
+			stdio: 'inherit',
+			env: { ...process.env, DATABASE_URL: connectionString }
+		});
+		if (resultado.status !== 0) throw new Error(`Could not run ${script} on the E2E database.`);
+	}
 
 	const { Client } = await import('pg');
 	const bcrypt = await import('bcryptjs');
@@ -25,11 +27,11 @@ export default async function globalSetup() {
 	await client.connect();
 
 	try {
+		await client.query(
+			"SELECT set_config('app.empresa_id', (SELECT min(id) FROM empresas)::text, false)"
+		);
 		const { rows } = await client.query<{ id: number }>(
-			`INSERT INTO roles (nombre)
-			 VALUES ('admin')
-			 ON CONFLICT (nombre) DO UPDATE SET nombre = EXCLUDED.nombre
-			 RETURNING id`
+			`SELECT id FROM roles WHERE nombre = 'admin' AND empresa_id = empresa_actual()`
 		);
 		const adminRoleId = rows[0].id;
 		const passwordHash = await bcrypt.hash('e2e-test-password', 4);
@@ -41,11 +43,6 @@ export default async function globalSetup() {
 			 SET password_hash = EXCLUDED.password_hash, rol_id = EXCLUDED.rol_id, activo = true
 			 RETURNING id`,
 			[passwordHash, adminRoleId]
-		);
-		await client.query(
-			`INSERT INTO estados (flujo, nombre, slug, grupo, orden)
-			 VALUES ('cotizacion', 'Ingresada E2E', 'ingresada', 'ingresada', 0)
-			 ON CONFLICT (flujo, slug) DO NOTHING`
 		);
 		await client.query(
 			"DELETE FROM sesiones WHERE user_id = (SELECT id FROM usuarios WHERE username = 'e2e-admin')"
@@ -60,6 +57,9 @@ export default async function globalSetup() {
 			"DELETE FROM cotizaciones WHERE contacto_id IN (SELECT id FROM contactos WHERE razon_social LIKE 'E2E %')"
 		);
 		await client.query("DELETE FROM contactos WHERE razon_social LIKE 'E2E %'");
+		await client.query(
+			"INSERT INTO contactos (razon_social, es_cliente) VALUES ('E2E Cliente', true)"
+		);
 	} finally {
 		await client.end();
 	}

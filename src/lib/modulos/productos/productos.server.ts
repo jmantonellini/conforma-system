@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { db } from '#lib/server/db/index.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	productos,
 	adjuntos,
@@ -37,6 +38,7 @@ import {
 } from 'drizzle-orm';
 import { ocultar, requirePermission } from '#lib/server/auth/permissions.ts';
 import {
+	exigirComponentesTx,
 	parsearRecetaProducto,
 	sincronizarRecetaProducto,
 	validarComponentes
@@ -468,6 +470,35 @@ export async function getProductoConRecetaService(productoId: number) {
 	};
 }
 
+export async function exigirClasificacionTx(
+	tx: Pick<Tx, 'select'>,
+	data: {
+		categoria_id?: number | null;
+		tipo_vehiculo_id?: number | null;
+		tipo_uso_id?: number | null;
+		categoria_competencia_id?: number | null;
+		marca_id?: number | null;
+		modelo_id?: number | null;
+	}
+) {
+	await exigirExistentes(tx, categorias_productos, data.categoria_id, 'Categoría no encontrada');
+	await exigirExistentes(
+		tx,
+		tipos_vehiculo,
+		data.tipo_vehiculo_id,
+		'Tipo de vehículo no encontrado'
+	);
+	await exigirExistentes(tx, tipos_uso, data.tipo_uso_id, 'Tipo de uso no encontrado');
+	await exigirExistentes(
+		tx,
+		categorias_competencia,
+		data.categoria_competencia_id,
+		'Categoría de competencia no encontrada'
+	);
+	await exigirExistentes(tx, marcas, data.marca_id, 'Marca no encontrada');
+	await exigirExistentes(tx, modelos, data.modelo_id, 'Modelo no encontrado');
+}
+
 export async function crearProductoServicio(data: DatosProducto) {
 	await requirePermission('productos', 'create');
 	const { receta: recetaJson, codigo: codigoOriginal, atributos, ...productoData } = data;
@@ -475,6 +506,8 @@ export async function crearProductoServicio(data: DatosProducto) {
 	const codigo =
 		(codigoOriginal ?? '').trim() || (await generarCodigoProductoUnico(productoData.nombre));
 	const receta = parsearRecetaProducto(recetaJson);
+	await exigirClasificacionTx(db, productoData);
+	await exigirComponentesTx(db, receta);
 
 	const [producto] = await db
 		.insert(productos)
@@ -532,6 +565,7 @@ export async function actualizarProductoServicio(
 	const definiciones = await getAtributosCategoriaService(updateData.categoria_id);
 
 	const producto = await db.transaction(async (tx) => {
+		await exigirClasificacionTx(tx, updateData);
 		const [actualizado] = await tx
 			.update(productos)
 			.set({

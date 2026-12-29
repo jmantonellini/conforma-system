@@ -9,6 +9,7 @@ import { empleados, roles, usuarios } from '#lib/server/db/schema/index.ts';
 import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
 import { getEmpleados, getEmpleadosSinUsuario } from './empleados.remote';
 import { ActualizarUsuarioSchema, CrearUsuarioSchema } from './usuarios.schema';
+import { exigirReferenciasUsuarioTx, exigirUsuarioModificableTx } from './usuarios.server';
 
 export const getCurrentUser = query(usuarioDeSesion);
 
@@ -67,6 +68,10 @@ function refrescar() {
 export const crearUsuario = form(CrearUsuarioSchema, async (data) => {
 	await requirePermission('configuracion', 'edit');
 	const empleadoId = data.empleado_id || null;
+	await exigirReferenciasUsuarioTx(db, {
+		rol_id: data.rol_id || null,
+		empleado_id: empleadoId
+	});
 	await Promise.all([asegurarUsernameLibre(data.username), asegurarEmpleadoLibre(empleadoId)]);
 	await db.insert(usuarios).values({
 		username: data.username,
@@ -78,8 +83,13 @@ export const crearUsuario = form(CrearUsuarioSchema, async (data) => {
 });
 
 export const actualizarUsuario = form(ActualizarUsuarioSchema, async ({ id, ...data }) => {
-	await requirePermission('configuracion', 'edit');
+	const actual = await requirePermission('configuracion', 'edit');
 	const empleadoId = data.empleado_id || null;
+	await exigirUsuarioModificableTx(db, actual, id);
+	await exigirReferenciasUsuarioTx(db, {
+		rol_id: data.rol_id || null,
+		empleado_id: empleadoId
+	});
 	await Promise.all([
 		asegurarUsernameLibre(data.username, id),
 		asegurarEmpleadoLibre(empleadoId, id)
@@ -99,6 +109,7 @@ export const actualizarUsuario = form(ActualizarUsuarioSchema, async ({ id, ...d
 export const deleteUsuario = command(v.number(), async (id) => {
 	const actual = await requirePermission('configuracion', 'edit');
 	if (actual.id === id) error(400, 'No podés eliminar tu propio usuario');
+	await exigirUsuarioModificableTx(db, actual, id);
 	await db.delete(usuarios).where(eq(usuarios.id, id));
 	refrescar();
 });
@@ -117,6 +128,7 @@ export const vincularUsuarioEmpleado = command(
 	async ({ empleado_id, usuario_id }) => {
 		await requirePermission('configuracion', 'edit');
 		await db.transaction(async (tx) => {
+			await exigirReferenciasUsuarioTx(tx, { empleado_id });
 			await tx
 				.update(usuarios)
 				.set({ empleado_id: null })

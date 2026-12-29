@@ -12,11 +12,12 @@ import {
 	transiciones_estado,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
-import { asc, eq, getTableColumns, inArray } from 'drizzle-orm';
+import { asc, eq, getTableColumns } from 'drizzle-orm';
 import { espacioOcupado } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { listarEstados } from '#lib/server/estados.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { toSlug } from '#lib/utils/ids.ts';
+import { flujoDeTransicionTx } from './estados.server';
 
 const idSchema = v.object({ id: v.number() });
 
@@ -163,11 +164,9 @@ export const crearTransicionEstadoAdmin = command(
 		if (estado_origen_id === estado_destino_id) {
 			error(400, 'El estado de origen y destino deben ser distintos.');
 		}
-		const flujos = await db
-			.selectDistinct({ flujo: estados.flujo })
-			.from(estados)
-			.where(inArray(estados.id, [estado_origen_id, estado_destino_id]));
-		if (flujos.length !== 1) error(400, 'Los estados deben pertenecer al mismo flujo.');
+		const flujo = await db.transaction((tx) =>
+			flujoDeTransicionTx(tx, estado_origen_id, estado_destino_id)
+		);
 
 		const [transicion] = await db
 			.insert(transiciones_estado)
@@ -175,7 +174,7 @@ export const crearTransicionEstadoAdmin = command(
 			.onConflictDoNothing()
 			.returning();
 		if (!transicion) error(409, 'Esa transición ya existe.');
-		getTransicionesEstadoAdmin(flujos[0].flujo).refresh();
+		getTransicionesEstadoAdmin(flujo).refresh();
 		return transicion;
 	}
 );

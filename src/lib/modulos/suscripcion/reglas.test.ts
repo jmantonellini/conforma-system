@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { accesoSuscripcion, pagadoHastaTrasCobro, sumarMes } from './reglas';
+import {
+	accesoSuscripcion,
+	ESTADO_POR_MP,
+	pagadoHastaTrasCobro,
+	sumarDias,
+	sumarMes
+} from './reglas';
 
 const d = (texto: string) => new Date(`${texto}T12:00:00Z`);
 
@@ -68,5 +74,38 @@ describe('cobros', () => {
 		expect(
 			pagadoHastaTrasCobro({ prueba_hasta: null, pagado_hasta: d('2027-01-15') }, d('2026-12-15'))
 		).toEqual(d('2027-02-15'));
+	});
+});
+
+describe('bordes del acceso', () => {
+	const datos = {
+		facturacion: 'suscripcion' as const,
+		estado: 'activa' as const,
+		prueba_hasta: null,
+		pagado_hasta: d('2026-12-10')
+	};
+
+	it('el último instante cuenta como vigente y como gracia', () => {
+		expect(accesoSuscripcion(datos, d('2026-12-10')).tipo).toBe('vigente');
+		expect(accesoSuscripcion(datos, d('2026-12-17'))).toEqual({
+			tipo: 'gracia',
+			hasta: d('2026-12-10'),
+			bloqueaEl: sumarDias(d('2026-12-10'), 7)
+		});
+	});
+
+	it('sin estado de suscripción es libre', () => {
+		expect(accesoSuscripcion({ ...datos, estado: null })).toEqual({ tipo: 'libre' });
+	});
+
+	it('una suscripción cancelada conserva lo ya pagado', () => {
+		expect(accesoSuscripcion({ ...datos, estado: 'cancelada' }, d('2026-12-01')).tipo).toBe(
+			'vigente'
+		);
+	});
+
+	it('traduce las dos grafías de cancelado de Mercado Pago', () => {
+		expect([ESTADO_POR_MP.cancelled, ESTADO_POR_MP.canceled]).toEqual(['cancelada', 'cancelada']);
+		expect(ESTADO_POR_MP.authorized).toBe('activa');
 	});
 });

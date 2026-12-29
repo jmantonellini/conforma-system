@@ -6,6 +6,7 @@ import type { AnyColumn, SQL } from 'drizzle-orm';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	comprobante_compra_cuentas,
 	comprobantes_compra,
@@ -344,6 +345,7 @@ const netoDe = (data: DatosComprobante) =>
 	redondearPrecio(data.neto_gravado + data.no_gravado + data.exento);
 
 async function validarComprobante(data: DatosComprobante, id?: number) {
+	await exigirExistentes(db, proveedores, data.proveedor_id, 'Proveedor no encontrado');
 	const repetido =
 		data.numero !== undefined
 			? await db

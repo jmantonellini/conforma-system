@@ -2,7 +2,8 @@ import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, form, query, requested } from '$app/server';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { db } from '#lib/server/db/index.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	categorias_insumos,
 	contactos,
@@ -597,12 +598,26 @@ export const getInsumoById = query(v.number(), async (id) => {
 	};
 });
 
+async function exigirReferenciasInsumo(
+	tx: Pick<Tx, 'select'>,
+	data: { proveedor_id?: number | null; categoria_id?: number | null }
+) {
+	await exigirExistentes(tx, proveedores, data.proveedor_id || null, 'Proveedor no encontrado');
+	await exigirExistentes(
+		tx,
+		categorias_insumos,
+		data.categoria_id || null,
+		'Categoría no encontrada'
+	);
+}
+
 export const crearInsumo = form(InsumoSchema, async ({ copiar_de, ...data }) => {
 	await requirePermission('insumos', 'create');
 	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
 	const datos = { ...normalizarOpcionales(data), marca: await marcaCanonica(data.marca) };
 	const insumo = await db.transaction(async (tx) => {
+		await exigirReferenciasInsumo(tx, data);
 		const [creado] = await tx
 			.insert(insumos)
 			.values({
@@ -642,6 +657,7 @@ export const actualizarInsumo = form(InsumoSchemaUpdate, async ({ id, ...data })
 	await requirePermission('insumos', 'edit');
 	const conImportes = await veImportesSesion('insumos');
 	const catalogo = await resolverCatalogos(data.tipo, data.unidad);
+	await exigirReferenciasInsumo(db, data);
 	await verificarUnidadDeGrupo({ id: Number(id) }, catalogo.unidad_id);
 	const { flete_porcentaje: _flete, ...datos } = normalizarOpcionales(data);
 	const [insumo] = await db

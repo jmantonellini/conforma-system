@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	alicuotasCompra,
+	creditoFiscal,
 	lineaSicore,
 	lineasCompras,
 	lineasVentas,
@@ -104,5 +105,18 @@ describe('SICORE', () => {
 		expect(linea.slice(0, 12)).toBe('0603/12/2026');
 		expect(linea.slice(44, 52)).toBe('02170781');
 		expect(linea.slice(79, 93)).toBe('00000001149,70');
+	});
+});
+
+describe('crédito fiscal', () => {
+	it('solo lo dan los comprobantes que discriminan IVA', () => {
+		expect(creditoFiscal({ ...compra, iva_105: 50.5 })).toBe(2150.5);
+		expect(creditoFiscal({ ...compra, tipo: 'FC' })).toBe(0);
+	});
+
+	it('informa alícuota cero cuando hay neto sin IVA', () => {
+		expect(alicuotasCompra({ ...compra, iva_21: 0 })).toEqual([
+			{ alicuota: '0', base: 10000, iva: 0 }
+		]);
 	});
 });

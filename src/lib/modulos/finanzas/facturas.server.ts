@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '#lib/server/db/index.ts';
-import { factura_lineas, facturas, pedidos } from '#lib/server/db/schema/index.ts';
+import { factura_lineas, facturas, pedidos, lineas_pedido } from '#lib/server/db/schema/index.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
 import {
@@ -253,4 +253,41 @@ export async function autorizarFactura(
 			return { estado: 'pendiente', numero: null, mensaje };
 		}
 	});
+}
+
+export async function referenciasDeFacturaTx(
+	tx: Tx,
+	datos: {
+		contacto_id: number;
+		pedido_id: number | null;
+		pedidoAsociado: number | null;
+		lineas: { linea_pedido_id?: number | null }[];
+	}
+) {
+	let pedidoId = datos.pedido_id;
+	if (pedidoId !== null) {
+		const [pedido] = await tx
+			.select({ contacto_id: pedidos.contacto_id })
+			.from(pedidos)
+			.where(eq(pedidos.id, pedidoId));
+		if (!pedido) error(404, 'Pedido no encontrado');
+		const deOtroCliente = pedido.contacto_id !== null && pedido.contacto_id !== datos.contacto_id;
+		if (deOtroCliente && pedidoId !== datos.pedidoAsociado) pedidoId = null;
+	}
+	const propias = new Set(
+		pedidoId === null
+			? []
+			: (
+					await tx
+						.select({ id: lineas_pedido.id })
+						.from(lineas_pedido)
+						.where(eq(lineas_pedido.pedido_id, pedidoId))
+				).map((linea) => linea.id)
+	);
+	return {
+		pedido_id: pedidoId,
+		lineas: datos.lineas.map(({ linea_pedido_id }) =>
+			linea_pedido_id && propias.has(linea_pedido_id) ? linea_pedido_id : null
+		)
+	};
 }

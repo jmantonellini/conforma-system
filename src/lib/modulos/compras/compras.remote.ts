@@ -3,6 +3,7 @@ import { command, query } from '$app/server';
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import { coincideInsumo } from '#lib/modulos/insumos/insumos.server.ts';
 import {
 	comprobantes_compra,
@@ -19,7 +20,8 @@ import {
 	recepcion_compra_lineas,
 	recepciones_compra,
 	nombreInsumo,
-	unidadInsumo
+	unidadInsumo,
+	empleados
 } from '#lib/server/db/schema/index.ts';
 import {
 	ocultar,
@@ -328,6 +330,8 @@ export const guardarOrdenCompra = command(OrdenSchema, async (data) => {
 			};
 		});
 		const total = redondearPrecio(lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0));
+		await exigirExistentes(tx, proveedores, data.proveedor_id, 'Proveedor no encontrado');
+		await exigirExistentes(tx, empleados, data.responsable_id, 'Responsable no encontrado');
 		const cabecera = {
 			proveedor_id: data.proveedor_id,
 			fecha: fechaDesdeInput(data.fecha),
