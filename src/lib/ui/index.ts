@@ -29,6 +29,7 @@ export { default as BotonExportar } from './BotonExportar.svelte';
 export { default as SelectorVista } from './SelectorVista.svelte';
 export { default as TarjetaImagen } from './TarjetaImagen.svelte';
 export { default as GraficoColumnas } from './GraficoColumnas.svelte';
+export { default as Paginador } from './Paginador.svelte';
 export { default as CampoFecha } from './CampoFecha.svelte';
 export { default as EncabezadoPagina } from './EncabezadoPagina.svelte';
 export { default as TextoConEnlaces } from './TextoConEnlaces.svelte';

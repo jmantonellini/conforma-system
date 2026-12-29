@@ -171,40 +171,38 @@
 			{/each}
 		</section>
 
-		<Seccion titulo="Últimos movimientos">
+		<Seccion sinRelleno titulo="Últimos movimientos">
 			{#snippet acciones()}
 				<a class="btn btn-ghost btn-xs" href={resolve('finanzas/cobranzas')}>Ver recibos</a>
 			{/snippet}
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table data={movimientos} emptyMessage="Todavía no hay movimientos">
-					{#snippet header()}
-						<th>Fecha</th>
-						<th>Cuenta</th>
-						<th>Concepto</th>
-						<th class="text-right">Importe</th>
-					{/snippet}
-					{#snippet row(movimiento)}
-						<td class="whitespace-nowrap text-suave">
-							{formatearFecha(movimiento.fecha)}
-						</td>
-						<td>
-							<a
-								class="enlace-fila whitespace-nowrap"
-								href={resolve(`finanzas/cuentas/${movimiento.cuenta_id}`)}
-							>
-								{movimiento.cuenta}
-							</a>
-						</td>
-						<td>
-							<p class="max-w-md truncate">{movimiento.descripcion}</p>
-							<p class="secundario">{ETIQUETA_MOVIMIENTO[movimiento.tipo]}</p>
-						</td>
-						<td class={['numero font-medium', movimiento.importe < 0 && 'text-error']}>
-							{formatearMoneda(movimiento.importe, movimiento.moneda)}
-						</td>
-					{/snippet}
-				</Table>
-			</div>
+			<Table data={movimientos} emptyMessage="Todavía no hay movimientos">
+				{#snippet header()}
+					<th>Fecha</th>
+					<th>Cuenta</th>
+					<th>Concepto</th>
+					<th class="text-right">Importe</th>
+				{/snippet}
+				{#snippet row(movimiento)}
+					<td class="whitespace-nowrap text-suave">
+						{formatearFecha(movimiento.fecha)}
+					</td>
+					<td>
+						<a
+							class="enlace-fila whitespace-nowrap"
+							href={resolve(`finanzas/cuentas/${movimiento.cuenta_id}`)}
+						>
+							{movimiento.cuenta}
+						</a>
+					</td>
+					<td>
+						<p class="max-w-md truncate">{movimiento.descripcion}</p>
+						<p class="secundario">{ETIQUETA_MOVIMIENTO[movimiento.tipo]}</p>
+					</td>
+					<td class={['numero font-medium', movimiento.importe < 0 && 'text-error']}>
+						{formatearMoneda(movimiento.importe, movimiento.moneda)}
+					</td>
+				{/snippet}
+			</Table>
 		</Seccion>
 
 		{#if inactivas.length}

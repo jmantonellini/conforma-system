@@ -11,6 +11,7 @@
 		Icono,
 		Modal,
 		PageLayout,
+		Paginador,
 		Seccion,
 		Table,
 		deRuta,
@@ -283,27 +284,11 @@
 					{diario.total} asientos por {formatearMoneda(diario.debe, 'ARS')}
 				</span>
 				{#if diario.paginas > 1}
-					<div class="join">
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página anterior"
-							disabled={diario.pagina <= 1}
-							onclick={() => filtrar({ page: diario.pagina - 1 })}
-						>
-							<Icono nombre="izquierda" />
-						</button>
-						<span class="btn pointer-events-none join-item font-normal btn-sm">
-							{diario.pagina} / {diario.paginas}
-						</span>
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página siguiente"
-							disabled={diario.pagina >= diario.paginas}
-							onclick={() => filtrar({ page: diario.pagina + 1 })}
-						>
-							<Icono nombre="derecha" />
-						</button>
-					</div>
+					<Paginador
+						pagina={diario.pagina}
+						paginas={diario.paginas}
+						onCambio={(page) => filtrar({ page })}
+					/>
 				{/if}
 			</footer>
 		{:else if vista === 'mayor'}

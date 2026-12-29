@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
-	import { EncabezadoPagina, Can, FormFieldWrapper, Modal, PageLayout } from '#lib/ui/index.ts';
+	import {
+		EncabezadoPagina,
+		Can,
+		FormFieldWrapper,
+		Modal,
+		PageLayout,
+		Table
+	} from '#lib/ui/index.ts';
 	import { Stock } from '#lib/ui/icons/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
@@ -259,38 +266,24 @@
 		<div class="border-b border-base-300 px-4 py-3">
 			<h2 class="font-semibold">Movimientos recientes</h2>
 		</div>
-		<div class="overflow-x-auto">
-			<table class="table table-sm">
-				<thead>
-					<tr>
-						<th>Fecha</th>
-						<th>Movimiento</th>
-						<th>Producto</th>
-						<th>Origen</th>
-						<th>Destino</th>
-						<th class="text-right">Unidades</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each stock.historial as movimiento (movimiento.id)}
-						<tr>
-							<td>{movimiento.fecha ? formatearFecha(new Date(movimiento.fecha)) : '-'}</td>
-							<td>{ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}</td>
-							<td>{movimiento.producto_codigo} · {movimiento.producto_nombre}</td>
-							<td>{movimiento.origen || '—'}</td>
-							<td>{movimiento.destino || '—'}</td>
-							<td class="text-right">{movimiento.cantidad}</td>
-						</tr>
-					{:else}
-						<tr>
-							<td colspan="6" class="py-6 text-center text-sm text-suave">
-								Sin movimientos registrados.
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table data={stock.historial} emptyMessage="Sin movimientos registrados.">
+			{#snippet header()}
+				<th>Fecha</th>
+				<th>Movimiento</th>
+				<th>Producto</th>
+				<th>Origen</th>
+				<th>Destino</th>
+				<th class="text-right">Unidades</th>
+			{/snippet}
+			{#snippet row(movimiento)}
+				<td>{movimiento.fecha ? formatearFecha(new Date(movimiento.fecha)) : '-'}</td>
+				<td>{ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}</td>
+				<td>{movimiento.producto_codigo} · {movimiento.producto_nombre}</td>
+				<td>{movimiento.origen || '—'}</td>
+				<td>{movimiento.destino || '—'}</td>
+				<td class="text-right">{movimiento.cantidad}</td>
+			{/snippet}
+		</Table>
 	</section>
 </PageLayout>
 

@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import EncabezadoPagina from './EncabezadoPagina.svelte';
 	import Icono from './Icono.svelte';
+	import Paginador from './Paginador.svelte';
 	import PageLayout from './PageLayout.svelte';
 	import SelectorVista from './SelectorVista.svelte';
 	import Table from './Table.svelte';
@@ -150,27 +151,7 @@
 					<div class="flex flex-wrap items-center gap-x-4 gap-y-1">{@render resumen()}</div>
 				{/if}
 				{#if paginas > 1}
-					<div class="join">
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página anterior"
-							disabled={pagina <= 1}
-							onclick={() => filtrar({ page: pagina - 1 })}
-						>
-							<Icono nombre="izquierda" />
-						</button>
-						<span class="btn pointer-events-none join-item font-normal btn-sm">
-							{pagina} / {paginas}
-						</span>
-						<button
-							class="btn join-item btn-square btn-sm"
-							aria-label="Página siguiente"
-							disabled={pagina >= paginas}
-							onclick={() => filtrar({ page: pagina + 1 })}
-						>
-							<Icono nombre="derecha" />
-						</button>
-					</div>
+					<Paginador {pagina} {paginas} onCambio={(page) => filtrar({ page })} />
 				{/if}
 			</footer>
 		{/if}

@@ -6,12 +6,14 @@
 		descripcion,
 		acciones,
 		children,
+		sinRelleno = false,
 		class: clase = ''
 	}: {
 		titulo?: string;
 		descripcion?: string;
 		acciones?: Snippet;
 		children: Snippet;
+		sinRelleno?: boolean;
 		class?: string;
 	} = $props();
 </script>
@@ -28,5 +30,9 @@
 			{/if}
 		</header>
 	{/if}
-	{@render children()}
+	{#if sinRelleno}
+		<div class="-mx-seccion -mb-seccion">{@render children()}</div>
+	{:else}
+		{@render children()}
+	{/if}
 </section>

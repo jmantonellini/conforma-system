@@ -100,168 +100,155 @@
 		{/each}
 	</section>
 
-	<Seccion titulo="Pedidos con saldo">
-		<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-			<Table data={cuenta.pendientes} emptyMessage="No hay pedidos con saldo">
-				{#snippet header()}
-					<th>Pedido</th>
-					<th>Fecha</th>
-					<th>Estado</th>
-					<th class="text-right">Total</th>
-					<th class="text-right">Pagado</th>
-					<th class="text-right">Saldo</th>
-				{/snippet}
-				{#snippet row(pedido)}
-					<td>
-						<a class="enlace-fila font-mono" href={resolve(`pedidos/${pedido.id}`)}>
-							{pedido.numero}
-						</a>
-					</td>
-					<td class="text-suave">{formatearFecha(pedido.fecha)}</td>
-					<td>
-						<EstadoBadge class="badge-sm" estado={pedido.estado} />
-					</td>
-					<td class="numero">{formatearMoneda(pedido.total, pedido.moneda)}</td>
-					<td class="numero text-suave">{formatearMoneda(pedido.pagado, pedido.moneda)}</td>
-					<td class="numero font-medium">{formatearMoneda(pedido.saldo, pedido.moneda)}</td>
-				{/snippet}
-			</Table>
-		</div>
+	<Seccion sinRelleno titulo="Pedidos con saldo">
+		<Table data={cuenta.pendientes} emptyMessage="No hay pedidos con saldo">
+			{#snippet header()}
+				<th>Pedido</th>
+				<th>Fecha</th>
+				<th>Estado</th>
+				<th class="text-right">Total</th>
+				<th class="text-right">Pagado</th>
+				<th class="text-right">Saldo</th>
+			{/snippet}
+			{#snippet row(pedido)}
+				<td>
+					<a class="enlace-fila font-mono" href={resolve(`pedidos/${pedido.id}`)}>
+						{pedido.numero}
+					</a>
+				</td>
+				<td class="text-suave">{formatearFecha(pedido.fecha)}</td>
+				<td>
+					<EstadoBadge class="badge-sm" estado={pedido.estado} />
+				</td>
+				<td class="numero">{formatearMoneda(pedido.total, pedido.moneda)}</td>
+				<td class="numero text-suave">{formatearMoneda(pedido.pagado, pedido.moneda)}</td>
+				<td class="numero font-medium">{formatearMoneda(pedido.saldo, pedido.moneda)}</td>
+			{/snippet}
+		</Table>
 	</Seccion>
 
 	{#if cuenta.facturas.length || cuenta.creditos.length}
-		<Seccion titulo="Facturas con saldo">
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table
-					data={[...cuenta.facturas, ...cuenta.creditos]}
-					emptyMessage="Sin facturas con saldo"
-				>
-					{#snippet header()}
-						<th>Comprobante</th>
-						<th>Fecha</th>
-						<th>Vencimiento</th>
-						<th class="text-right">Total</th>
-						<th class="text-right">Saldo</th>
-					{/snippet}
-					{#snippet row(factura)}
-						<td>
-							<a class="enlace-fila font-mono" href={resolve(`finanzas/facturas/${factura.id}`)}>
-								{factura.codigo}
-							</a>
-						</td>
-						<td class="text-suave">{formatearFecha(factura.fecha)}</td>
-						<td class="text-suave">
-							{factura.vencimiento ? formatearFecha(factura.vencimiento) : ''}
-						</td>
-						<td class="numero">{formatearMoneda(factura.total, 'ARS')}</td>
-						<td class={['numero font-medium', factura.credito && 'text-success']}>
-							{formatearMoneda(factura.credito ? -factura.saldo : factura.saldo, 'ARS')}
-						</td>
-					{/snippet}
-				</Table>
-			</div>
-		</Seccion>
-	{/if}
-
-	<div class="grid items-start gap-pagina xl:grid-cols-2">
-		<Seccion titulo="Recibos">
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table data={cuenta.recibos} emptyMessage="Sin recibos">
-					{#snippet header()}
-						<th>Recibo</th>
-						<th>Fecha</th>
-						<th class="text-right">Total</th>
-						<th class="text-right">A cuenta</th>
-					{/snippet}
-					{#snippet row(recibo)}
-						<td>
-							<a class="enlace-fila font-mono" href={resolve(`finanzas/cobranzas/${recibo.id}`)}>
-								{recibo.codigo}
-							</a>
-							{#if recibo.ajuste}
-								<span class="badge badge-soft badge-xs">Ajuste</span>
-							{/if}
-							{#if recibo.anulado}
-								<span class="badge badge-soft badge-xs badge-error">Anulado</span>
-							{/if}
-						</td>
-						<td class="text-suave">{formatearFecha(recibo.fecha)}</td>
-						<td class={['numero', recibo.anulado && 'line-through opacity-50']}>
-							{formatearMoneda(recibo.total, recibo.moneda)}
-						</td>
-						<td class="numero text-success">
-							{recibo.disponible > 0 ? formatearMoneda(recibo.disponible, recibo.moneda) : ''}
-						</td>
-					{/snippet}
-				</Table>
-			</div>
-		</Seccion>
-
-		<Seccion titulo="Cheques del cliente">
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table data={cuenta.cheques} emptyMessage="Sin cheques en cartera ni rechazados">
-					{#snippet header()}
-						<th>Cheque</th>
-						<th>Cobro</th>
-						<th class="text-right">Importe</th>
-						<th>Estado</th>
-					{/snippet}
-					{#snippet row(cheque)}
-						<td>
-							{cheque.banco} · <span class="font-mono">{cheque.numero}</span>
-							{#if cheque.electronico}<span class="badge badge-soft badge-xs badge-info">
-									E-cheq
-								</span>{/if}
-						</td>
-						<td class="text-suave">{formatearFecha(cheque.fecha_pago)}</td>
-						<td class="numero">{formatearMoneda(cheque.importe, cheque.moneda)}</td>
-						<td>
-							<EstadoBadge class="badge-sm" estado={ESTADO_CHEQUE[cheque.estado]} />
-						</td>
-					{/snippet}
-				</Table>
-			</div>
-		</Seccion>
-	</div>
-
-	<Seccion titulo="Facturas">
-		{#snippet acciones()}
-			<Can modulo="finanzas" accion="create">
-				<a class="btn btn-sm" href={resolve(`finanzas/facturas/nueva?cliente=${id}`)}>+ Factura</a>
-			</Can>
-		{/snippet}
-		<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-			<Table data={facturas} emptyMessage="Sin facturas emitidas desde el sistema">
+		<Seccion sinRelleno titulo="Facturas con saldo">
+			<Table data={[...cuenta.facturas, ...cuenta.creditos]} emptyMessage="Sin facturas con saldo">
 				{#snippet header()}
 					<th>Comprobante</th>
 					<th>Fecha</th>
-					<th>Pedido</th>
+					<th>Vencimiento</th>
 					<th class="text-right">Total</th>
+					<th class="text-right">Saldo</th>
 				{/snippet}
 				{#snippet row(factura)}
 					<td>
 						<a class="enlace-fila font-mono" href={resolve(`finanzas/facturas/${factura.id}`)}>
 							{factura.codigo}
 						</a>
-						{#if factura.estado !== 'autorizada'}
-							<EstadoBadge class="badge-xs" estado={ESTADO_FACTURA[factura.estado]} />
-						{:else if factura.acreditado > 0}
-							<span class="badge badge-soft badge-xs">
-								NC {formatearMoneda(factura.acreditado, 'ARS')}
-							</span>
-						{/if}
 					</td>
 					<td class="text-suave">{formatearFecha(factura.fecha)}</td>
-					<td class="font-mono text-sm">{factura.pedido ?? ''}</td>
-					<td class={['numero', factura.estado !== 'autorizada' && 'opacity-50']}>
-						{formatearMoneda(
-							claseFactura(factura.tipo) === 'credito' ? -factura.total : factura.total,
-							'ARS'
-						)}
+					<td class="text-suave">
+						{factura.vencimiento ? formatearFecha(factura.vencimiento) : ''}
+					</td>
+					<td class="numero">{formatearMoneda(factura.total, 'ARS')}</td>
+					<td class={['numero font-medium', factura.credito && 'text-success']}>
+						{formatearMoneda(factura.credito ? -factura.saldo : factura.saldo, 'ARS')}
 					</td>
 				{/snippet}
 			</Table>
-		</div>
+		</Seccion>
+	{/if}
+
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
+		<Seccion sinRelleno titulo="Recibos">
+			<Table data={cuenta.recibos} emptyMessage="Sin recibos">
+				{#snippet header()}
+					<th>Recibo</th>
+					<th>Fecha</th>
+					<th class="text-right">Total</th>
+					<th class="text-right">A cuenta</th>
+				{/snippet}
+				{#snippet row(recibo)}
+					<td>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/cobranzas/${recibo.id}`)}>
+							{recibo.codigo}
+						</a>
+						{#if recibo.ajuste}
+							<span class="badge badge-soft badge-xs">Ajuste</span>
+						{/if}
+						{#if recibo.anulado}
+							<span class="badge badge-soft badge-xs badge-error">Anulado</span>
+						{/if}
+					</td>
+					<td class="text-suave">{formatearFecha(recibo.fecha)}</td>
+					<td class={['numero', recibo.anulado && 'line-through opacity-50']}>
+						{formatearMoneda(recibo.total, recibo.moneda)}
+					</td>
+					<td class="numero text-success">
+						{recibo.disponible > 0 ? formatearMoneda(recibo.disponible, recibo.moneda) : ''}
+					</td>
+				{/snippet}
+			</Table>
+		</Seccion>
+
+		<Seccion sinRelleno titulo="Cheques del cliente">
+			<Table data={cuenta.cheques} emptyMessage="Sin cheques en cartera ni rechazados">
+				{#snippet header()}
+					<th>Cheque</th>
+					<th>Cobro</th>
+					<th class="text-right">Importe</th>
+					<th>Estado</th>
+				{/snippet}
+				{#snippet row(cheque)}
+					<td>
+						{cheque.banco} · <span class="font-mono">{cheque.numero}</span>
+						{#if cheque.electronico}<span class="badge badge-soft badge-xs badge-info">
+								E-cheq
+							</span>{/if}
+					</td>
+					<td class="text-suave">{formatearFecha(cheque.fecha_pago)}</td>
+					<td class="numero">{formatearMoneda(cheque.importe, cheque.moneda)}</td>
+					<td>
+						<EstadoBadge class="badge-sm" estado={ESTADO_CHEQUE[cheque.estado]} />
+					</td>
+				{/snippet}
+			</Table>
+		</Seccion>
+	</div>
+
+	<Seccion sinRelleno titulo="Facturas">
+		{#snippet acciones()}
+			<Can modulo="finanzas" accion="create">
+				<a class="btn btn-sm" href={resolve(`finanzas/facturas/nueva?cliente=${id}`)}>+ Factura</a>
+			</Can>
+		{/snippet}
+		<Table data={facturas} emptyMessage="Sin facturas emitidas desde el sistema">
+			{#snippet header()}
+				<th>Comprobante</th>
+				<th>Fecha</th>
+				<th>Pedido</th>
+				<th class="text-right">Total</th>
+			{/snippet}
+			{#snippet row(factura)}
+				<td>
+					<a class="enlace-fila font-mono" href={resolve(`finanzas/facturas/${factura.id}`)}>
+						{factura.codigo}
+					</a>
+					{#if factura.estado !== 'autorizada'}
+						<EstadoBadge class="badge-xs" estado={ESTADO_FACTURA[factura.estado]} />
+					{:else if factura.acreditado > 0}
+						<span class="badge badge-soft badge-xs">
+							NC {formatearMoneda(factura.acreditado, 'ARS')}
+						</span>
+					{/if}
+				</td>
+				<td class="text-suave">{formatearFecha(factura.fecha)}</td>
+				<td class="font-mono text-sm">{factura.pedido ?? ''}</td>
+				<td class={['numero', factura.estado !== 'autorizada' && 'opacity-50']}>
+					{formatearMoneda(
+						claseFactura(factura.tipo) === 'credito' ? -factura.total : factura.total,
+						'ARS'
+					)}
+				</td>
+			{/snippet}
+		</Table>
 	</Seccion>
 </PageLayout>
 

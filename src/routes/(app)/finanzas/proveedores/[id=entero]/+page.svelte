@@ -186,90 +186,84 @@
 		</article>
 	</section>
 
-	<Seccion titulo="Comprobantes pendientes">
-		<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-			<Table data={cuenta.pendientes} emptyMessage="No hay comprobantes pendientes">
+	<Seccion sinRelleno titulo="Comprobantes pendientes">
+		<Table data={cuenta.pendientes} emptyMessage="No hay comprobantes pendientes">
+			{#snippet header()}
+				<th>Comprobante</th>
+				<th>Fecha</th>
+				<th>Vencimiento</th>
+				<th class="text-right">Total</th>
+				<th class="text-right">Saldo</th>
+			{/snippet}
+			{#snippet row(comprobante)}
+				<td>
+					<a class="enlace-fila font-mono" href={resolve(`finanzas/compras/${comprobante.id}`)}>
+						{comprobante.codigo}
+					</a>
+				</td>
+				<td class="text-suave">{formatearFecha(comprobante.fecha)}</td>
+				<td
+					class={comprobante.fecha_vencimiento && diasHasta(comprobante.fecha_vencimiento) < 0
+						? 'text-error'
+						: 'text-suave'}
+				>
+					{comprobante.fecha_vencimiento ? formatearFecha(comprobante.fecha_vencimiento) : ''}
+				</td>
+				<td class="numero">{formatearMoneda(comprobante.total, comprobante.moneda)}</td>
+				<td class="numero font-medium">
+					{esNotaCredito(comprobante.tipo) ? '−' : ''}{formatearMoneda(
+						comprobante.saldo,
+						comprobante.moneda
+					)}
+				</td>
+			{/snippet}
+		</Table>
+	</Seccion>
+
+	<div class="grid items-start gap-pagina xl:grid-cols-2">
+		<Seccion sinRelleno titulo="Últimos comprobantes">
+			<Table data={cuenta.comprobantes} emptyMessage="Sin comprobantes">
 				{#snippet header()}
 					<th>Comprobante</th>
 					<th>Fecha</th>
-					<th>Vencimiento</th>
 					<th class="text-right">Total</th>
-					<th class="text-right">Saldo</th>
 				{/snippet}
 				{#snippet row(comprobante)}
 					<td>
 						<a class="enlace-fila font-mono" href={resolve(`finanzas/compras/${comprobante.id}`)}>
 							{comprobante.codigo}
 						</a>
+						{#if comprobante.anulado}
+							<span class="badge badge-soft badge-xs badge-error">Anulado</span>
+						{/if}
 					</td>
 					<td class="text-suave">{formatearFecha(comprobante.fecha)}</td>
-					<td
-						class={comprobante.fecha_vencimiento && diasHasta(comprobante.fecha_vencimiento) < 0
-							? 'text-error'
-							: 'text-suave'}
-					>
-						{comprobante.fecha_vencimiento ? formatearFecha(comprobante.fecha_vencimiento) : ''}
-					</td>
 					<td class="numero">{formatearMoneda(comprobante.total, comprobante.moneda)}</td>
-					<td class="numero font-medium">
-						{esNotaCredito(comprobante.tipo) ? '−' : ''}{formatearMoneda(
-							comprobante.saldo,
-							comprobante.moneda
-						)}
+				{/snippet}
+			</Table>
+		</Seccion>
+		<Seccion sinRelleno titulo="Pagos">
+			<Table data={cuenta.pagos} emptyMessage="Sin pagos">
+				{#snippet header()}
+					<th>Orden</th>
+					<th>Fecha</th>
+					<th class="text-right">Total</th>
+				{/snippet}
+				{#snippet row(pago)}
+					<td>
+						<a class="enlace-fila font-mono" href={resolve(`finanzas/pagos/${pago.id}`)}>
+							{pago.codigo}
+						</a>
+						{#if pago.anulado}
+							<span class="badge badge-soft badge-xs badge-error">Anulada</span>
+						{/if}
+					</td>
+					<td class="text-suave">{formatearFecha(pago.fecha)}</td>
+					<td class={['numero', pago.anulado && 'line-through opacity-50']}>
+						{formatearMoneda(pago.total, pago.moneda)}
 					</td>
 				{/snippet}
 			</Table>
-		</div>
-	</Seccion>
-
-	<div class="grid items-start gap-pagina xl:grid-cols-2">
-		<Seccion titulo="Últimos comprobantes">
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table data={cuenta.comprobantes} emptyMessage="Sin comprobantes">
-					{#snippet header()}
-						<th>Comprobante</th>
-						<th>Fecha</th>
-						<th class="text-right">Total</th>
-					{/snippet}
-					{#snippet row(comprobante)}
-						<td>
-							<a class="enlace-fila font-mono" href={resolve(`finanzas/compras/${comprobante.id}`)}>
-								{comprobante.codigo}
-							</a>
-							{#if comprobante.anulado}
-								<span class="badge badge-soft badge-xs badge-error">Anulado</span>
-							{/if}
-						</td>
-						<td class="text-suave">{formatearFecha(comprobante.fecha)}</td>
-						<td class="numero">{formatearMoneda(comprobante.total, comprobante.moneda)}</td>
-					{/snippet}
-				</Table>
-			</div>
-		</Seccion>
-		<Seccion titulo="Pagos">
-			<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-				<Table data={cuenta.pagos} emptyMessage="Sin pagos">
-					{#snippet header()}
-						<th>Orden</th>
-						<th>Fecha</th>
-						<th class="text-right">Total</th>
-					{/snippet}
-					{#snippet row(pago)}
-						<td>
-							<a class="enlace-fila font-mono" href={resolve(`finanzas/pagos/${pago.id}`)}>
-								{pago.codigo}
-							</a>
-							{#if pago.anulado}
-								<span class="badge badge-soft badge-xs badge-error">Anulada</span>
-							{/if}
-						</td>
-						<td class="text-suave">{formatearFecha(pago.fecha)}</td>
-						<td class={['numero', pago.anulado && 'line-through opacity-50']}>
-							{formatearMoneda(pago.total, pago.moneda)}
-						</td>
-					{/snippet}
-				</Table>
-			</div>
 		</Seccion>
 	</div>
 </PageLayout>

@@ -53,15 +53,13 @@
 			</td>
 		{/each}
 	{/snippet}
-	<Seccion titulo={datos.titulo}>
-		<div class="-mx-4 -mb-4 sm:-mx-5 sm:-mb-5">
-			<Table
-				data={datos.filas}
-				header={encabezado}
-				row={fila}
-				emptyMessage={datos.vacio ?? 'Sin datos en este período'}
-			/>
-		</div>
+	<Seccion sinRelleno titulo={datos.titulo}>
+		<Table
+			data={datos.filas}
+			header={encabezado}
+			row={fila}
+			emptyMessage={datos.vacio ?? 'Sin datos en este período'}
+		/>
 	</Seccion>
 {/snippet}
 
