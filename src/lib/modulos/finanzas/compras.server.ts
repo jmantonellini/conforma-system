@@ -68,6 +68,24 @@ export const saldoComprobante =
 		Number
 	);
 
+export async function anularComprobanteTx(tx: Tx, id: number) {
+	const [bloqueado] = await tx
+		.select({ id: comprobantes_compra.id })
+		.from(comprobantes_compra)
+		.where(eq(comprobantes_compra.id, id))
+		.for('update');
+	if (!bloqueado) error(404, 'Comprobante no encontrado');
+	const [comprobante] = await tx
+		.select({ proveedor_id: comprobantes_compra.proveedor_id, imputado: imputadoComprobante })
+		.from(comprobantes_compra)
+		.where(eq(comprobantes_compra.id, id));
+	if (comprobante.imputado > 0) {
+		error(400, 'El comprobante tiene pagos: anulá primero las órdenes de pago');
+	}
+	await tx.update(comprobantes_compra).set({ anulado: true }).where(eq(comprobantes_compra.id, id));
+	return comprobante.proveedor_id;
+}
+
 export const esCredito = sql<boolean>`${comprobantes_compra.tipo} like 'NC%'`;
 
 export const comprobanteVigente = eq(comprobantes_compra.anulado, false);

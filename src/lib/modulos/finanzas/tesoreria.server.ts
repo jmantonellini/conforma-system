@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { cheques, cuentas_fondos, movimientos_fondos } from '#lib/server/db/schema/index.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
@@ -97,6 +97,23 @@ export async function chequeBloqueado(tx: Tx, chequeId: number) {
 
 export const describirCheque = (cheque: { banco: string; numero: string; electronico: boolean }) =>
 	`${cheque.electronico ? 'E-cheq' : 'Cheque'} ${cheque.banco} N° ${cheque.numero}`;
+
+export async function chequesEnCarteraTx(tx: Tx, ids: number[], moneda: Moneda) {
+	if (!ids.length) return [];
+	if (new Set(ids).size !== ids.length) error(400, 'Hay un cheque repetido');
+	const cartera = await tx
+		.select()
+		.from(cheques)
+		.where(and(inArray(cheques.id, ids), eq(cheques.tipo, 'tercero')))
+		.for('update');
+	for (const cheque of cartera) {
+		if (cheque.estado !== 'en_cartera')
+			error(400, `${describirCheque(cheque)} ya no está en cartera`);
+		if (cheque.moneda !== moneda) error(400, `${describirCheque(cheque)} es en otra moneda`);
+	}
+	if (cartera.length !== ids.length) error(400, 'Hay un cheque que no existe');
+	return cartera;
+}
 
 export async function conciliarMovimientoTx(
 	tx: Tx,

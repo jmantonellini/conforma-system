@@ -1,6 +1,6 @@
 import { DB_NAME } from '$app/env/private';
 import { sql } from 'drizzle-orm';
-import { conEmpresa } from './contexto';
+import { comoSistema, conEmpresa } from './contexto';
 import { db, type Tx } from './index';
 import {
 	contactos,
@@ -100,12 +100,40 @@ export async function crearProveedorDePrueba(tx: Tx) {
 	);
 }
 
-export async function conBaseDePrueba(
-	probar: (contexto: { tx: Tx; empresa: EmpresaDePrueba; ajena: EmpresaDePrueba }) => Promise<void>
-) {
+function exigirBaseDePrueba() {
 	if (!DB_NAME?.toLowerCase().includes('test')) {
 		throw new Error('Los tests con base solo corren sobre TEST_DATABASE_URL');
 	}
+}
+
+async function borrarEmpresaDePrueba(empresaId: number) {
+	await db.transaction(async (tx) => {
+		await tx.execute(sql`set local session_replication_role = replica`);
+		const { rows } = await tx.execute<{ tabla: string }>(sql`
+			select table_name as tabla from information_schema.columns
+			join information_schema.tables using (table_schema, table_name)
+			where table_schema = 'public' and column_name = 'empresa_id' and table_type = 'BASE TABLE'`);
+		for (const { tabla } of rows) {
+			await tx.execute(sql`delete from ${sql.identifier(tabla)} where empresa_id = ${empresaId}`);
+		}
+		await tx.execute(sql`delete from empresas where id = ${empresaId}`);
+	});
+}
+
+export async function conDatosConfirmados(probar: (empresa: EmpresaDePrueba) => Promise<void>) {
+	exigirBaseDePrueba();
+	const empresa = await comoSistema(() => db.transaction((tx) => crearEmpresaDePrueba(tx)));
+	try {
+		await conEmpresa(empresa.id, () => probar(empresa));
+	} finally {
+		await comoSistema(() => borrarEmpresaDePrueba(empresa.id));
+	}
+}
+
+export async function conBaseDePrueba(
+	probar: (contexto: { tx: Tx; empresa: EmpresaDePrueba; ajena: EmpresaDePrueba }) => Promise<void>
+) {
+	exigirBaseDePrueba();
 	try {
 		await db.transaction(async (tx) => {
 			const ajena = await crearEmpresaDePrueba(tx);

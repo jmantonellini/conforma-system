@@ -679,7 +679,7 @@ export async function crearPedidoServicio(data: NuevoPedido, usuarioId: number) 
 				),
 				fecha_pedido: new Date(),
 				fecha_entrega_prometida: data.fecha_entrega_prometida
-					? new Date(data.fecha_entrega_prometida)
+					? fechaDesdeInput(data.fecha_entrega_prometida)
 					: null,
 				estado_id: estadoInicial.id,
 				precio_total: precioTotal,

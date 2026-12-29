@@ -2,7 +2,7 @@ import { direction } from '#lib/server/listados.ts';
 import { listarFacturas } from './facturas-listado.server';
 import { error } from '@sveltejs/kit';
 import { command, query } from '$app/server';
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { db } from '#lib/server/db/index.ts';
 import {
@@ -23,9 +23,15 @@ import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
 import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
-import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
+import { redondearPrecio } from '#lib/utils/precios.ts';
 import { calcularFactura, urlQrArca } from './facturas';
-import { autorizarFactura, referenciasDeFacturaTx } from './facturas.server';
+import {
+	acreditableDe,
+	autorizarFactura,
+	eliminarSinCae,
+	exigirAcreditable,
+	referenciasDeFacturaTx
+} from './facturas.server';
 import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
 import { ref } from './sql.server';
 import {
@@ -507,25 +513,7 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 	const totales = calcularFactura(data.lineas, data.precios_con_iva);
 	if (totales.total <= 0) error(400, 'El total debe ser mayor a cero');
 	if (asociada && data.clase === 'credito') {
-		const [{ acreditado }] = await db
-			.select({
-				acreditado: sql<number>`coalesce(sum(${facturas.total}), 0)`.mapWith(Number)
-			})
-			.from(facturas)
-			.where(
-				and(
-					eq(facturas.factura_asociada_id, asociada.id),
-					inArray(facturas.tipo, ['NCA', 'NCB']),
-					eq(facturas.estado, 'autorizada')
-				)
-			);
-		const disponible = redondearPrecio(asociada.total - acreditado);
-		if (totales.total > disponible + 0.009) {
-			error(
-				400,
-				`La nota de crédito supera lo que queda de la factura (${formatearMoneda(disponible, 'ARS')})`
-			);
-		}
+		exigirAcreditable(totales.total, await acreditableDe(db, asociada));
 	}
 
 	const fecha = fechaDesdeInput(data.fecha);
@@ -613,16 +601,8 @@ export const reintentarFactura = command(v.number(), async (id) => {
 
 export const eliminarFactura = command(v.number(), async (id) => {
 	await requirePermission('finanzas', 'delete');
-	const [factura] = await db
-		.select({ estado: facturas.estado, pedido_id: facturas.pedido_id })
-		.from(facturas)
-		.where(eq(facturas.id, id));
-	if (!factura) error(404, 'Factura no encontrada');
-	if (factura.estado === 'autorizada') {
-		error(400, 'Una factura autorizada no se borra: se anula con una nota de crédito');
-	}
-	await db.delete(facturas).where(and(eq(facturas.id, id), ne(facturas.estado, 'autorizada')));
-	if (factura.pedido_id) await getFacturasDePedido(factura.pedido_id).refresh();
+	const pedidoId = await db.transaction((tx) => eliminarSinCae(tx, id));
+	if (pedidoId) await getFacturasDePedido(pedidoId).refresh();
 });
 
 export const getPedidosVinculables = query(v.number(), async (facturaId) => {

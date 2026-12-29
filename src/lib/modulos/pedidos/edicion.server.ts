@@ -15,6 +15,7 @@ import {
 	type LineaComercialEntrada
 } from '#lib/modulos/ventas/lineas.server.ts';
 import { factorDesdeUsd } from '#lib/utils/moneda.ts';
+import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { formatearMoneda, margenDeLinea, redondearPrecio } from '#lib/utils/precios.ts';
 import { LineaPedidoSchema } from './pedidos.server';
 import { lineaTieneOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
@@ -254,7 +255,9 @@ export async function editarPedidoServicio(data: EdicionPedido, usuarioId: numbe
 		const total = redondearPrecio(data.precio_total);
 		const anticipo = redondearPrecio(data.anticipo ?? 0);
 		const observaciones = data.observaciones?.trim() || null;
-		const entrega = data.fecha_entrega_prometida ? new Date(data.fecha_entrega_prometida) : null;
+		const entrega = data.fecha_entrega_prometida
+			? fechaDesdeInput(data.fecha_entrega_prometida)
+			: null;
 		await tx
 			.update(pedidos)
 			.set({

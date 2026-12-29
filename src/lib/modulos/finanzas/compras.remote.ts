@@ -25,6 +25,7 @@ import { fechaDesdeInput, formatearFecha } from '#lib/utils/fechas.ts';
 import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { esCuitValido } from '#lib/utils/cuit.ts';
 import {
+	anularComprobanteTx,
 	categoriaDeCuentasTx,
 	esCredito,
 	guardarImputacionesTx,
@@ -519,23 +520,8 @@ export const editarComprobante = command(EdicionSchema, async ({ id, ...data }) 
 
 export const anularComprobante = command(v.number(), async (id) => {
 	await requirePermission('finanzas', 'delete');
-	const [comprobante] = await db
-		.select({
-			id: comprobantes_compra.id,
-			proveedor_id: comprobantes_compra.proveedor_id,
-			imputado: imputadoComprobante
-		})
-		.from(comprobantes_compra)
-		.where(eq(comprobantes_compra.id, id));
-	if (!comprobante) error(404, 'Comprobante no encontrado');
-	if (comprobante.imputado > 0) {
-		error(400, 'El comprobante tiene pagos: anulá primero las órdenes de pago');
-	}
-	await db.update(comprobantes_compra).set({ anulado: true }).where(eq(comprobantes_compra.id, id));
-	await Promise.all([
-		getComprobante(id).refresh(),
-		getCuentaProveedor(comprobante.proveedor_id).refresh()
-	]);
+	const proveedorId = await db.transaction((tx) => anularComprobanteTx(tx, id));
+	await Promise.all([getComprobante(id).refresh(), getCuentaProveedor(proveedorId).refresh()]);
 });
 
 const columnasComprobante = {

@@ -28,7 +28,12 @@ import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
 import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
 import { imputadoComprobante } from './compras.server';
 import { baseSinIva, calcularRetencionGanancias, type Regimen } from './retenciones';
-import { cuentaActiva, describirCheque, registrarMovimientoTx } from './tesoreria.server';
+import {
+	chequesEnCarteraTx,
+	cuentaActiva,
+	describirCheque,
+	registrarMovimientoTx
+} from './tesoreria.server';
 import { getComprobantesPendientes, getCuentaProveedor } from './compras.remote';
 import {
 	getCuentas,
@@ -251,19 +256,7 @@ export const crearOrdenPago = command(OrdenSchema, async (data) => {
 		const chequesTerceros = data.medios.flatMap((m) =>
 			m.tipo === 'cheque_tercero' ? [m.cheque_id] : []
 		);
-		const cartera = chequesTerceros.length
-			? await tx
-					.select()
-					.from(cheques)
-					.where(and(inArray(cheques.id, chequesTerceros), eq(cheques.tipo, 'tercero')))
-					.for('update')
-			: [];
-		for (const cheque of cartera) {
-			if (cheque.estado !== 'en_cartera')
-				error(400, `${describirCheque(cheque)} ya no está en cartera`);
-			if (cheque.moneda !== data.moneda) error(400, `${describirCheque(cheque)} es en otra moneda`);
-		}
-		if (cartera.length !== new Set(chequesTerceros).size) error(400, 'Hay un cheque que no existe');
+		const cartera = await chequesEnCarteraTx(tx, chequesTerceros, data.moneda);
 		const importeMedio = (m: (typeof data.medios)[number]) =>
 			m.tipo === 'cheque_tercero' ? cartera.find((c) => c.id === m.cheque_id)!.importe : m.importe;
 		const pagado = redondearPrecio(data.medios.reduce((s, m) => s + importeMedio(m), 0));
