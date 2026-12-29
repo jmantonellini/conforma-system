@@ -16,6 +16,21 @@ jobs:
   verificar:
     name: Verificar
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: conforma_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/conforma_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/conforma_test
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -26,6 +41,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec vitest run --project server
+      - run: pnpm db:migrate && pnpm db:seed
+      - run: pnpm test:db
+      - run: pnpm db:aislamiento
 
   construir:
     name: Construir imagen

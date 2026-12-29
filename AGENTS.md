@@ -32,7 +32,8 @@ After completing the code, ask the user if they want a playground link. Only cal
 
 ## Estructura
 
-- `src/lib/modulos/<modulo>/`: un módulo de negocio (contactos, cotizaciones, pedidos, fabricacion, productos, insumos, stock, tareas, configuracion, auth, adjuntos, ventas, inicio, notificaciones, reportes). Contiene sus `*.remote.ts`, esquemas valibot (`*.schema.ts`), lógica de servidor (`*.server.ts`), tipos (`tipos.ts`) y `componentes/`.
+- `src/lib/modulos/<modulo>/`: un módulo de negocio (contactos, cotizaciones, pedidos, fabricacion, productos, insumos, entregas, stock, tareas, configuracion, auth, adjuntos, ventas, inicio, notificaciones, reportes). Contiene sus `*.remote.ts`, esquemas valibot (`*.schema.ts`), lógica de servidor (`*.server.ts`), tipos (`tipos.ts`) y `componentes/`.
+- `insumos` es lo que se compra y se consume, con su stock por depósito. El módulo `stock` es solo de productos terminados.
 - `src/lib/ui/`: sistema de diseño compartido (componentes, iconos, toasts, confirmaciones). No importa módulos de negocio.
 - `src/lib/server/`: plataforma (`db` con el esquema dividido por módulo en `db/schema/`, `auth`, `monitoreo`, `almacenamiento`, `integraciones`, `empresa`, `estados`).
 - `src/lib/utils/`: utilidades puras compartidas.
@@ -40,6 +41,15 @@ After completing the code, ask the user if they want a playground link. Only cal
 - Importes en `numeric` (`importe`, `precioUnitario`, `porcentaje`, `cantidad` de `base.ts`) y fechas `timestamptz` (`fecha`).
 - Migraciones: `0000_base` reemplaza el historial anterior (su `when` coincide con la última migración ya aplicada en producción, por eso producción la saltea). Las siguientes se generan con `pnpm db:generate`.
 - Sin comentarios en el código.
+
+## Tests
+
+Todo cambio de comportamiento lleva su test, en el mismo commit y al lado del archivo que prueba:
+
+- `*.test.ts`: cálculos, esquemas valibot y utilidades. Sin base. `pnpm exec vitest run --project server`.
+- `*.db.test.ts`: reglas de negocio de los `*.server.ts` contra una base real. Usan `conBaseDePrueba` (`src/lib/server/db/prueba.ts`), que crea dos empresas, aplica RLS y deshace todo al terminar. `TEST_DATABASE_URL=... pnpm test:db`, sobre una base local migrada con "test" en el nombre.
+- Para poder probarla, la lógica con base va en funciones de `*.server.ts` que reciben la transacción; los `*.remote.ts` solo validan, piden permiso y las llaman.
+- Todo id que llega del cliente se busca antes de guardarlo: las claves foráneas no respetan RLS. Eso se prueba con la empresa `ajena`.
 
 ## Guía de estilos
 

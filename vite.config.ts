@@ -4,6 +4,9 @@ import { playwright } from '@vitest/browser-playwright';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
+import { variablesDePrueba } from './tests/base-de-prueba.ts';
+
+if (process.env.VITEST) Object.assign(process.env, variablesDePrueba());
 
 const subirSourcemaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
 
@@ -55,9 +58,22 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.db.test.ts']
 				}
-			}
+			},
+
+			...(process.env.TEST_DATABASE_URL
+				? [
+						{
+							extends: './vite.config.ts' as const,
+							test: {
+								name: 'db',
+								environment: 'node' as const,
+								include: ['src/**/*.db.test.ts']
+							}
+						}
+					]
+				: [])
 		]
 	}
 });

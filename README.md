@@ -72,7 +72,7 @@ pnpm test:db
 pnpm test:e2e
 ```
 
-Las pruebas de base de datos y E2E usan `TEST_DATABASE_URL`. Debe apuntar a una base local dedicada cuyo nombre incluya `test`; el setup E2E rechaza hosts que no sean loopback.
+Las pruebas de base de datos y E2E usan `TEST_DATABASE_URL`. Debe apuntar a una base local dedicada cuyo nombre incluya `test`, con `pnpm db:migrate` y `pnpm db:seed` ya corridos; el setup E2E rechaza hosts que no sean loopback.
 
 ## Producción
 

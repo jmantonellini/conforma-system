@@ -13,7 +13,7 @@ Hacé solo hasta donde llegue el pedido: "pusheá" o "probémoslo" es staging; p
 
 1. `git branch --show-current` y `git status`. Puede haber otra sesión trabajando en la misma carpeta: commiteá solo los archivos de este trabajo y nunca `.claude/launch.json`, `.claude/settings.local.json` ni borradores de `docs/`.
 2. `git pull --rebase --autostash`. Si hay migraciones nuevas, verificá que el número no choque.
-3. `pnpm check`, `pnpm exec vitest run --project server` y `pnpm lint`. Con cambios de esquema, también `pnpm db:aislamiento`.
+3. `pnpm check`, `pnpm exec vitest run --project server`, `pnpm test:db` y `pnpm lint`. Con cambios de esquema, también `pnpm db:aislamiento`.
 4. Commit y `git push origin main`.
 5. Seguí el workflow en segundo plano: `gh run watch <id> --exit-status`.
 6. Avisá que se pruebe en https://staging.conformainox.com.ar y qué mirar.
