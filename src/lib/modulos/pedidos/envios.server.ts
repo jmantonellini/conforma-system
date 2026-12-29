@@ -1,13 +1,16 @@
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { db, type Tx } from '#lib/server/db/index.ts';
 import {
+	contactos,
 	envio_lineas,
+	envios,
 	estados,
 	lineas_pedido,
 	ordenes_fabricacion,
 	pedidos,
 	productos,
+	transportistas,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
 
@@ -50,10 +53,10 @@ const descripcionLinea = sql<string>`coalesce(${productos.nombre}, ${lineas_pedi
 export const describirContenido = (contenido: ContenidoEnvio[]) =>
 	contenido.map((item) => `${item.cantidad} × ${item.descripcion}`).join(', ');
 
-export async function contenidoDeEnvios(envioIds: number[]) {
+export async function contenidoDeEnvios(envioIds: number[], ejecutor: Tx | typeof db = db) {
 	const contenido = new Map<number, ContenidoEnvio[]>();
 	if (!envioIds.length) return contenido;
-	const filas = await db
+	const filas = await ejecutor
 		.select({
 			envio_id: envio_lineas.envio_id,
 			linea_pedido_id: envio_lineas.linea_pedido_id,
@@ -129,4 +132,80 @@ export async function validarContenidoEnvio(
 		})),
 		completo
 	};
+}
+
+export async function listarEnvios(
+	ejecutor: Tx | typeof db,
+	{
+		estado,
+		page,
+		limit
+	}: { estado?: 'entregado' | 'preparado' | 'despachado'; page: number; limit: number }
+) {
+	const offset = (page - 1) * limit;
+	const where = estado ? eq(envios.estado, estado) : undefined;
+
+	const data = await ejecutor
+		.select({
+			id: envios.id,
+			pedido_id: envios.pedido_id,
+			numero_guia: envios.numero_guia,
+			estado: envios.estado,
+			fecha_envio: envios.fecha_envio,
+			fecha_entrega: envios.fecha_entrega,
+			cantidad_bultos: envios.cantidad_bultos,
+			transportista: transportistas.nombre,
+			pedido_numero: pedidos.numero_pedido,
+			cliente_nombre: contactos.razon_social
+		})
+		.from(envios)
+		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
+		.innerJoin(pedidos, eq(envios.pedido_id, pedidos.id))
+		.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
+		.where(where)
+		.orderBy(desc(envios.created_at))
+		.limit(limit)
+		.offset(offset);
+
+	const [total] = await ejecutor.select({ count: count() }).from(envios).where(where);
+
+	return { data, total: total?.count ?? 0, page, limit };
+}
+
+export async function enviosDePedido(ejecutor: Tx | typeof db, pedidoId: number) {
+	const filas = await ejecutor
+		.select({
+			id: envios.id,
+			numero_guia: envios.numero_guia,
+			estado: envios.estado,
+			fecha_envio: envios.fecha_envio,
+			fecha_entrega: envios.fecha_entrega,
+			cantidad_bultos: envios.cantidad_bultos,
+			observaciones: envios.observaciones,
+			transportista: transportistas.nombre
+		})
+		.from(envios)
+		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
+		.where(eq(envios.pedido_id, pedidoId))
+		.orderBy(desc(envios.created_at));
+	const contenido = await contenidoDeEnvios(
+		filas.map((fila) => fila.id),
+		ejecutor
+	);
+	return filas.map((fila) => ({ ...fila, contenido: contenido.get(fila.id) ?? [] }));
+}
+
+export async function entregarEnvio(ejecutor: Tx | typeof db, envioId: number) {
+	const [envio] = await ejecutor
+		.select({ pedido_id: envios.pedido_id })
+		.from(envios)
+		.where(eq(envios.id, envioId))
+		.limit(1);
+
+	await ejecutor
+		.update(envios)
+		.set({ estado: 'entregado', fecha_entrega: new Date() })
+		.where(eq(envios.id, envioId));
+
+	return envio?.pedido_id;
 }

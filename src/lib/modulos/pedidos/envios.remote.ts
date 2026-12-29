@@ -2,12 +2,11 @@ import { avisarEnvio } from './avisos.server';
 import * as v from 'valibot';
 import { query, form, command } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import { envios, transportistas, pedidos, contactos } from '#lib/server/db/schema/index.ts';
-import { eq, desc, count, sql } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
 import { despacharPedidoTx } from './despacho.server';
-import { contenidoDeEnvios, describirContenido } from './envios.server';
+import { describirContenido, entregarEnvio, enviosDePedido, listarEnvios } from './envios.server';
+import { activarOCrearTransportista } from './transportistas.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
 export const getEnvios = query(
@@ -18,56 +17,13 @@ export const getEnvios = query(
 	}),
 	async ({ estado, page, limit }) => {
 		await requirePermission('envios', 'view');
-		const offset = (page - 1) * limit;
-		const where = estado ? eq(envios.estado, estado) : undefined;
-
-		const data = await db
-			.select({
-				id: envios.id,
-				pedido_id: envios.pedido_id,
-				numero_guia: envios.numero_guia,
-				estado: envios.estado,
-				fecha_envio: envios.fecha_envio,
-				fecha_entrega: envios.fecha_entrega,
-				cantidad_bultos: envios.cantidad_bultos,
-				transportista: transportistas.nombre,
-				pedido_numero: pedidos.numero_pedido,
-				cliente_nombre: contactos.razon_social
-			})
-			.from(envios)
-			.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
-			.innerJoin(pedidos, eq(envios.pedido_id, pedidos.id))
-			.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
-			.where(where)
-			.orderBy(desc(envios.created_at))
-			.limit(limit)
-			.offset(offset);
-
-		const [total] = await db.select({ count: count() }).from(envios).where(where);
-
-		return { data, total: total?.count ?? 0, page, limit };
+		return listarEnvios(db, { estado, page, limit });
 	}
 );
 
 export const getEnviosByPedido = query(v.number(), async (pedidoId) => {
 	await requirePermission('envios', 'view');
-	const filas = await db
-		.select({
-			id: envios.id,
-			numero_guia: envios.numero_guia,
-			estado: envios.estado,
-			fecha_envio: envios.fecha_envio,
-			fecha_entrega: envios.fecha_entrega,
-			cantidad_bultos: envios.cantidad_bultos,
-			observaciones: envios.observaciones,
-			transportista: transportistas.nombre
-		})
-		.from(envios)
-		.innerJoin(transportistas, eq(envios.transportista_id, transportistas.id))
-		.where(eq(envios.pedido_id, pedidoId))
-		.orderBy(desc(envios.created_at));
-	const contenido = await contenidoDeEnvios(filas.map((fila) => fila.id));
-	return filas.map((fila) => ({ ...fila, contenido: contenido.get(fila.id) ?? [] }));
+	return enviosDePedido(db, pedidoId);
 });
 
 const EnvioSchema = v.object({
@@ -96,30 +52,6 @@ const EnvioSchema = v.object({
 	)
 });
 
-async function transportistaPorNombre(nombre: string) {
-	const [existente] = await db
-		.select({ id: transportistas.id, activo: transportistas.activo })
-		.from(transportistas)
-		.where(sql`lower(${transportistas.nombre}) = lower(${nombre})`)
-		.limit(1);
-	if (existente) {
-		if (!existente.activo) {
-			await db
-				.update(transportistas)
-				.set({ activo: true })
-				.where(eq(transportistas.id, existente.id));
-		}
-		return existente.id;
-	}
-	const [nuevo] = await db
-		.insert(transportistas)
-		.values({ nombre })
-		.returning({ id: transportistas.id });
-	getNombresTransportistas().refresh();
-	getTransportistasGestion().refresh();
-	return nuevo.id;
-}
-
 const refrescarCachesEnvio = async (pedidoId?: number) => {
 	await Promise.all([
 		getEnvios({ page: 1 }).refresh(),
@@ -129,9 +61,13 @@ const refrescarCachesEnvio = async (pedidoId?: number) => {
 
 export const crearEnvio = form(EnvioSchema, async (data) => {
 	const user = await requirePermission('envios', 'edit');
-	const transportistaId = await transportistaPorNombre(data.transportista);
+	const transportista = await activarOCrearTransportista(db, data.transportista);
+	if (transportista.creado) {
+		getNombresTransportistas().refresh();
+		getTransportistasGestion().refresh();
+	}
 	const resultado = await db.transaction((tx) =>
-		despacharPedidoTx(tx, { ...data, transportista_id: transportistaId }, user.id)
+		despacharPedidoTx(tx, { ...data, transportista_id: transportista.id }, user.id)
 	);
 
 	await avisarEnvio(data.pedido_id, false, user.id, {
@@ -149,20 +85,11 @@ export const marcarEntregado = command(
 	v.pipe(v.string(), v.transform(Number), v.number()),
 	async (envioId) => {
 		const user = await requirePermission('envios', 'edit');
-		const [envio] = await db
-			.select({ pedido_id: envios.pedido_id })
-			.from(envios)
-			.where(eq(envios.id, envioId))
-			.limit(1);
+		const pedidoId = await entregarEnvio(db, envioId);
 
-		await db
-			.update(envios)
-			.set({ estado: 'entregado', fecha_entrega: new Date() })
-			.where(eq(envios.id, envioId));
-
-		if (envio?.pedido_id) await avisarEnvio(envio.pedido_id, true, user.id);
-		await refrescarCachesEnvio(envio?.pedido_id);
-		if (envio?.pedido_id) getHistorialPedido(envio.pedido_id).refresh();
+		if (pedidoId) await avisarEnvio(pedidoId, true, user.id);
+		await refrescarCachesEnvio(pedidoId ?? undefined);
+		if (pedidoId) getHistorialPedido(pedidoId).refresh();
 		return { success: true };
 	}
 );

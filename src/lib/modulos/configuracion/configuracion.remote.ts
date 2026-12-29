@@ -2,22 +2,22 @@ import * as v from 'valibot';
 import { command, form, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { actualizarEmpresa, obtenerEmpresa } from '#lib/server/empresa.ts';
-import { error } from '@sveltejs/kit';
 import {
 	FLUJOS_ESTADO,
 	categorias_productos,
-	cotizaciones,
-	estados,
-	pedidos,
-	transiciones_estado,
-	unidades_fabricacion
+	transiciones_estado
 } from '#lib/server/db/schema/index.ts';
-import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { espacioOcupado } from '#lib/modulos/adjuntos/adjuntos.server.ts';
 import { listarEstados } from '#lib/server/estados.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { toSlug } from '#lib/utils/ids.ts';
-import { flujoDeTransicionTx } from './estados.server';
+import {
+	crearTransicionTx,
+	eliminarEstadoTx,
+	guardarEstadoTx,
+	listarTransicionesTx
+} from './estados.server';
 
 const idSchema = v.object({ id: v.number() });
 
@@ -105,12 +105,6 @@ const estadoSchema = v.object({
 	es_final: v.optional(v.boolean(), false)
 });
 
-const ENTIDADES_POR_FLUJO = {
-	cotizacion: { columna: cotizaciones.estado_id, nombre: 'cotizaciones' },
-	pedido: { columna: pedidos.estado_id, nombre: 'pedidos' },
-	fabricacion: { columna: unidades_fabricacion.estado_id, nombre: 'unidades de fabricación' }
-} as const;
-
 export const getEstadosAdmin = query(flujoSchema, async (flujo) => {
 	await requirePermission('configuracion', 'view');
 	return listarEstados(flujo);
@@ -118,21 +112,14 @@ export const getEstadosAdmin = query(flujoSchema, async (flujo) => {
 
 export const getTransicionesEstadoAdmin = query(flujoSchema, async (flujo) => {
 	await requirePermission('configuracion', 'view');
-	return db
-		.select(getTableColumns(transiciones_estado))
-		.from(transiciones_estado)
-		.innerJoin(estados, eq(estados.id, transiciones_estado.estado_origen_id))
-		.where(eq(estados.flujo, flujo))
-		.orderBy(asc(transiciones_estado.estado_origen_id), asc(transiciones_estado.estado_destino_id));
+	return listarTransicionesTx(db, flujo);
 });
 
 export const guardarEstado = command(
 	v.object({ id: v.optional(v.number()), ...estadoSchema.entries }),
-	async ({ id, ...data }) => {
+	async (data) => {
 		await requirePermission('configuracion', 'edit');
-		const [estado] = id
-			? await db.update(estados).set(data).where(eq(estados.id, id)).returning()
-			: await db.insert(estados).values(data).returning();
+		const estado = await guardarEstadoTx(db, data);
 		getEstadosAdmin(data.flujo).refresh();
 		return estado;
 	}
@@ -140,20 +127,9 @@ export const guardarEstado = command(
 
 export const eliminarEstado = command(idSchema, async ({ id }) => {
 	await requirePermission('configuracion', 'edit');
-	const [estado] = await db.select().from(estados).where(eq(estados.id, id)).limit(1);
-	if (!estado) error(404, 'Estado no encontrado');
-
-	const { columna, nombre } = ENTIDADES_POR_FLUJO[estado.flujo];
-	const [enUso] = await db
-		.select({ id: columna })
-		.from(columna.table)
-		.where(eq(columna, id))
-		.limit(1);
-	if (enUso) error(409, `No se puede eliminar: hay ${nombre} en este estado.`);
-
-	await db.delete(estados).where(eq(estados.id, id));
-	getEstadosAdmin(estado.flujo).refresh();
-	getTransicionesEstadoAdmin(estado.flujo).refresh();
+	const flujo = await eliminarEstadoTx(db, id);
+	getEstadosAdmin(flujo).refresh();
+	getTransicionesEstadoAdmin(flujo).refresh();
 	return { success: true };
 });
 
@@ -161,19 +137,7 @@ export const crearTransicionEstadoAdmin = command(
 	v.object({ estado_origen_id: v.number(), estado_destino_id: v.number() }),
 	async ({ estado_origen_id, estado_destino_id }) => {
 		await requirePermission('configuracion', 'edit');
-		if (estado_origen_id === estado_destino_id) {
-			error(400, 'El estado de origen y destino deben ser distintos.');
-		}
-		const flujo = await db.transaction((tx) =>
-			flujoDeTransicionTx(tx, estado_origen_id, estado_destino_id)
-		);
-
-		const [transicion] = await db
-			.insert(transiciones_estado)
-			.values({ estado_origen_id, estado_destino_id })
-			.onConflictDoNothing()
-			.returning();
-		if (!transicion) error(409, 'Esa transición ya existe.');
+		const { flujo, transicion } = await crearTransicionTx(db, estado_origen_id, estado_destino_id);
 		getTransicionesEstadoAdmin(flujo).refresh();
 		return transicion;
 	}
