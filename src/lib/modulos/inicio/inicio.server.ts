@@ -1,13 +1,8 @@
 import { and, count, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { estados, pedidos } from '#lib/server/db/schema/index.ts';
-import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
+import { diaPrometido } from '#lib/modulos/pedidos/fecha-prometida.server.ts';
 import { fechaInput, sumarDias } from '#lib/utils/fechas.ts';
-
-const diaPrometido = sql`(${pedidos.fecha_entrega_prometida} at time zone case
-	when (${pedidos.fecha_entrega_prometida} at time zone 'UTC')::time = '00:00' then 'UTC'
-	else ${ZONA_HORARIA}
-end)::date`;
 
 async function contarPedidosAbiertos(filtro: SQL | undefined) {
 	const [{ total }] = await db

@@ -47,6 +47,8 @@ import {
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import type { Moneda } from '#lib/utils/moneda.ts';
 import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
+import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
+import { diaPrometido } from './fecha-prometida.server.ts';
 import {
 	estadoPorSlug,
 	historialEstados,
@@ -347,11 +349,13 @@ const listoParaEnviar = sql<boolean>`(
 	)
 )`;
 
+const hoyArgentina = sql`(now() at time zone ${ZONA_HORARIA})::date`;
+
 const CONDICION_ENTREGA: Record<FiltroEntregaPedidos, SQL> = {
 	listos: listoParaEnviar,
 	retenidos: sql`${pedidos.envio_retenido_motivo} is not null and ${pendienteDeEntrega}`,
-	atrasados: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} < now()`,
-	proximos: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} between now() and now() + interval '7 days'`,
+	atrasados: sql`${pendienteDeEntrega} and ${diaPrometido} < ${hoyArgentina}`,
+	proximos: sql`${pendienteDeEntrega} and ${diaPrometido} >= ${hoyArgentina} and ${diaPrometido} < ${hoyArgentina} + 7`,
 	sin_fecha: sql`${pendienteDeEntrega} and ${pedidos.fecha_entrega_prometida} is null`,
 	entregados: sql`${pedidos.fecha_entrega_real} is not null`
 };
