@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { getDepositos, getStockPorDeposito, transferirInsumo } from '../depositos.remote';
@@ -47,24 +46,26 @@
 	async function transferir(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (guardando || !origen || !destino || !cantidad || !empleado) return;
-		guardando = true;
-		try {
-			await transferirInsumo({
-				insumo_id: insumoId,
-				origen_id: Number(origen),
-				destino_id: Number(destino),
-				cantidad,
-				empleado_id: Number(empleado),
-				motivo: motivo.trim() || undefined
-			});
-			await refreshAll();
-			abierto = false;
-			toast.success('Transferencia registrada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar la transferencia'));
-		} finally {
-			guardando = false;
-		}
+		const aTransferir = cantidad;
+		await intentar(
+			{
+				exito: 'Transferencia registrada',
+				error: 'No se pudo registrar la transferencia',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await transferirInsumo({
+					insumo_id: insumoId,
+					origen_id: Number(origen),
+					destino_id: Number(destino),
+					cantidad: aTransferir,
+					empleado_id: Number(empleado),
+					motivo: motivo.trim() || undefined
+				});
+				await refreshAll();
+				abierto = false;
+			}
+		);
 	}
 </script>
 

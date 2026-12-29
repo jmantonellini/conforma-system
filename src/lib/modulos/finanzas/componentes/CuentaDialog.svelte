@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { formatearDosDecimales, parsearNumeroDecimal } from '#lib/utils/precios.ts';
@@ -71,29 +71,27 @@
 			toast.error('El saldo inicial no es un importe válido');
 			return;
 		}
-		guardando = true;
-		try {
-			await guardarCuenta({
-				id,
-				nombre,
-				tipo,
-				moneda,
-				banco,
-				numero,
-				cbu,
-				alias,
-				activa,
-				cuenta_contable_id: contable,
-				saldo_inicial: saldo,
-				fecha_saldo: fechaSaldo
-			});
-			toast.success(id ? 'Cuenta actualizada' : 'Cuenta creada');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar la cuenta'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar la cuenta', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await guardarCuenta({
+					id,
+					nombre,
+					tipo,
+					moneda,
+					banco,
+					numero,
+					cbu,
+					alias,
+					activa,
+					cuenta_contable_id: contable,
+					saldo_inicial: saldo,
+					fecha_saldo: fechaSaldo
+				});
+				toast.success(id ? 'Cuenta actualizada' : 'Cuenta creada');
+				abierto = false;
+			}
+		);
 	}
 </script>
 

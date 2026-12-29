@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { Can } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		getCondicionesPorDefecto,
 		guardarCondicionesPorDefecto
@@ -56,15 +55,16 @@
 	let guardandoPorDefecto = $state(false);
 
 	async function guardarPorDefecto() {
-		guardandoPorDefecto = true;
-		try {
-			await guardarCondicionesPorDefecto(texto);
-			toast.success('Las próximas cotizaciones van a usar estas condiciones');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudieron guardar las condiciones'));
-		} finally {
-			guardandoPorDefecto = false;
-		}
+		await intentar(
+			{
+				exito: 'Las próximas cotizaciones van a usar estas condiciones',
+				error: 'No se pudieron guardar las condiciones',
+				pendiente: (activo) => (guardandoPorDefecto = activo)
+			},
+			async () => {
+				await guardarCondicionesPorDefecto(texto);
+			}
+		);
 	}
 </script>
 

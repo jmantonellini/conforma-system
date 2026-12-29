@@ -30,7 +30,6 @@ import {
 	fechaDeEntrega,
 	getHistorialPedidoServicio,
 	getLineasPedidoSinOrdenServicio,
-	getPedidosActivosServicio,
 	getPedidosListado,
 	obtenerPedidoDetalle
 } from '#lib/modulos/pedidos/pedidos.server.ts';
@@ -58,7 +57,6 @@ const idDesdeTexto = v.pipe(v.union([v.string(), v.number()]), v.transform(Numbe
 
 function refrescarPedidos(id?: number) {
 	requested(getPedidos, 1).refreshAll();
-	getPedidosActivos({}).refresh();
 	if (id) {
 		getPedidoById(id).refresh();
 		getHistorialPedido(id).refresh();
@@ -149,16 +147,6 @@ export const getHistorialPedido = query(v.number(), async (pedidoId) => {
 		evento.tipo === 'pago' ? { ...evento, detalle: null } : evento
 	);
 });
-
-export const getPedidosActivos = query(
-	v.object({ semana: v.optional(v.boolean()) }),
-	async ({ semana }) => {
-		const user = await requirePermission('pedidos', 'view');
-		const activos = await getPedidosActivosServicio({ semana });
-		if (await puedeVerImportes(user, 'pedidos')) return activos;
-		return activos.map((pedido) => ocultar(pedido, ['total', 'saldo_pendiente']));
-	}
-);
 
 export const cambiarEstadoPedido = command(
 	v.object({

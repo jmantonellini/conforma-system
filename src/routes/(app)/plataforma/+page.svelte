@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { mensajeServidor } from '#lib/utils/errores.ts';
+	import { alEnviar, intentar } from '#lib/ui/acciones.ts';
 	import { FormErrors, FormFieldWrapper, Icono, Modal, PageLayout, Table } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, fechaRelativa, formatearFecha } from '#lib/utils/fechas.ts';
@@ -78,25 +80,26 @@
 	async function guardarEdicion() {
 		if (!editando || errorSubdominio) return;
 		if (!precioEdicion || precioEdicion <= 0) return toast.error('Poné el precio mensual');
-		guardando = true;
-		try {
-			await guardarEmpresaPlataforma({
-				empresa_id: editando.id,
-				subdominio: subdominioEdicion.trim().toLowerCase(),
-				modulos: modulosEdicion,
-				facturacion: facturacionEdicion,
-				precio_mensual: precioEdicion,
-				prueba_hasta: pruebaEdicion || null
-			});
-			toast.success('Empresa actualizada');
-			editando = null;
-		} catch (error) {
-			toast.error(
-				(error as { body?: { message?: string } }).body?.message ?? 'No se pudo guardar la empresa'
-			);
-		} finally {
-			guardando = false;
-		}
+		const empresaId = editando.id;
+		const precio = precioEdicion;
+		await intentar(
+			{
+				error: (causa) => mensajeServidor(causa, 'No se pudo guardar la empresa'),
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarEmpresaPlataforma({
+					empresa_id: empresaId,
+					subdominio: subdominioEdicion.trim().toLowerCase(),
+					modulos: modulosEdicion,
+					facturacion: facturacionEdicion,
+					precio_mensual: precio,
+					prueba_hasta: pruebaEdicion || null
+				});
+				toast.success('Empresa actualizada');
+				editando = null;
+			}
+		);
 	}
 </script>
 
@@ -196,18 +199,17 @@
 >
 	<form
 		id="empresa-form"
-		{...crearEmpresaPlataforma.enhance(async (instancia) => {
-			try {
-				if (!(await instancia.submit())) return toast.error('Revisá los datos de la empresa');
-				toast.success('Empresa creada');
-				instancia.element.reset();
-				creando = false;
-			} catch (error) {
-				toast.error(
-					(error as { body?: { message?: string } }).body?.message ?? 'No se pudo crear la empresa'
-				);
-			}
-		})}
+		{...crearEmpresaPlataforma.enhance(
+			alEnviar({
+				exito: 'Empresa creada',
+				invalido: 'Revisá los datos de la empresa',
+				error: (causa) => mensajeServidor(causa, 'No se pudo crear la empresa'),
+				despues: (instancia) => {
+					instancia.element.reset();
+					creando = false;
+				}
+			})
+		)}
 	>
 		<FormFieldWrapper id="razon_social" label="Razón social" required>
 			<input

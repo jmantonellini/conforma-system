@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -12,7 +13,6 @@
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { can } from '#lib/utils/permissions.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { ACCIONES, CATALOGO_PERMISOS, type Accion } from '#lib/modulos/configuracion/permisos.ts';
 	import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
 	import {
@@ -67,22 +67,20 @@
 
 	async function guardar() {
 		if (!rol) return;
-		guardando = true;
-		try {
-			await guardarPermisosRol({
-				rol_id: rol.id,
-				permisos: [...borrador].map((c) => {
-					const [modulo, accion] = c.split('.');
-					return { modulo, accion };
-				})
-			});
-			toast.success(`Permisos de «${rol.nombre}» guardados`);
-			if (page.data.user?.rol?.id === rol.id) await refreshAll();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudieron guardar los permisos'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudieron guardar los permisos', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await guardarPermisosRol({
+					rol_id: rol.id,
+					permisos: [...borrador].map((c) => {
+						const [modulo, accion] = c.split('.');
+						return { modulo, accion };
+					})
+				});
+				toast.success(`Permisos de «${rol.nombre}» guardados`);
+				if (page.data.user?.rol?.id === rol.id) await refreshAll();
+			}
+		);
 	}
 
 	let edicion = $state<{ id: number | null; nombre: string; descripcion: string } | null>(null);
@@ -91,23 +89,22 @@
 	async function guardarRol(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!edicion) return;
-		guardandoRol = true;
-		try {
-			const datos = { nombre: edicion.nombre, descripcion: edicion.descripcion };
-			if (edicion.id) {
-				await actualizarRol({ id: edicion.id, ...datos });
-				toast.success('Rol actualizado');
-			} else {
-				const nuevo = await crearRol(datos);
-				toast.success('Rol creado. Elegí sus permisos.');
-				seleccionar(nuevo.id);
+		const { id, nombre, descripcion } = edicion;
+		await intentar(
+			{ error: 'No se pudo guardar el rol', pendiente: (activo) => (guardandoRol = activo) },
+			async () => {
+				const datos = { nombre, descripcion };
+				if (id) {
+					await actualizarRol({ id, ...datos });
+					toast.success('Rol actualizado');
+				} else {
+					const nuevo = await crearRol(datos);
+					toast.success('Rol creado. Elegí sus permisos.');
+					seleccionar(nuevo.id);
+				}
+				edicion = null;
 			}
-			edicion = null;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el rol'));
-		} finally {
-			guardandoRol = false;
-		}
+		);
 	}
 
 	const eliminar = (objetivo: RolListado) =>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, EncabezadoDetalle, FormActions, PageLayout, Seccion } from '#lib/ui/index.ts';
@@ -29,16 +30,13 @@
 
 <PageLayout>
 	<form
-		{...form.enhance(async (instance) => {
-			try {
-				if (await instance.submit()) {
-					toast.success('Contacto actualizado');
-					editando = false;
-				}
-			} catch {
-				toast.error('No se pudo actualizar el contacto');
-			}
-		})}
+		{...form.enhance(
+			alEnviar({
+				exito: 'Contacto actualizado',
+				error: () => 'No se pudo actualizar el contacto',
+				despues: () => (editando = false)
+			})
+		)}
 		class="flex flex-col gap-pagina"
 	>
 		<EncabezadoDetalle

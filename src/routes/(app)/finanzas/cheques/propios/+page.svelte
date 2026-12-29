@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -57,17 +58,14 @@
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Emitidos sin debitar</span>
-			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(total, 'ARS')}</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Se debitan en 7 días</span>
-			<span class={['text-2xl font-semibold tabular-nums', proximos7 && 'text-warning']}>
-				{formatearMoneda(proximos7, 'ARS')}
-			</span>
-			<span class="text-xs text-suave">Tiene que haber fondos en el banco</span>
-		</article>
+		<TarjetaDato etiqueta="Emitidos sin debitar" valor={formatearMoneda(total, 'ARS')} />
+		<TarjetaDato
+			etiqueta="Se debitan en 7 días"
+			valor={formatearMoneda(proximos7, 'ARS')}
+			tono={proximos7 && 'text-warning'}
+		>
+			Tiene que haber fondos en el banco
+		</TarjetaDato>
 	</section>
 
 	<section class="flex flex-col gap-3 seccion p-0! sm:p-0!">

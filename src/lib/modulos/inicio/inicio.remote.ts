@@ -1,9 +1,8 @@
-import { error } from '@sveltejs/kit';
 import { and, count, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
 import { query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { estados, pedidos } from '#lib/server/db/schema/index.ts';
-import { tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { tienePermiso, requireUsuario } from '#lib/server/auth/permissions.ts';
 
 async function contarPedidosAbiertos(filtro: SQL | undefined) {
 	const [{ total }] = await db
@@ -15,8 +14,7 @@ async function contarPedidosAbiertos(filtro: SQL | undefined) {
 }
 
 export const getResumenInicio = query(async () => {
-	const usuario = await usuarioDeSesion();
-	if (!usuario) error(401, 'Sesión vencida');
+	const usuario = await requireUsuario();
 	if (!(await tienePermiso(usuario, 'pedidos'))) return { entregasVencidas: 0, entregasSemana: 0 };
 
 	const hoy = new Date();

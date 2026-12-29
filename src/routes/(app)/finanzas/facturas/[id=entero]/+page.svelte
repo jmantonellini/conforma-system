@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, Icono, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
@@ -22,7 +24,6 @@
 		type ConceptoFactura
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -46,16 +47,14 @@
 
 	async function reintentar() {
 		if (reintentando) return;
-		reintentando = true;
-		try {
-			const resultado = await reintentarFactura(factura.id);
-			if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
-			else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo reintentar'));
-		} finally {
-			reintentando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo reintentar', pendiente: (activo) => (reintentando = activo) },
+			async () => {
+				const resultado = await reintentarFactura(factura.id);
+				if (resultado.estado === 'autorizada') toast.success('Autorizada · CAE obtenido');
+				else toast.error(resultado.mensaje ?? 'ARCA no autorizó el comprobante');
+			}
+		);
 	}
 
 	async function desvincular() {
@@ -191,12 +190,7 @@
 	{/if}
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Total</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(factura.total, 'ARS')}
-			</span>
-		</article>
+		<TarjetaDato etiqueta="Total" valor={formatearMoneda(factura.total, 'ARS')} />
 		<article class="flex flex-col gap-1 seccion">
 			<span class="text-sm text-suave">Fecha</span>
 			<span class="text-lg font-semibold">{formatearFecha(factura.fecha)}</span>

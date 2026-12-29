@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { confirmarEntrega } from '#lib/modulos/pedidos/entregar.ts';
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
 	import {
 		Can,
@@ -9,19 +11,13 @@
 		FormFieldWrapper,
 		Seccion
 	} from '#lib/ui/index.ts';
-	import {
-		crearEnvio,
-		marcarEntregado,
-		getEnviosByPedido
-	} from '#lib/modulos/pedidos/envios.remote.ts';
+	import { crearEnvio, getEnviosByPedido } from '#lib/modulos/pedidos/envios.remote.ts';
 	import SelectTransportista from '#lib/modulos/pedidos/componentes/SelectTransportista.svelte';
 	import {
 		ETIQUETA_MODALIDAD,
 		localidadCompleta,
 		type DatosEntrega
 	} from '#lib/modulos/ventas/trabajo.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { ESTADO_ENVIO } from '#lib/modulos/pedidos/tipos.ts';
 
 	type LineaEnvio = {
@@ -112,13 +108,7 @@
 						/>
 						{#if !entregado}
 							<Can modulo="envios" accion="edit">
-								<button
-									class="btn btn-xs"
-									onclick={async () => {
-										await marcarEntregado(String(envio.id));
-										toast.success('Envío marcado como entregado');
-									}}
-								>
+								<button class="btn btn-xs" onclick={() => confirmarEntrega(envio)}>
 									Entregado
 								</button>
 							</Can>
@@ -139,16 +129,13 @@
 	accion={{ etiqueta: 'Registrar envío', form: 'envio-form', pendiente: !!form.pending }}
 >
 	<form
-		{...form.enhance(async (f) => {
-			try {
-				if (await f.submit()) {
-					toast.success('Envío registrado');
-					cerrar();
-				}
-			} catch (e) {
-				toast.error(mensajeError(e, 'No se pudo registrar el envío'));
-			}
-		})}
+		{...form.enhance(
+			alEnviar({
+				exito: 'Envío registrado',
+				error: 'No se pudo registrar el envío',
+				despues: cerrar
+			})
+		)}
 		id="envio-form"
 	>
 		<input {...form.fields.pedido_id.as('hidden', String(pedidoId))} />

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -26,7 +28,6 @@
 		ETIQUETA_TIPO_CUENTA,
 		MOVIMIENTOS_MANUALES
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -71,16 +72,14 @@
 
 	async function conciliar(ids: number[], conciliado: boolean, fecha?: string) {
 		if (conciliando) return;
-		conciliando = true;
-		try {
-			await conciliarMovimientos({ ids, conciliado, fecha });
-			seleccion = seleccion.filter((id) => !ids.includes(id));
-			toast.success(conciliado ? 'Conciliado' : 'Marcado como pendiente');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo conciliar'));
-		} finally {
-			conciliando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo conciliar', pendiente: (activo) => (conciliando = activo) },
+			async () => {
+				await conciliarMovimientos({ ids, conciliado, fecha });
+				seleccion = seleccion.filter((id) => !ids.includes(id));
+				toast.success(conciliado ? 'Conciliado' : 'Marcado como pendiente');
+			}
+		);
 	}
 
 	function eliminar(movimiento: Movimiento) {
@@ -135,32 +134,28 @@
 	</EncabezadoDetalle>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Saldo hoy según el sistema</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
-			</span>
-			{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}
-				<span class="text-xs text-suave">
-					Proyectado con cheques diferidos {formatearMoneda(cuenta.saldo, cuenta.moneda)}
-				</span>
-			{/if}
-		</article>
+		<TarjetaDato
+			etiqueta="Saldo hoy según el sistema"
+			valor={formatearMoneda(cuenta.saldo_hoy, cuenta.moneda)}
+		>
+			{#if Math.abs(cuenta.saldo - cuenta.saldo_hoy) >= 0.01}Proyectado con cheques diferidos {formatearMoneda(
+					cuenta.saldo,
+					cuenta.moneda
+				)}{/if}
+		</TarjetaDato>
 		{#if esBanco}
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Saldo conciliado</span>
-				<span class="text-2xl font-semibold tabular-nums">
-					{formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}
-				</span>
-				<span class="text-xs text-suave"> Tiene que coincidir con el extracto del banco </span>
-			</article>
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Pendiente de acreditar o debitar</span>
-				<span class="text-2xl font-semibold tabular-nums">
-					{formatearMoneda(cuenta.saldo - cuenta.saldo_conciliado, cuenta.moneda)}
-				</span>
-				<span class="text-xs text-suave">{cuenta.pendientes} movimientos</span>
-			</article>
+			<TarjetaDato
+				etiqueta="Saldo conciliado"
+				valor={formatearMoneda(cuenta.saldo_conciliado, cuenta.moneda)}
+			>
+				Tiene que coincidir con el extracto del banco
+			</TarjetaDato>
+			<TarjetaDato
+				etiqueta="Pendiente de acreditar o debitar"
+				valor={formatearMoneda(cuenta.saldo - cuenta.saldo_conciliado, cuenta.moneda)}
+			>
+				{cuenta.pendientes} movimientos
+			</TarjetaDato>
 		{/if}
 	</section>
 

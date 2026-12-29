@@ -1,10 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal, SearchSelect, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
@@ -93,26 +92,27 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (guardando || !proveedorId) return;
-		guardando = true;
-		try {
-			await guardarProveedorInsumo({
-				id: editando?.id,
-				insumo_id: insumoId,
-				proveedor_id: Number(proveedorId),
-				codigo_proveedor: codigo,
-				presentacion_id: Number(presentacionId) || null,
-				ultimo_precio: precioBase || null,
-				moneda,
-				preferido
-			});
-			abierto = false;
-			await refreshAll();
-			toast.success('Proveedor guardado');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el proveedor'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Proveedor guardado',
+				error: 'No se pudo guardar el proveedor',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarProveedorInsumo({
+					id: editando?.id,
+					insumo_id: insumoId,
+					proveedor_id: Number(proveedorId),
+					codigo_proveedor: codigo,
+					presentacion_id: Number(presentacionId) || null,
+					ultimo_precio: precioBase || null,
+					moneda,
+					preferido
+				});
+				abierto = false;
+				await refreshAll();
+			}
+		);
 	}
 
 	function quitar() {

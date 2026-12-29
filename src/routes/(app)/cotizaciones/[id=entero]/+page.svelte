@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -79,46 +79,43 @@
 
 	async function guardarDatos() {
 		if (!borrador.descripcion.trim()) return toast.error('Escribí la consulta');
-		ocupado = true;
-		try {
-			if (borrador.tipo !== cotizacion.tipo_trabajo) {
-				await cambiarTipoTrabajoCotizacion({ id: cotizacion.id, tipo: borrador.tipo });
-			}
-			if (borrador.asignado && Number(borrador.asignado) !== cotizacion.asignado?.id) {
-				await asignarCotizacion({
-					cotizacion_id: cotizacion.id,
-					empleado_id: Number(borrador.asignado)
+		await intentar(
+			{
+				exito: 'Cotización actualizada',
+				error: 'No se pudo actualizar la cotización',
+				pendiente: (activo) => (ocupado = activo)
+			},
+			async () => {
+				if (borrador.tipo !== cotizacion.tipo_trabajo) {
+					await cambiarTipoTrabajoCotizacion({ id: cotizacion.id, tipo: borrador.tipo });
+				}
+				if (borrador.asignado && Number(borrador.asignado) !== cotizacion.asignado?.id) {
+					await asignarCotizacion({
+						cotizacion_id: cotizacion.id,
+						empleado_id: Number(borrador.asignado)
+					});
+				}
+				await editarDatosCotizacion({
+					id: cotizacion.id,
+					canal: borrador.canal,
+					descripcion: borrador.descripcion,
+					observaciones: borrador.observaciones.trim() || null
 				});
+				await refreshAll();
+				editando = false;
 			}
-			await editarDatosCotizacion({
-				id: cotizacion.id,
-				canal: borrador.canal,
-				descripcion: borrador.descripcion,
-				observaciones: borrador.observaciones.trim() || null
-			});
-			await refreshAll();
-			editando = false;
-			toast.success('Cotización actualizada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar la cotización'));
-		} finally {
-			ocupado = false;
-		}
+		);
 	}
 
 	async function ejecutar(accion: () => Promise<unknown>, exito: string) {
-		ocupado = true;
-		try {
-			await accion();
-			toast.success(exito);
-			await refreshAll();
-			return true;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo completar la acción'));
-			return false;
-		} finally {
-			ocupado = false;
-		}
+		return intentar(
+			{ error: 'No se pudo completar la acción', pendiente: (activo) => (ocupado = activo) },
+			async () => {
+				await accion();
+				toast.success(exito);
+				await refreshAll();
+			}
+		);
 	}
 
 	const cambiarEstado = (estado_destino_id: number, comentario?: string) =>
@@ -138,13 +135,11 @@
 	}
 
 	async function generarPedido() {
-		try {
+		await intentar({ error: 'No se pudo generar el pedido' }, async () => {
 			const { pedidoId } = await convertirCotizacionAPedido(cotizacion.id);
 			toast.success('Pedido generado');
 			goto(resolve(`pedidos/${pedidoId}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo generar el pedido'));
-		}
+		});
 	}
 
 	async function eliminar() {

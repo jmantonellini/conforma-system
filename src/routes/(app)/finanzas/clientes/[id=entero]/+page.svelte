@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { resolve } from '$app/paths';
 	import {
@@ -86,28 +87,16 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">
-					Saldo en {saldo.moneda === 'USD' ? 'dólares' : 'pesos'}
-				</span>
-				<span
-					class={[
-						'text-2xl font-semibold tabular-nums',
-						saldo.deuda - saldo.aFavor < 0 && 'text-success'
-					]}
-				>
-					{formatearMoneda(saldo.deuda - saldo.aFavor, saldo.moneda)}
-				</span>
-				<span class="text-xs text-suave">
-					Debe {formatearMoneda(saldo.deuda, saldo.moneda)}
-					{#if saldo.aFavor}· a favor {formatearMoneda(saldo.aFavor, saldo.moneda)}{/if}
-				</span>
-			</article>
+			<TarjetaDato
+				etiqueta={`Saldo en ${saldo.moneda === 'USD' ? 'dólares' : 'pesos'}`}
+				valor={formatearMoneda(saldo.deuda - saldo.aFavor, saldo.moneda)}
+				tono={saldo.deuda - saldo.aFavor < 0 && 'text-success'}
+			>
+				Debe {formatearMoneda(saldo.deuda, saldo.moneda)}
+				{#if saldo.aFavor}· a favor {formatearMoneda(saldo.aFavor, saldo.moneda)}{/if}
+			</TarjetaDato>
 		{:else}
-			<article class="col-span-2 flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Saldo</span>
-				<span class="text-2xl font-semibold">Al día</span>
-			</article>
+			<TarjetaDato etiqueta="Saldo" valor="Al día" class="col-span-2" />
 		{/each}
 	</section>
 

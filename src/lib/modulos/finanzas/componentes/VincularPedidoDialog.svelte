@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 	import { getPedidosVinculables, vincularFacturaPedido } from '../facturas.remote';
@@ -20,16 +19,17 @@
 
 	async function guardar() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await vincularFacturaPedido({ factura_id: facturaId, pedido_id: Number(elegido) });
-			toast.success('Factura vinculada al pedido');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo vincular la factura'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Factura vinculada al pedido',
+				error: 'No se pudo vincular la factura',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await vincularFacturaPedido({ factura_id: facturaId, pedido_id: Number(elegido) });
+				abierto = false;
+			}
+		);
 	}
 </script>
 

@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { getRegimenes, guardarRegimen } from '#lib/modulos/finanzas/compras.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearMoneda, parsearNumeroDecimal } from '#lib/utils/precios.ts';
 
 	const regimenes = $derived(await getRegimenes());
@@ -30,24 +29,26 @@
 
 	async function guardar() {
 		if (!editando || guardando) return;
-		guardando = true;
-		try {
-			await guardarRegimen({
-				id: editando.id,
-				descripcion,
-				minimo_no_sujeto: parsearNumeroDecimal(minimo) ?? 0,
-				alicuota_inscripto: parsearNumeroDecimal(inscripto) ?? 0,
-				alicuota_no_inscripto: parsearNumeroDecimal(noInscripto) ?? 0,
-				minimo_retencion: parsearNumeroDecimal(minimoRetencion) ?? 0,
-				activo
-			});
-			toast.success('Régimen actualizado');
-			editando = null;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		} finally {
-			guardando = false;
-		}
+		const { id } = editando;
+		await intentar(
+			{
+				exito: 'Régimen actualizado',
+				error: 'No se pudo guardar',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarRegimen({
+					id,
+					descripcion,
+					minimo_no_sujeto: parsearNumeroDecimal(minimo) ?? 0,
+					alicuota_inscripto: parsearNumeroDecimal(inscripto) ?? 0,
+					alicuota_no_inscripto: parsearNumeroDecimal(noInscripto) ?? 0,
+					minimo_retencion: parsearNumeroDecimal(minimoRetencion) ?? 0,
+					activo
+				});
+				editando = null;
+			}
+		);
 	}
 </script>
 

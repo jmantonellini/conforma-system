@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import { resolve } from '$app/paths';
 	import {
@@ -12,7 +14,6 @@
 		deRuta,
 		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		getCuentaProveedor,
 		getRegimenes,
@@ -27,7 +28,6 @@
 		type CategoriaCompra,
 		type CondicionIva
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { diasHasta, formatearFecha } from '#lib/utils/fechas.ts';
 	import type { Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda, redondearPrecio } from '#lib/utils/precios.ts';
@@ -79,25 +79,26 @@
 
 	async function guardar() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await guardarDatosFiscales({
-				id: proveedor.id,
-				condicion_iva: condicion,
-				regimen_ganancias: regimenCodigo,
-				excluido_ganancias: excluido,
-				cbu,
-				alias,
-				plazo_pago_dias: plazo.trim() ? Number(plazo) : null,
-				categoria_gasto: categoria || null
-			});
-			toast.success('Datos actualizados');
-			editando = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Datos actualizados',
+				error: 'No se pudo guardar',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarDatosFiscales({
+					id: proveedor.id,
+					condicion_iva: condicion,
+					regimen_ganancias: regimenCodigo,
+					excluido_ganancias: excluido,
+					cbu,
+					alias,
+					plazo_pago_dias: plazo.trim() ? Number(plazo) : null,
+					categoria_gasto: categoria || null
+				});
+				editando = false;
+			}
+		);
 	}
 </script>
 
@@ -134,24 +135,17 @@
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each saldos as saldo (saldo.moneda)}
-			<article class="flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">
-					Le debemos en {saldo.moneda === 'ARS' ? 'pesos' : 'dólares'}
-				</span>
-				<span class="text-2xl font-semibold tabular-nums">
-					{formatearMoneda(saldo.deuda - saldo.anticipo, saldo.moneda)}
-				</span>
-				{#if saldo.anticipo}
-					<span class="text-xs text-suave">
-						Anticipos sin aplicar {formatearMoneda(saldo.anticipo, saldo.moneda)}
-					</span>
-				{/if}
-			</article>
+			<TarjetaDato
+				etiqueta={`Le debemos en ${saldo.moneda === 'ARS' ? 'pesos' : 'dólares'}`}
+				valor={formatearMoneda(saldo.deuda - saldo.anticipo, saldo.moneda)}
+			>
+				{#if saldo.anticipo}Anticipos sin aplicar {formatearMoneda(
+						saldo.anticipo,
+						saldo.moneda
+					)}{/if}
+			</TarjetaDato>
 		{:else}
-			<article class="col-span-2 flex flex-col gap-1 seccion">
-				<span class="text-sm text-suave">Saldo</span>
-				<span class="text-2xl font-semibold">Al día</span>
-			</article>
+			<TarjetaDato etiqueta="Saldo" valor="Al día" class="col-span-2" />
 		{/each}
 		<article class="col-span-2 flex flex-col gap-1 seccion">
 			<div class="flex items-start justify-between gap-2">

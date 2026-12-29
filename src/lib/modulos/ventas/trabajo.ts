@@ -82,8 +82,6 @@ export const localidadCompleta = (entrega: DatosEntrega) =>
 		.filter(Boolean)
 		.join(', ');
 
-export const entregaCompleta = (entrega: DatosEntrega) => faltantesEntrega(entrega).length === 0;
-
 export type OrigenEntrega = 'pedido' | 'cliente' | null;
 
 export type EntregaGuardada = Omit<DatosEntrega, 'consumidor_final'> & {

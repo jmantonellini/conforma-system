@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import type { Snippet } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -9,7 +10,6 @@
 		actualizarContacto,
 		obtenerContactoPorId
 	} from '#lib/modulos/contactos/contactos.remote.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { can, tieneImportes } from '#lib/utils/permissions.ts';
 
 	let { id, children }: { id: number | null | undefined; children: Snippet } = $props();
@@ -43,17 +43,16 @@
 			{@const contacto = await obtenerContactoPorId(id)}
 			<form
 				id={formId}
-				{...form.enhance(async (instance) => {
-					try {
-						if (await instance.submit()) {
-							toast.success('Contacto actualizado');
+				{...form.enhance(
+					alEnviar({
+						exito: 'Contacto actualizado',
+						error: () => 'No se pudo actualizar el contacto',
+						despues: async () => {
 							open = false;
 							await refreshAll();
 						}
-					} catch {
-						toast.error('No se pudo actualizar el contacto');
-					}
-				})}
+					})
+				)}
 			>
 				<CamposContacto {form} {contacto} {veImportes} />
 			</form>

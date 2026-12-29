@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -88,33 +89,23 @@
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">En cartera</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(resumen.total, 'ARS')}
-			</span>
-			<span class="text-xs text-suave">{resumen.cantidad} cheques</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Ya al cobro</span>
-			<span class={['text-2xl font-semibold tabular-nums', resumen.al_cobro && 'text-warning']}>
-				{resumen.al_cobro}
-			</span>
-			<span class="text-xs text-suave">Con fecha de pago cumplida</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Próximos 7 días</span>
-			<span class="text-2xl font-semibold tabular-nums">{resumen.proximos}</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Depositados sin acreditar</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(resumen.total_depositado, 'ARS')}
-			</span>
-			<span class="text-xs text-suave">
-				{resumen.depositados} · se acreditan al conciliar el banco
-			</span>
-		</article>
+		<TarjetaDato etiqueta="En cartera" valor={formatearMoneda(resumen.total, 'ARS')}>
+			{resumen.cantidad} cheques
+		</TarjetaDato>
+		<TarjetaDato
+			etiqueta="Ya al cobro"
+			valor={resumen.al_cobro}
+			tono={resumen.al_cobro && 'text-warning'}
+		>
+			Con fecha de pago cumplida
+		</TarjetaDato>
+		<TarjetaDato etiqueta="Próximos 7 días" valor={resumen.proximos} />
+		<TarjetaDato
+			etiqueta="Depositados sin acreditar"
+			valor={formatearMoneda(resumen.total_depositado, 'ARS')}
+		>
+			{resumen.depositados} · se acreditan al conciliar el banco
+		</TarjetaDato>
 	</section>
 
 	<section class="flex flex-col gap-3 seccion p-0! sm:p-0!">

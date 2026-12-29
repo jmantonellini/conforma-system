@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { FormErrors, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { ajustarPrecio } from '#lib/modulos/pedidos/facturacion.remote.ts';
 	import { totalAjustado, type TipoAjuste } from '#lib/modulos/pedidos/pagos.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -37,15 +37,7 @@
 	alCerrar={cerrar}
 	accion={{ etiqueta: 'Aplicar ajuste', form: 'ajuste-form', pendiente: !!form.pending }}
 >
-	<form
-		{...form.enhance(async (f) => {
-			if (await f.submit()) {
-				toast.success('Precio ajustado');
-				cerrar();
-			}
-		})}
-		id="ajuste-form"
-	>
+	<form {...form.enhance(alEnviar({ exito: 'Precio ajustado', despues: cerrar }))} id="ajuste-form">
 		<input {...form.fields.pedido_id.as('hidden', String(pedidoId))} />
 		<p class="text-sm text-suave">
 			Cambia lo que se le cobra al cliente sin tocar la cotización ni las líneas del pedido.

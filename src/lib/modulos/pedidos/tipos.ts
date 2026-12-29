@@ -23,14 +23,6 @@ export const METODO_PAGO = Object.freeze({
 	CHEQUE: 'cheque',
 	CUOTAS: 'cuotas'
 } as const);
-export type MetodoPago = (typeof METODO_PAGO)[keyof typeof METODO_PAGO];
-
-export const TIPO_LOG_PEDIDO = Object.freeze({
-	ESTADO: 'estado',
-	PAGO: 'pago',
-	ENVIO: 'envio',
-	ENTREGA: 'entrega'
-} as const);
 
 export const ESTADO_ENVIO = Object.freeze({
 	ENTREGADO: 'entregado'

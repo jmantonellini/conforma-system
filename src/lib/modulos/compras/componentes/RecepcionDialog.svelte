@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { MENSAJE_TIPO_CAMBIO, parsearTipoCambio } from '#lib/utils/moneda.ts';
 	import { tieneImportes } from '#lib/utils/permissions.ts';
@@ -78,29 +78,30 @@
 		if (!recibio) return toast.error('Indicá quién recibió la mercadería');
 		const cambio = parsearTipoCambio(tipoCambio);
 		if (actualizarCostos && enPesos && !cambio) return toast.error(MENSAJE_TIPO_CAMBIO);
-		guardando = true;
-		try {
-			await registrarRecepcion({
-				orden_id: ordenId,
-				fecha,
-				remito,
-				observaciones,
-				recibio_id: Number(recibio),
-				deposito_id: deposito ? Number(deposito) : undefined,
-				actualizar_costos: actualizarCostos,
-				tipo_cambio: actualizarCostos && enPesos ? (cambio ?? undefined) : undefined,
-				lineas: lineas.map((l) => ({
-					linea_id: l.id,
-					cantidad: parsearNumeroDecimal(cantidades[l.id] ?? '') ?? 0
-				}))
-			});
-			toast.success('Recepción registrada');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar la recepción'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Recepción registrada',
+				error: 'No se pudo registrar la recepción',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await registrarRecepcion({
+					orden_id: ordenId,
+					fecha,
+					remito,
+					observaciones,
+					recibio_id: Number(recibio),
+					deposito_id: deposito ? Number(deposito) : undefined,
+					actualizar_costos: actualizarCostos,
+					tipo_cambio: actualizarCostos && enPesos ? (cambio ?? undefined) : undefined,
+					lineas: lineas.map((l) => ({
+						linea_id: l.id,
+						cantidad: parsearNumeroDecimal(cantidades[l.id] ?? '') ?? 0
+					}))
+				});
+				abierto = false;
+			}
+		);
 	}
 </script>
 

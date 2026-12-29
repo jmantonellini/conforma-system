@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import {
@@ -40,22 +39,23 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (guardando || !nombre.trim() || factorNumero <= 0) return;
-		guardando = true;
-		try {
-			await guardarPresentacion({
-				id: editando?.id,
-				insumo_id: insumoId,
-				nombre,
-				factor: factorNumero,
-				activo
-			});
-			abierto = false;
-			toast.success('Presentación guardada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar la presentación'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Presentación guardada',
+				error: 'No se pudo guardar la presentación',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarPresentacion({
+					id: editando?.id,
+					insumo_id: insumoId,
+					nombre,
+					factor: factorNumero,
+					activo
+				});
+				abierto = false;
+			}
+		);
 	}
 
 	function eliminar() {

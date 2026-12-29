@@ -8,7 +8,6 @@ import {
 	getModelosService,
 	getProductoByIdService,
 	getProductoConRecetaService,
-	getProductoInsumosService,
 	getProductosCatalogo as getProductosCatalogoService,
 	getProductosListado,
 	opcionesProductos,
@@ -17,17 +16,11 @@ import {
 	crearProductoServicio,
 	actualizarProductoServicio,
 	eliminarProductoServicio,
-	obtenerPrecioProducto,
 	getAtributosCategoriaService,
 	recetaSinImportes
 } from '#lib/modulos/productos/productos.server.ts';
 
-import {
-	ocultar,
-	requireImportes,
-	requirePermission,
-	veImportesSesion
-} from '#lib/server/auth/permissions.ts';
+import { ocultar, requirePermission, veImportesSesion } from '#lib/server/auth/permissions.ts';
 import { toOptionalId } from '#lib/utils/ids.ts';
 import { TIPOS_PIEZA } from '#lib/modulos/productos/tipos.ts';
 
@@ -123,17 +116,6 @@ export const getProductoById = query(
 	}
 );
 
-export const getProductoPrecio = query(v.number(), async (productoId) => {
-	await requireImportes('productos');
-	return obtenerPrecioProducto(productoId);
-});
-
-export const getProductoInsumos = query(v.number(), async (productoId) => {
-	const insumos = await getProductoInsumosService(productoId);
-	if (await veImportesSesion('productos')) return insumos;
-	return insumos.map((insumo) => ocultar(insumo, ['costo_unitario']));
-});
-
 export const getProductoConReceta = query(v.number(), async (productoId) => {
 	const resultado = await getProductoConRecetaService(productoId);
 	return (await veImportesSesion('productos')) ? resultado : recetaSinImportes(resultado);
@@ -177,7 +159,6 @@ export const actualizarProducto = form(ProductoSchemaUpdate, async (data) => {
 	});
 
 	await requested(getProductos, 1).refreshAll();
-	getProductoInsumos(Number(data.id)).refresh();
 	return result;
 });
 

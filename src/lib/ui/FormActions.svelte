@@ -19,11 +19,11 @@
 	} = $props();
 </script>
 
-<div class="flex justify-end gap-3">
+<div class="flex justify-end gap-grupo">
 	{#if cancelHref}
-		<a href={cancelHref} onclick={onCancel} class="btn btn-outline btn-sm">Cancelar</a>
+		<a href={cancelHref} onclick={onCancel} class="btn btn-ghost btn-sm">Cancelar</a>
 	{:else}
-		<button type="button" class="btn btn-outline btn-sm" disabled={pending} onclick={onCancel}>
+		<button type="button" class="btn btn-ghost btn-sm" disabled={pending} onclick={onCancel}>
 			Cancelar
 		</button>
 	{/if}

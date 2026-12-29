@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import { Can, Historial, PageLayout, Seccion, deRuta, EncabezadoDetalle } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
@@ -93,18 +94,11 @@
 	<VerAsiento bind:this={asiento} libro="compras" id={comprobante.id} />
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Total</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(comprobante.total, comprobante.moneda)}
-			</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Saldo</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(comprobante.anulado ? 0 : comprobante.saldo, comprobante.moneda)}
-			</span>
-		</article>
+		<TarjetaDato etiqueta="Total" valor={formatearMoneda(comprobante.total, comprobante.moneda)} />
+		<TarjetaDato
+			etiqueta="Saldo"
+			valor={formatearMoneda(comprobante.anulado ? 0 : comprobante.saldo, comprobante.moneda)}
+		/>
 		<article class="flex flex-col gap-1 seccion">
 			<span class="text-sm text-suave">Fecha</span>
 			<span class="text-lg font-semibold">{formatearFecha(comprobante.fecha)}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 	import ContactoRapido from '#lib/modulos/contactos/componentes/ContactoRapido.svelte';
 	import { page } from '$app/state';
@@ -6,7 +7,6 @@
 	import { provincias } from '#lib/ui/direcciones.ts';
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import {
 		buscarClientesLugar,
@@ -92,22 +92,20 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			const { deposito, ...campos } = datos;
-			await guardarLugar({
-				...campos,
-				id: editando?.id,
-				contacto_id: Number(cliente),
-				deposito_id: Number(deposito)
-			}).updates(getLugares);
-			toast.success(editando ? 'Lugar actualizado' : 'Lugar creado');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el lugar'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el lugar', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { deposito, ...campos } = datos;
+				await guardarLugar({
+					...campos,
+					id: editando?.id,
+					contacto_id: Number(cliente),
+					deposito_id: Number(deposito)
+				}).updates(getLugares);
+				toast.success(editando ? 'Lugar actualizado' : 'Lugar creado');
+				abierto = false;
+			}
+		);
 	}
 </script>
 

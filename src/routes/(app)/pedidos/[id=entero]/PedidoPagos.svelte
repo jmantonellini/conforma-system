@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import {
 		Can,
 		EstadoBadge,
@@ -17,7 +18,6 @@
 	} from '#lib/modulos/pedidos/facturacion.remote.ts';
 	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
 	import { montoAplicado, requiereTipoCambio, saldoEnMoneda } from '#lib/modulos/pedidos/pagos.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearDosDecimales, formatearMoneda } from '#lib/utils/precios.ts';
 	import {
@@ -218,12 +218,12 @@
 	}}
 >
 	<form
-		{...form.enhance(async (f) => {
-			if (await f.submit()) {
-				toast.success(editando ? 'Pago actualizado' : 'Pago registrado');
-				cerrar();
-			}
-		})}
+		{...form.enhance(
+			alEnviar({
+				exito: () => (editando ? 'Pago actualizado' : 'Pago registrado'),
+				despues: cerrar
+			})
+		)}
 		id="pago-form"
 	>
 		<input {...form.fields.pedido_id.as('hidden', String(pedidoId))} />

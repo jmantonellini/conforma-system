@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { confirmarEntrega } from '#lib/modulos/pedidos/entregar.ts';
 	import { Can, EstadoBadge, Listado } from '#lib/ui/index.ts';
 	import GestionTransportistas from '#lib/modulos/pedidos/componentes/GestionTransportistas.svelte';
-	import { getEnvios, marcarEntregado } from '#lib/modulos/pedidos/envios.remote.ts';
+	import { getEnvios } from '#lib/modulos/pedidos/envios.remote.ts';
 	import { resolve } from '$app/paths';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 
 	const envios = $derived(await getEnvios({ page: 1 }));
@@ -46,13 +46,7 @@
 		<td class="text-suave">{formatearFecha(envio.fecha_envio)}</td>
 		<td class="w-0">
 			{#if envio.estado !== 'entregado'}
-				<button
-					class="btn btn-sm"
-					onclick={async () => {
-						await marcarEntregado(String(envio.id));
-						toast.success('Entrega confirmada');
-					}}
-				>
+				<button class="btn btn-sm" onclick={() => confirmarEntrega(envio)}>
 					Marcar entregado
 				</button>
 			{/if}

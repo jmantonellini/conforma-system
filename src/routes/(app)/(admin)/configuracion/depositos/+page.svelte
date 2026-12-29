@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import {
 		EncabezadoPagina,
 		FormFieldWrapper,
@@ -16,7 +17,6 @@
 	} from '#lib/modulos/insumos/depositos.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Deposito = Awaited<ReturnType<typeof getDepositos>>[number];
 
@@ -42,31 +42,27 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await guardarDeposito({
-				id: editando?.id,
-				codigo,
-				nombre,
-				direccion: direccion.trim() || undefined,
-				activo
-			});
-			toast.success(editando ? 'Depósito actualizado' : 'Depósito creado');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el depósito'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el depósito', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await guardarDeposito({
+					id: editando?.id,
+					codigo,
+					nombre,
+					direccion: direccion.trim() || undefined,
+					activo
+				});
+				toast.success(editando ? 'Depósito actualizado' : 'Depósito creado');
+				abierto = false;
+			}
+		);
 	}
 
 	async function predeterminar(deposito: Deposito) {
-		try {
+		await intentar({ error: 'No se pudo cambiar el depósito predeterminado' }, async () => {
 			await marcarDepositoPredeterminado(deposito.id);
 			toast.success(`${deposito.nombre} es el depósito predeterminado`);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar el depósito predeterminado'));
-		}
+		});
 	}
 </script>
 

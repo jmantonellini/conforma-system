@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { MONEDAS, type Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -60,21 +59,22 @@
 
 	async function guardar() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await darDeBajaSaldo({
-				contacto_id: contactoId,
-				motivo,
-				pedidos: idsDe('p'),
-				facturas: idsDe('f')
-			});
-			toast.success('Saldo dado de baja');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo dar de baja el saldo'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Saldo dado de baja',
+				error: 'No se pudo dar de baja el saldo',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await darDeBajaSaldo({
+					contacto_id: contactoId,
+					motivo,
+					pedidos: idsDe('p'),
+					facturas: idsDe('f')
+				});
+				abierto = false;
+			}
+		);
 	}
 </script>
 

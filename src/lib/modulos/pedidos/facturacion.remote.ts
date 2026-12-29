@@ -5,7 +5,6 @@ import { db, type Tx } from '#lib/server/db/index.ts';
 import { estados, pagos, pedidos } from '#lib/server/db/schema/index.ts';
 import { and, desc, eq, sum } from 'drizzle-orm';
 import * as v from 'valibot';
-import { getCurrentUser } from '../configuracion/usuarios.remote';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
 import { requireImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
@@ -199,9 +198,7 @@ async function pagoDelPedido(tx: Tx, pagoId: number, pedidoId: number) {
 
 export const registrarPago = form(RegistrarPagoSchema, async (data) => {
 	await requirePermission('pedidos', 'edit');
-	await requireImportes('pedidos');
-	const user = await getCurrentUser();
-	if (!user) error(401, 'No autorizado');
+	const user = await requireImportes('pedidos');
 
 	if (data.metodo_pago === 'cuotas' && !data.cantidad_cuotas) {
 		invalid('Indicá la cantidad de cuotas');

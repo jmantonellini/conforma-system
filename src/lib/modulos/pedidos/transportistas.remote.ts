@@ -4,7 +4,7 @@ import { command, query } from '$app/server';
 import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { contactos, envios, pedidos, transportistas } from '#lib/server/db/schema/index.ts';
-import { requirePermission, tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { requirePermission, requireAlguno, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { RETIRA_EN_FABRICA } from '#lib/modulos/ventas/trabajo.ts';
 
 const NombreSchema = v.pipe(
@@ -23,7 +23,7 @@ function refrescar() {
 }
 
 export const getNombresTransportistas = query(async () => {
-	if (!(await usuarioDeSesion())) error(401, 'No autorizado');
+	await requireUsuario('No autorizado');
 	const filas = await db
 		.select({ nombre: transportistas.nombre })
 		.from(transportistas)
@@ -51,15 +51,15 @@ export const getTransportistasGestion = query(async () => {
 });
 
 export const agregarTransportista = command(NombreSchema, async (nombre) => {
-	const user = await usuarioDeSesion();
-	if (!user) error(401, 'No autorizado');
-	const permisos = await Promise.all([
-		tienePermiso(user, 'contactos', 'edit'),
-		tienePermiso(user, 'contactos', 'create'),
-		tienePermiso(user, 'pedidos', 'edit'),
-		tienePermiso(user, 'envios', 'edit')
-	]);
-	if (!permisos.some(Boolean)) error(403, 'No tenés permiso para agregar transportistas');
+	await requireAlguno(
+		[
+			['contactos', 'edit'],
+			['contactos', 'create'],
+			['pedidos', 'edit'],
+			['envios', 'edit']
+		],
+		'No tenés permiso para agregar transportistas'
+	);
 	if (nombre.toLowerCase() === RETIRA_EN_FABRICA.toLowerCase()) return RETIRA_EN_FABRICA;
 	const [existente] = await db
 		.select({ id: transportistas.id, nombre: transportistas.nombre })

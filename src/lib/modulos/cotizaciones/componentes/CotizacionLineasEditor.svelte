@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import LineasConceptosEditor from '#lib/modulos/cotizaciones/componentes/LineasConceptosEditor.svelte';
@@ -162,35 +162,33 @@
 	}
 
 	async function guardarCotizacion() {
-		guardando = true;
-		try {
-			await cotizarCotizacion({
-				cotizacion_id: cotizacionId,
-				validez_dias: Number(validezDias) || 15,
-				precio_total: totalFinal,
-				descuento_global_porcentaje: descuentoGlobal,
-				incluir_iva: incluirIva,
-				condiciones_pago: condicionesPago.trim(),
-				lineas: lineas.map((linea) => ({
-					visible_cliente: linea.visible_cliente,
-					producto_id: linea.producto_id || undefined,
-					insumo_id: linea.insumo_id ? Number(linea.insumo_id) : undefined,
-					nuevo_insumo: linea.nuevo_insumo,
-					descripcion: linea.descripcion || '',
-					cantidad: Number(linea.cantidad) || 1,
-					precio_unitario: Number(linea.precio_unitario) || 0,
-					precio_lista_unitario: Number(linea.precio_lista_unitario) || 0,
-					insumos_asociados: insumosAsociados(linea),
-					costo_materiales: redondearPrecio(Number(linea.costo_materiales) || 0)
-				}))
-			});
-			toast.success('Cotización guardada');
-			await refreshAll();
-		} catch (error) {
-			toast.error(mensajeError(error, 'Error al guardar la cotización'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'Error al guardar la cotización', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await cotizarCotizacion({
+					cotizacion_id: cotizacionId,
+					validez_dias: Number(validezDias) || 15,
+					precio_total: totalFinal,
+					descuento_global_porcentaje: descuentoGlobal,
+					incluir_iva: incluirIva,
+					condiciones_pago: condicionesPago.trim(),
+					lineas: lineas.map((linea) => ({
+						visible_cliente: linea.visible_cliente,
+						producto_id: linea.producto_id || undefined,
+						insumo_id: linea.insumo_id ? Number(linea.insumo_id) : undefined,
+						nuevo_insumo: linea.nuevo_insumo,
+						descripcion: linea.descripcion || '',
+						cantidad: Number(linea.cantidad) || 1,
+						precio_unitario: Number(linea.precio_unitario) || 0,
+						precio_lista_unitario: Number(linea.precio_lista_unitario) || 0,
+						insumos_asociados: insumosAsociados(linea),
+						costo_materiales: redondearPrecio(Number(linea.costo_materiales) || 0)
+					}))
+				});
+				toast.success('Cotización guardada');
+				await refreshAll();
+			}
+		);
 	}
 </script>
 

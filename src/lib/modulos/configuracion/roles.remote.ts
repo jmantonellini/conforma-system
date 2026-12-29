@@ -4,7 +4,7 @@ import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { permisos, roles, roles_permisos, usuarios } from '#lib/server/db/schema/index.ts';
-import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { requirePermission, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { PERMISOS_ESTANDAR, ROL_ADMINISTRADOR } from './permisos';
 
 const clave = (modulo: string, accion: string) => `${modulo}.${accion}`;
@@ -35,8 +35,7 @@ export const getRoles = query(async () => {
 export type RolListado = Awaited<ReturnType<typeof getRoles>>[number];
 
 export const getPermisosByRol = query(v.number(), async (rolId) => {
-	const usuario = await usuarioDeSesion();
-	if (!usuario) error(401, 'Sesión vencida');
+	const usuario = await requireUsuario();
 	if (usuario.rol?.id !== rolId) await requirePermission('configuracion', 'view');
 	return db
 		.select({ id: permisos.id, modulo: permisos.modulo, accion: permisos.accion })

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -14,7 +15,6 @@
 	} from '#lib/modulos/finanzas/pagos.remote.ts';
 	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import { ETIQUETA_MEDIO_PAGO, esNotaCredito } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
@@ -125,44 +125,42 @@
 		event.preventDefault();
 		if (guardando) return;
 		if (!proveedorId) return toast.error('Elegí el proveedor');
-		guardando = true;
-		try {
-			const { id } = await crearOrdenPago({
-				proveedor_id: Number(proveedorId),
-				fecha,
-				moneda,
-				imputaciones,
-				retener,
-				observaciones,
-				medios: medios.map((medio) => {
-					if (medio.tipo === 'cheque_tercero') {
-						return { tipo: 'cheque_tercero' as const, cheque_id: Number(medio.cheque_id) };
-					}
-					if (medio.tipo === 'cheque_propio') {
+		await intentar(
+			{ error: 'No se pudo registrar el pago', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { id } = await crearOrdenPago({
+					proveedor_id: Number(proveedorId),
+					fecha,
+					moneda,
+					imputaciones,
+					retener,
+					observaciones,
+					medios: medios.map((medio) => {
+						if (medio.tipo === 'cheque_tercero') {
+							return { tipo: 'cheque_tercero' as const, cheque_id: Number(medio.cheque_id) };
+						}
+						if (medio.tipo === 'cheque_propio') {
+							return {
+								tipo: 'cheque_propio' as const,
+								importe: numero(medio.importe),
+								cuenta_id: Number(medio.cuenta_id),
+								numero: medio.numero,
+								fecha_pago: medio.fecha_pago,
+								electronico: medio.electronico
+							};
+						}
 						return {
-							tipo: 'cheque_propio' as const,
+							tipo: medio.tipo,
 							importe: numero(medio.importe),
 							cuenta_id: Number(medio.cuenta_id),
-							numero: medio.numero,
-							fecha_pago: medio.fecha_pago,
-							electronico: medio.electronico
+							detalle: medio.detalle
 						};
-					}
-					return {
-						tipo: medio.tipo,
-						importe: numero(medio.importe),
-						cuenta_id: Number(medio.cuenta_id),
-						detalle: medio.detalle
-					};
-				})
-			});
-			toast.success('Orden de pago registrada');
-			goto(resolve(`finanzas/pagos/${id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el pago'));
-		} finally {
-			guardando = false;
-		}
+					})
+				});
+				toast.success('Orden de pago registrada');
+				goto(resolve(`finanzas/pagos/${id}`));
+			}
+		);
 	}
 </script>
 

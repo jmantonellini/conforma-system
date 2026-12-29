@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { EncabezadoPagina, FormFieldWrapper, PageLayout } from '#lib/ui/index.ts';
@@ -20,26 +21,27 @@
 	};
 
 	async function cambiarLogo(archivo?: File) {
-		guardandoLogo = true;
-		try {
-			const cuerpo = new FormData();
-			if (archivo) cuerpo.set('logo', archivo);
-			const respuesta = await fetch(resolve('configuracion/empresa'), {
-				method: archivo ? 'POST' : 'DELETE',
-				body: archivo ? cuerpo : undefined
-			});
-			if (!respuesta.ok) {
-				const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
-				toast.error(error || 'No se pudo actualizar el logo');
-				return;
+		await intentar(
+			{
+				error: () => 'No se pudo actualizar el logo',
+				pendiente: (activo) => (guardandoLogo = activo)
+			},
+			async () => {
+				const cuerpo = new FormData();
+				if (archivo) cuerpo.set('logo', archivo);
+				const respuesta = await fetch(resolve('configuracion/empresa'), {
+					method: archivo ? 'POST' : 'DELETE',
+					body: archivo ? cuerpo : undefined
+				});
+				if (!respuesta.ok) {
+					const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
+					toast.error(error || 'No se pudo actualizar el logo');
+					return;
+				}
+				toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
+				await refreshAll();
 			}
-			toast.success(archivo ? 'Logo actualizado' : 'Logo quitado');
-			await refreshAll();
-		} catch {
-			toast.error('No se pudo actualizar el logo');
-		} finally {
-			guardandoLogo = false;
-		}
+		);
 	}
 </script>
 
@@ -51,9 +53,7 @@
 		/>
 
 		<form
-			{...actualizarConfiguracionEmpresa.enhance(async (instance) => {
-				if (await instance.submit()) toast.success('Datos actualizados');
-			})}
+			{...actualizarConfiguracionEmpresa.enhance(alEnviar({ exito: 'Datos actualizados' }))}
 			class="card mt-6"
 		>
 			<div class="card-body">

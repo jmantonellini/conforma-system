@@ -35,7 +35,6 @@ export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
 export const MOVIMIENTOS_MANUALES = ['ingreso', 'egreso', 'gasto_bancario', 'ajuste'] as const;
 
 export const TIPOS_CHEQUE = ['tercero', 'propio'] as const;
-export type TipoCheque = (typeof TIPOS_CHEQUE)[number];
 
 export const ESTADOS_CHEQUE = [
 	'en_cartera',
@@ -257,8 +256,6 @@ export const CODIGO_ARCA_FACTURA: Record<TipoFactura, number> = {
 	NCCEA: 203,
 	DI: 0
 };
-
-export const TIPOS_FACTURA_EMITIBLES: TipoFactura[] = ['FA', 'FB', 'NCA', 'NCB', 'NDA', 'NDB'];
 
 export const letraFactura = (tipo: TipoFactura): 'A' | 'B' => (tipo.endsWith('A') ? 'A' : 'B');
 export const claseFactura = (tipo: TipoFactura) =>

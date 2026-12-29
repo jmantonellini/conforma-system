@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import {
 		Can,
@@ -12,7 +13,6 @@
 		deRuta,
 		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import ChequePropioDialog from '#lib/modulos/finanzas/componentes/ChequePropioDialog.svelte';
 	import { anularOrdenPago, getOrdenPago } from '#lib/modulos/finanzas/pagos.remote.ts';
 	import {
@@ -21,7 +21,6 @@
 		ETIQUETA_MEDIO_PAGO
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -40,16 +39,17 @@
 
 	async function anular() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await anularOrdenPago({ orden_id: orden.id, motivo });
-			toast.success('Orden anulada');
-			anulando = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo anular'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Orden anulada',
+				error: 'No se pudo anular',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await anularOrdenPago({ orden_id: orden.id, motivo });
+				anulando = false;
+			}
+		);
 	}
 
 	const etiquetaMedio = (medio: (typeof orden.medios)[number]) =>

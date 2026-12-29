@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Path } from '$app/types';
@@ -40,7 +41,6 @@
 		guardarCuentaAutomatica
 	} from '#lib/modulos/finanzas/contabilidad.remote.ts';
 	import { ETIQUETA_CATEGORIA } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -99,40 +99,40 @@
 			: null;
 
 	async function cargarBasico() {
-		creando = true;
-		try {
-			await crearPlanBasico();
-			toast.success('Plan de cuentas creado');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear el plan'));
-		} finally {
-			creando = false;
-		}
+		await intentar(
+			{
+				exito: 'Plan de cuentas creado',
+				error: 'No se pudo crear el plan',
+				pendiente: (activo) => (creando = activo)
+			},
+			async () => {
+				await crearPlanBasico();
+			}
+		);
 	}
 
 	async function guardarRol(rol: RolContable, cuenta: number | null) {
-		try {
+		await intentar({ exito: 'Cuenta guardada', error: 'No se pudo guardar' }, async () => {
 			await guardarCuentaAutomatica({ rol, cuenta_id: cuenta });
-			toast.success('Cuenta guardada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		}
+		});
 	}
 
 	async function asignar() {
 		if (!asignando || guardando) return;
 		if (!cuentaElegida) return toast.error('Elegí la cuenta contable');
-		guardando = true;
-		try {
-			await asignarCuentaMovimiento({ id: asignando.id, cuenta_id: cuentaElegida });
-			await consultaDiario.refresh();
-			toast.success('Cuenta asignada');
-			asignando = null;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo asignar la cuenta'));
-		} finally {
-			guardando = false;
-		}
+		const movimiento = { id: asignando.id, cuenta_id: cuentaElegida };
+		await intentar(
+			{
+				exito: 'Cuenta asignada',
+				error: 'No se pudo asignar la cuenta',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await asignarCuentaMovimiento(movimiento);
+				await consultaDiario.refresh();
+				asignando = null;
+			}
+		);
 	}
 </script>
 

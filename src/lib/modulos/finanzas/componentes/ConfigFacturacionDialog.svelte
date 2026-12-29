@@ -1,7 +1,6 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { guardarConfigFacturacion } from '../facturas.remote';
 
@@ -27,20 +26,21 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await guardarConfigFacturacion({
-				punto_venta: Number(puntoVenta),
-				ingresos_brutos: ingresosBrutos,
-				inicio_actividades: inicio || undefined
-			});
-			toast.success('Datos fiscales guardados');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudieron guardar los datos'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Datos fiscales guardados',
+				error: 'No se pudieron guardar los datos',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await guardarConfigFacturacion({
+					punto_venta: Number(puntoVenta),
+					ingresos_brutos: ingresosBrutos,
+					inicio_actividades: inicio || undefined
+				});
+				abierto = false;
+			}
+		);
 	}
 </script>
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mensajeError } from '#lib/utils/errores.ts';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { EncabezadoPagina, Can, FormFieldWrapper, Modal, PageLayout } from '#lib/ui/index.ts';
 	import { Stock } from '#lib/ui/icons/index.ts';
@@ -83,23 +83,21 @@
 
 	async function guardarMovimiento() {
 		if (!productoId || !Number.isSafeInteger(cantidad) || cantidad < 1) return;
-		guardando = true;
-		try {
-			await registrarMovimientoStock({
-				tipo: tipoMovimiento,
-				producto_id: Number(productoId),
-				cantidad,
-				distribuidor_id: movimientoTipo.requiereDistribuidor ? Number(distribuidorId) : undefined,
-				observaciones: observaciones.trim() || undefined
-			});
-			await getStockDisponibilidad().refresh();
-			toast.success('Movimiento registrado');
-			cerrarDialogo();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el movimiento'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo registrar el movimiento', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await registrarMovimientoStock({
+					tipo: tipoMovimiento,
+					producto_id: Number(productoId),
+					cantidad,
+					distribuidor_id: movimientoTipo.requiereDistribuidor ? Number(distribuidorId) : undefined,
+					observaciones: observaciones.trim() || undefined
+				});
+				await getStockDisponibilidad().refresh();
+				toast.success('Movimiento registrado');
+				cerrarDialogo();
+			}
+		);
 	}
 </script>
 

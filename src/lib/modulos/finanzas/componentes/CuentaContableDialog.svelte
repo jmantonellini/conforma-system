@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { ETIQUETA_TIPO_CONTABLE, TIPOS_CUENTA_CONTABLE } from '../contabilidad';
 	import { guardarCuentaContable, type getPlanCuentas } from '../contabilidad.remote';
 	import { CATEGORIAS_COMPRA, ETIQUETA_CATEGORIA, type CategoriaCompra } from '../tipos';
@@ -43,24 +43,22 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await guardarCuentaContable({
-				id: actual?.id,
-				codigo,
-				nombre,
-				tipo: grupo?.tipo ?? tipo,
-				padre_id: padre ? Number(padre) : null,
-				categoria: categoria || null,
-				activa
-			});
-			toast.success(actual ? 'Cuenta actualizada' : 'Cuenta creada');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar la cuenta'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar la cuenta', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await guardarCuentaContable({
+					id: actual?.id,
+					codigo,
+					nombre,
+					tipo: grupo?.tipo ?? tipo,
+					padre_id: padre ? Number(padre) : null,
+					categoria: categoria || null,
+					activa
+				});
+				toast.success(actual ? 'Cuenta actualizada' : 'Cuenta creada');
+				abierto = false;
+			}
+		);
 	}
 </script>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { FormErrors, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { page } from '$app/state';
 	import { guardarTarea, type TareaListada } from '../tareas.remote';
@@ -49,15 +49,14 @@
 	{#key idForm}
 		<form
 			id={idForm}
-			{...form.enhance(async (instancia) => {
-				try {
-					if (!(await instancia.submit())) return toast.error('Revisá los datos de la tarea');
-					toast.success(tarea ? 'Tarea actualizada' : 'Tarea creada');
-					abierto = false;
-				} catch {
-					toast.error('No se pudo guardar la tarea');
-				}
-			})}
+			{...form.enhance(
+				alEnviar({
+					exito: () => (tarea ? 'Tarea actualizada' : 'Tarea creada'),
+					invalido: 'Revisá los datos de la tarea',
+					error: () => 'No se pudo guardar la tarea',
+					despues: () => (abierto = false)
+				})
+			)}
 		>
 			<input {...form.fields.id.as('hidden', tarea ? String(tarea.id) : '')} />
 			<FormFieldWrapper id="tarea-titulo" label="Título" required>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -23,7 +24,6 @@
 	import PresentacionesInsumo from '#lib/modulos/insumos/componentes/PresentacionesInsumo.svelte';
 	import ProveedoresInsumo from '#lib/modulos/insumos/componentes/ProveedoresInsumo.svelte';
 	import ReposicionInsumo from '#lib/modulos/insumos/componentes/ReposicionInsumo.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import StockPorDeposito from '#lib/modulos/insumos/componentes/StockPorDeposito.svelte';
 	import { ETIQUETAS_MOVIMIENTO_INSUMO } from '#lib/modulos/insumos/tipos.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
@@ -62,25 +62,26 @@
 	const costoFinal = $derived(costoBase * (1 + flete / 100));
 
 	async function imagen(metodo: 'POST' | 'DELETE', archivo?: File) {
-		subiendo = true;
-		try {
-			const cuerpo = new FormData();
-			if (archivo) cuerpo.set('imagen', archivo);
-			const respuesta = await fetch(urlImagen, {
-				method: metodo,
-				body: archivo ? cuerpo : undefined
-			});
-			if (!respuesta.ok) {
-				const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
-				throw new Error(error);
+		await intentar(
+			{
+				error: (causa) => (causa as Error).message || 'No se pudo actualizar la imagen',
+				pendiente: (activo) => (subiendo = activo)
+			},
+			async () => {
+				const cuerpo = new FormData();
+				if (archivo) cuerpo.set('imagen', archivo);
+				const respuesta = await fetch(urlImagen, {
+					method: metodo,
+					body: archivo ? cuerpo : undefined
+				});
+				if (!respuesta.ok) {
+					const { error }: { error?: string } = await respuesta.json().catch(() => ({}));
+					throw new Error(error);
+				}
+				await refreshAll();
+				toast.success(metodo === 'POST' ? 'Imagen actualizada' : 'Imagen quitada');
 			}
-			await refreshAll();
-			toast.success(metodo === 'POST' ? 'Imagen actualizada' : 'Imagen quitada');
-		} catch (error) {
-			toast.error((error as Error).message || 'No se pudo actualizar la imagen');
-		} finally {
-			subiendo = false;
-		}
+		);
 	}
 </script>
 
@@ -197,17 +198,17 @@
 		<div class="flex min-w-0 flex-col gap-pagina lg:col-span-2">
 			<Can modulo="insumos" accion="edit">
 				<form
-					{...form.enhance(async (instancia) => {
-						try {
-							if (await instancia.submit()) {
+					{...form.enhance(
+						alEnviar({
+							invalido: 'Revisá los datos del insumo',
+							error: 'No se pudo actualizar el insumo',
+							despues: async () => {
 								await refreshAll();
 								editando = false;
 								toast.success('Insumo actualizado');
-							} else toast.error('Revisá los datos del insumo');
-						} catch (error) {
-							toast.error(mensajeError(error, 'No se pudo actualizar el insumo'));
-						}
-					})}
+							}
+						})
+					)}
 					id="insumo-form"
 					class="flex min-w-0 flex-col gap-pagina"
 				>

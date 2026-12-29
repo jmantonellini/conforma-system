@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import AtributosResumen from '#lib/modulos/productos/componentes/AtributosResumen.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
 	import {
 		cambiarEstadoUnidad,
@@ -91,15 +91,13 @@
 
 	async function ejecutar(accion: () => Promise<unknown>, exito: string) {
 		if (ocupado) return;
-		ocupado = true;
-		try {
-			await accion();
-			toast.success(exito);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo completar la acción'));
-		} finally {
-			ocupado = false;
-		}
+		await intentar(
+			{ error: 'No se pudo completar la acción', pendiente: (activo) => (ocupado = activo) },
+			async () => {
+				await accion();
+				toast.success(exito);
+			}
+		);
 	}
 
 	const cambiarEstado = (unidadId: number, estadoId: number, comentario?: string) =>

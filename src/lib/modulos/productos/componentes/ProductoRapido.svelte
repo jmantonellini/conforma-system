@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		crearProductoRapido,
 		getAtributosCategoria,
@@ -55,25 +54,26 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!nombre.trim() || guardando) return;
-		guardando = true;
-		try {
-			const producto = await crearProductoRapido({
-				nombre: nombre.trim(),
-				categoria_id: id(categoriaId),
-				tipo_vehiculo_id: id(tipoVehiculoId),
-				marca_id: id(marcaId),
-				modelo_id: id(modeloId),
-				atributos,
-				notas_fabricacion: notas.trim() || undefined
-			});
-			onCreado(producto);
-			open = false;
-			toast.success('Producto creado. Su receta queda pendiente.');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear el producto'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Producto creado. Su receta queda pendiente.',
+				error: 'No se pudo crear el producto',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				const producto = await crearProductoRapido({
+					nombre: nombre.trim(),
+					categoria_id: id(categoriaId),
+					tipo_vehiculo_id: id(tipoVehiculoId),
+					marca_id: id(marcaId),
+					modelo_id: id(modeloId),
+					atributos,
+					notas_fabricacion: notas.trim() || undefined
+				});
+				onCreado(producto);
+				open = false;
+			}
+		);
 	}
 </script>
 

@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { SIMBOLO_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import { getChequesPropios } from '../pagos.remote';
@@ -83,45 +83,46 @@
 		event.preventDefault();
 		if (guardando) return;
 		if (conPlan && exigeCuenta && !contable) return toast.error('Elegí la cuenta contable');
-		guardando = true;
-		try {
-			if (tipo === 'transferencia') {
-				await transferirEntreCuentas({
-					origen_id: Number(cuentaId),
-					destino_id: Number(destinoId),
-					fecha,
-					importe: numero(importe),
-					importe_destino: conCambio ? numero(importeDestino) : undefined,
-					descripcion
-				});
-			} else {
-				await registrarMovimiento({
-					cuenta_id: Number(cuentaId),
-					tipo,
-					sentido,
-					fecha,
-					importe: numero(importe),
-					descripcion,
-					cuenta_contable_id: contable ?? undefined,
-					cheque:
-						admiteCheque && conCheque
-							? { numero: numeroCheque, fecha_pago: fechaPagoCheque, electronico }
-							: undefined
-				});
+		await intentar(
+			{
+				exito: 'Movimiento registrado',
+				error: 'No se pudo registrar el movimiento',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				if (tipo === 'transferencia') {
+					await transferirEntreCuentas({
+						origen_id: Number(cuentaId),
+						destino_id: Number(destinoId),
+						fecha,
+						importe: numero(importe),
+						importe_destino: conCambio ? numero(importeDestino) : undefined,
+						descripcion
+					});
+				} else {
+					await registrarMovimiento({
+						cuenta_id: Number(cuentaId),
+						tipo,
+						sentido,
+						fecha,
+						importe: numero(importe),
+						descripcion,
+						cuenta_contable_id: contable ?? undefined,
+						cheque:
+							admiteCheque && conCheque
+								? { numero: numeroCheque, fecha_pago: fechaPagoCheque, electronico }
+								: undefined
+					});
+				}
+				if (admiteCheque && conCheque) {
+					await Promise.all([
+						getChequesPropios('pendientes').refresh(),
+						getChequesPropios('todos').refresh()
+					]);
+				}
+				abierto = false;
 			}
-			if (admiteCheque && conCheque) {
-				await Promise.all([
-					getChequesPropios('pendientes').refresh(),
-					getChequesPropios('todos').refresh()
-				]);
-			}
-			toast.success('Movimiento registrado');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el movimiento'));
-		} finally {
-			guardando = false;
-		}
+		);
 	}
 </script>
 

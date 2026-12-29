@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { untrack } from 'svelte';
 	import { FormFieldWrapper, SearchSelect } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { registrarLoteConsumo } from '#lib/modulos/insumos/insumos.remote.ts';
 
 	type InsumoOpcion = {
@@ -89,26 +89,24 @@
 	async function registrar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando || !validas.length || !empleadoId || faltaMotivo) return;
-		guardando = true;
-		try {
-			const resultado = await registrarLoteConsumo({
-				empleado_id: Number(empleadoId),
-				orden_fabricacion_id: orden ?? undefined,
-				motivo: motivo.trim() || undefined,
-				items: validas.map((fila) => ({
-					insumo_id: Number(fila.insumo_id),
-					cantidad: Number(fila.cantidad.replace(',', '.'))
-				}))
-			});
-			toast.success(`Consumo registrado: ${resultado.cantidad} insumo(s)`);
-			filas = [filaVacia()];
-			motivo = '';
-			onRegistrado?.();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el consumo'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo registrar el consumo', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const resultado = await registrarLoteConsumo({
+					empleado_id: Number(empleadoId),
+					orden_fabricacion_id: orden ?? undefined,
+					motivo: motivo.trim() || undefined,
+					items: validas.map((fila) => ({
+						insumo_id: Number(fila.insumo_id),
+						cantidad: Number(fila.cantidad.replace(',', '.'))
+					}))
+				});
+				toast.success(`Consumo registrado: ${resultado.cantidad} insumo(s)`);
+				filas = [filaVacia()];
+				motivo = '';
+				onRegistrado?.();
+			}
+		);
 	}
 </script>
 

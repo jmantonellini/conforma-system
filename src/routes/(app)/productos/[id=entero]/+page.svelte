@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import {
 		getModelos,
 		getCategoriasComp,
@@ -57,25 +58,26 @@
 
 	async function subirPortada(archivo: File | undefined) {
 		if (!archivo) return;
-		subiendoPortada = true;
 		const cuerpo = new FormData();
 		cuerpo.set('tipo', 'producto');
 		cuerpo.set('entidad_id', String(data.producto.id));
 		cuerpo.set('accion', 'edit');
 		cuerpo.set('categoria', 'portada');
 		cuerpo.append('archivos', archivo);
-		try {
-			const respuesta = await fetch(resolve('adjuntos'), { method: 'POST', body: cuerpo });
-			const resultado = await respuesta.json().catch(() => null);
-			const fallo = resultado?.error ?? resultado?.resultados?.[0]?.error;
-			if (!respuesta.ok || fallo) throw new Error(fallo);
-			await refreshAll();
-			toast.success('Portada actualizada');
-		} catch (error) {
-			toast.error((error as Error).message || 'No se pudo subir la portada');
-		} finally {
-			subiendoPortada = false;
-		}
+		await intentar(
+			{
+				error: (causa) => (causa as Error).message || 'No se pudo subir la portada',
+				pendiente: (activo) => (subiendoPortada = activo)
+			},
+			async () => {
+				const respuesta = await fetch(resolve('adjuntos'), { method: 'POST', body: cuerpo });
+				const resultado = await respuesta.json().catch(() => null);
+				const fallo = resultado?.error ?? resultado?.resultados?.[0]?.error;
+				if (!respuesta.ok || fallo) throw new Error(fallo);
+				await refreshAll();
+				toast.success('Portada actualizada');
+			}
+		);
 	}
 
 	const veImportes = tieneImportes(page.data.user, page.data.permisos, 'productos');
@@ -367,17 +369,17 @@
 
 	<Can modulo="productos" accion="edit">
 		<form
-			{...form.enhance(async (instancia) => {
-				try {
-					if (await instancia.submit()) {
+			{...form.enhance(
+				alEnviar({
+					invalido: 'Revisá los datos del producto',
+					error: () => 'No se pudo actualizar el producto. Revisá la receta e intentá de nuevo.',
+					despues: async () => {
 						await refreshAll();
 						editando = false;
 						toast.success('Producto actualizado');
-					} else toast.error('Revisá los datos del producto');
-				} catch {
-					toast.error('No se pudo actualizar el producto. Revisá la receta e intentá de nuevo.');
-				}
-			})}
+					}
+				})
+			)}
 			id="producto-form"
 			class="flex flex-col gap-pagina"
 		>

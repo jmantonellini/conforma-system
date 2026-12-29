@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, Modal, Seccion } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { can } from '#lib/utils/permissions.ts';
 	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { getDepositosOpciones } from '../depositos.remote';
@@ -83,17 +83,15 @@
 	async function guardar(evento: SubmitEvent, accion: () => Promise<unknown>, exito: string) {
 		evento.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await accion();
-			reglaAbierta = false;
-			grupoAbierto = false;
-			toast.success(exito);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await accion();
+				reglaAbierta = false;
+				grupoAbierto = false;
+				toast.success(exito);
+			}
+		);
 	}
 
 	function eliminar() {

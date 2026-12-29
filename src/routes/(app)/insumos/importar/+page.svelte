@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -57,13 +58,11 @@
 	}
 
 	async function confirmarImportacion() {
-		try {
+		await intentar({ error: () => 'No se pudo importar el listado' }, async () => {
 			const resultado = await importarInsumos(filas);
 			toast.success(`${resultado.cantidad} insumos importados`);
 			goto(resolve('insumos'));
-		} catch {
-			toast.error('No se pudo importar el listado');
-		}
+		});
 	}
 </script>
 

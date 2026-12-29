@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar, alEnviar } from '#lib/ui/acciones.ts';
 	import {
 		FormErrors,
 		FormFieldWrapper,
@@ -38,15 +39,13 @@
 	const usuariosLibres = $derived(await getUsuariosSinEmpleado());
 
 	async function vincular(empleado: Empleado, valor: string) {
-		try {
+		await intentar({ error: () => 'No se pudo vincular el usuario' }, async () => {
 			await vincularUsuarioEmpleado({
 				empleado_id: empleado.id,
 				usuario_id: valor ? Number(valor) : null
 			});
 			toast.success(valor ? 'Usuario vinculado' : 'Usuario desvinculado');
-		} catch {
-			toast.error('No se pudo vincular el usuario');
-		}
+		});
 	}
 
 	function cerrarModal() {
@@ -138,19 +137,17 @@
 	}}
 >
 	<form
-		{...activeForm.enhance(async (form) => {
-			try {
-				if (await form.submit()) {
-					toast.success(editando ? 'Empleado actualizado' : 'Empleado creado');
+		{...activeForm.enhance(
+			alEnviar({
+				exito: () => (editando ? 'Empleado actualizado' : 'Empleado creado'),
+				invalido: 'Revisá los datos del empleado',
+				error: () => 'No se pudo guardar el empleado',
+				despues: (form) => {
 					form.element.reset();
 					cerrarModal();
-				} else {
-					toast.error('Revisá los datos del empleado');
 				}
-			} catch {
-				toast.error('No se pudo guardar el empleado');
-			}
-		})}
+			})
+		)}
 		id="empleado-form"
 	>
 		{#if editando}

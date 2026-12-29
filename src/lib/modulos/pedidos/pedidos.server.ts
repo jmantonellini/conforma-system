@@ -33,8 +33,6 @@ import {
 	gte,
 	ilike,
 	isNull,
-	lte,
-	notInArray,
 	or,
 	sql
 } from 'drizzle-orm';
@@ -865,42 +863,6 @@ export async function moverPedidoAutomatico(
 		comentario
 	});
 	await avisarCambioEstadoPedido(pedidoId, destino, usuarioId, tx);
-}
-
-export async function getPedidosActivosServicio({ semana }: { semana?: boolean }) {
-	let rangoSemana;
-	if (semana) {
-		const inicio = new Date();
-		inicio.setDate(inicio.getDate() - inicio.getDay());
-		inicio.setHours(0, 0, 0, 0);
-		const fin = new Date(inicio);
-		fin.setDate(inicio.getDate() + 6);
-		fin.setHours(23, 59, 59, 999);
-		rangoSemana = and(
-			gte(pedidos.fecha_entrega_prometida, inicio),
-			lte(pedidos.fecha_entrega_prometida, fin)
-		);
-	}
-
-	return db
-		.select({
-			id: pedidos.id,
-			numero_pedido: pedidos.numero_pedido,
-			cliente_nombre: contactos.razon_social,
-			estado_nombre: estados.nombre,
-			estado_color: estados.color,
-			fecha_entrega_prometida: pedidos.fecha_entrega_prometida,
-			total: pedidos.precio_total,
-			moneda: pedidos.moneda,
-			saldo_pendiente:
-				sql<number>`greatest(coalesce(${pedidos.precio_total}, 0) - coalesce(${pedidos.monto_credito_distribuidor}, 0) - ${pagadoPedido}, 0)`.mapWith(
-					Number
-				)
-		})
-		.from(pedidos)
-		.innerJoin(estados, eq(pedidos.estado_id, estados.id))
-		.leftJoin(contactos, eq(pedidos.contacto_id, contactos.id))
-		.where(and(notInArray(estados.grupo, ['final', 'excepcion']), rangoSemana));
 }
 
 export function getLineasPedidoSinOrdenServicio({

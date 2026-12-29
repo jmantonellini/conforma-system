@@ -98,8 +98,4 @@ export const PERMISOS_ESTANDAR = CATALOGO_PERMISOS.flatMap(({ modulo, acciones }
 	acciones.map((accion) => ({ modulo, accion }))
 );
 
-export const MODULOS_CON_IMPORTES = CATALOGO_PERMISOS.filter(({ acciones }) =>
-	(acciones as readonly Accion[]).includes('importes')
-).map(({ modulo }) => modulo);
-
 export const ROL_ADMINISTRADOR = 'admin';

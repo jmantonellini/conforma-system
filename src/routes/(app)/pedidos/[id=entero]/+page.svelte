@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import EditarContacto from '#lib/modulos/contactos/componentes/EditarContacto.svelte';
 	import SelectorCliente from '#lib/modulos/contactos/componentes/SelectorCliente.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -112,28 +112,29 @@
 	}
 
 	async function guardarDatos() {
-		guardando = true;
-		try {
-			if (borrador.cliente && Number(borrador.cliente) !== pedido.cliente?.id) {
-				await cambiarCliente({ pedido_id: pedido.id, contacto_id: Number(borrador.cliente) });
+		await intentar(
+			{
+				exito: 'Pedido actualizado',
+				error: 'No se pudo actualizar el pedido',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				if (borrador.cliente && Number(borrador.cliente) !== pedido.cliente?.id) {
+					await cambiarCliente({ pedido_id: pedido.id, contacto_id: Number(borrador.cliente) });
+				}
+				if (borrador.tipo !== pedido.tipo_trabajo) {
+					await cambiarTipoTrabajoPedido({ id: pedido.id, tipo: borrador.tipo });
+				}
+				await editarDatosPedido({
+					id: pedido.id,
+					factura: borrador.factura.trim() || null,
+					fecha_entrega_prometida: borrador.entrega || null,
+					...(borrador.entregado && { fecha_entrega_real: borrador.entregado }),
+					observaciones: borrador.observaciones.trim() || null
+				});
+				editando = false;
 			}
-			if (borrador.tipo !== pedido.tipo_trabajo) {
-				await cambiarTipoTrabajoPedido({ id: pedido.id, tipo: borrador.tipo });
-			}
-			await editarDatosPedido({
-				id: pedido.id,
-				factura: borrador.factura.trim() || null,
-				fecha_entrega_prometida: borrador.entrega || null,
-				...(borrador.entregado && { fecha_entrega_real: borrador.entregado }),
-				observaciones: borrador.observaciones.trim() || null
-			});
-			editando = false;
-			toast.success('Pedido actualizado');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar el pedido'));
-		} finally {
-			guardando = false;
-		}
+		);
 	}
 	const contacto = $derived(
 		[pedido.cliente?.nombre, pedido.cliente?.apellido].filter(Boolean).join(' ')
@@ -159,18 +160,14 @@
 		{ estado_destino_id, destino_nombre }: Transicion,
 		fecha_entrega?: string
 	) {
-		try {
+		return intentar({ error: 'No se pudo cambiar el estado' }, async () => {
 			await cambiarEstadoPedido({
 				pedido_id: String(pedido.id),
 				estado_destino_id: String(estado_destino_id),
 				fecha_entrega
 			});
 			toast.success(`Pedido ${destino_nombre.toLowerCase()}`);
-			return true;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cambiar el estado'));
-			return false;
-		}
+		});
 	}
 
 	async function moverPedido(transicion: Transicion) {

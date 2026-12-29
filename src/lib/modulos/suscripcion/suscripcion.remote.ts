@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
-import { accesoDe, tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { accesoDe, tienePermiso, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { mercadoPagoConfigurado } from '#lib/server/integraciones/mercadopago.ts';
 import { Paths } from '#lib/tipos.ts';
 import {
@@ -13,14 +13,8 @@ import {
 
 const SINCRONIZAR_CADA_MS = 60_000;
 
-async function usuarioActual() {
-	const usuario = await usuarioDeSesion();
-	if (!usuario) error(401, 'No autorizado');
-	return usuario;
-}
-
 async function administrador() {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario('No autorizado');
 	if (!(await tienePermiso(usuario, 'configuracion', 'edit'))) {
 		error(403, 'Solo un administrador puede gestionar la suscripción');
 	}
@@ -35,7 +29,7 @@ function direccionDeVuelta() {
 }
 
 export const getMiSuscripcion = query(async () => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario('No autorizado');
 	let datos = await obtenerSuscripcion(usuario.empresa_id);
 	const { suscripcion } = datos;
 	const vencida =

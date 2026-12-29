@@ -5,16 +5,10 @@ import { command, form, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import { empleados, tareas, tareasComentarios, usuarios } from '#lib/server/db/schema/index.ts';
-import { usuarioDeSesion, type UsuarioSesion } from '#lib/server/auth/permissions.ts';
+import { type UsuarioSesion, requireUsuario } from '#lib/server/auth/permissions.ts';
 import { notificar } from '#lib/modulos/notificaciones/notificaciones.server.ts';
 import { EstadosTarea } from './tipos';
 import { ComentarioSchema, FiltroTareasSchema, TareaSchema } from './tareas.schema';
-
-async function usuarioActual() {
-	const usuario = await usuarioDeSesion();
-	if (!usuario) error(401, 'Sesión vencida');
-	return usuario;
-}
 
 const visiblePara = (usuario: UsuarioSesion) =>
 	or(
@@ -50,7 +44,7 @@ const refrescar = () => {
 };
 
 export const getTareas = query(FiltroTareasSchema, async ({ archivadas }) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	return db
 		.select({
 			id: tareas.id,
@@ -83,7 +77,7 @@ export const getTareas = query(FiltroTareasSchema, async ({ archivadas }) => {
 export type TareaListada = Awaited<ReturnType<typeof getTareas>>[number];
 
 export const guardarTarea = form(TareaSchema, async ({ id, fecha_entrega, ...datos }) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	const valores = {
 		...datos,
 		descripcion: datos.descripcion || null,
@@ -139,7 +133,7 @@ export const guardarTarea = form(TareaSchema, async ({ id, fecha_entrega, ...dat
 export const moverTarea = command(
 	v.object({ id: v.number(), estado: v.enum(EstadosTarea) }),
 	async ({ id, estado }) => {
-		const usuario = await usuarioActual();
+		const usuario = await requireUsuario();
 		const tarea = await tareaVisible(id, usuario);
 		await db
 			.update(tareas)
@@ -164,7 +158,7 @@ export const moverTarea = command(
 export const reordenarTareas = command(
 	v.array(v.object({ id: v.number(), orden: v.number() })),
 	async (orden) => {
-		const usuario = await usuarioActual();
+		const usuario = await requireUsuario();
 		if (!orden.length) return;
 		const permitidas = await db
 			.select({ id: tareas.id })
@@ -191,7 +185,7 @@ export const reordenarTareas = command(
 export const archivarTarea = command(
 	v.object({ id: v.number(), archivada: v.boolean() }),
 	async ({ id, archivada }) => {
-		const usuario = await usuarioActual();
+		const usuario = await requireUsuario();
 		await tareaVisible(id, usuario);
 		await db.update(tareas).set({ archivada }).where(eq(tareas.id, id));
 		refrescar();
@@ -199,14 +193,14 @@ export const archivarTarea = command(
 );
 
 export const eliminarTarea = command(v.number(), async (id) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	await tareaVisible(id, usuario);
 	await db.delete(tareas).where(eq(tareas.id, id));
 	refrescar();
 });
 
 export const getComentarios = query(v.number(), async (tareaId) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	await tareaVisible(tareaId, usuario);
 	return db
 		.select({
@@ -224,10 +218,8 @@ export const getComentarios = query(v.number(), async (tareaId) => {
 		.orderBy(asc(tareasComentarios.created_at), asc(tareasComentarios.id));
 });
 
-export type ComentarioTarea = Awaited<ReturnType<typeof getComentarios>>[number];
-
 export const agregarComentario = command(ComentarioSchema, async ({ tarea_id, texto }) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	const tarea = await tareaVisible(tarea_id, usuario);
 	await db.insert(tareasComentarios).values({ tarea_id, texto, usuario_id: usuario.id });
 	await notificar(
@@ -245,7 +237,7 @@ export const agregarComentario = command(ComentarioSchema, async ({ tarea_id, te
 });
 
 export const eliminarComentario = command(v.number(), async (id) => {
-	const usuario = await usuarioActual();
+	const usuario = await requireUsuario();
 	const [comentario] = await db
 		.select({ tarea_id: tareasComentarios.tarea_id, usuario_id: tareasComentarios.usuario_id })
 		.from(tareasComentarios)

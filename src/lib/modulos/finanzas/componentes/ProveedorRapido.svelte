@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { obtenerDatosCuitARCA } from '#lib/modulos/contactos/contactos.remote.ts';
 	import { esCuitValido } from '#lib/utils/cuit.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { crearProveedorRapido, getRegimenes } from '../compras.remote';
 	import { CONDICIONES_IVA, ETIQUETA_CONDICION_IVA, type CondicionIva } from '../tipos';
 
@@ -32,37 +32,33 @@
 	async function buscarEnArca() {
 		const limpio = cuit.replace(/\D/g, '');
 		if (!esCuitValido(limpio)) return toast.error('El CUIT no es válido');
-		buscando = true;
-		try {
-			const datos = await obtenerDatosCuitARCA(limpio);
-			if (datos?.razon_social) razonSocial = datos.razon_social;
-			else toast.error('ARCA no devolvió datos para ese CUIT');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo consultar ARCA'));
-		} finally {
-			buscando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo consultar ARCA', pendiente: (activo) => (buscando = activo) },
+			async () => {
+				const datos = await obtenerDatosCuitARCA(limpio);
+				if (datos?.razon_social) razonSocial = datos.razon_social;
+				else toast.error('ARCA no devolvió datos para ese CUIT');
+			}
+		);
 	}
 
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			const { id } = await crearProveedorRapido({
-				cuit,
-				razon_social: razonSocial,
-				condicion_iva: condicion,
-				regimen_ganancias: regimen
-			});
-			toast.success('Proveedor guardado');
-			abierto = false;
-			await alCrear({ id, razon_social: razonSocial });
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el proveedor'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el proveedor', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { id } = await crearProveedorRapido({
+					cuit,
+					razon_social: razonSocial,
+					condicion_iva: condicion,
+					regimen_ganancias: regimen
+				});
+				toast.success('Proveedor guardado');
+				abierto = false;
+				await alCrear({ id, razon_social: razonSocial });
+			}
+		);
 	}
 </script>
 

@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { FormFieldWrapper, SearchSelect } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { registrarLoteIngreso } from '#lib/modulos/insumos/insumos.remote.ts';
 	import { getPresentaciones } from '#lib/modulos/insumos/presentaciones.remote.ts';
 	import { textoEquivalencia } from '#lib/modulos/insumos/presentaciones.ts';
@@ -86,27 +86,25 @@
 	async function registrar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando || !validas.length || !empleadoId || !motivo.trim()) return;
-		guardando = true;
-		try {
-			const resultado = await registrarLoteIngreso({
-				empleado_id: Number(empleadoId),
-				deposito_id: deposito ? Number(deposito) : undefined,
-				motivo: motivo.trim(),
-				items: validas.map((fila) => ({
-					insumo_id: Number(fila.insumo_id),
-					presentacion_id: Number(fila.presentacion_id) || undefined,
-					cantidad: numero(fila.cantidad)
-				}))
-			});
-			toast.success(`Ingreso registrado: ${resultado.cantidad} insumo(s)`);
-			filas = [filaVacia()];
-			motivo = '';
-			onRegistrado?.();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el ingreso'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo registrar el ingreso', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const resultado = await registrarLoteIngreso({
+					empleado_id: Number(empleadoId),
+					deposito_id: deposito ? Number(deposito) : undefined,
+					motivo: motivo.trim(),
+					items: validas.map((fila) => ({
+						insumo_id: Number(fila.insumo_id),
+						presentacion_id: Number(fila.presentacion_id) || undefined,
+						cantidad: numero(fila.cantidad)
+					}))
+				});
+				toast.success(`Ingreso registrado: ${resultado.cantidad} insumo(s)`);
+				filas = [filaVacia()];
+				motivo = '';
+				onRegistrado?.();
+			}
+		);
 	}
 </script>
 

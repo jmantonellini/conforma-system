@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
@@ -7,7 +6,6 @@ import {
 	obtenerStockDisponibilidadService
 } from '#lib/modulos/stock/stock.server.ts';
 import { TIPOS_MOVIMIENTO_STOCK } from '#lib/modulos/stock/tipos.ts';
-import { getCurrentUser } from '../configuracion/usuarios.remote';
 
 export const getStockDisponibilidad = query(async () => {
 	await requirePermission('stock', 'view');
@@ -23,9 +21,7 @@ export const registrarMovimientoStock = command(
 		observaciones: v.optional(v.string())
 	}),
 	async (data) => {
-		await requirePermission('stock', 'edit');
-		const user = await getCurrentUser();
-		if (!user) error(401, 'No autorizado');
+		const user = await requirePermission('stock', 'edit');
 
 		const movimiento = await registrarMovimientoStockServicio({
 			tipo: data.tipo,

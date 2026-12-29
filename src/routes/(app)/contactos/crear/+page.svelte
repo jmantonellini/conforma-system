@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alEnviar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import {
 		EncabezadoDetalle,
@@ -139,16 +140,16 @@
 		volver={{ href: '/contactos', etiqueta: 'Contactos' }}
 	/>
 	<form
-		{...form.enhance(async (instance) => {
-			try {
-				if (await instance.submit()) {
+		{...form.enhance(
+			alEnviar({
+				invalido: 'Revisá los datos del contacto',
+				error: () => 'No se pudo crear el contacto',
+				despues: () => {
 					resetearFormulario();
 					toast.success('Contacto creado');
-				} else toast.error('Revisá los datos del contacto');
-			} catch {
-				toast.error('No se pudo crear el contacto');
-			}
-		})}
+				}
+			})
+		)}
 		class="space-y-6"
 	>
 		<fieldset class="fieldset seccion">

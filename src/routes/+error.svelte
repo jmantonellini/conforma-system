@@ -16,7 +16,7 @@
 					? (page.error?.message ?? 'El recurso que buscás no existe o ya no está disponible.')
 					: 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.'}
 			</p>
-			<a class="btn btn-primary" href={resolve('')}>Volver al inicio</a>
+			<a class="btn btn-primary btn-sm" href={resolve('')}>Volver al inicio</a>
 		</div>
 	</div>
 </main>

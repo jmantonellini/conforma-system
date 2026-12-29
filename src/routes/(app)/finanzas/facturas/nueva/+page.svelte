@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -33,7 +34,6 @@
 		type CondicionVenta,
 		type ConceptoFactura
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import {
 		formatearDosDecimales,
@@ -195,11 +195,9 @@
 	async function cambiarCliente(id: string) {
 		contactoId = id;
 		if (!id) return;
-		try {
+		await intentar({ error: 'No se pudo cargar el cliente' }, async () => {
 			aplicarCliente(await getClienteFiscal(Number(id)));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cargar el cliente'));
-		}
+		});
 	}
 
 	function cambiarCondicion() {
@@ -265,47 +263,45 @@
 				: `Se envía a ARCA para obtener el CAE por ${formatearMoneda(totales.total, 'ARS')} a ${razonSocial}. Una vez autorizada no se puede borrar: solo se anula con una nota de crédito.`
 		});
 		if (!confirmado) return;
-		emitiendo = true;
-		try {
-			const resultado = await emitirFactura({
-				clase,
-				contacto_id: Number(contactoId),
-				pedido_id: borrador?.pedido_id ?? null,
-				factura_asociada_id: borrador?.asociada?.id ?? null,
-				razon_social: razonSocial,
-				condicion_iva: condicion,
-				documento_tipo: documentoTipo as 80 | 96 | 99,
-				documento,
-				domicilio,
-				fecha,
-				concepto,
-				servicio_desde: concepto === 1 ? undefined : servicioDesde,
-				servicio_hasta: concepto === 1 ? undefined : servicioHasta,
-				vencimiento_pago: concepto === 1 ? undefined : vencimientoPago,
-				condicion_venta: condicionVenta,
-				precios_con_iva: preciosConIva,
-				cotizacion_usd: desdeUsd ? valor(cotizacion) || null : null,
-				observaciones,
-				lineas: lineas
-					.filter((l) => l.descripcion.trim() || valor(l.precio))
-					.map((l) => ({
-						descripcion: l.descripcion,
-						cantidad: valor(l.cantidad),
-						precio_unitario: valor(l.precio),
-						alicuota: l.alicuota,
-						linea_pedido_id: l.linea_pedido_id
-					}))
-			});
-			if (resultado.estado === 'autorizada') toast.success(`Autorizada · CAE obtenido`);
-			else if (resultado.estado === 'rechazada')
-				toast.error(resultado.mensaje ?? 'ARCA rechazó el comprobante');
-			else toast.warning(resultado.mensaje ?? 'Quedó sin CAE. Reintentá desde la factura.');
-			goto(resolve(`finanzas/facturas/${resultado.id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo emitir'));
-		} finally {
-			emitiendo = false;
-		}
+		await intentar(
+			{ error: 'No se pudo emitir', pendiente: (activo) => (emitiendo = activo) },
+			async () => {
+				const resultado = await emitirFactura({
+					clase,
+					contacto_id: Number(contactoId),
+					pedido_id: borrador?.pedido_id ?? null,
+					factura_asociada_id: borrador?.asociada?.id ?? null,
+					razon_social: razonSocial,
+					condicion_iva: condicion,
+					documento_tipo: documentoTipo as 80 | 96 | 99,
+					documento,
+					domicilio,
+					fecha,
+					concepto,
+					servicio_desde: concepto === 1 ? undefined : servicioDesde,
+					servicio_hasta: concepto === 1 ? undefined : servicioHasta,
+					vencimiento_pago: concepto === 1 ? undefined : vencimientoPago,
+					condicion_venta: condicionVenta,
+					precios_con_iva: preciosConIva,
+					cotizacion_usd: desdeUsd ? valor(cotizacion) || null : null,
+					observaciones,
+					lineas: lineas
+						.filter((l) => l.descripcion.trim() || valor(l.precio))
+						.map((l) => ({
+							descripcion: l.descripcion,
+							cantidad: valor(l.cantidad),
+							precio_unitario: valor(l.precio),
+							alicuota: l.alicuota,
+							linea_pedido_id: l.linea_pedido_id
+						}))
+				});
+				if (resultado.estado === 'autorizada') toast.success(`Autorizada · CAE obtenido`);
+				else if (resultado.estado === 'rechazada')
+					toast.error(resultado.mensaje ?? 'ARCA rechazó el comprobante');
+				else toast.warning(resultado.mensaje ?? 'Quedó sin CAE. Reintentá desde la factura.');
+				goto(resolve(`finanzas/facturas/${resultado.id}`));
+			}
+		);
 	}
 </script>
 

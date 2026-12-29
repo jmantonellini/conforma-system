@@ -4,7 +4,7 @@ import { form, query } from '$app/server';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { cotizaciones, pedidos, recepciones_pieza } from '#lib/server/db/schema/index.ts';
-import { tienePermiso, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
+import { tienePermiso, requireAlguno } from '#lib/server/auth/permissions.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { parsearNumeroDecimal, redondearPrecio } from '#lib/utils/precios.ts';
@@ -18,19 +18,10 @@ import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.
 
 const idOpcional = v.optional(v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))));
 
-async function usuarioConPermiso(permisos: [string, string][]) {
-	const user = await usuarioDeSesion();
-	if (!user) error(401, 'No autorizado');
-	for (const [modulo, accion] of permisos) {
-		if (await tienePermiso(user, modulo, accion)) return user;
-	}
-	error(403, 'No tenés permiso para realizar esta acción');
-}
-
 export const getRecepcion = query(
 	v.object({ cotizacionId: idOpcional, pedidoId: idOpcional }),
 	async (dueno) => {
-		const user = await usuarioConPermiso([
+		const user = await requireAlguno([
 			['cotizaciones', 'view'],
 			['pedidos', 'view'],
 			['fabricacion', 'view']
@@ -88,11 +79,11 @@ export const guardarRecepcion = form(
 	}) => {
 		const user =
 			tipo === 'cotizacion'
-				? await usuarioConPermiso([
+				? await requireAlguno([
 						['cotizaciones', 'edit'],
 						['cotizaciones', 'create']
 					])
-				: await usuarioConPermiso([['pedidos', 'edit']]);
+				: await requireAlguno([['pedidos', 'edit']]);
 		const tabla = tipo === 'cotizacion' ? cotizaciones : pedidos;
 		const columna =
 			tipo === 'cotizacion' ? recepciones_pieza.cotizacion_id : recepciones_pieza.pedido_id;

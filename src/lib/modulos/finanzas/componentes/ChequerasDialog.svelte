@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { Can, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import {
 		crearChequera,
 		eliminarChequera,
@@ -30,27 +30,26 @@
 	async function agregar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			await crearChequera({ cuenta_id: cuentaId, desde, hasta });
-			desde = '';
-			hasta = '';
-			toast.success('Chequera cargada');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo cargar la chequera'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Chequera cargada',
+				error: 'No se pudo cargar la chequera',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await crearChequera({ cuenta_id: cuentaId, desde, hasta });
+				desde = '';
+				hasta = '';
+			}
+		);
 	}
 
 	async function marcar(chequeraId: number, numero: string, inutilizado: boolean) {
-		try {
+		await intentar({ error: 'No se pudo actualizar el cheque' }, async () => {
 			await inutilizarCheque({ chequera_id: chequeraId, numero, inutilizado });
 			inutilizar[chequeraId] = '';
 			toast.success(inutilizado ? 'Cheque inutilizado' : 'Cheque disponible de nuevo');
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo actualizar el cheque'));
-		}
+		});
 	}
 
 	function eliminar(chequera: (typeof chequeras)[number]) {

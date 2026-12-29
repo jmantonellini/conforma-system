@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { CampoFecha, FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { corregirChequePropio, reponerCheque } from '../pagos.remote';
 
@@ -29,18 +29,16 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando) return;
-		guardando = true;
-		try {
-			const datos = { cheque_id: chequeId, numero, fecha_pago: fechaPago, electronico };
-			if (modo === 'corregir') await corregirChequePropio(datos);
-			else await reponerCheque(datos);
-			toast.success(modo === 'corregir' ? 'Cheque corregido' : 'Cheque repuesto');
-			abierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el cheque'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el cheque', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const datos = { cheque_id: chequeId, numero, fecha_pago: fechaPago, electronico };
+				if (modo === 'corregir') await corregirChequePropio(datos);
+				else await reponerCheque(datos);
+				toast.success(modo === 'corregir' ? 'Cheque corregido' : 'Cheque repuesto');
+				abierto = false;
+			}
+		);
 	}
 </script>
 

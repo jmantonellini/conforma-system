@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mensajeServidor } from '#lib/utils/errores.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { FormErrors, FormFieldWrapper } from '#lib/ui/index.ts';
@@ -31,9 +32,7 @@
 					toast.error('Error de validación');
 				}
 			} catch (error) {
-				toast.error(
-					(error as { body?: { message?: string } }).body?.message ?? 'Error del servidor'
-				);
+				toast.error(mensajeServidor(error, 'Error del servidor'));
 			} finally {
 				entrando = false;
 			}
@@ -67,7 +66,11 @@
 			</FormFieldWrapper>
 			<FormErrors {form} />
 
-			<button class="btn mt-4 btn-neutral" type="submit" disabled={!!form.pending || entrando}>
+			<button
+				class="btn mt-4 btn-neutral btn-sm"
+				type="submit"
+				disabled={!!form.pending || entrando}
+			>
 				{form.pending || entrando ? 'Ingresando...' : 'Ingresar'}
 			</button>
 		</fieldset>

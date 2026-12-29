@@ -1,10 +1,3 @@
-export const FABRICACION_GRUPO = {
-	PREPARACION: 'preparacion',
-	ACTIVO: 'activo',
-	PAUSADO: 'pausado',
-	FINAL: 'final'
-} as const;
-
 export const ESTADO_INICIAL_FABRICACION = 'preparando_material';
 
 export const ESTADO_FABRICACION = Object.freeze({

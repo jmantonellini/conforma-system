@@ -1,11 +1,11 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { CampoFecha, FormFieldWrapper, Icono, SearchSelect, Seccion } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { MONEDAS, NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
@@ -223,37 +223,35 @@
 		if (guardando) return;
 		if (!proveedorId) return toast.error('Elegí el proveedor');
 		if (!lineas.length) return toast.error('Agregá al menos un renglón');
-		guardando = true;
-		try {
-			const { id } = await guardarOrdenCompra({
-				id: inicial?.id,
-				proveedor_id: Number(proveedorId),
-				fecha,
-				fecha_entrega: entrega || undefined,
-				moneda,
-				responsable_id: Number(responsable) || null,
-				condiciones,
-				lugar_entrega: lugar,
-				deposito_id: depositos.length > 1 ? Number(deposito) || undefined : undefined,
-				observaciones,
-				lineas: lineas.map((l) => ({
-					id: l.id,
-					insumo_id: l.insumo_id,
-					descripcion: l.descripcion,
-					codigo_proveedor: l.codigo_proveedor,
-					presentacion_id: Number(l.presentacion_id) || null,
-					unidad: l.insumo_id && !l.presentacion_id ? l.unidad_base : l.unidad,
-					cantidad: numero(l.cantidad),
-					precio_unitario: numero(l.precio)
-				}))
-			});
-			toast.success(inicial ? 'Orden actualizada' : 'Orden de compra creada');
-			goto(resolve(`compras/${id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar la orden'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar la orden', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { id } = await guardarOrdenCompra({
+					id: inicial?.id,
+					proveedor_id: Number(proveedorId),
+					fecha,
+					fecha_entrega: entrega || undefined,
+					moneda,
+					responsable_id: Number(responsable) || null,
+					condiciones,
+					lugar_entrega: lugar,
+					deposito_id: depositos.length > 1 ? Number(deposito) || undefined : undefined,
+					observaciones,
+					lineas: lineas.map((l) => ({
+						id: l.id,
+						insumo_id: l.insumo_id,
+						descripcion: l.descripcion,
+						codigo_proveedor: l.codigo_proveedor,
+						presentacion_id: Number(l.presentacion_id) || null,
+						unidad: l.insumo_id && !l.presentacion_id ? l.unidad_base : l.unidad,
+						cantidad: numero(l.cantidad),
+						precio_unitario: numero(l.precio)
+					}))
+				});
+				toast.success(inicial ? 'Orden actualizada' : 'Orden de compra creada');
+				goto(resolve(`compras/${id}`));
+			}
+		);
 	}
 </script>
 

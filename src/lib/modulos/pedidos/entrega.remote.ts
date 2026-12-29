@@ -4,7 +4,7 @@ import { command, form, requested } from '$app/server';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { contactos, cotizaciones, pedidos } from '#lib/server/db/schema/index.ts';
-import { requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
+import { requirePermission, tienePermiso, requireAlguno } from '#lib/server/auth/permissions.ts';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import { CamposEntregaSchema } from '#lib/modulos/ventas/entrega.schema.ts';
 import {
@@ -34,16 +34,6 @@ const describirEntrega = (entrega: DatosEntrega) =>
 				.join(' · ')
 		: 'Datos de entrega quitados';
 
-async function requierePermisoEntrega() {
-	const user = await requirePermission('pedidos', 'view');
-	if (
-		!(await tienePermiso(user, 'pedidos', 'edit')) &&
-		!(await tienePermiso(user, 'envios', 'edit'))
-	)
-		error(403, 'No tenés permiso para cambiar los datos de entrega');
-	return user;
-}
-
 export const guardarEntregaPedido = form(
 	v.object({
 		pedido_id: v.pipe(v.string(), v.toNumber(), v.integer()),
@@ -51,7 +41,14 @@ export const guardarEntregaPedido = form(
 		guardar_en_contacto: v.optional(v.boolean(), false)
 	}),
 	async ({ pedido_id, guardar_en_contacto, modalidad, ...campos }) => {
-		const user = await requierePermisoEntrega();
+		await requirePermission('pedidos', 'view');
+		const user = await requireAlguno(
+			[
+				['pedidos', 'edit'],
+				['envios', 'edit']
+			],
+			'No tenés permiso para cambiar los datos de entrega'
+		);
 		const entrega = { ...campos, modalidad: modalidad || null };
 		const valores = valoresEntrega(entrega);
 

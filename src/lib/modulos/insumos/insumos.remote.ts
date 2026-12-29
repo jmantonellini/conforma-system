@@ -31,7 +31,6 @@ import {
 	ocultar,
 	requireImportes,
 	requirePermission,
-	tienePermiso,
 	veImportesSesion
 } from '#lib/server/auth/permissions.ts';
 import {
@@ -309,45 +308,6 @@ export const getMovimientosInsumos = query(
 			)
 			.orderBy(desc(movimientos_insumos.created_at), desc(movimientos_insumos.id))
 			.limit(limit);
-	}
-);
-
-export const registrarMovimientoInsumo = command(
-	v.object({
-		insumo_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
-		tipo: v.picklist(['ingreso', 'consumo']),
-		cantidad: v.pipe(v.number(), v.minValue(0.000001)),
-		empleado_id: v.pipe(v.number(), v.integer(), v.minValue(1)),
-		orden_fabricacion_id: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
-		motivo: v.pipe(
-			v.string(),
-			v.trim(),
-			v.nonEmpty('Indicá para qué se usó el insumo'),
-			v.maxLength(500)
-		)
-	}),
-	async (data) => {
-		const user = await requirePermission('insumos', 'edit');
-		if (data.orden_fabricacion_id) await requirePermission('fabricacion', 'view');
-		await db.transaction(async (tx) => {
-			if (!(await verificarEmpleadoActivo(tx, data.empleado_id))) {
-				error(400, 'Seleccioná un empleado activo');
-			}
-			if (data.orden_fabricacion_id) {
-				const [orden] = await tx
-					.select({ id: ordenes_fabricacion.id })
-					.from(ordenes_fabricacion)
-					.where(eq(ordenes_fabricacion.id, data.orden_fabricacion_id))
-					.limit(1);
-				if (!orden) error(404, 'Orden de fabricación no encontrada');
-			}
-			await registrarMovimientoInsumoTx(tx, { ...data, usuario_id: user.id });
-		});
-		requested(getInsumos, 1).refreshAll();
-		if (await tienePermiso(user, 'insumos', 'view')) {
-			getMovimientosInsumos({ limit: 50 }).refresh();
-		}
-		return { success: true };
 	}
 );
 

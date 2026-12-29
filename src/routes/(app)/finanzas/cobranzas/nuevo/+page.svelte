@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -26,7 +27,6 @@
 		type TipoMedio
 	} from '#lib/modulos/finanzas/tipos.ts';
 	import { getDolarBNA } from '#lib/modulos/ventas/moneda.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import {
 		NOMBRE_MONEDA,
@@ -240,62 +240,66 @@
 		if (guardando) return;
 		if (!contactoId) return toast.error('Elegí el cliente');
 		if (!medios.length) return toast.error('Agregá al menos un medio de cobro');
-		guardando = true;
-		try {
-			const { id } = await crearRecibo({
-				contacto_id: Number(contactoId),
-				fecha,
-				moneda,
-				tipo_cambio: conCambio && cambio ? cambio : undefined,
-				comprobante_externo: comprobante,
-				observaciones,
-				medios: medios.map((medio) => {
-					const importe = numero(medio.importe);
-					if (medio.tipo === 'cheque') {
+		await intentar(
+			{ error: 'No se pudo registrar el recibo', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { id } = await crearRecibo({
+					contacto_id: Number(contactoId),
+					fecha,
+					moneda,
+					tipo_cambio: conCambio && cambio ? cambio : undefined,
+					comprobante_externo: comprobante,
+					observaciones,
+					medios: medios.map((medio) => {
+						const importe = numero(medio.importe);
+						if (medio.tipo === 'cheque') {
+							return {
+								tipo: 'cheque' as const,
+								importe,
+								cheque: {
+									electronico: medio.electronico,
+									banco: medio.banco,
+									numero: medio.numero,
+									librador: medio.librador,
+									cuit_librador: medio.cuit_librador,
+									fecha_pago: medio.fecha_pago
+								}
+							};
+						}
+						if (medio.tipo === 'retencion') {
+							return {
+								tipo: 'retencion' as const,
+								importe,
+								impuesto: medio.impuesto,
+								certificado: medio.certificado
+							};
+						}
 						return {
-							tipo: 'cheque' as const,
+							tipo: medio.tipo,
 							importe,
-							cheque: {
-								electronico: medio.electronico,
-								banco: medio.banco,
-								numero: medio.numero,
-								librador: medio.librador,
-								cuit_librador: medio.cuit_librador,
-								fecha_pago: medio.fecha_pago
-							}
+							cuenta_id: Number(medio.cuenta_id),
+							detalle: medio.detalle
 						};
-					}
-					if (medio.tipo === 'retencion') {
-						return {
-							tipo: 'retencion' as const,
-							importe,
-							impuesto: medio.impuesto,
-							certificado: medio.certificado
-						};
-					}
-					return {
-						tipo: medio.tipo,
-						importe,
-						cuenta_id: Number(medio.cuenta_id),
-						detalle: medio.detalle
-					};
-				}),
-				imputaciones: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('p'))
-					.map(([clave, valor]) => ({ pedido_id: Number(clave.slice(1)), importe: numero(valor) }))
-					.filter((imputacion) => imputacion.importe > 0),
-				facturas: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('f') && moneda === 'ARS')
-					.map(([clave, valor]) => ({ factura_id: Number(clave.slice(1)), importe: numero(valor) }))
-					.filter((imputacion) => imputacion.importe > 0)
-			});
-			toast.success('Recibo registrado');
-			goto(resolve(`finanzas/cobranzas/${id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar el recibo'));
-		} finally {
-			guardando = false;
-		}
+					}),
+					imputaciones: Object.entries(importes)
+						.filter(([clave]) => clave.startsWith('p'))
+						.map(([clave, valor]) => ({
+							pedido_id: Number(clave.slice(1)),
+							importe: numero(valor)
+						}))
+						.filter((imputacion) => imputacion.importe > 0),
+					facturas: Object.entries(importes)
+						.filter(([clave]) => clave.startsWith('f') && moneda === 'ARS')
+						.map(([clave, valor]) => ({
+							factura_id: Number(clave.slice(1)),
+							importe: numero(valor)
+						}))
+						.filter((imputacion) => imputacion.importe > 0)
+				});
+				toast.success('Recibo registrado');
+				goto(resolve(`finanzas/cobranzas/${id}`));
+			}
+		);
 	}
 </script>
 

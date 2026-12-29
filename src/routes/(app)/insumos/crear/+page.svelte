@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -71,7 +72,7 @@
 	<Can modulo="insumos" accion="create">
 		<form
 			{...form.enhance(async (instance) => {
-				try {
+				await intentar({ error: () => 'No se pudo crear el insumo' }, async () => {
 					if (await instance.submit()) {
 						const insumoId = form.result?.insumo?.id;
 						if (imagen && insumoId) {
@@ -89,9 +90,7 @@
 						if (!imagen || !insumoId) toast.success('Insumo creado');
 						goto(resolve(origen && insumoId ? `insumos/${insumoId}` : 'insumos'));
 					}
-				} catch {
-					toast.error('No se pudo crear el insumo');
-				}
+				});
 			})}
 			class="space-y-6"
 		>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { onDestroy } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -137,7 +138,7 @@
 	<Can modulo="cotizaciones" accion="create">
 		<form
 			{...form.enhance(async (instancia) => {
-				try {
+				await intentar({ error: () => 'No se pudo crear la cotización' }, async () => {
 					if (!(await instancia.submit())) return toast.error('Revisá los datos de la consulta');
 					const id = instancia.result?.cotizacionId;
 					if (!id) throw new Error();
@@ -151,9 +152,7 @@
 						subiendo = false;
 					}
 					goto(resolve(`cotizaciones/${id}`));
-				} catch {
-					toast.error('No se pudo crear la cotización');
-				}
+				});
 			})}
 			class="grid items-start gap-pagina lg:grid-cols-3"
 		>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
 	import { resolve } from '$app/paths';
 	import { Can, Icono, MenuDesplegable, PageLayout, Seccion, Table } from '#lib/ui/index.ts';
 	import CuentaDialog from '#lib/modulos/finanzas/componentes/CuentaDialog.svelte';
@@ -60,48 +61,34 @@
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Disponible en pesos</span>
-			<span class="text-2xl font-semibold tabular-nums">{formatearMoneda(totalPesos, 'ARS')}</span>
-		</article>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Disponible en dólares</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(totalDolares, 'USD')}
-			</span>
-		</article>
-		<a class="flex flex-col gap-1 seccion hover:border-primary" href={resolve('finanzas/cheques')}>
-			<span class="text-sm text-suave">Cheques en cartera</span>
-			<span class="text-2xl font-semibold tabular-nums">
-				{formatearMoneda(cheques.total, 'ARS')}
-			</span>
-			<span class="text-xs text-suave">
-				{cheques.cantidad}
-				{cheques.cantidad === 1 ? 'cheque' : 'cheques'}
-				{#if cheques.al_cobro}
-					· <span class="font-medium text-warning">{cheques.al_cobro} ya al cobro</span>
-				{/if}
-			</span>
-		</a>
-		<article class="flex flex-col gap-1 seccion">
-			<span class="text-sm text-suave">Movimientos a conciliar</span>
-			<span class="text-2xl font-semibold tabular-nums">{aConciliar}</span>
-			<span class="text-xs text-suave">
-				{#if cheques.propios}
-					{cheques.propios} cheques propios a debitar ({formatearMoneda(
-						cheques.total_propios,
-						'ARS'
-					)})
-				{:else if cheques.depositados}
-					{cheques.depositados} depositados sin acreditar ({formatearMoneda(
-						cheques.total_depositado,
-						'ARS'
-					)})
-				{:else}
-					En las cuentas bancarias
-				{/if}
-			</span>
-		</article>
+		<TarjetaDato etiqueta="Disponible en pesos" valor={formatearMoneda(totalPesos, 'ARS')} />
+		<TarjetaDato etiqueta="Disponible en dólares" valor={formatearMoneda(totalDolares, 'USD')} />
+		<TarjetaDato
+			etiqueta="Cheques en cartera"
+			valor={formatearMoneda(cheques.total, 'ARS')}
+			href={resolve('finanzas/cheques')}
+		>
+			{cheques.cantidad}
+			{cheques.cantidad === 1 ? 'cheque' : 'cheques'}
+			{#if cheques.al_cobro}
+				· <span class="font-medium text-warning">{cheques.al_cobro} ya al cobro</span>
+			{/if}
+		</TarjetaDato>
+		<TarjetaDato etiqueta="Movimientos a conciliar" valor={aConciliar}>
+			{#if cheques.propios}
+				{cheques.propios} cheques propios a debitar ({formatearMoneda(
+					cheques.total_propios,
+					'ARS'
+				)})
+			{:else if cheques.depositados}
+				{cheques.depositados} depositados sin acreditar ({formatearMoneda(
+					cheques.total_depositado,
+					'ARS'
+				)})
+			{:else}
+				En las cuentas bancarias
+			{/if}
+		</TarjetaDato>
 	</section>
 
 	{#if !cuentas.length}

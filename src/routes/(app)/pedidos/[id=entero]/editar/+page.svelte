@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -19,7 +20,6 @@
 	import { editarPedido, getPedidoParaEditar } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import { getDatosCreacionPedido } from '#lib/modulos/pedidos/pedidos-consultas.remote.ts';
 	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { NOMBRE_MONEDA, SIMBOLO_MONEDA, factorDesdeUsd } from '#lib/utils/moneda.ts';
 	import {
 		formatearDosDecimales,
@@ -143,36 +143,34 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (guardando || total === null) return;
-		guardando = true;
-		try {
-			await editarPedido({
-				pedido_id: pedido.id,
-				precio_total: redondearPrecio(total),
-				anticipo: redondearPrecio(anticipo),
-				fecha_entrega_prometida: entrega || null,
-				observaciones: observaciones.trim() || null,
-				lineas: lineas.map((linea) => ({
-					ref: linea.ref,
-					tipo: linea.tipo,
-					visible_cliente: linea.visible_cliente,
-					producto_id: linea.producto_id || undefined,
-					insumo_id: linea.tipo === 'insumo' ? Number(linea.insumo_id) || undefined : undefined,
-					nuevo_insumo: linea.nuevo_insumo,
-					cantidad: linea.cantidad,
-					precio: linea.precio_unitario,
-					precio_lista: linea.precio_lista_unitario,
-					costo_materiales: linea.costo_materiales,
-					descripcion: linea.descripcion,
-					insumos_asociados: insumosAsociados(linea)
-				}))
-			});
-			toast.success('Pedido actualizado');
-			await goto(resolve(`pedidos/${pedido.id}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el pedido'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo guardar el pedido', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				await editarPedido({
+					pedido_id: pedido.id,
+					precio_total: redondearPrecio(total),
+					anticipo: redondearPrecio(anticipo),
+					fecha_entrega_prometida: entrega || null,
+					observaciones: observaciones.trim() || null,
+					lineas: lineas.map((linea) => ({
+						ref: linea.ref,
+						tipo: linea.tipo,
+						visible_cliente: linea.visible_cliente,
+						producto_id: linea.producto_id || undefined,
+						insumo_id: linea.tipo === 'insumo' ? Number(linea.insumo_id) || undefined : undefined,
+						nuevo_insumo: linea.nuevo_insumo,
+						cantidad: linea.cantidad,
+						precio: linea.precio_unitario,
+						precio_lista: linea.precio_lista_unitario,
+						costo_materiales: linea.costo_materiales,
+						descripcion: linea.descripcion,
+						insumos_asociados: insumosAsociados(linea)
+					}))
+				});
+				toast.success('Pedido actualizado');
+				await goto(resolve(`pedidos/${pedido.id}`));
+			}
+		);
 	}
 </script>
 

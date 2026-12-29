@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { insumos } from '#lib/server/db/schema/index.ts';
-import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { requirePermission, requireAlguno } from '#lib/server/auth/permissions.ts';
 import { eliminarObjeto, guardarObjeto } from '#lib/server/almacenamiento.ts';
 import { achicarFoto, nuevaClave, responderArchivo } from '#lib/server/archivos.ts';
 
@@ -19,27 +19,18 @@ async function obtenerInsumo(id: number) {
 	return insumo;
 }
 
-async function requirePermisoImagen(tieneImagen: boolean) {
-	try {
-		await requirePermission('insumos', 'edit');
-	} catch (cause) {
-		if (tieneImagen) throw cause;
-		await requirePermission('insumos', 'create');
-	}
-}
-
-async function requirePermisoLecturaImagen() {
-	try {
-		await requirePermission('insumos', 'view');
-	} catch {
-		await requirePermission('insumos', 'edit');
-	}
-}
+const permisosImagen = (imagenKey: string | null): [string, string][] => [
+	['insumos', 'edit'],
+	...(imagenKey ? [] : [['insumos', 'create'] as [string, string]])
+];
 
 export async function GET({ params }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Imagen no encontrada');
-	await requirePermisoLecturaImagen();
+	await requireAlguno([
+		['insumos', 'view'],
+		['insumos', 'edit']
+	]);
 	const insumo = await obtenerInsumo(id);
 	if (!insumo.imagen_key) error(404, 'Imagen no encontrada');
 
@@ -55,7 +46,7 @@ export async function POST({ params, request }) {
 	const id = params.id;
 	if (!Number.isSafeInteger(id) || id < 1) error(404, 'Insumo no encontrado');
 	const insumo = await obtenerInsumo(id);
-	await requirePermisoImagen(Boolean(insumo.imagen_key));
+	await requireAlguno(permisosImagen(insumo.imagen_key));
 
 	const archivo = (await request.formData()).get('imagen');
 	if (!(archivo instanceof File) || archivo.size === 0) {

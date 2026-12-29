@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import {
@@ -7,7 +8,6 @@
 	} from '#lib/modulos/contactos/contactos.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { esCuitValido, formatearCuit } from '#lib/utils/cuit.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 
 	type Creado = Awaited<ReturnType<typeof crearContactoRapido>>;
 
@@ -55,24 +55,22 @@
 		evento.preventDefault();
 		const nombre = datos.razon_social.trim() || datos.telefono.trim() || datos.email.trim();
 		if (!nombre) return toast.error('Ingresá al menos un nombre, teléfono o email');
-		guardando = true;
-		try {
-			const contacto = await crearContactoRapido({
-				razon_social: nombre,
-				telefono: datos.telefono || undefined,
-				email: datos.email || undefined,
-				cuit: datos.cuit || undefined
-			});
-			onCreado(contacto);
-			open = false;
-			toast.success(
-				contacto.reutilizado ? 'Ya existía: lo seleccionamos' : 'Contacto creado y seleccionado'
-			);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear el contacto'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo crear el contacto', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const contacto = await crearContactoRapido({
+					razon_social: nombre,
+					telefono: datos.telefono || undefined,
+					email: datos.email || undefined,
+					cuit: datos.cuit || undefined
+				});
+				onCreado(contacto);
+				open = false;
+				toast.success(
+					contacto.reutilizado ? 'Ya existía: lo seleccionamos' : 'Contacto creado y seleccionado'
+				);
+			}
+		);
 	}
 </script>
 

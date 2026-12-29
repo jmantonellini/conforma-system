@@ -3,7 +3,6 @@ import {
 	ajustarPrecioPorCambioDeCosto,
 	calcularIva21,
 	calcularCostoComposicion,
-	calcularPrecioConDescuento,
 	calcularMargenDesdePrecio,
 	calcularPrecioVenta,
 	formatearDosDecimales,
@@ -69,20 +68,6 @@ describe('quotation pricing', () => {
 	it('checks whether the quote net covers all material costs', () => {
 		expect(precioNetoCubreCosto(30, 30)).toBe(true);
 		expect(precioNetoCubreCosto(29.99, 30)).toBe(false);
-	});
-
-	it('applies a justified discount to the list price', () => {
-		expect(calcularPrecioConDescuento(100, 10, 'Promotional price')).toBe(90);
-	});
-
-	it('requires a justification for a non-zero discount', () => {
-		expect(() => calcularPrecioConDescuento(100, 10)).toThrow('Indicá el motivo del descuento');
-	});
-
-	it('rejects a discount of 100 percent or more', () => {
-		expect(() => calcularPrecioConDescuento(100, 100, 'Invalid')).toThrow(
-			'El descuento debe estar entre 0 y 99.99%'
-		);
 	});
 
 	it('calculates the real margin of a line from price and cost', () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -27,7 +28,6 @@
 		type CategoriaCompra,
 		type TipoComprobanteCompra
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, sumarDias } from '#lib/utils/fechas.ts';
 	import { NOMBRE_MONEDA, type Moneda } from '#lib/utils/moneda.ts';
 	import {
@@ -149,47 +149,49 @@
 	async function guardar(pagar: boolean) {
 		if (guardando) return;
 		if (!proveedorId) return toast.error('Elegí el proveedor');
-		guardando = true;
-		try {
-			const numeros = Object.fromEntries(
-				CAMPOS.map((c) => [c.clave, visibles.some((v) => v.clave === c.clave) ? valor(c.clave) : 0])
-			) as Record<Campo, number>;
-			if (!conIva) numeros.neto_gravado = 0;
-			if (!conIva) numeros.no_gravado += valor('neto_gravado');
-			const datos = {
-				proveedor_id: Number(proveedorId),
-				tipo,
-				punto_venta: Number(puntoVenta) || undefined,
-				numero: Number(numero) || undefined,
-				fecha,
-				fecha_vencimiento: vencimiento || undefined,
-				moneda,
-				tipo_cambio: moneda === 'USD' ? (parsearNumeroDecimal(tipoCambio) ?? undefined) : undefined,
-				...numeros,
-				categoria,
-				descripcion,
-				regimen_ganancias: regimen,
-				orden_compra_id: orden ? orden.id : undefined,
-				imputaciones: cuentas?.leer() ?? []
-			};
-			if (inicial) {
-				await editarComprobante({ id: inicial.id, ...datos });
-				toast.success('Comprobante actualizado');
-				goto(resolve(`finanzas/compras/${inicial.id}`));
-				return;
+		await intentar(
+			{ error: 'No se pudo guardar el comprobante', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const numeros = Object.fromEntries(
+					CAMPOS.map((c) => [
+						c.clave,
+						visibles.some((v) => v.clave === c.clave) ? valor(c.clave) : 0
+					])
+				) as Record<Campo, number>;
+				if (!conIva) numeros.neto_gravado = 0;
+				if (!conIva) numeros.no_gravado += valor('neto_gravado');
+				const datos = {
+					proveedor_id: Number(proveedorId),
+					tipo,
+					punto_venta: Number(puntoVenta) || undefined,
+					numero: Number(numero) || undefined,
+					fecha,
+					fecha_vencimiento: vencimiento || undefined,
+					moneda,
+					tipo_cambio:
+						moneda === 'USD' ? (parsearNumeroDecimal(tipoCambio) ?? undefined) : undefined,
+					...numeros,
+					categoria,
+					descripcion,
+					regimen_ganancias: regimen,
+					orden_compra_id: orden ? orden.id : undefined,
+					imputaciones: cuentas?.leer() ?? []
+				};
+				if (inicial) {
+					await editarComprobante({ id: inicial.id, ...datos });
+					toast.success('Comprobante actualizado');
+					goto(resolve(`finanzas/compras/${inicial.id}`));
+					return;
+				}
+				const { id } = await crearComprobante(datos);
+				toast.success('Comprobante cargado');
+				goto(
+					pagar
+						? resolve(`finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
+						: resolve(`finanzas/compras/${id}`)
+				);
 			}
-			const { id } = await crearComprobante(datos);
-			toast.success('Comprobante cargado');
-			goto(
-				pagar
-					? resolve(`finanzas/pagos/nueva?proveedor=${proveedorId}&comprobante=${id}`)
-					: resolve(`finanzas/compras/${id}`)
-			);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar el comprobante'));
-		} finally {
-			guardando = false;
-		}
+		);
 	}
 </script>
 

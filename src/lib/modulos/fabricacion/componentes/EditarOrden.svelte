@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { untrack } from 'svelte';
 	import { FormFieldWrapper, SearchSelect, Seccion, CampoFecha } from '#lib/ui/index.ts';
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
 	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
@@ -81,24 +81,22 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!nombre.trim()) return toast.error('Escribí el nombre del trabajo');
-		guardando = true;
-		try {
-			const { cambios } = await editarOrdenFabricacion({
-				id: orden.id,
-				nombre_trabajo: nombre,
-				observaciones: observaciones.trim() || null,
-				prioridad: Number(prioridad) as 0 | 1 | 2,
-				fecha_fin_estimada: fecha || null,
-				asignado_a: asignado ? Number(asignado) : null,
-				producto_id: cambiaProducto && productoId ? Number(productoId) : null
-			});
-			onGuardado();
-			toast.success(cambios.length ? 'Orden actualizada' : 'No había cambios para guardar');
-		} catch (causa) {
-			toast.error(mensajeError(causa, 'No se pudo actualizar la orden'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo actualizar la orden', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const { cambios } = await editarOrdenFabricacion({
+					id: orden.id,
+					nombre_trabajo: nombre,
+					observaciones: observaciones.trim() || null,
+					prioridad: Number(prioridad) as 0 | 1 | 2,
+					fecha_fin_estimada: fecha || null,
+					asignado_a: asignado ? Number(asignado) : null,
+					producto_id: cambiaProducto && productoId ? Number(productoId) : null
+				});
+				onGuardado();
+				toast.success(cambios.length ? 'Orden actualizada' : 'No había cambios para guardar');
+			}
+		);
 	}
 </script>
 

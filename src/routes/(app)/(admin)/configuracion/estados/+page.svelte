@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { Can, FormFieldWrapper, Modal, PageLayout, Table } from '#lib/ui/index.ts';
 	import { Edit, Delete } from '#lib/ui/icons/index.ts';
@@ -16,7 +17,6 @@
 		guardarEstado
 	} from '#lib/modulos/configuracion/configuracion.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { page } from '$app/state';
 
 	type Flujo = 'fabricacion' | 'pedido' | 'cotizacion';
@@ -90,8 +90,9 @@
 
 	async function guardar() {
 		if (!modalType) return;
-		try {
-			if (modalType === 'categorias') {
+		const tipo = modalType;
+		await intentar({ error: 'No se pudo guardar' }, async () => {
+			if (tipo === 'categorias') {
 				const data = { nombre, descripcion: descripcion || undefined };
 				if (editingId) await actualizarCategoriaProducto({ id: editingId, ...data });
 				else if (!(await crearCategoriaProducto(data)).creada) {
@@ -101,7 +102,7 @@
 			} else {
 				await guardarEstado({
 					id: editingId ?? undefined,
-					flujo: modalType,
+					flujo: tipo,
 					nombre,
 					slug,
 					grupo,
@@ -112,9 +113,7 @@
 			}
 			toast.success(editingId ? 'Configuración actualizada' : 'Configuración creada');
 			cerrarModal();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo guardar'));
-		}
+		});
 	}
 
 	const eliminar = (tipo: Section, id: number) =>
@@ -133,16 +132,16 @@
 
 	async function guardarTransicion() {
 		if (!estadoOrigenId || !estadoDestinoId || estadoOrigenId === estadoDestinoId) return;
-		try {
-			await crearTransicionEstadoAdmin({
-				estado_origen_id: Number(estadoOrigenId),
-				estado_destino_id: Number(estadoDestinoId)
-			});
-			toast.success('Transición creada');
-			modalTransicionAbierto = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo crear la transición'));
-		}
+		await intentar(
+			{ exito: 'Transición creada', error: 'No se pudo crear la transición' },
+			async () => {
+				await crearTransicionEstadoAdmin({
+					estado_origen_id: Number(estadoOrigenId),
+					estado_destino_id: Number(estadoDestinoId)
+				});
+				modalTransicionAbierto = false;
+			}
+		);
 	}
 
 	const eliminarTransicion = (id: number) =>

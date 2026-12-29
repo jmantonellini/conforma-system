@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal, CampoFecha } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { fechaInput, formatearFecha } from '#lib/utils/fechas.ts';
 	import type { Moneda } from '#lib/utils/moneda.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
@@ -73,31 +73,30 @@
 	async function guardar(event: SubmitEvent) {
 		event.preventDefault();
 		if (!cheque || guardando) return;
-		guardando = true;
-		try {
-			if (accion === 'depositar') {
-				await depositarCheque({ cheque_id: cheque.id, cuenta_id: Number(cuentaId), fecha });
-				toast.success('Cheque depositado. Se acredita al conciliar el banco.');
-			} else if (accion === 'vender') {
-				await venderCheque({
-					cheque_id: cheque.id,
-					cuenta_id: Number(cuentaId),
-					fecha,
-					acreditado: Number(acreditado.replace(',', '.')),
-					entidad
-				});
-				toast.success('Venta registrada');
-			} else {
-				await rechazarCheque({ cheque_id: cheque.id, fecha, motivo });
-				toast.success('Rechazo registrado. El importe vuelve a la deuda del cliente.');
+		const chequeId = cheque.id;
+		await intentar(
+			{ error: 'No se pudo registrar', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				if (accion === 'depositar') {
+					await depositarCheque({ cheque_id: chequeId, cuenta_id: Number(cuentaId), fecha });
+					toast.success('Cheque depositado. Se acredita al conciliar el banco.');
+				} else if (accion === 'vender') {
+					await venderCheque({
+						cheque_id: chequeId,
+						cuenta_id: Number(cuentaId),
+						fecha,
+						acreditado: Number(acreditado.replace(',', '.')),
+						entidad
+					});
+					toast.success('Venta registrada');
+				} else {
+					await rechazarCheque({ cheque_id: chequeId, fecha, motivo });
+					toast.success('Rechazo registrado. El importe vuelve a la deuda del cliente.');
+				}
+				abierto = false;
+				await alTerminar?.();
 			}
-			abierto = false;
-			await alTerminar?.();
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo registrar'));
-		} finally {
-			guardando = false;
-		}
+		);
 	}
 </script>
 

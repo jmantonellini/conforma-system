@@ -21,11 +21,6 @@ import {
 } from './envios.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
-export const getTransportistas = query(async () => {
-	await requirePermission('envios', 'view');
-	return db.select().from(transportistas).where(eq(transportistas.activo, true));
-});
-
 export const getEnvios = query(
 	v.object({
 		estado: v.optional(v.picklist(['entregado', 'preparado', 'despachado'])),
@@ -131,7 +126,6 @@ async function transportistaPorNombre(nombre: string) {
 		.insert(transportistas)
 		.values({ nombre })
 		.returning({ id: transportistas.id });
-	getTransportistas().refresh();
 	getNombresTransportistas().refresh();
 	getTransportistasGestion().refresh();
 	return nuevo.id;

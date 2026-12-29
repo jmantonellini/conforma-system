@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { FormFieldWrapper, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { agregarTransportista } from '../transportistas.remote';
 
 	let { onCreado }: { onCreado: (nombre: string) => void } = $props();
@@ -18,17 +18,15 @@
 	async function guardar(evento: SubmitEvent) {
 		evento.preventDefault();
 		if (!nombre.trim()) return toast.error('Escribí el nombre del transportista');
-		guardando = true;
-		try {
-			const creado = await agregarTransportista(nombre);
-			onCreado(creado);
-			open = false;
-			toast.success(`${creado} agregado y seleccionado`);
-		} catch (causa) {
-			toast.error(mensajeError(causa, 'No se pudo agregar el transportista'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo agregar el transportista', pendiente: (activo) => (guardando = activo) },
+			async () => {
+				const creado = await agregarTransportista(nombre);
+				onCreado(creado);
+				open = false;
+				toast.success(`${creado} agregado y seleccionado`);
+			}
+		);
 	}
 </script>
 

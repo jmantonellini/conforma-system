@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
@@ -11,7 +12,6 @@
 		deRuta,
 		EncabezadoDetalle
 	} from '#lib/ui/index.ts';
-	import { toast } from '#lib/ui/toast.svelte.ts';
 	import {
 		anularRecibo,
 		getFacturasConSaldo,
@@ -21,7 +21,6 @@
 	} from '#lib/modulos/finanzas/cobranzas.remote.ts';
 	import { ESTADO_CHEQUE, ETIQUETA_IMPUESTO, ETIQUETA_MEDIO } from '#lib/modulos/finanzas/tipos.ts';
 	import VerAsiento from '#lib/modulos/finanzas/componentes/VerAsiento.svelte';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { convertirEntreMonedas } from '#lib/utils/moneda.ts';
 	import {
@@ -95,46 +94,48 @@
 
 	async function imputar() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await imputarRecibo({
-				recibo_id: recibo.id,
-				imputaciones: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('p'))
-					.map(([clave, valor]) => ({
-						pedido_id: Number(clave.slice(1)),
-						importe: parsearNumeroDecimal(valor) ?? 0
-					}))
-					.filter((imputacion) => imputacion.importe > 0),
-				facturas: Object.entries(importes)
-					.filter(([clave]) => clave.startsWith('f'))
-					.map(([clave, valor]) => ({
-						factura_id: Number(clave.slice(1)),
-						importe: parsearNumeroDecimal(valor) ?? 0
-					}))
-					.filter((imputacion) => imputacion.importe > 0)
-			});
-			toast.success('Imputación registrada');
-			imputando = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo imputar'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Imputación registrada',
+				error: 'No se pudo imputar',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await imputarRecibo({
+					recibo_id: recibo.id,
+					imputaciones: Object.entries(importes)
+						.filter(([clave]) => clave.startsWith('p'))
+						.map(([clave, valor]) => ({
+							pedido_id: Number(clave.slice(1)),
+							importe: parsearNumeroDecimal(valor) ?? 0
+						}))
+						.filter((imputacion) => imputacion.importe > 0),
+					facturas: Object.entries(importes)
+						.filter(([clave]) => clave.startsWith('f'))
+						.map(([clave, valor]) => ({
+							factura_id: Number(clave.slice(1)),
+							importe: parsearNumeroDecimal(valor) ?? 0
+						}))
+						.filter((imputacion) => imputacion.importe > 0)
+				});
+				imputando = false;
+			}
+		);
 	}
 
 	async function anular() {
 		if (guardando) return;
-		guardando = true;
-		try {
-			await anularRecibo({ recibo_id: recibo.id, motivo });
-			toast.success('Recibo anulado');
-			anulando = false;
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo anular'));
-		} finally {
-			guardando = false;
-		}
+		await intentar(
+			{
+				exito: 'Recibo anulado',
+				error: 'No se pudo anular',
+				pendiente: (activo) => (guardando = activo)
+			},
+			async () => {
+				await anularRecibo({ recibo_id: recibo.id, motivo });
+				anulando = false;
+			}
+		);
 	}
 
 	const etiquetaMedio = (medio: (typeof recibo.medios)[number]) =>

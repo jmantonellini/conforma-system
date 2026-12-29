@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TarjetaDato from '#lib/ui/TarjetaDato.svelte';
+	import { intentar } from '#lib/ui/acciones.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Can, EncabezadoDetalle, Icono, PageLayout, Seccion, deRuta } from '#lib/ui/index.ts';
@@ -7,7 +9,6 @@
 	import { aplicarExtracto } from '#lib/modulos/finanzas/extractos.remote.ts';
 	import { getCuentas } from '#lib/modulos/finanzas/tesoreria.remote.ts';
 	import { ETIQUETA_MOVIMIENTO } from '#lib/modulos/finanzas/tipos.ts';
-	import { mensajeError } from '#lib/utils/errores.ts';
 	import { formatearFecha, textoFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -45,62 +46,59 @@
 			toast.error('Elegí el archivo del extracto');
 			return;
 		}
-		leyendo = true;
 		propuesta = null;
-		try {
-			const datos = new FormData();
-			datos.set('archivo', archivo);
-			const respuesta = await fetch(resolve(`finanzas/cuentas/${cuentaId}/extracto/leer`), {
-				method: 'POST',
-				body: datos
-			});
-			const cuerpo = await respuesta.json().catch(() => null);
-			if (!respuesta.ok) throw new Error(cuerpo?.message || 'No se pudo leer el extracto');
-			propuesta = cuerpo as PropuestaExtracto;
-			decisiones = Object.fromEntries(
-				propuesta.lineas.map((linea) => [
-					linea.referencia,
-					{
-						accion: linea.estado === 'coincide' ? 'conciliar' : 'crear',
-						tipo: linea.tipo ?? (linea.importe > 0 ? 'ingreso' : 'egreso')
-					} satisfies Decision
-				])
-			);
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo leer el extracto'));
-		} finally {
-			leyendo = false;
-		}
+		const extracto = archivo;
+		await intentar(
+			{ error: 'No se pudo leer el extracto', pendiente: (activo) => (leyendo = activo) },
+			async () => {
+				const datos = new FormData();
+				datos.set('archivo', extracto);
+				const respuesta = await fetch(resolve(`finanzas/cuentas/${cuentaId}/extracto/leer`), {
+					method: 'POST',
+					body: datos
+				});
+				const cuerpo = await respuesta.json().catch(() => null);
+				if (!respuesta.ok) throw new Error(cuerpo?.message || 'No se pudo leer el extracto');
+				propuesta = cuerpo as PropuestaExtracto;
+				decisiones = Object.fromEntries(
+					propuesta.lineas.map((linea) => [
+						linea.referencia,
+						{
+							accion: linea.estado === 'coincide' ? 'conciliar' : 'crear',
+							tipo: linea.tipo ?? (linea.importe > 0 ? 'ingreso' : 'egreso')
+						} satisfies Decision
+					])
+				);
+			}
+		);
 	}
 
 	async function aplicar() {
 		if (!propuesta || aplicando || !aCargar.length) return;
-		aplicando = true;
-		try {
-			const resultado = await aplicarExtracto({
-				cuenta_id: cuentaId,
-				lineas: aCargar.map((linea) => {
-					const decision = decisiones[linea.referencia];
-					return {
-						referencia: linea.referencia,
-						fecha: linea.fecha,
-						descripcion: linea.descripcion,
-						importe: linea.importe,
-						accion: decision.accion === 'conciliar' ? 'conciliar' : 'crear',
-						movimiento_id: decision.accion === 'conciliar' ? linea.movimiento?.id : undefined,
-						tipo: decision.accion === 'crear' ? decision.tipo : undefined
-					};
-				})
-			});
-			toast.success(
-				`${resultado.conciliados} conciliados y ${resultado.creados} movimientos nuevos`
-			);
-			await goto(resolve(`finanzas/cuentas/${cuentaId}`));
-		} catch (error) {
-			toast.error(mensajeError(error, 'No se pudo importar el extracto'));
-		} finally {
-			aplicando = false;
-		}
+		await intentar(
+			{ error: 'No se pudo importar el extracto', pendiente: (activo) => (aplicando = activo) },
+			async () => {
+				const resultado = await aplicarExtracto({
+					cuenta_id: cuentaId,
+					lineas: aCargar.map((linea) => {
+						const decision = decisiones[linea.referencia];
+						return {
+							referencia: linea.referencia,
+							fecha: linea.fecha,
+							descripcion: linea.descripcion,
+							importe: linea.importe,
+							accion: decision.accion === 'conciliar' ? 'conciliar' : 'crear',
+							movimiento_id: decision.accion === 'conciliar' ? linea.movimiento?.id : undefined,
+							tipo: decision.accion === 'crear' ? decision.tipo : undefined
+						};
+					})
+				});
+				toast.success(
+					`${resultado.conciliados} conciliados y ${resultado.creados} movimientos nuevos`
+				);
+				await goto(resolve(`finanzas/cuentas/${cuentaId}`));
+			}
+		);
 	}
 
 	function cambiarAccion(referencia: string, accion: Decision['accion']) {
@@ -149,25 +147,18 @@
 					</span>
 					<span class="text-xs text-suave">{propuesta.lineas.length} líneas</span>
 				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Coinciden con el sistema</span>
-					<span class="text-2xl font-semibold tabular-nums">{resumen.coinciden}</span>
-					<span class="text-xs text-suave">Se concilian</span>
-				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Movimientos nuevos</span>
-					<span class="text-2xl font-semibold tabular-nums">{resumen.nuevas}</span>
-					<span class="text-xs text-suave">Se cargan conciliados</span>
-				</article>
-				<article class="flex flex-col gap-1 seccion">
-					<span class="text-sm text-suave">Saldo final del extracto</span>
-					<span class="text-2xl font-semibold tabular-nums">
-						{propuesta.saldoFinal == null ? '—' : formatearMoneda(propuesta.saldoFinal, moneda)}
-					</span>
-					{#if resumen.importadas}
-						<span class="text-xs text-suave">{resumen.importadas} líneas ya importadas</span>
-					{/if}
-				</article>
+				<TarjetaDato etiqueta="Coinciden con el sistema" valor={resumen.coinciden}>
+					Se concilian
+				</TarjetaDato>
+				<TarjetaDato etiqueta="Movimientos nuevos" valor={resumen.nuevas}>
+					Se cargan conciliados
+				</TarjetaDato>
+				<TarjetaDato
+					etiqueta="Saldo final del extracto"
+					valor={propuesta.saldoFinal == null ? '—' : formatearMoneda(propuesta.saldoFinal, moneda)}
+				>
+					{#if resumen.importadas}{resumen.importadas} líneas ya importadas{/if}
+				</TarjetaDato>
 			</section>
 
 			{#if diferenciaInicial !== null}
