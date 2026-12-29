@@ -167,26 +167,36 @@ Odoo's flow, which they already use daily:
 - `movimientos_insumos.orden_entrega_id`.
 - **Shortage check** on preparar and en_vehiculo: if the depósito lacks stock, the transition fails and lists what's missing (same as Odoo).
 - **Delivery on the phone:** signature of the receiver and of the supervisor (drawn on screen), optional photo, receiver's name. Files go to `almacenamiento`/`adjuntos`. The delivery screen must keep working without signal and sync when the connection returns, because Odoo already does that. This is the largest single piece of work in the plan.
-- **Remito PDF** in the style of `compras/pdf/orden.ts`, with the signatures printed. It's a non-fiscal remito X, with an optional field for the number of a pre-printed fiscal remito.
+- **Remito PDF** in the style of `compras/pdf/orden.ts`, with the signatures printed. It's an internal, non-fiscal remito, which is what they use today.
 - Permissions: `entregas.ver`, `entregas.solicitar`, `entregas.preparar`, `entregas.entregar`. Someone with only `solicitar` sees only their own sites.
 - Reports: consumption per site and per client by period (quantity and cost), consumption per insumo across sites. Consumo and venta are always shown apart.
 
 ### B2b. Venta de consumibles
 
-Odoo doesn't record which deliveries are sales, so today someone has to work that out outside the system.
+Odoo doesn't record which deliveries are sales, so today someone has to work that out outside the system. Items sold: papel, desodorantes y aromatizadores, jabón, pilas.
 
-- `insumos.se_vende` and a sale price. Whether it's a fixed price or cost plus a margin is question 7.
-- Venta lines store the unit price at the moment of delivery. Later price changes don't alter them.
-- **"Por facturar" screen:** per client and period, delivered venta lines not yet invoiced, with a subtotal per site. One action creates the invoice in `finanzas`, adding up equal items at the same price. Nothing is typed again.
+How they work (answered 2026-12-29): the supervisor orders what the client asked for. Each order is quoted, although some clients are just given the price, which goes up over time. Most clients are invoiced once a month and some on each delivery. Some want it on the service invoice and some apart. Telecom has the consumables included.
+
+- `insumos.se_vende`: makes a line start as `venta`. There is no price list.
+- **Price per order:** the office sets the unit price of each venta line. It starts from the last price charged to that client for that item, with its date, and shows the current cost and margin, so an old price is easy to notice.
+- **Quote:** a "Presupuesto" PDF made from the order itself, for the clients who want one. No separate cotización to keep in sync.
+- **Per client:** `facturacion` (`mensual` by default, or `por_entrega`) and `consumibles_incluidos` (Telecom: every line starts as `consumo`).
+- **"Por facturar" screen:** per client, delivered venta lines not yet invoiced, with a subtotal per site. `por_entrega` clients show up as soon as the order is delivered. It opens the existing invoice form already filled in, adding up equal items at the same price. For clients who want one invoice, the service is added there as another line.
+- A missing price doesn't stop a delivery. The line shows as "sin precio" in "Por facturar" and can't be invoiced until it has one.
 - `orden_entrega_lineas.factura_linea_id` prevents invoicing a line twice. A full credit note makes its lines available again.
 - Only `cantidad_entregada` on orders in `entregada` is invoiced, so the signed remito backs every invoice.
 - Prices are hidden from people with only `entregas.solicitar`, `preparar` or `entregar`. Invoicing uses the existing finanzas permissions.
 - Report: sales, cost and margin per client.
 
+**Blocker: ARCA per company.** The ARCA connection (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`) is global and belongs to Conforma, and nothing compares it with the CUIT of the company that issues. Another company with `finanzas` on would issue under Conforma's CUIT.
+
+1. Before anything else: refuse to issue when the company's CUIT isn't the connected one.
+2. Before Cleangroup invoices: one certificate per company, stored encrypted, with its own ticket folder. Cleangroup needs its own certificate and a web service point of sale in ARCA.
+
 **Proposed, to confirm with Cleangroup:**
 
 - **Usual order per site:** a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
-- **Monthly consumo budget per site** (question 5): a warning when exceeded, never a block. It shows contracts whose supplies cost more than what was quoted.
+- **Monthly consumo budget per site** (question 3): a warning when exceeded, never a block. It shows contracts whose supplies cost more than what was quoted.
 
 ### B3. Personal
 
@@ -236,12 +246,12 @@ Odoo doesn't record which deliveries are sales, so today someone has to work tha
 
 ## Questions for Cleangroup before Part B
 
-1. Is a signed remito X enough, or do they need a fiscal remito (talonario with CAI, or electronic)?
-2. Do they use the weekday schedules per site, or can they be dropped?
-3. Odoo lets a product take its stock from another one (`derived_component_id`), maybe for diluted chemicals. What is it used for, and does it need to exist here?
-4. Do supervisors order from the phone themselves, or does the depósito load the orders?
-5. Do they want a monthly limit or budget per site?
-6. How are sold consumables invoiced: once a month or per delivery, one invoice per client or per site, and together with the service or apart?
-7. Is the sale price fixed per item, cost plus a margin, or agreed with each client?
-8. Which items are sold? Is any of them included in the budget for some clients?
-9. Which system issues their invoices today, and would they move to issuing them from here?
+Open:
+
+1. Do they use the weekday schedules per site, or can they be dropped?
+2. Odoo lets a product take its stock from another one (`derived_component_id`), maybe for diluted chemicals. What is it used for, and does it need to exist here?
+3. Do they want a monthly limit or budget per site?
+4. For a client with several sites, one invoice per client or per site?
+5. Does the supervisor load the order from the phone, or tell the office?
+
+Answered on 2026-12-29: internal remito, who orders, how consumables are priced and invoiced, which items are sold, and that they issue from ARCA with no other system (see B2 and B2b).
