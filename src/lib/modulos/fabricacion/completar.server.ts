@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lt, ne, not, notExists } from 'drizzle-orm';
+import { and, eq, isNotNull, lt, ne, not, notExists, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import {
 	estados,
@@ -18,10 +18,15 @@ export async function completarPedidoSiTermino(tx: Tx, ordenId: number, usuarioI
 		.from(ordenes_fabricacion)
 		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
 		.where(eq(ordenes_fabricacion.id, ordenId));
-	if (!orden) return;
+	if (orden) await completarPedidoSiCorresponde(tx, orden.pedido_id, usuarioId);
+}
 
-	const [pendiente] = await tx
-		.select({ id: unidades_fabricacion.id })
+export async function completarPedidoSiCorresponde(tx: Tx, pedidoId: number, usuarioId: number) {
+	const [unidades] = await tx
+		.select({
+			terminadas: sql<number>`(count(*) filter (where ${estados.es_final}))::int`,
+			pendientes: sql<number>`(count(*) filter (where not ${estados.es_final}))::int`
+		})
 		.from(unidades_fabricacion)
 		.innerJoin(estados, eq(estados.id, unidades_fabricacion.estado_id))
 		.innerJoin(
@@ -29,16 +34,15 @@ export async function completarPedidoSiTermino(tx: Tx, ordenId: number, usuarioI
 			eq(ordenes_fabricacion.id, unidades_fabricacion.orden_fabricacion_id)
 		)
 		.innerJoin(lineas_pedido, eq(lineas_pedido.id, ordenes_fabricacion.linea_pedido_id))
-		.where(and(eq(lineas_pedido.pedido_id, orden.pedido_id), eq(estados.es_final, false)))
-		.limit(1);
-	if (pendiente) return;
+		.where(eq(lineas_pedido.pedido_id, pedidoId));
+	if (!unidades.terminadas || unidades.pendientes) return;
 
 	const [sinFabricar] = await tx
 		.select({ id: lineas_pedido.id })
 		.from(lineas_pedido)
 		.where(
 			and(
-				eq(lineas_pedido.pedido_id, orden.pedido_id),
+				eq(lineas_pedido.pedido_id, pedidoId),
 				isNotNull(lineas_pedido.producto_id),
 				eq(lineas_pedido.es_flete_recepcion, false),
 				not(lineaTieneOrden(lineas_pedido.id)),
@@ -59,7 +63,7 @@ export async function completarPedidoSiTermino(tx: Tx, ordenId: number, usuarioI
 		.limit(1);
 	if (sinFabricar) return;
 
-	await moverPedidoAutomatico(tx, orden.pedido_id, {
+	await moverPedidoAutomatico(tx, pedidoId, {
 		desde: [
 			PEDIDO_SLUG.PENDIENTE,
 			PEDIDO_SLUG.PREPARANDO_MATERIAL,

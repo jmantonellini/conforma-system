@@ -53,7 +53,8 @@ const pool = new PoolPorEmpresa({
 	port: parseInt(DB_PORT || '5432'),
 	user: DB_USER || 'postgres',
 	password: DB_PASSWORD || 'postgres',
-	database: DB_NAME || 'erp_db'
+	database: DB_NAME || 'erp_db',
+	connectionTimeoutMillis: 30_000
 });
 
 export const db = drizzle(pool, { schema });

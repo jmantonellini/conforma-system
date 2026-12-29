@@ -19,6 +19,7 @@ import { factorDesdeUsd } from '#lib/utils/moneda.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { formatearMoneda, margenDeLinea, redondearPrecio } from '#lib/utils/precios.ts';
 import { LineaPedidoSchema } from './pedidos.server';
+import { completarPedidoSiCorresponde } from '#lib/modulos/fabricacion/completar.server.ts';
 import { lineaTieneOrden } from '#lib/modulos/fabricacion/fabricacion.server.ts';
 
 export const EdicionPedidoSchema = v.object({
@@ -327,5 +328,6 @@ export async function editarPedidoServicio(data: EdicionPedido, usuarioId: numbe
 			accion: 'edicion',
 			detalle: detalle.length ? detalle.join(' · ') : 'Líneas revisadas sin cambios de importes'
 		});
+		if (quitadas.length) await completarPedidoSiCorresponde(tx, pedido.id, usuarioId);
 	});
 }

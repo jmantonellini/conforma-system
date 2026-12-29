@@ -1,10 +1,12 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { db } from '#lib/server/db/index.ts';
+import { comoSistema } from '#lib/server/db/contexto.ts';
+import { db, type Tx } from '#lib/server/db/index.ts';
 import { conDatosConfirmados } from '#lib/server/db/prueba.ts';
 import { crearFacturaDePrueba } from '#lib/server/db/prueba-datos.ts';
 import { empresas, factura_lineas, facturas } from '#lib/server/db/schema/index.ts';
 import type { SolicitudArca } from '#lib/server/integraciones/arca-facturacion.ts';
+import { desvincularPedido } from './facturas-vinculo.server';
 import { acreditableDe, autorizarFactura, eliminarSinCae } from './facturas.server';
 
 const arca = vi.hoisted(() => ({
@@ -202,13 +204,135 @@ describe('tope de las notas de crédito', () => {
 			await expect(autorizarFactura(primera, usuario.id)).resolves.toMatchObject({ numero: 1 });
 			expect(arca.emitidos.size).toBe(1);
 		}));
+});
 
-	it('no deja descartar la que ARCA puede haber aprobado', () =>
-		conDatosConfirmados(async ({ cliente }) => {
-			const dudosa = await pendiente(cliente.id, { numero_intentado: 1 });
-			await expect(eliminarSinCae(db, dudosa)).rejects.toMatchObject({ status: 400 });
-			const nunca = await pendiente(cliente.id);
-			await eliminarSinCae(db, nunca);
-			expect(await db.select().from(facturas).where(eq(facturas.id, nunca))).toHaveLength(0);
+describe('descartar una factura sin CAE', () => {
+	const perdida = async (clienteId: number, usuarioId: number) => {
+		const id = await pendiente(clienteId);
+		perderRespuesta();
+		await autorizarFactura(id, usuarioId);
+		arca.alConsultar = null;
+		return id;
+	};
+
+	it('borra la que nunca se envió y la que ARCA no llegó a emitir', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			for (const numero_intentado of [null, 1]) {
+				const id = await pendiente(cliente.id, { numero_intentado });
+				await expect(eliminarSinCae(id, usuario.id)).resolves.toMatchObject({ descartada: true });
+				expect(await leer(id)).toBeUndefined();
+			}
+			expect(arca.emitidos.size).toBe(0);
+		}));
+
+	it('si ARCA la había aprobado queda autorizada y no se emite otra', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			const id = await perdida(cliente.id, usuario.id);
+			await expect(eliminarSinCae(id, usuario.id)).resolves.toMatchObject({
+				descartada: false,
+				numero: 1
+			});
+			expect(await leer(id)).toMatchObject({ estado: 'autorizada', numero: 1, cae: caeDe(1) });
+			expect(arca.emitidos.size).toBe(1);
+		}));
+
+	it('borra si el número es de otro comprobante en ARCA', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			const id = await perdida(cliente.id, usuario.id);
+			arca.emitidos.set(1, { ...arca.emitidos.get(1)!, total: 999 });
+			await expect(eliminarSinCae(id, usuario.id)).resolves.toMatchObject({ descartada: true });
+			expect(await leer(id)).toBeUndefined();
+		}));
+
+	it('borra la vieja si la corregida, con los mismos datos, tomó el número', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			const vieja = await pendiente(cliente.id);
+			arca.alEmitir = cortar;
+			await autorizarFactura(vieja, usuario.id);
+			arca.alEmitir = null;
+			const corregida = await pendiente(cliente.id);
+			await expect(autorizarFactura(corregida, usuario.id)).resolves.toMatchObject({ numero: 1 });
+			await expect(eliminarSinCae(vieja, usuario.id)).resolves.toMatchObject({ descartada: true });
+			expect(await leer(vieja)).toBeUndefined();
+			expect(await leer(corregida)).toMatchObject({ estado: 'autorizada', numero: 1 });
+		}));
+
+	it('no la borra si no se puede verificar', () =>
+		conDatosConfirmados(async ({ cliente, usuario }) => {
+			const id = await perdida(cliente.id, usuario.id);
+			arca.alConsultar = cortar;
+			await expect(eliminarSinCae(id, usuario.id)).rejects.toMatchObject({ status: 400 });
+			arca.alConsultar = null;
+			arca.simulada = true;
+			await expect(eliminarSinCae(id, usuario.id)).rejects.toMatchObject({ status: 400 });
+			expect(await leer(id)).toMatchObject({ estado: 'pendiente', numero_intentado: 1 });
+		}));
+});
+
+describe('bloqueos entre la factura y sus notas', () => {
+	const esperarBloqueo = (consulta: string) =>
+		vi.waitFor(
+			async () => {
+				const { rows } = await comoSistema(() =>
+					db.execute(
+						sql`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like ${consulta}`
+					)
+				);
+				expect(rows.length).toBeGreaterThan(0);
+			},
+			{ timeout: 3000, interval: 50 }
+		);
+	const bloquear = (tx: Tx, id: number) =>
+		tx.select({ id: facturas.id }).from(facturas).where(eq(facturas.id, id)).for('update');
+	const cruzar = async (
+		primero: number,
+		segundo: number,
+		consulta: string,
+		accion: () => Promise<unknown>
+	) => {
+		let resultado: Promise<unknown> | undefined;
+		try {
+			await db.transaction(async (tx) => {
+				await tx.execute(sql`set local lock_timeout = '1s'`);
+				await bloquear(tx, primero);
+				resultado = accion().catch((causa: unknown) => causa);
+				await esperarBloqueo(consulta);
+				await bloquear(tx, segundo);
+			});
+		} finally {
+			await resultado;
+		}
+		return resultado;
+	};
+	const preparar = async (empresaId: number, clienteId: number) => {
+		await db.update(empresas).set({ cuit: '30541575231' }).where(eq(empresas.id, empresaId));
+		const factura = await db.transaction((tx) => crearFacturaDePrueba(tx, clienteId));
+		const nota = await pendiente(
+			clienteId,
+			{ tipo: 'NCA', factura_asociada_id: factura.id },
+			factura.total
+		);
+		return { factura, nota };
+	};
+
+	it('autorizar una nota no retiene la factura mientras espera guardar el número', () =>
+		conDatosConfirmados(async ({ id, cliente, usuario }) => {
+			const { factura, nota } = await preparar(id, cliente.id);
+			await expect(
+				cruzar(nota, factura.id, 'update "facturas"%"numero_intentado"%', () =>
+					autorizarFactura(nota, usuario.id)
+				)
+			).resolves.toMatchObject({ estado: 'autorizada' });
+		}));
+
+	it('desvincular bloquea primero la factura y después sus notas', () =>
+		conDatosConfirmados(async ({ id, cliente, usuario }) => {
+			const { factura, nota } = await preparar(id, cliente.id);
+			await db.update(facturas).set({ observaciones: 'x' }).where(eq(facturas.id, factura.id));
+			await expect(
+				cruzar(factura.id, nota, 'select%"factura_asociada_id" = %for update%', () =>
+					desvincularPedido(factura.id, usuario.id)
+				)
+			).resolves.toMatchObject({ status: 409 });
 		}));
 });

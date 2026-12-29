@@ -136,12 +136,24 @@ export function exigirAcreditable(total: number, disponible: number) {
 
 async function validarCredito(tx: Tx, nota: Factura) {
 	if (claseFactura(nota.tipo) !== 'credito' || !nota.factura_asociada_id) return;
+	await tx.execute(
+		sql`select pg_advisory_xact_lock(hashtext(${`credito:${nota.factura_asociada_id}`}))`
+	);
 	const [asociada] = await tx
 		.select({ id: facturas.id, total: facturas.total })
 		.from(facturas)
-		.where(eq(facturas.id, nota.factura_asociada_id))
-		.for('update');
+		.where(eq(facturas.id, nota.factura_asociada_id));
 	exigirAcreditable(nota.total, await acreditableDe(tx, asociada, nota.id));
+}
+
+async function bloquearConAsociada(tx: Tx, { id, factura_asociada_id }: Factura) {
+	const filas = await tx
+		.select({ id: facturas.id })
+		.from(facturas)
+		.where(inArray(facturas.id, factura_asociada_id ? [factura_asociada_id, id] : [id]))
+		.orderBy(facturas.id)
+		.for('update');
+	if (!filas.some((fila) => fila.id === id)) error(404, 'Factura no encontrada');
 }
 
 async function marcarAutorizada(
@@ -214,28 +226,63 @@ async function intentadoPorOtra(tx: Tx, factura: Factura, numero: number) {
 	return Boolean(otra);
 }
 
-export async function eliminarSinCae(ejecutor: Tx | typeof db, id: number) {
-	const [factura] = await ejecutor
-		.select({
-			estado: facturas.estado,
-			pedido_id: facturas.pedido_id,
-			numero_intentado: facturas.numero_intentado
-		})
+const textoError = (causa: unknown) => (causa instanceof Error ? causa.message : String(causa));
+
+async function bloquearSerie(tx: Tx, id: number) {
+	const [serie] = await tx
+		.select({ punto_venta: facturas.punto_venta, tipo: facturas.tipo })
 		.from(facturas)
-		.where(eq(facturas.id, id))
-		.for('update');
-	if (!factura) error(404, 'Factura no encontrada');
-	if (factura.estado === 'autorizada') {
-		error(400, 'Una factura autorizada no se borra: se anula con una nota de crédito');
-	}
-	if (factura.estado === 'pendiente' && factura.numero_intentado !== null) {
-		error(400, 'ARCA puede haberla aprobado: reintentá antes de descartarla');
-	}
-	await ejecutor.delete(facturas).where(eq(facturas.id, id));
-	return factura.pedido_id;
+		.where(eq(facturas.id, id));
+	if (!serie) error(404, 'Factura no encontrada');
+	await tx.execute(
+		sql`select pg_advisory_xact_lock(hashtext(${`factura:${serie.punto_venta}:${serie.tipo}`}))`
+	);
 }
 
-const textoError = (causa: unknown) => (causa instanceof Error ? causa.message : String(causa));
+async function autorizacionPerdida(tx: Tx, factura: Factura, intentado: number) {
+	if (await numeroOcupado(tx, factura, intentado)) return null;
+	const sinConfirmar = (motivo: string): never =>
+		error(
+			400,
+			`ARCA puede haber aprobado el número ${intentado} y no se pudo verificar (${motivo}). No se descartó: probá de nuevo en unos minutos.`
+		);
+	if (facturacionSimulada()) sinConfirmar('la facturación está simulada');
+	const solicitud = await solicitudDe(tx, factura);
+	try {
+		if ((await ultimoAutorizado(factura.punto_venta, solicitud.tipo)) < intentado) return null;
+		return await consultarNumero(solicitud, intentado);
+	} catch (causa) {
+		return sinConfirmar(textoError(causa));
+	}
+}
+
+export async function eliminarSinCae(id: number, usuarioId: number) {
+	return db.transaction(async (tx) => {
+		await bloquearSerie(tx, id);
+		const [factura] = await tx.select().from(facturas).where(eq(facturas.id, id)).for('update');
+		if (!factura) error(404, 'Factura no encontrada');
+		if (factura.estado === 'autorizada') {
+			error(400, 'Una factura autorizada no se borra: se anula con una nota de crédito');
+		}
+		const { pedido_id, factura_asociada_id, numero_intentado: intentado } = factura;
+		if (factura.estado === 'pendiente' && intentado !== null) {
+			const previa = await autorizacionPerdida(tx, factura, intentado);
+			if (previa) {
+				await marcarAutorizada(
+					tx,
+					factura,
+					intentado,
+					{ ...previa, mensaje: null },
+					usuarioId,
+					false
+				);
+				return { descartada: false, numero: intentado, pedido_id, factura_asociada_id };
+			}
+		}
+		await tx.delete(facturas).where(eq(facturas.id, id));
+		return { descartada: true, numero: null, pedido_id, factura_asociada_id };
+	});
+}
 
 export async function autorizarFactura(
 	id: number,
@@ -243,14 +290,7 @@ export async function autorizarFactura(
 ): Promise<ResultadoAutorizacion> {
 	const simulada = facturacionSimulada();
 	return db.transaction(async (tx) => {
-		const [serie] = await tx
-			.select({ punto_venta: facturas.punto_venta, tipo: facturas.tipo })
-			.from(facturas)
-			.where(eq(facturas.id, id));
-		if (!serie) error(404, 'Factura no encontrada');
-		await tx.execute(
-			sql`select pg_advisory_xact_lock(hashtext(${`factura:${serie.punto_venta}:${serie.tipo}`}))`
-		);
+		await bloquearSerie(tx, id);
 		const [factura] = await tx.select().from(facturas).where(eq(facturas.id, id));
 		if (!factura) error(404, 'Factura no encontrada');
 		if (factura.estado === 'autorizada') {
@@ -260,6 +300,7 @@ export async function autorizarFactura(
 
 		if (simulada) {
 			await validarCredito(tx, factura);
+			await bloquearConAsociada(tx, factura);
 			const [{ ultimo }] = await tx
 				.select({ ultimo: sql<number>`coalesce(max(${facturas.numero}), 0)`.mapWith(Number) })
 				.from(facturas)
@@ -337,13 +378,11 @@ export async function autorizarFactura(
 			error(409, `El número ${numero} ya figura en el sistema. Revisá el punto de venta en ARCA.`);
 		}
 		await validarCredito(tx, factura);
-		await db.update(facturas).set({ numero_intentado: numero }).where(eq(facturas.id, id));
-		const [bloqueada] = await tx
-			.select({ id: facturas.id })
-			.from(facturas)
-			.where(eq(facturas.id, id))
-			.for('update');
-		if (!bloqueada) error(404, 'Factura no encontrada');
+		await db
+			.update(facturas)
+			.set({ numero_intentado: numero, estado: 'pendiente' })
+			.where(eq(facturas.id, id));
+		await bloquearConAsociada(tx, factura);
 
 		try {
 			const respuesta = await autorizarComprobante(numero, solicitud);

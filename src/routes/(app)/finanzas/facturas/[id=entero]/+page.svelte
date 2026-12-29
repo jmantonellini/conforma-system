@@ -68,14 +68,24 @@
 	}
 
 	async function eliminar() {
-		const hecho = await confirmarYEjecutar({
+		let descartada = false;
+		await confirmarYEjecutar({
 			titulo: 'Descartar comprobante',
 			accion: 'Descartar',
-			mensaje: 'No tiene CAE, así que no existe para ARCA. Se borra del sistema.',
-			ejecutar: () => eliminarFactura(factura.id),
-			exito: 'Comprobante descartado'
+			mensaje:
+				'Se borra del sistema. Si quedó sin confirmar, primero se consulta a ARCA: si lo había aprobado, queda autorizado y no se borra.',
+			ejecutar: async () => {
+				const resultado = await eliminarFactura(factura.id);
+				descartada = resultado.descartada;
+				if (descartada) toast.success('Comprobante descartado');
+				else
+					toast.warning(
+						`No se descartó: ARCA ya lo había aprobado con el número ${resultado.numero} y quedó autorizado. Si no corresponde, anulalo con una nota de crédito.`,
+						10_000
+					);
+			}
 		});
-		if (hecho) goto(resolve('finanzas/facturas'));
+		if (descartada) goto(resolve('finanzas/facturas'));
 	}
 	let asiento = $state<VerAsiento>();
 </script>

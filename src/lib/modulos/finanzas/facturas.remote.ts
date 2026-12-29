@@ -600,9 +600,10 @@ export const reintentarFactura = command(v.number(), async (id) => {
 });
 
 export const eliminarFactura = command(v.number(), async (id) => {
-	await requirePermission('finanzas', 'delete');
-	const pedidoId = await db.transaction((tx) => eliminarSinCae(tx, id));
-	if (pedidoId) await getFacturasDePedido(pedidoId).refresh();
+	const user = await requirePermission('finanzas', 'delete');
+	const { descartada, numero, pedido_id, factura_asociada_id } = await eliminarSinCae(id, user.id);
+	await refrescar(descartada ? null : id, pedido_id, factura_asociada_id);
+	return { descartada, numero };
 });
 
 export const getPedidosVinculables = query(v.number(), async (facturaId) => {
@@ -625,9 +626,9 @@ export const desvincularFacturaPedido = command(v.number(), async (facturaId) =>
 	await refrescar(facturaId, pedidoId);
 });
 
-async function refrescar(id: number, pedidoId: number | null, asociadaId?: number | null) {
+async function refrescar(id: number | null, pedidoId: number | null, asociadaId?: number | null) {
 	await Promise.all([
-		getFactura(id).refresh(),
+		id ? getFactura(id).refresh() : null,
 		asociadaId ? getFactura(asociadaId).refresh() : null,
 		...(pedidoId
 			? [

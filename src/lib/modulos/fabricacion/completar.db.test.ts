@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import * as v from 'valibot';
 import { expect, it, vi } from 'vitest';
 import type { Tx } from '#lib/server/db/index.ts';
 import {
@@ -20,6 +21,8 @@ import {
 	ubicaciones_stock,
 	unidades_fabricacion
 } from '#lib/server/db/schema/index.ts';
+import { despacharPedidoTx } from '#lib/modulos/pedidos/despacho.server.ts';
+import { editarPedidoServicio, EdicionPedidoSchema } from '#lib/modulos/pedidos/edicion.server.ts';
 import { completarPedidoSiTermino } from './completar.server';
 
 vi.mock('#lib/server/db/index.ts', async (importar) =>
@@ -132,5 +135,67 @@ it('completa aunque haya líneas que no necesitan orden', () =>
 			.values({ envio_id: envio.id, linea_pedido_id: enviada.id, cantidad: 1 });
 
 		await fabricar(primera, mismaOrden);
+		expect(await estado()).toBe('completado');
+	}));
+
+it('se completa al quitar la línea que no tenía orden', () =>
+	conDb(async ({ tx, empresa }) => {
+		const { pedido, linea, fabricar, estado } = await preparar(
+			tx,
+			empresa.cliente.id,
+			empresa.usuario.id
+		);
+		const quedarse = async (...lineas: (typeof lineas_pedido.$inferSelect)[]) =>
+			editarPedidoServicio(
+				v.parse(EdicionPedidoSchema, {
+					pedido_id: pedido.id,
+					precio_total: 100,
+					lineas: lineas.map(({ id, producto_id, cantidad }) => ({
+						tipo: 'producto',
+						ref: `linea:${id}`,
+						producto_id: String(producto_id),
+						cantidad,
+						precio: 100
+					}))
+				}),
+				empresa.usuario.id
+			);
+		const primera = await linea();
+		const sobrante = await linea();
+		await linea();
+		await quedarse(primera, sobrante);
+		expect(await estado()).toBe('en_produccion');
+		await fabricar(primera);
+		expect(await estado()).toBe('en_produccion');
+		await quedarse(primera);
+		expect(await estado()).toBe('completado');
+	}));
+
+it('se completa al despachar desde stock lo que faltaba, si algo se fabricó', () =>
+	conDb(async ({ tx, empresa }) => {
+		const { pedido, linea, fabricar, estado } = await preparar(
+			tx,
+			empresa.cliente.id,
+			empresa.usuario.id
+		);
+		const [transportista] = await tx.insert(transportistas).values({ nombre: 'Flete' }).returning();
+		const despachar = ({ id }: { id: number }) =>
+			despacharPedidoTx(
+				tx,
+				{
+					pedido_id: pedido.id,
+					transportista_id: transportista.id,
+					cantidad_bultos: 1,
+					lineas: [{ linea_pedido_id: id, cantidad: 1 }]
+				},
+				empresa.usuario.id
+			);
+		await despachar(await linea());
+		expect(await estado()).toBe('en_produccion');
+		const fabricada = await linea();
+		const deStock = await linea();
+		await fabricar(fabricada);
+		expect(await estado()).toBe('en_produccion');
+		await despachar(deStock);
 		expect(await estado()).toBe('completado');
 	}));

@@ -17,6 +17,7 @@ async function bloquearComprobantes(tx: Tx, facturaId: number) {
 		.select()
 		.from(facturas)
 		.where(or(eq(facturas.id, facturaId), eq(facturas.factura_asociada_id, facturaId)))
+		.orderBy(facturas.id)
 		.for('update');
 	const factura = filas.find((f) => f.id === facturaId);
 	if (!factura) error(404, 'Factura no encontrada');

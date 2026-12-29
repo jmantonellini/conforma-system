@@ -1,7 +1,13 @@
-import { and, count, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
+import { and, count, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { estados, pedidos } from '#lib/server/db/schema/index.ts';
-import { fechaInput } from '#lib/utils/fechas.ts';
+import { ZONA_HORARIA } from '#lib/modulos/reportes/periodos.ts';
+import { fechaInput, sumarDias } from '#lib/utils/fechas.ts';
+
+const diaPrometido = sql`(${pedidos.fecha_entrega_prometida} at time zone case
+	when (${pedidos.fecha_entrega_prometida} at time zone 'UTC')::time = '00:00' then 'UTC'
+	else ${ZONA_HORARIA}
+end)::date`;
 
 async function contarPedidosAbiertos(filtro: SQL | undefined) {
 	const [{ total }] = await db
@@ -13,16 +19,13 @@ async function contarPedidosAbiertos(filtro: SQL | undefined) {
 }
 
 export async function resumenEntregas(ahora = new Date()) {
-	const hoy = new Date(`${fechaInput(ahora)}T00:00:00-03:00`);
-	const enUnaSemana = new Date(hoy.getTime() + 7 * 86_400_000);
+	const hoy = fechaInput(ahora);
+	const enUnaSemana = sumarDias(hoy, 7);
 
 	const [entregasVencidas, entregasSemana] = await Promise.all([
-		contarPedidosAbiertos(lt(pedidos.fecha_entrega_prometida, hoy)),
+		contarPedidosAbiertos(sql`${diaPrometido} < ${hoy}::date`),
 		contarPedidosAbiertos(
-			and(
-				gte(pedidos.fecha_entrega_prometida, hoy),
-				lt(pedidos.fecha_entrega_prometida, enUnaSemana)
-			)
+			sql`${diaPrometido} >= ${hoy}::date and ${diaPrometido} < ${enUnaSemana}::date`
 		)
 	]);
 

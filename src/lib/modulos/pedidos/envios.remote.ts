@@ -2,23 +2,12 @@ import { avisarEnvio } from './avisos.server';
 import * as v from 'valibot';
 import { query, form, command } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import {
-	envio_lineas,
-	envios,
-	transportistas,
-	pedidos,
-	contactos
-} from '#lib/server/db/schema/index.ts';
+import { envios, transportistas, pedidos, contactos } from '#lib/server/db/schema/index.ts';
 import { eq, desc, count, sql } from 'drizzle-orm';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { getHistorialPedido, getPedidoById } from './pedidos.remote';
-import { fijarEntregaDelCliente } from './entrega.server';
-import {
-	bloquearPedidoTx,
-	contenidoDeEnvios,
-	describirContenido,
-	validarContenidoEnvio
-} from './envios.server';
+import { despacharPedidoTx } from './despacho.server';
+import { contenidoDeEnvios, describirContenido } from './envios.server';
 import { getNombresTransportistas, getTransportistasGestion } from './transportistas.remote';
 
 export const getEnvios = query(
@@ -141,33 +130,9 @@ const refrescarCachesEnvio = async (pedidoId?: number) => {
 export const crearEnvio = form(EnvioSchema, async (data) => {
 	const user = await requirePermission('envios', 'edit');
 	const transportistaId = await transportistaPorNombre(data.transportista);
-	const resultado = await db.transaction(async (tx) => {
-		await bloquearPedidoTx(tx, data.pedido_id);
-		const validado = await validarContenidoEnvio(tx, data.pedido_id, data.lineas);
-		await fijarEntregaDelCliente(tx, data.pedido_id);
-		const [envio] = await tx
-			.insert(envios)
-			.values({
-				pedido_id: data.pedido_id,
-				transportista_id: transportistaId,
-				numero_guia: data.numero_guia || null,
-				cantidad_bultos: data.cantidad_bultos,
-				observaciones: data.observaciones || null,
-				fecha_envio: new Date(),
-				estado: 'despachado'
-			})
-			.returning({ id: envios.id });
-		if (validado.contenido.length) {
-			await tx.insert(envio_lineas).values(
-				validado.contenido.map((item) => ({
-					envio_id: envio.id,
-					linea_pedido_id: item.linea_pedido_id,
-					cantidad: item.cantidad
-				}))
-			);
-		}
-		return validado;
-	});
+	const resultado = await db.transaction((tx) =>
+		despacharPedidoTx(tx, { ...data, transportista_id: transportistaId }, user.id)
+	);
 
 	await avisarEnvio(data.pedido_id, false, user.id, {
 		parcial: !resultado.completo,
