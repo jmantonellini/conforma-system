@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { crearOrdenFabricacion } from '#lib/modulos/fabricacion/fabricacion.remote.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { getProductosOpciones } from '#lib/modulos/productos/productos.remote.ts';
 	import { getLineasPedidoSinOrden } from '#lib/modulos/pedidos/pedidos.remote.ts';
 	import {

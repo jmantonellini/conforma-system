@@ -9,6 +9,7 @@
 		Seccion,
 		deRuta
 	} from '#lib/ui/index.ts';
+	import AccesoEmpleado from '#lib/modulos/personal/componentes/AccesoEmpleado.svelte';
 	import ArchivosAdjuntos from '#lib/modulos/adjuntos/componentes/ArchivosAdjuntos.svelte';
 	import BajaDialog from '#lib/modulos/personal/componentes/BajaDialog.svelte';
 	import ReingresoDialog from '#lib/modulos/personal/componentes/ReingresoDialog.svelte';
@@ -181,18 +182,7 @@
 					</ul>
 				</Seccion>
 			{/if}
-			<Seccion titulo="Acceso al sistema">
-				<p class="text-sm">
-					{#if empleado.usuario}
-						<span class="font-mono">{empleado.usuario.username}</span>
-						{#if empleado.usuario.activo === false}
-							<span class="badge badge-ghost badge-sm">Desactivado</span>
-						{/if}
-					{:else}
-						<span class="text-suave">No tiene usuario.</span>
-					{/if}
-				</p>
-			</Seccion>
+			<AccesoEmpleado {empleado} />
 			<Seccion titulo="Historial">
 				<Historial eventos={empleado.historial} />
 			</Seccion>

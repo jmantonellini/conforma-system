@@ -11,7 +11,7 @@ import {
 	getTiposInsumo,
 	getUnidadesInsumo
 } from '#lib/modulos/insumos/insumos.remote.ts';
-import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 import { can, tieneImportes } from '#lib/utils/permissions.ts';
 import type { PageServerLoad } from './$types';
 

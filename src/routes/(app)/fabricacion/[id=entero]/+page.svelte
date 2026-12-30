@@ -47,7 +47,7 @@
 		ETIQUETA_PRIORIDAD,
 		etiquetaUnidad
 	} from '#lib/modulos/fabricacion/tipos.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import {
 		getInsumosOpciones,
 		getMovimientosInsumos,

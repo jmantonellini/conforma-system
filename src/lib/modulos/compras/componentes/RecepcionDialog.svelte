@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { FormFecha, FormSelect, FormTexto, Modal } from '#lib/ui/index.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
 	import { MENSAJE_TIPO_CAMBIO, parsearTipoCambio } from '#lib/utils/moneda.ts';
 	import { tieneImportes } from '#lib/utils/permissions.ts';

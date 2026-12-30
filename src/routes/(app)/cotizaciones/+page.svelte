@@ -20,7 +20,7 @@
 		parametro,
 		deRuta
 	} from '#lib/ui/index.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { SIN_ASIGNAR } from '#lib/modulos/cotizaciones/tipos.ts';
 	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
 	import { eliminarCotizacion } from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';

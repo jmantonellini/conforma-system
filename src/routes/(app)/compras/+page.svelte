@@ -24,7 +24,7 @@
 		FILTRO_ENTREGA_COMPRA,
 		SIN_RESPONSABLE
 	} from '#lib/modulos/compras/tipos.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { MONEDAS, NOMBRE_MONEDA } from '#lib/utils/moneda.ts';
 	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';

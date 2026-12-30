@@ -34,7 +34,7 @@
 <fieldset class="fieldset">
 	<legend class="fieldset-legend">Módulos</legend>
 	<p class="label mb-1 text-wrap">
-		Contactos, tareas, inicio y configuración están siempre incluidos.
+		Contactos, personal, tareas, inicio y configuración están siempre incluidos.
 	</p>
 	{#each MODULOS_CONTRATABLES as { modulo, requiere } (modulo)}
 		{@const pendientes = faltan(requiere)}

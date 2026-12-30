@@ -17,7 +17,7 @@
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { debounce } from '#lib/utils/debounce.ts';
 	import { avisoVencimiento } from '#lib/utils/fechas.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import TableroTareas from '#lib/modulos/tareas/componentes/TableroTareas.svelte';
 	import TareaPanel from '#lib/modulos/tareas/componentes/TareaPanel.svelte';
 	import {

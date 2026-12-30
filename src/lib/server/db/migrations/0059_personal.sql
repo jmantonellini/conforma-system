@@ -17,7 +17,6 @@ CREATE TABLE "puestos" (
 --> statement-breakpoint
 ALTER TABLE "puestos" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "adjuntos" DROP CONSTRAINT "adjuntos_un_solo_propietario";--> statement-breakpoint
-ALTER TABLE "empresas" ALTER COLUMN "modulos" SET DEFAULT '{"cotizaciones","pedidos","fabricacion","envios","productos","autopartes","insumos","compras","stock","reportes","finanzas","entregas","personal"}';--> statement-breakpoint
 ALTER TABLE "empleados" ADD COLUMN "legajo" text;--> statement-breakpoint
 ALTER TABLE "empleados" ADD COLUMN "fecha_nacimiento" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "empleados" ADD COLUMN "departamento_id" integer;--> statement-breakpoint
@@ -44,4 +43,18 @@ CREATE INDEX "idx_adjuntos_owner_empleado" ON "adjuntos" USING btree ("empleado_
 ALTER TABLE "adjuntos" ADD CONSTRAINT "adjuntos_un_solo_propietario" CHECK (num_nonnulls(cotizacion_id, pedido_id, orden_fabricacion_id, producto_id, unidad_fabricacion_id, orden_entrega_id, empleado_id) = 1);--> statement-breakpoint
 CREATE POLICY "aislamiento_empresa" ON "departamentos" AS PERMISSIVE FOR ALL TO public USING (empresa_id = (select empresa_actual())) WITH CHECK (empresa_id = (select empresa_actual()));--> statement-breakpoint
 CREATE POLICY "aislamiento_empresa" ON "puestos" AS PERMISSIVE FOR ALL TO public USING (empresa_id = (select empresa_actual())) WITH CHECK (empresa_id = (select empresa_actual()));--> statement-breakpoint
-UPDATE "empleados" SET "fecha_ingreso" = (("fecha_ingreso" AT TIME ZONE 'UTC')::date + time '12:00') AT TIME ZONE 'America/Argentina/Buenos_Aires' WHERE "fecha_ingreso" IS NOT NULL;
+UPDATE "empleados" SET "fecha_ingreso" = (("fecha_ingreso" AT TIME ZONE 'UTC')::date + time '12:00') AT TIME ZONE 'America/Argentina/Buenos_Aires' WHERE "fecha_ingreso" IS NOT NULL;--> statement-breakpoint
+INSERT INTO "permisos" ("accion", "modulo")
+SELECT d."accion", 'personal'
+FROM (VALUES ('view'), ('create'), ('edit')) AS d("accion")
+WHERE NOT EXISTS (
+	SELECT 1 FROM "permisos" p WHERE p."modulo" = 'personal' AND p."accion" = d."accion"
+);--> statement-breakpoint
+INSERT INTO "roles_permisos" ("rol_id", "permiso_id")
+SELECT DISTINCT rp."rol_id", nuevo."id"
+FROM "roles_permisos" rp
+JOIN "permisos" previo ON previo."id" = rp."permiso_id" AND previo."modulo" = 'configuracion'
+JOIN "permisos" nuevo ON nuevo."modulo" = 'personal'
+	AND ((previo."accion" = 'view' AND nuevo."accion" = 'view')
+		OR (previo."accion" = 'edit' AND nuevo."accion" IN ('create', 'edit')))
+ON CONFLICT DO NOTHING;

@@ -2,7 +2,8 @@ import * as v from 'valibot';
 import { command, form, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { requirePermission, usuarioDeSesion } from '#lib/server/auth/permissions.ts';
-import { getEmpleados, getEmpleadosSinUsuario } from './empleados.remote';
+import { getEmpleadosSinUsuario } from '#lib/modulos/personal/empleados.remote.ts';
+import { getFichaEmpleado } from '#lib/modulos/personal/personal.remote.ts';
 import { ActualizarUsuarioSchema, CrearUsuarioSchema } from './usuarios.schema';
 import {
 	actualizarUsuarioTx,
@@ -25,7 +26,6 @@ export type UsuarioListado = Awaited<ReturnType<typeof getUsuarios>>[number];
 
 function refrescar() {
 	getUsuarios().refresh();
-	getEmpleados().refresh();
 	getEmpleadosSinUsuario().refresh();
 	getUsuariosSinEmpleado().refresh();
 }
@@ -60,5 +60,6 @@ export const vincularUsuarioEmpleado = command(
 		const actual = await requirePermission('configuracion', 'edit');
 		await db.transaction((tx) => vincularUsuarioEmpleadoTx(tx, actual, empleado_id, usuario_id));
 		refrescar();
+		getFichaEmpleado(empleado_id).refresh();
 	}
 );

@@ -15,7 +15,7 @@
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { fechaRelativa } from '#lib/utils/fechas.ts';
-	import { getEmpleadosSinUsuario } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosSinUsuario } from '#lib/modulos/personal/empleados.remote.ts';
 	import { getRoles } from '#lib/modulos/configuracion/roles.remote.ts';
 	import {
 		actualizarUsuario,

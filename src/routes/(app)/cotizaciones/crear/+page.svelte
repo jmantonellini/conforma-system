@@ -21,7 +21,7 @@
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { obtenerContactosCliente } from '#lib/modulos/contactos/contactos.remote.ts';
 	import { crearCotizacion } from '#lib/modulos/cotizaciones/cotizaciones.remote.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
 	import {

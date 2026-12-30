@@ -31,7 +31,7 @@
 		SIN_RESPONSABLE
 	} from '#lib/modulos/fabricacion/tipos.ts';
 	import { leerFiltrosFabricacion } from '#lib/modulos/fabricacion/filtros.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { ETIQUETA_TIPO_TRABAJO, TIPO_TRABAJO_COLOR } from '#lib/modulos/ventas/trabajo.ts';
 	import { estaVencido, formatearFecha } from '#lib/utils/fechas.ts';
 

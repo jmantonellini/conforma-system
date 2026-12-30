@@ -10,6 +10,7 @@ describe('módulos por empresa', () => {
 	it('los módulos base siempre están', () => {
 		expect(moduloHabilitado([], 'contactos')).toBe(true);
 		expect(moduloHabilitado([], 'configuracion')).toBe(true);
+		expect(moduloHabilitado([], 'personal')).toBe(true);
 	});
 
 	it('apaga los que no se contrataron', () => {

@@ -5,7 +5,7 @@
 	import type { Option } from '#lib/ui/SearchSelect.svelte';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import { fechaInput } from '#lib/utils/fechas.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { getProductosCatalogo } from '#lib/modulos/productos/productos.remote.ts';
 	import { editarOrdenFabricacion } from '../fabricacion.remote';
 	import { ETIQUETA_PRIORIDAD } from '../tipos';

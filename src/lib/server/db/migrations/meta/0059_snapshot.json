@@ -91,7 +91,7 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{\"cotizaciones\",\"pedidos\",\"fabricacion\",\"envios\",\"productos\",\"autopartes\",\"insumos\",\"compras\",\"stock\",\"reportes\",\"finanzas\",\"entregas\",\"personal\"}'"
+          "default": "'{\"cotizaciones\",\"pedidos\",\"fabricacion\",\"envios\",\"productos\",\"autopartes\",\"insumos\",\"compras\",\"stock\",\"reportes\",\"finanzas\",\"entregas\"}'"
         },
         "facturacion": {
           "name": "facturacion",

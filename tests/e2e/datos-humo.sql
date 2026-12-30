@@ -1,7 +1,5 @@
 UPDATE empresas SET modulos = array_append(modulos, 'entregas')
 WHERE id = empresa_actual() AND NOT 'entregas' = ANY (modulos);
-UPDATE empresas SET modulos = array_append(modulos, 'personal')
-WHERE id = empresa_actual() AND NOT 'personal' = ANY (modulos);
 
 INSERT INTO contactos (id, razon_social, es_cliente, es_distribuidor)
 VALUES (900001, 'Humo Cliente', true, false), (900002, 'Humo Proveedor', false, false)

@@ -10,9 +10,8 @@ describe('secciones de reportes', () => {
 		expect(ver(['pedidos'], true, false)).toEqual(['ventas', 'rentabilidad']);
 	});
 
-	it('altas y bajas pide el módulo y además poder ver Personal', () => {
-		expect(ver(['personal'], true, false)).toEqual([]);
-		expect(ver(['personal'], false, true)).toEqual(['personal']);
-		expect(ver([], true, true)).toEqual([]);
+	it('altas y bajas está en todas las empresas, para quien puede ver Personal', () => {
+		expect(ver([], true, false)).toEqual([]);
+		expect(ver([], false, true)).toEqual(['personal']);
 	});
 });

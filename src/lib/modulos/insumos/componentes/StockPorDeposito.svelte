@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { FormSelect, FormTexto, Modal, Seccion } from '#lib/ui/index.ts';
 	import { can } from '#lib/utils/permissions.ts';
-	import { getEmpleadosOpciones } from '#lib/modulos/configuracion/empleados.remote.ts';
+	import { getEmpleadosOpciones } from '#lib/modulos/personal/empleados.remote.ts';
 	import { getDepositos, getStockPorDeposito, transferirInsumo } from '../depositos.remote';
 
 	let { insumoId, unidad }: { insumoId: number; unidad: string } = $props();

@@ -92,7 +92,6 @@ const grupos: Record<string, Pantalla[]> = {
 	],
 	'configuración y personal': [
 		['/configuracion/depositos', 'Nuevo depósito', 'Editar'],
-		['/configuracion/empleados', 'Nuevo empleado', 'Editar'],
 		['/configuracion/empresa'],
 		['/personal'],
 		['/personal/nuevo'],

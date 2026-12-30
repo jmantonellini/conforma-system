@@ -29,7 +29,7 @@ Both live in **one catalog, insumos**: they share suppliers, presentaciones, dep
 | compras                                                      | yes                           | yes      |
 | finanzas                                                     | yes, for sales invoices (B2b) | yes      |
 | entregas (new)                                               | yes                           | no       |
-| personal (new)                                               | yes                           | optional |
+| personal (base, new)                                         | yes                           | yes      |
 | productos, stock, fabricacion, cotizaciones, pedidos, envios | no                            | yes      |
 
 ### Conforma-specific features (done)
@@ -222,11 +222,11 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 
 - `empleados` has `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja` and `notas`. `legajo` is unique per company.
 - `departamentos` and `puestos`: name and active only. One in use can be turned off but not deleted.
-- Contratable module `personal`, with its own permissions (view, create, edit): list with filters and Excel, employee file with documents, people in charge and history, and "Personal > Organización" for departamentos and puestos.
+- Base module `personal`, included in every company like Contactos, with its own permissions (view, create, edit): list with filters and Excel, employee file with documents, people in charge and history, and "Personal > Organización" for departamentos and puestos.
 - **Baja:** records date and reason and hides the employee from every selector. It can also turn off the linked user, which needs permission to edit Configuración. Editing a baja corrects it.
 - **Reingreso:** starts a new period. The previous dates and reason stay in the history, not in the report, because an employee has a single ingreso and baja. A baja loaded by mistake can be undone.
 - **Reportes > Altas y bajas:** headcount at the end of the period, altas, bajas and turnover, by departamento and by reason. It needs permission to view Personal besides Reportes, because it shows names.
-- With the module on, Configuración > Empleados leaves the menu for whoever can see Personal. Companies without the module keep that screen as it was.
+- Configuración > Empleados no longer exists: employees live only in Personal. The user of each employee is linked from the employee file. Migration `0059` gives Personal to the roles that could already see or edit Configuración.
 - `fecha_ingreso` is now stored at noon in Argentina, like the other dates. Migration `0059` converts the existing ones, keeping the day the screen showed.
 - No weekday schedules per site: Cleangroup confirmed they don't need them.
 - Payroll, leave and attendance are out of scope.
