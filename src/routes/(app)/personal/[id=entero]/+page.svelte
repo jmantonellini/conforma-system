@@ -29,6 +29,7 @@
 
 	const trabajo = $derived([
 		['Legajo', empleado.legajo],
+		...(empleado.sede ? [['Sede', empleado.sede]] : []),
 		['Departamento', empleado.departamento],
 		['Puesto', empleado.puesto],
 		['Zona', empleado.zona],

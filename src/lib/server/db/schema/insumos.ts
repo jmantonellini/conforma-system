@@ -22,6 +22,7 @@ import {
 	porcentaje,
 	precioUnitario
 } from './base';
+import { sedes } from './sedes';
 import { empleados, usuarios } from './acceso';
 import { proveedores } from './contactos';
 import { ordenes_entrega } from './entregas';
@@ -87,6 +88,7 @@ export const depositos = pgTable(
 		codigo: text('codigo').notNull(),
 		nombre: text('nombre').notNull(),
 		direccion: text('direccion'),
+		sede_id: integer('sede_id').references(() => sedes.id, { onDelete: 'restrict' }),
 		predeterminado: boolean('predeterminado').notNull().default(false),
 		activo: boolean('activo').notNull().default(true),
 		created_at: creado(),

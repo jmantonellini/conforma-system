@@ -21,6 +21,7 @@ const COLUMNAS: ColumnaExcel<Fila>[] = [
 	{ titulo: 'Teléfono', valor: (e) => e.telefono, ancho: 16 },
 	{ titulo: 'Email', valor: (e) => e.email, ancho: 26 },
 	{ titulo: 'Dirección', valor: (e) => e.direccion, ancho: 30 },
+	{ titulo: 'Sede', valor: (e) => e.sede, ancho: 18 },
 	{ titulo: 'Departamento', valor: (e) => e.departamento, ancho: 18 },
 	{ titulo: 'Puesto', valor: (e) => e.puesto, ancho: 18 },
 	{ titulo: 'Responsable', valor: (e) => e.jefe, ancho: 22 },

@@ -9,6 +9,7 @@ import {
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import { actualizado, aislamiento, cantidad, creado, empresa, fecha } from './base';
+import { sedes } from './sedes';
 import { departamentos, puestos } from './personal';
 
 export const roles = pgTable(
@@ -62,6 +63,7 @@ export const empleados = pgTable(
 		departamento_id: integer('departamento_id').references(() => departamentos.id, {
 			onDelete: 'restrict'
 		}),
+		sede_id: integer('sede_id').references(() => sedes.id, { onDelete: 'restrict' }),
 		puesto_id: integer('puesto_id').references(() => puestos.id, { onDelete: 'restrict' }),
 		jefe_id: integer('jefe_id').references((): AnyPgColumn => empleados.id, {
 			onDelete: 'set null'

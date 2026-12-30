@@ -9,6 +9,7 @@
 		Modal,
 		PageLayout,
 		Table,
+		FormSelect,
 		FormTexto
 	} from '#lib/ui/index.ts';
 	import {
@@ -17,12 +18,13 @@
 		guardarDeposito,
 		marcarDepositoPredeterminado
 	} from '#lib/modulos/insumos/depositos.remote.ts';
+	import { getSedes } from '#lib/modulos/configuracion/sedes.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 
 	type Deposito = Awaited<ReturnType<typeof getDepositos>>[number];
 
-	const depositos = $derived(await getDepositos());
+	const [depositos, sedes] = $derived(await Promise.all([getDepositos(), getSedes()]));
 
 	let abierto = $state(false);
 	const envio = new Envio();
@@ -30,6 +32,7 @@
 	let codigo = $state('');
 	let nombre = $state('');
 	let direccion = $state('');
+	let sede = $state('');
 	let activo = $state(true);
 
 	function abrir(deposito: Deposito | null) {
@@ -37,6 +40,7 @@
 		codigo = deposito?.codigo ?? '';
 		nombre = deposito?.nombre ?? '';
 		direccion = deposito?.direccion ?? '';
+		sede = String(deposito?.sede_id ?? '');
 		activo = deposito?.activo ?? true;
 		abierto = true;
 	}
@@ -49,6 +53,7 @@
 				codigo,
 				nombre,
 				direccion: direccion.trim() || undefined,
+				sede_id: Number(sede) || null,
 				activo
 			});
 			toast.success(editando ? 'Depósito actualizado' : 'Depósito creado');
@@ -66,6 +71,7 @@
 
 {#snippet header()}
 	<th>Depósito</th>
+	{#if sedes.length}<th>Sede</th>{/if}
 	<th class="hidden md:table-cell">Dirección</th>
 	<th>Estado</th>
 	<th class="w-0"></th>
@@ -76,6 +82,7 @@
 		<button class="enlace-fila" onclick={() => abrir(deposito)}>{deposito.nombre}</button>
 		<p class="secundario font-mono">{deposito.codigo}</p>
 	</td>
+	{#if sedes.length}<td class="text-suave">{deposito.sede ?? '-'}</td>{/if}
 	<td class="hidden text-suave md:table-cell">{deposito.direccion || '-'}</td>
 	<td>
 		{#if deposito.predeterminado}
@@ -162,6 +169,14 @@
 			</FormFieldWrapper>
 		</div>
 		<FormTexto label="Dirección" class="w-full" maxlength={200} bind:value={direccion} />
+		{#if sedes.length}
+			<FormSelect
+				label="Sede"
+				vacia="Sin indicar"
+				lista={sedes.filter((s) => s.activo || s.id === editando?.sede_id)}
+				bind:value={sede}
+			/>
+		{/if}
 		{#if !editando?.predeterminado}
 			<label class="label gap-2 text-base-content">
 				<input type="checkbox" class="checkbox checkbox-sm" bind:checked={activo} />

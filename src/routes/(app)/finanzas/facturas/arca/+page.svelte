@@ -31,6 +31,9 @@
 	let prueba = $state<Awaited<ReturnType<typeof probarConexionArca>>>();
 	let dialogo = $state<ConfigFacturacionDialog>();
 	let renovando = $state(false);
+	const faltantes = $derived(
+		config.puntos.map(({ numero }) => numero).filter((n) => !prueba?.puntos?.includes(n))
+	);
 	const faltaAutorizar = $derived(!!prueba && !(prueba.ok && prueba.puntos?.length));
 	const conPasos = $derived(
 		renovando || conexion.estado !== 'lista' || !!conexion.solicitud || faltaAutorizar
@@ -85,7 +88,7 @@
 			</div>
 			<div>
 				<dt>Punto de venta</dt>
-				<dd class="font-mono">{config.punto_venta ?? '—'}</dd>
+				<dd class="font-mono">{config.puntos.map(({ numero }) => numero).join(', ') || '—'}</dd>
 			</div>
 			<div>
 				<dt>Vence</dt>
@@ -140,9 +143,9 @@
 			<div role="status" class="alert alert-soft alert-success">
 				<span>
 					Conectado. Puntos de venta habilitados: {prueba.puntos.join(', ')}.
-					{#if !config.punto_venta}Elegí el tuyo en Datos fiscales.
-					{:else if !prueba.puntos.includes(config.punto_venta)}El {config.punto_venta} no está entre
-						ellos: revisalo en Datos fiscales.
+					{#if !config.puntos.length}Elegí el tuyo en Datos fiscales.
+					{:else if faltantes.length}No está entre ellos el {faltantes.join(', ')}: revisalo en
+						{config.por_sede ? 'Configuración › Sedes' : 'Datos fiscales'}.
 					{/if}
 				</span>
 			</div>

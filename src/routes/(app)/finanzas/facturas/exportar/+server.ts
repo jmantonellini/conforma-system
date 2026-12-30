@@ -7,7 +7,7 @@ import {
 	ORDEN_FACTURAS,
 	claseFactura
 } from '#lib/modulos/finanzas/tipos.ts';
-import { opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
+import { idsUrl, opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
 import { fechaInput } from '#lib/utils/fechas.ts';
 import type { RequestHandler } from './$types';
 
@@ -20,6 +20,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		busqueda: params.get('search') ?? '',
 		clase: opcionUrl(params, 'clase', CLASES_FACTURA) ?? 'todas',
 		fecha: params.get('fecha') || undefined,
+		puntos: idsUrl(params, 'sede'),
 		...ordenUrl(params, ORDEN_FACTURAS),
 		pagina: 1,
 		limite: 20000

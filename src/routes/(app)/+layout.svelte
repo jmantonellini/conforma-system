@@ -178,6 +178,7 @@
 						subtabs: [
 							{ href: Paths.CONFIGURACION_EMPRESA, label: 'Datos de la empresa' },
 							{ href: Paths.CONFIGURACION_USUARIOS, label: 'Usuarios' },
+							{ href: Paths.CONFIGURACION_SEDES, label: 'Sedes' },
 							...(puede(Modulos.INSUMOS)
 								? [{ href: Paths.CONFIGURACION_DEPOSITOS, label: 'Depósitos' }]
 								: []),

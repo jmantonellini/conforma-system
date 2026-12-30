@@ -5,7 +5,7 @@ import { db, secuencial, type Tx } from '#lib/server/db/index.ts';
 import { comoSistema } from '#lib/server/db/contexto.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
-import { empleados, roles, sesiones, usuarios } from '#lib/server/db/schema/index.ts';
+import { empleados, roles, sesiones, usuarios, sedes } from '#lib/server/db/schema/index.ts';
 
 type DatosUsuario = {
 	username: string;
@@ -24,11 +24,13 @@ export function listarUsuariosTx(tx: Ejecutor) {
 			activo: usuarios.activo,
 			ultimo_acceso: usuarios.ultimo_acceso,
 			rol: { id: roles.id, nombre: roles.nombre },
-			empleado: { id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido }
+			empleado: { id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido },
+			sede: sedes.nombre
 		})
 		.from(usuarios)
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
+		.leftJoin(sedes, eq(sedes.id, empleados.sede_id))
 		.orderBy(asc(usuarios.username));
 }
 

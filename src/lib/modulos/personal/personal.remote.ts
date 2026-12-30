@@ -28,6 +28,7 @@ export const getEmpleadosPersonal = query(
 	v.object({
 		search: v.optional(v.string()),
 		estado: v.optional(v.picklist(ESTADOS_EMPLEADO)),
+		sedes: v.optional(v.array(idSchema)),
 		departamentos: v.optional(v.array(idSchema)),
 		puestos: v.optional(v.array(idSchema)),
 		zonas: v.optional(v.array(v.string())),

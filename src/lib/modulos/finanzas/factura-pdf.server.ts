@@ -6,6 +6,7 @@ import { obtenerEmpresa } from '#lib/server/empresa.ts';
 import { logoEmpresa } from '#lib/server/pdf/imagenes.ts';
 import { formatearCuit } from '#lib/utils/cuit.ts';
 import { calcularFactura, TASA_ALICUOTA, urlQrArca } from './facturas';
+import { domicilioDelPuntoVenta } from './puntos-venta.server';
 import { renderizarFactura } from './pdf/factura';
 import {
 	CODIGO_ARCA_FACTURA,
@@ -36,6 +37,7 @@ export async function generarPdfFactura(id: number) {
 	]);
 	if (!factura) error(404, 'Factura no encontrada');
 	if (!empresa?.cuit) error(400, 'Falta el CUIT de la empresa');
+	const domicilioSede = await domicilioDelPuntoVenta(db, factura.punto_venta);
 	const [logo, asociada] = await Promise.all([
 		logoEmpresa(empresa.logo_key),
 		factura.factura_asociada_id
@@ -90,7 +92,7 @@ export async function generarPdfFactura(id: number) {
 		empresa: {
 			razonSocial: empresa.razon_social,
 			cuit: formatearCuit(empresa.cuit),
-			direccion: empresa.direccion,
+			direccion: domicilioSede ?? empresa.direccion,
 			ingresosBrutos: empresa.ingresos_brutos,
 			inicioActividades: empresa.inicio_actividades,
 			logo

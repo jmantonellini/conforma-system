@@ -63,6 +63,7 @@ export const EmpleadoPersonalSchema = v.pipe(
 		direccion: texto(200),
 		fecha_nacimiento: diaOpcional,
 		fecha_ingreso: diaOpcional,
+		sede_id: referencia,
 		departamento_id: referencia,
 		puesto_id: referencia,
 		jefe_id: referencia,

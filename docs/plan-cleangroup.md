@@ -218,7 +218,17 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 - Conforma keeps using the one in `.env` (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`, `ARCA_EMPRESA_ID`) until it loads one from the screen, which then wins.
 - The padrón lookup uses the server certificate for every company.
 - Staging never connects: it has no `CLAVE_SECRETOS` and `arca_credenciales` isn't copied.
-- Left for Cleangroup: request the certificate, authorize it for Facturación Electrónica, create the web services point of sale and turn Finanzas on.
+- Cleangroup is connected in production since 2026-12-30, with puntos de venta 5 and 6.
+
+**Sedes (done).** Cleangroup works from Venado Tuerto and Córdoba with one CUIT, so they are sedes of the same company, not two companies: they share clients, insumos, the ARCA certificate and accounting.
+
+- `sedes`: `nombre`, `direccion`, `punto_venta` (optional, unique per company) and `activo`. Managed in Configuración > Sedes.
+- `depositos.sede_id` and `empleados.sede_id`, both optional. A user has the sede of their employee, so it is assigned only once.
+- **Invoicing:** when active sedes have a punto de venta, the invoice is issued with the one of the chosen sede and prints its address. The form suggests it from the original invoice (credit notes and copies), then from the depósitos that supply the client's lugares, then from the user's sede. If nothing decides it, it has to be chosen.
+- Invoices keep only `punto_venta`, which identifies the sede. Facturas can be filtered by sede.
+- Without sedes everything works as before, with `empresas.punto_venta_fe`.
+- The sede organizes, it doesn't restrict: everyone still sees what their role allows, in every sede. Limiting users to their sede is pending a decision.
+- Left for Cleangroup: create both sedes (Venado Tuerto 5, Córdoba 6) and assign depósitos and employees.
 
 **Proposed, to confirm with Cleangroup:** a usual order per site, a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
 

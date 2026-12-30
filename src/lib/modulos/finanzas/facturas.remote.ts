@@ -34,6 +34,7 @@ import {
 	referenciasDeFacturaTx
 } from './facturas.server';
 import { desvincularPedido, pedidosVinculables, vincularPedido } from './facturas-vinculo.server';
+import { elegirPuntoVenta, puntosDeVenta, sugerirPuntoVenta } from './puntos-venta.server';
 import { ref } from './sql.server';
 import {
 	ALICUOTAS,
@@ -135,7 +136,10 @@ async function facturadoDelPedido(pedidoId: number) {
 export const getConfigFacturacion = query(async () => {
 	await requirePermission('finanzas', 'view');
 	const [empresa, conexion] = await Promise.all([obtenerEmpresa(), conexionArca()]);
+	const puntos = await puntosDeVenta(db, empresa?.punto_venta_fe);
 	return {
+		puntos,
+		por_sede: puntos.some(({ sede_id }) => sede_id !== null),
 		razon_social: empresa?.razon_social ?? '',
 		cuit: empresa?.cuit ?? null,
 		direccion: empresa?.direccion ?? null,
@@ -149,7 +153,7 @@ export const getConfigFacturacion = query(async () => {
 });
 
 const ConfigSchema = v.object({
-	punto_venta: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(99998)),
+	punto_venta: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(99998))),
 	ingresos_brutos: texto(30),
 	inicio_actividades: v.optional(fechaTexto)
 });
@@ -174,6 +178,7 @@ const FacturasSchema = v.object({
 	clase: v.optional(v.picklist(CLASES_FACTURA), 'todas'),
 	fecha: v.optional(v.string()),
 	contacto_id: v.optional(v.number()),
+	puntos: v.optional(v.array(v.number())),
 	sort: v.optional(v.picklist(ORDEN_FACTURAS)),
 	direction,
 	pagina: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1)
@@ -436,6 +441,21 @@ export const getClienteFiscal = query(v.number(), async (contactoId) => {
 	return clienteFiscal(contactoId);
 });
 
+export const getPuntoVentaSugerido = query(
+	v.object({
+		contacto_id: v.optional(v.number()),
+		factura_id: v.optional(v.number())
+	}),
+	async (origen) => {
+		const user = await requirePermission('finanzas', 'view');
+		const empresa = await obtenerEmpresa();
+		return sugerirPuntoVenta(db, await puntosDeVenta(db, empresa?.punto_venta_fe), {
+			...origen,
+			empleado_id: user.empleado_id
+		});
+	}
+);
+
 const LineaSchema = v.object({
 	descripcion: v.pipe(
 		v.string(),
@@ -451,6 +471,7 @@ const LineaSchema = v.object({
 
 const EmitirSchema = v.object({
 	clase: v.picklist(['factura', 'credito', 'debito']),
+	punto_venta: v.optional(v.nullable(v.number())),
 	contacto_id: v.number('Elegí el cliente'),
 	pedido_id: v.optional(v.nullable(v.number())),
 	factura_asociada_id: v.optional(v.nullable(v.number())),
@@ -484,9 +505,10 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
 	await exigirFacturacionPropia();
 	const empresa = await obtenerEmpresa();
-	if (!empresa?.punto_venta_fe) {
-		error(400, 'Configurá el punto de venta de facturación electrónica');
-	}
+	const puntoVenta = elegirPuntoVenta(
+		await puntosDeVenta(db, empresa?.punto_venta_fe),
+		data.punto_venta
+	);
 
 	const documento = data.documento.replace(/\D/g, '');
 	let letra = letraParaCliente(data.condicion_iva);
@@ -538,7 +560,7 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 			.insert(facturas)
 			.values({
 				tipo,
-				punto_venta: empresa.punto_venta_fe!,
+				punto_venta: puntoVenta,
 				fecha,
 				concepto: data.concepto,
 				fecha_servicio_desde: data.servicio_desde ? fechaDesdeInput(data.servicio_desde) : null,

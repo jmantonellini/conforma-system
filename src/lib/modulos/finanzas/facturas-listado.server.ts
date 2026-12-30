@@ -20,6 +20,7 @@ export type FiltrosFacturas = {
 	clase: ClaseFactura;
 	fecha?: string;
 	contacto_id?: number;
+	puntos?: number[];
 	sort?: OrdenFacturas;
 	direction?: 'asc' | 'desc';
 	pagina: number;
@@ -36,6 +37,7 @@ export async function listarFacturas(filtros: FiltrosFacturas) {
 	} as const;
 	const condicion = and(
 		filtros.contacto_id ? eq(facturas.contacto_id, filtros.contacto_id) : undefined,
+		filtros.puntos?.length ? inArray(facturas.punto_venta, filtros.puntos) : undefined,
 		condicionPeriodo(facturas.fecha, filtros.fecha),
 		filtros.clase === 'sin_cae'
 			? ne(facturas.estado, 'autorizada')

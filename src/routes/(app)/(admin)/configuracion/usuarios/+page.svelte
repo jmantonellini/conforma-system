@@ -69,6 +69,7 @@
 			apellido={usuario.empleado?.apellido}
 			vacio="Sin vincular"
 		/>
+		{#if usuario.sede}<p class="secundario">{usuario.sede}</p>{/if}
 	</td>
 	<td>
 		{#if usuario.rol?.nombre}

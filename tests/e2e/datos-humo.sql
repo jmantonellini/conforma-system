@@ -96,3 +96,5 @@ INSERT INTO tareas (id, titulo) VALUES (900001, 'Humo Tarea') ON CONFLICT (id) D
 INSERT INTO empleados (id, nombre, apellido) VALUES (900001, 'Humo', 'Activo') ON CONFLICT (id) DO NOTHING;
 INSERT INTO empleados (id, nombre, apellido, activo, fecha_baja) VALUES (900002, 'Humo', 'Baja', false, now())
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO sedes (id, nombre) VALUES (900001, 'Humo Sede') ON CONFLICT (id) DO NOTHING;

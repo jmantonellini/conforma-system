@@ -60,6 +60,9 @@
 			]}
 		/>
 		<FiltroPeriodo etiqueta="Ingreso" clave="ingreso" />
+		{#if opciones.sedes.length}
+			<FiltroOpciones etiqueta="Sede" clave="sede" opciones={comoOpciones(opciones.sedes)} />
+		{/if}
 		{#if opciones.departamentos.length}
 			<FiltroOpciones
 				etiqueta="Departamento"
@@ -83,6 +86,7 @@
 		<ColumnaOrden clave="legajo" porDefecto="nombre" class="hidden sm:table-cell">
 			Legajo
 		</ColumnaOrden>
+		{#if opciones.sedes.length}<th>Sede</th>{/if}
 		<ColumnaOrden clave="departamento" porDefecto="nombre">Departamento</ColumnaOrden>
 		<ColumnaOrden clave="puesto" porDefecto="nombre">Puesto</ColumnaOrden>
 		<th>Zona</th>
@@ -97,6 +101,7 @@
 			</a>
 		</td>
 		<td class="hidden font-mono sm:table-cell">{empleado.legajo ?? '-'}</td>
+		{#if opciones.sedes.length}<td class="text-suave">{empleado.sede ?? '-'}</td>{/if}
 		<td class="text-suave">{empleado.departamento ?? '-'}</td>
 		<td class="text-suave">{empleado.puesto ?? '-'}</td>
 		<td class="text-suave">{empleado.zona ?? '-'}</td>

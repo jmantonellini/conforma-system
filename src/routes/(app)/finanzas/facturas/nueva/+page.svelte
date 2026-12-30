@@ -14,7 +14,8 @@
 		emitirFactura,
 		getBorradorFactura,
 		getClienteFiscal,
-		getConfigFacturacion
+		getConfigFacturacion,
+		getPuntoVentaSugerido
 	} from '#lib/modulos/finanzas/facturas.remote.ts';
 	import { calcularFactura, esGravada, TASA_ALICUOTA } from '#lib/modulos/finanzas/facturas.ts';
 	import {
@@ -66,7 +67,7 @@
 				? 'credito'
 				: 'factura';
 
-	const [config, borrador] = $derived(
+	const [config, borrador, sugerido] = $derived(
 		await Promise.all([
 			getConfigFacturacion(),
 			getBorradorFactura({
@@ -74,7 +75,8 @@
 				asociada_id: asociadaId,
 				copiar_id: copiarId,
 				contacto_id: clienteParam
-			})
+			}),
+			getPuntoVentaSugerido({ contacto_id: clienteParam, factura_id: asociadaId ?? copiarId })
 		])
 	);
 	const sinConexion = $derived(!config.simulada && !config.conectada);
@@ -120,6 +122,8 @@
 	});
 
 	let contactoId = $state(inicio.contactoId);
+	let puntoVenta = $state(untrack(() => String(sugerido ?? '')));
+	let puntoElegido = false;
 	let razonSocial = $state(inicio.razonSocial);
 	let condicion = $state<CondicionIva>(inicio.condicion);
 	let documentoTipo = $state<number>(inicio.documentoTipo);
@@ -154,6 +158,9 @@
 		domicilio = cliente.domicilio ?? '';
 	}
 
+	const sedeElegida = $derived(
+		config.puntos.find(({ numero }) => String(numero) === puntoVenta)?.sede
+	);
 	const bloqueado = $derived(Boolean(borrador?.asociada || borrador?.pedido));
 	const letra = $derived(
 		borrador?.asociada ? borrador.asociada.letra : letraParaCliente(condicion)
@@ -177,6 +184,9 @@
 		if (!id) return;
 		await intentar({ error: 'No se pudo cargar el cliente' }, async () => {
 			aplicarCliente(await getClienteFiscal(Number(id)));
+			if (config.puntos.length < 2 || puntoElegido) return;
+			const punto = await getPuntoVentaSugerido({ contacto_id: Number(id) });
+			if (contactoId === id && !puntoElegido) puntoVenta = String(punto ?? '');
 		});
 	}
 
@@ -233,19 +243,21 @@
 		event.preventDefault();
 		if (emision.activo) return;
 		if (!contactoId) return toast.error('Elegí el cliente');
-		if (!config.punto_venta) return dialogo?.abrir(config);
+		if (!config.puntos.length) return dialogo?.abrir(config);
+		if (!puntoVenta) return toast.error('Elegí la sede que factura');
 		const confirmado = await confirmar({
 			titulo: `Emitir ${ETIQUETA_FACTURA[tipo]}`,
 			accion: config.simulada ? 'Simular' : 'Emitir',
 			peligro: false,
 			mensaje: config.simulada
 				? `Modo prueba: se genera un CAE ficticio y no se envía nada a ARCA. Total ${formatearMoneda(totales.total, 'ARS')}.`
-				: `Se envía a ARCA para obtener el CAE por ${formatearMoneda(totales.total, 'ARS')} a ${razonSocial}. Una vez autorizada no se puede borrar: solo se anula con una nota de crédito.`
+				: `Se envía a ARCA para obtener el CAE por ${formatearMoneda(totales.total, 'ARS')} a ${razonSocial}${sedeElegida ? `, desde ${sedeElegida}` : ''}. Una vez autorizada no se puede borrar: solo se anula con una nota de crédito.`
 		});
 		if (!confirmado) return;
 		await emision.intentar({ error: 'No se pudo emitir' }, async () => {
 			const resultado = await emitirFactura({
 				clase,
+				punto_venta: Number(puntoVenta),
 				contacto_id: Number(contactoId),
 				pedido_id: borrador?.pedido_id ?? null,
 				factura_asociada_id: borrador?.asociada?.id ?? null,
@@ -290,9 +302,9 @@
 			</a>
 			<h1 class="titulo-pagina flex flex-wrap items-center gap-2">
 				{ETIQUETA_FACTURA[tipo]}
-				{#if config.punto_venta}
+				{#if puntoVenta}
 					<span class="font-mono text-base font-normal text-suave">
-						PV {String(config.punto_venta).padStart(4, '0')}
+						PV {puntoVenta.padStart(4, '0')}
 					</span>
 				{/if}
 			</h1>
@@ -325,7 +337,7 @@
 				<a class="btn btn-sm" href={resolve('finanzas/facturas/arca')}>Conectar</a>
 			</Can>
 		</div>
-	{:else if !config.punto_venta}
+	{:else if !config.puntos.length}
 		<div role="alert" class="alert alert-warning">
 			<Icono nombre="alerta" />
 			<span>Falta configurar el punto de venta de facturación electrónica.</span>
@@ -397,6 +409,20 @@
 			<div class="card-body">
 				<h2 class="card-title">Comprobante</h2>
 				<div class="grid gap-4 md:grid-cols-4">
+					{#if config.puntos.length > 1}
+						<FormSelect
+							label="Sede"
+							required
+							asterisco={false}
+							bind:value={puntoVenta}
+							onchange={() => (puntoElegido = true)}
+						>
+							<option value="" disabled>Elegí la sede</option>
+							{#each config.puntos as { numero, sede } (numero)}
+								<option value={String(numero)}>{sede} · {String(numero).padStart(4, '0')}</option>
+							{/each}
+						</FormSelect>
+					{/if}
 					<FormFecha
 						label="Fecha"
 						ayuda="ARCA acepta hasta 10 días atrás"
@@ -629,7 +655,7 @@
 			<a class="btn btn-ghost btn-sm" href={resolve('finanzas/facturas')}>Cancelar</a>
 			<button
 				class="btn btn-primary btn-sm"
-				disabled={emision.activo || !totales.total || !config.punto_venta || sinConexion}
+				disabled={emision.activo || !totales.total || !config.puntos.length || sinConexion}
 			>
 				{#if emision.activo}<span class="loading loading-sm loading-spinner"></span>{/if}
 				{config.simulada ? 'Simular emisión' : 'Emitir y pedir CAE'}

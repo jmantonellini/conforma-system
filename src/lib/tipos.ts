@@ -55,6 +55,7 @@ export enum Paths {
 	CONFIGURACION_EMPRESA = '/' + Modulos.CONFIGURACION + '/empresa',
 	CONFIGURACION_USUARIOS = '/' + Modulos.CONFIGURACION + '/usuarios',
 	CONFIGURACION_ROLES = '/' + Modulos.CONFIGURACION + '/roles',
+	CONFIGURACION_SEDES = '/' + Modulos.CONFIGURACION + '/sedes',
 	CONFIGURACION_DEPOSITOS = '/' + Modulos.CONFIGURACION + '/depositos',
 	CONFIGURACION_ESTADOS_FABRICACION = '/' + Modulos.CONFIGURACION + '/estados-fabricacion',
 	CONFIGURACION_CATEGORIAS_PRODUCTOS = '/' + Modulos.CONFIGURACION + '/categorias-productos',

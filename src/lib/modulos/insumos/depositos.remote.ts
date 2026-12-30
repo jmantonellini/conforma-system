@@ -38,6 +38,7 @@ const DepositoSchema = v.object({
 	),
 	nombre: v.pipe(v.string(), v.trim(), v.nonEmpty('Indicá un nombre'), v.maxLength(80)),
 	direccion: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(200))),
+	sede_id: v.optional(v.nullable(id)),
 	activo: v.optional(v.boolean(), true)
 });
 
@@ -47,6 +48,7 @@ export const guardarDeposito = command(DepositoSchema, async (datos) => {
 		codigo: datos.codigo,
 		nombre: datos.nombre,
 		direccion: datos.direccion || null,
+		sede_id: datos.sede_id,
 		activo: datos.activo
 	};
 	await db.transaction((tx) => guardarDepositoTx(tx, datos.id, valores));

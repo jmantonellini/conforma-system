@@ -1,12 +1,14 @@
 import { error } from '@sveltejs/kit';
 import { and, asc, count, desc, eq, inArray, ne, or } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
+import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	depositos,
 	lugares,
 	movimientos_insumos,
-	ordenes_entrega
+	ordenes_entrega,
+	sedes
 } from '#lib/server/db/schema/index.ts';
 import { ESTADOS_ENTREGA_ABIERTOS } from '#lib/modulos/entregas/tipos.ts';
 import {
@@ -24,10 +26,13 @@ export async function listarDepositosTx(tx: Tx) {
 			codigo: depositos.codigo,
 			nombre: depositos.nombre,
 			direccion: depositos.direccion,
+			sede_id: depositos.sede_id,
+			sede: sedes.nombre,
 			predeterminado: depositos.predeterminado,
 			activo: depositos.activo
 		})
 		.from(depositos)
+		.leftJoin(sedes, eq(sedes.id, depositos.sede_id))
 		.orderBy(desc(depositos.predeterminado), desc(depositos.activo), asc(depositos.nombre));
 }
 
@@ -127,8 +132,15 @@ export async function verificarDepositoSinLugaresTx(
 export async function guardarDepositoTx(
 	tx: Tx,
 	id: number | undefined,
-	valores: { codigo: string; nombre: string; direccion: string | null; activo: boolean }
+	valores: {
+		codigo: string;
+		nombre: string;
+		direccion: string | null;
+		sede_id?: number | null;
+		activo: boolean;
+	}
 ) {
+	await exigirExistentes(tx, sedes, valores.sede_id, 'Sede no encontrada');
 	await exigirDepositoUnicoTx(tx, id, valores);
 	if (!id) {
 		await tx.insert(depositos).values(valores);

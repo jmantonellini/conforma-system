@@ -17,7 +17,7 @@ vi.mock('$app/env/private', async (original) => ({
 	}
 }));
 
-const CUIT = '30541575231';
+const CUIT = '30700000016';
 const OTRO_CUIT = '33693450239';
 const rechazo = (texto: RegExp) => ({
 	status: 400,
@@ -34,7 +34,7 @@ async function pedir(tx: Tx) {
 
 const conCuit = (
 	probar: Parameters<typeof conBaseDePrueba>[0],
-	cuit: string | null = '30-54157523-1'
+	cuit: string | null = '30-70000001-6'
 ) =>
 	conBaseDePrueba(async (contexto) => {
 		await ponerCuit(contexto.tx, contexto.empresa.id, cuit);

@@ -21,11 +21,13 @@ import {
 	departamentos,
 	empleados,
 	puestos,
+	sedes,
 	sesiones,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
+import { opcionesSedes } from '#lib/modulos/configuracion/sedes.server.ts';
 import {
 	actualizarUsuarioTx,
 	exigirUsuarioModificableTx
@@ -67,6 +69,7 @@ const condiciones = (filtros: Partial<FiltrosEmpleados>) =>
 				`%${palabra}%`
 			)
 		),
+		filtros.sedes?.length ? inArray(empleados.sede_id, filtros.sedes) : undefined,
 		filtros.departamentos?.length
 			? inArray(empleados.departamento_id, filtros.departamentos)
 			: undefined,
@@ -86,11 +89,13 @@ export async function listarEmpleados(
 	const data = await ejecutor
 		.select({
 			...COLUMNAS_LISTADO,
+			sede: sedes.nombre,
 			departamento: departamentos.nombre,
 			puesto: puestos.nombre,
 			jefe: nombreJefe
 		})
 		.from(empleados)
+		.leftJoin(sedes, eq(sedes.id, empleados.sede_id))
 		.leftJoin(departamentos, eq(departamentos.id, empleados.departamento_id))
 		.leftJoin(puestos, eq(puestos.id, empleados.puesto_id))
 		.leftJoin(jefes, eq(jefes.id, empleados.jefe_id))
@@ -109,12 +114,14 @@ export async function obtenerEmpleado(id: number, ejecutor: Ejecutor = db) {
 	const [empleado] = await ejecutor
 		.select({
 			...getTableColumns(empleados),
+			sede: sedes.nombre,
 			departamento: departamentos.nombre,
 			puesto: puestos.nombre,
 			jefe: nombreJefe,
 			usuario: { id: usuarios.id, username: usuarios.username, activo: usuarios.activo }
 		})
 		.from(empleados)
+		.leftJoin(sedes, eq(sedes.id, empleados.sede_id))
 		.leftJoin(departamentos, eq(departamentos.id, empleados.departamento_id))
 		.leftJoin(puestos, eq(puestos.id, empleados.puesto_id))
 		.leftJoin(jefes, eq(jefes.id, empleados.jefe_id))
@@ -153,6 +160,7 @@ export async function opcionesPersonal(ejecutor: Ejecutor = db) {
 				.orderBy(sql`1`)
 		).map((fila) => fila.valor);
 	return {
+		sedes: await opcionesSedes(ejecutor),
 		departamentos: await catalogo(departamentos),
 		puestos: await catalogo(puestos),
 		zonas: await usados(empleados.zona),
@@ -217,6 +225,7 @@ const CAMPOS_AUDITADOS = {
 	direccion: 'Dirección',
 	fecha_nacimiento: 'Nacimiento',
 	fecha_ingreso: 'Ingreso',
+	sede: 'Sede',
 	departamento: 'Departamento',
 	puesto: 'Puesto',
 	jefe: 'Responsable',
@@ -275,6 +284,7 @@ export async function guardarEmpleadoTx(tx: Tx, datos: DatosEmpleado, actor: Act
 		datos.departamento_id,
 		'No se encontró el departamento'
 	);
+	await exigirExistentes(tx, sedes, datos.sede_id, 'Sede no encontrada');
 	await exigirExistentes(tx, puestos, datos.puesto_id, 'No se encontró el puesto');
 	await exigirJefeValidoTx(tx, datos.id, datos.jefe_id);
 	await exigirDatosLibresTx(tx, datos);

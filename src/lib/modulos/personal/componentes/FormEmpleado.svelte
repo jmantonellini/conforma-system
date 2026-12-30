@@ -35,6 +35,7 @@
 			notas: inicial?.notas ?? ''
 		}))
 	);
+	let sede = $state(untrack(() => String(inicial?.sede_id ?? '')));
 	let departamento = $state(untrack(() => String(inicial?.departamento_id ?? '')));
 	let puesto = $state(untrack(() => String(inicial?.puesto_id ?? '')));
 	let jefe = $state(untrack(() => String(inicial?.jefe_id ?? '')));
@@ -73,6 +74,7 @@
 			const { id } = await guardarEmpleado({
 				...datos,
 				id: inicial?.id,
+				sede_id: Number(sede) || null,
 				departamento_id: Number(departamento) || null,
 				puesto_id: Number(puesto) || null,
 				jefe_id: Number(jefe) || null,
@@ -123,6 +125,14 @@
 				options={responsables}
 				field={{ value: () => jefe, set: (valor) => (jefe = valor) }}
 			/>
+			{#if opciones.sedes.length}
+				<FormSelect
+					label="Sede"
+					vacia="Sin indicar"
+					lista={elegibles(opciones.sedes, inicial?.sede_id)}
+					bind:value={sede}
+				/>
+			{/if}
 			<FormSelect
 				label="Departamento"
 				vacia="Sin indicar"

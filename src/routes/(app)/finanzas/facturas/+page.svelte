@@ -22,7 +22,7 @@
 		claseFactura,
 		type ClaseFactura
 	} from '#lib/modulos/finanzas/tipos.ts';
-	import { opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
+	import { idsUrl, opcionUrl, ordenUrl } from '#lib/utils/filtros-url.ts';
 	import { formatearFecha } from '#lib/utils/fechas.ts';
 	import { formatearMoneda } from '#lib/utils/precios.ts';
 
@@ -37,6 +37,7 @@
 		busqueda: parametro('search'),
 		clase: opcionUrl(page.url.searchParams, 'clase', CLASES_FACTURA) ?? ('todas' as const),
 		fecha: parametro('fecha') || undefined,
+		puntos: idsUrl(page.url.searchParams, 'sede'),
 		...ordenUrl(page.url.searchParams, ORDEN_FACTURAS),
 		pagina: Number(parametro('page', '1')) || 1
 	}));
@@ -71,8 +72,11 @@
 			<span class="badge badge-soft badge-warning">
 				El certificado de ARCA vence {formatearFecha(config.vence)}
 			</span>
-		{:else if config.punto_venta}
-			<span class="badge badge-soft badge-success">ARCA · Punto de venta {config.punto_venta}</span>
+		{:else if config.puntos.length}
+			<span class="badge badge-soft badge-success">
+				ARCA · {config.puntos.length > 1 ? 'Puntos de venta' : 'Punto de venta'}
+				{config.puntos.map(({ numero }) => numero).join(', ')}
+			</span>
 		{/if}
 		<Can modulo="finanzas" accion="edit">
 			<button class="btn btn-ghost btn-sm" onclick={() => dialogo?.abrir(config)}>
@@ -96,6 +100,16 @@
 			opciones={Object.entries(ETIQUETA_CLASE).map(([valor, etiqueta]) => ({ valor, etiqueta }))}
 		/>
 		<FiltroPeriodo etiqueta="Fecha" clave="fecha" />
+		{#if config.puntos.length > 1}
+			<FiltroOpciones
+				etiqueta="Sede"
+				clave="sede"
+				opciones={config.puntos.map(({ numero, sede }) => ({
+					valor: String(numero),
+					etiqueta: `${sede} (${numero})`
+				}))}
+			/>
+		{/if}
 	{/snippet}
 	{#snippet herramientas()}
 		<BotonExportar ruta="/finanzas/facturas/exportar" />
