@@ -78,9 +78,15 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 		acciones: [...COMPLETO, 'preparar', 'todos']
 	},
 	{
+		modulo: 'personal',
+		etiqueta: 'Personal',
+		descripcion: 'Fichas de empleados, altas, bajas, departamentos y puestos',
+		acciones: ['view', 'create', 'edit']
+	},
+	{
 		modulo: 'reportes',
 		etiqueta: 'Reportes',
-		descripcion: 'Ventas, cotizaciones, producción, insumos y consumo por lugar',
+		descripcion: 'Ventas, cotizaciones, producción, insumos, consumo por lugar y altas y bajas',
 		acciones: ['view', 'importes']
 	},
 	{

@@ -8,7 +8,8 @@ export type EntidadAuditada =
 	| 'orden_fabricacion'
 	| 'comprobante_compra'
 	| 'orden_pago'
-	| 'orden_entrega';
+	| 'orden_entrega'
+	| 'empleado';
 export type AccionAuditada =
 	| 'edicion'
 	| 'moneda'
@@ -30,7 +31,10 @@ export type AccionAuditada =
 	| 'carga'
 	| 'entrega_hecha'
 	| 'reapertura'
-	| 'anulacion';
+	| 'anulacion'
+	| 'alta'
+	| 'baja'
+	| 'reingreso';
 
 export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	edicion: 'Datos editados',
@@ -53,7 +57,10 @@ export const TITULO_ACCION: Record<AccionAuditada, string> = {
 	carga: 'Cargada en el vehículo',
 	entrega_hecha: 'Entregada',
 	reapertura: 'Vuelve a preparación',
-	anulacion: 'Anulada'
+	anulacion: 'Anulada',
+	alta: 'Alta',
+	baja: 'Baja',
+	reingreso: 'Reingreso'
 };
 
 export async function registrarAuditoria(

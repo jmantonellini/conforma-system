@@ -7,15 +7,19 @@ export const SECCIONES_REPORTE = [
 	{ valor: 'cotizaciones', etiqueta: 'Cotizaciones', modulo: 'cotizaciones' },
 	{ valor: 'produccion', etiqueta: 'Producción', modulo: 'fabricacion' },
 	{ valor: 'insumos', etiqueta: 'Consumo de insumos', modulo: 'insumos' },
-	{ valor: 'entregas', etiqueta: 'Consumo por lugar', modulo: 'entregas' }
+	{ valor: 'entregas', etiqueta: 'Consumo por lugar', modulo: 'entregas' },
+	{ valor: 'personal', etiqueta: 'Altas y bajas', modulo: 'personal', reservada: true }
 ] as const;
 
 export const seccionesHabilitadas = (
 	modulos: readonly string[] | null | undefined,
-	importes: boolean
+	{ importes, personal }: { importes: boolean; personal: boolean }
 ) =>
 	SECCIONES_REPORTE.filter(
-		(seccion) => moduloHabilitado(modulos, seccion.modulo) && (importes || !('importes' in seccion))
+		(seccion) =>
+			moduloHabilitado(modulos, seccion.modulo) &&
+			(importes || !('importes' in seccion)) &&
+			(personal || !('reservada' in seccion))
 	);
 
 export type SeccionReporte = (typeof SECCIONES_REPORTE)[number]['valor'];

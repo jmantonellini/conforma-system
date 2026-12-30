@@ -13,4 +13,5 @@ export { default as Excel } from './Excel.svelte';
 export { default as Puzzle } from './Puzzle.svelte';
 export { default as Graph } from './Graph.svelte';
 export { default as Finanzas } from './Finanzas.svelte';
+export { default as Identificacion } from './Identificacion.svelte';
 export { default as Carrito } from './Carrito.svelte';

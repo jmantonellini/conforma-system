@@ -3,6 +3,7 @@ import { db } from '#lib/server/db/index.ts';
 import {
 	adjuntos,
 	cotizaciones,
+	empleados,
 	ordenes_fabricacion,
 	pedidos,
 	productos,
@@ -78,7 +79,8 @@ async function entidadExiste(tipo: Exclude<TipoEntidadAdjunto, 'entrega'>, id: n
 		[ENTIDAD_ADJUNTO.PEDIDO]: pedidos,
 		[ENTIDAD_ADJUNTO.PRODUCTO]: productos,
 		[ENTIDAD_ADJUNTO.FABRICACION]: ordenes_fabricacion,
-		[ENTIDAD_ADJUNTO.UNIDAD]: unidades_fabricacion
+		[ENTIDAD_ADJUNTO.UNIDAD]: unidades_fabricacion,
+		[ENTIDAD_ADJUNTO.EMPLEADO]: empleados
 	};
 	const tabla = tablas[tipo];
 	return db.select({ id: tabla.id }).from(tabla).where(eq(tabla.id, id)).limit(1);

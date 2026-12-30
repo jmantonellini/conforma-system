@@ -9,6 +9,7 @@ import {
 	text,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
+import { empleados } from './acceso';
 import { aislamiento, creado, empresa } from './base';
 import { cotizaciones } from './cotizaciones';
 import { ordenes_entrega } from './entregas';
@@ -47,6 +48,7 @@ export const adjuntos = pgTable(
 		orden_entrega_id: integer('orden_entrega_id').references(() => ordenes_entrega.id, {
 			onDelete: 'cascade'
 		}),
+		empleado_id: integer('empleado_id').references(() => empleados.id, { onDelete: 'cascade' }),
 		nombre_original: text('nombre_original').notNull(),
 		archivo_key: text('archivo_key').notNull(),
 		mime_type: text('mime_type'),
@@ -62,13 +64,14 @@ export const adjuntos = pgTable(
 		index('idx_adjuntos_owner_producto').on(t.producto_id),
 		index('idx_adjuntos_owner_unidad').on(t.unidad_fabricacion_id),
 		index('idx_adjuntos_owner_entrega').on(t.orden_entrega_id),
+		index('idx_adjuntos_owner_empleado').on(t.empleado_id),
 		index('idx_adjuntos_archivo_key').on(t.archivo_key),
 		uniqueIndex('idx_adjuntos_portada_producto')
 			.on(t.producto_id)
 			.where(sql`${t.categoria} = 'portada'`),
 		check(
 			'adjuntos_un_solo_propietario',
-			sql`num_nonnulls(cotizacion_id, pedido_id, orden_fabricacion_id, producto_id, unidad_fabricacion_id, orden_entrega_id) = 1`
+			sql`num_nonnulls(cotizacion_id, pedido_id, orden_fabricacion_id, producto_id, unidad_fabricacion_id, orden_entrega_id, empleado_id) = 1`
 		),
 		aislamiento()
 	]

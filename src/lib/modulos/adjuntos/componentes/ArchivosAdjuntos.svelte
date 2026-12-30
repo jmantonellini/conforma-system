@@ -49,7 +49,8 @@
 		producto: 'productos',
 		fabricacion: 'fabricacion',
 		unidad: 'fabricacion',
-		entrega: 'entregas'
+		entrega: 'entregas',
+		empleado: 'personal'
 	} as const;
 	const ACEPTA_FOTOS = 'image/*,video/mp4,video/quicktime';
 	const esFotos = $derived(categoria === 'recepcion' || categoria === 'despacho');

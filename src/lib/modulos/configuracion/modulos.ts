@@ -10,7 +10,8 @@ export const MODULOS_CONTRATABLES = [
 	{ modulo: 'stock', requiere: ['productos'] },
 	{ modulo: 'reportes', requiere: [] },
 	{ modulo: 'finanzas', requiere: [] },
-	{ modulo: 'entregas', requiere: ['insumos'] }
+	{ modulo: 'entregas', requiere: ['insumos'] },
+	{ modulo: 'personal', requiere: [] }
 ] as const satisfies readonly { modulo: string; requiere: readonly string[] }[];
 
 export const ETIQUETAS_MODULO: Record<string, string> = {

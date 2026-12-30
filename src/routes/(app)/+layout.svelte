@@ -13,6 +13,7 @@
 		Document,
 		Finanzas,
 		Graph,
+		Identificacion,
 		Price,
 		Puzzle,
 		Rocket,
@@ -121,6 +122,14 @@
 			{ href: Paths.ENTREGAS, label: 'Órdenes de entrega', modulo: Modulos.ENTREGAS },
 			{ href: Paths.ENTREGAS_LUGARES, label: 'Lugares', modulo: Modulos.ENTREGAS }
 		]),
+		...area('Personal', Identificacion, [
+			{ href: Paths.PERSONAL, label: 'Empleados', modulo: Modulos.PERSONAL },
+			{
+				href: Paths.PERSONAL_ESTRUCTURA,
+				label: 'Organización',
+				modulo: Modulos.PERSONAL
+			}
+		]),
 		...(puede(Modulos.CONTACTOS)
 			? [{ href: Paths.CONTACTOS, label: 'Contactos', icon: Users }]
 			: []),
@@ -148,10 +157,10 @@
 		...area(
 			'Reportes',
 			Document,
-			seccionesHabilitadas(
-				page.data.user?.modulos,
-				can(data.user, data.permisos, Modulos.REPORTES, 'importes')
-			).map((seccion) => ({
+			seccionesHabilitadas(page.data.user?.modulos, {
+				importes: can(data.user, data.permisos, Modulos.REPORTES, 'importes'),
+				personal: puede(Modulos.PERSONAL)
+			}).map((seccion) => ({
 				href:
 					seccion.valor === 'ventas'
 						? Paths.REPORTES
@@ -169,7 +178,9 @@
 						subtabs: [
 							{ href: Paths.CONFIGURACION_EMPRESA, label: 'Datos de la empresa' },
 							{ href: Paths.CONFIGURACION_USUARIOS, label: 'Usuarios' },
-							{ href: Paths.CONFIGURACION_EMPLEADOS, label: 'Empleados' },
+							...(puede(Modulos.PERSONAL)
+								? []
+								: [{ href: Paths.CONFIGURACION_EMPLEADOS, label: 'Empleados' }]),
 							...(puede(Modulos.INSUMOS)
 								? [{ href: Paths.CONFIGURACION_DEPOSITOS, label: 'Depósitos' }]
 								: []),

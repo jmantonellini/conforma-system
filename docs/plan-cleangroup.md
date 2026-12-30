@@ -72,7 +72,6 @@ Done:
 
 Left for when something needs it:
 
-- One nullable FK column per new owner in `adjuntos` (empleado): with each module.
 - Storage quota per plan: with the second paying client.
 - Moving the existing files to the `e1/` prefix: only needed to export or delete Conforma's files as a unit.
 
@@ -219,11 +218,16 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 
 **Proposed, to confirm with Cleangroup:** a usual order per site, a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
 
-### B3. Personal
+### B3. Personal (done)
 
-- Extend `empleados`: `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja`, `notas`. `fecha_ingreso` already exists.
-- `departamentos`, `puestos`: name and active only.
-- New contratable module `personal`: employee list with filters, employee file, and an altas/bajas report by period.
+- `empleados` has `legajo`, `fecha_nacimiento`, `departamento_id`, `puesto_id`, `jefe_id`, `zona`, `horas_semanales`, `convenio`, `categoria`, `fecha_baja`, `motivo_baja` and `notas`. `legajo` is unique per company.
+- `departamentos` and `puestos`: name and active only. One in use can be turned off but not deleted.
+- Contratable module `personal`, with its own permissions (view, create, edit): list with filters and Excel, employee file with documents, people in charge and history, and "Personal > Organización" for departamentos and puestos.
+- **Baja:** records date and reason and hides the employee from every selector. It can also turn off the linked user, which needs permission to edit Configuración. Editing a baja corrects it.
+- **Reingreso:** starts a new period. The previous dates and reason stay in the history, not in the report, because an employee has a single ingreso and baja. A baja loaded by mistake can be undone.
+- **Reportes > Altas y bajas:** headcount at the end of the period, altas, bajas and turnover, by departamento and by reason. It needs permission to view Personal besides Reportes, because it shows names.
+- With the module on, Configuración > Empleados leaves the menu for whoever can see Personal. Companies without the module keep that screen as it was.
+- `fecha_ingreso` is now stored at noon in Argentina, like the other dates. Migration `0059` converts the existing ones, keeping the day the screen showed.
 - No weekday schedules per site: Cleangroup confirmed they don't need them.
 - Payroll, leave and attendance are out of scope.
 

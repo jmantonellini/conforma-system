@@ -5,9 +5,11 @@ import {
 	primaryKey,
 	serial,
 	text,
-	uniqueIndex
+	uniqueIndex,
+	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
-import { actualizado, aislamiento, creado, empresa, fecha } from './base';
+import { actualizado, aislamiento, cantidad, creado, empresa, fecha } from './base';
+import { departamentos, puestos } from './personal';
 
 export const roles = pgTable(
 	'roles',
@@ -55,11 +57,28 @@ export const empleados = pgTable(
 		direccion: text('direccion'),
 		fecha_ingreso: fecha('fecha_ingreso'),
 		activo: boolean('activo').default(true),
+		legajo: text('legajo'),
+		fecha_nacimiento: fecha('fecha_nacimiento'),
+		departamento_id: integer('departamento_id').references(() => departamentos.id, {
+			onDelete: 'restrict'
+		}),
+		puesto_id: integer('puesto_id').references(() => puestos.id, { onDelete: 'restrict' }),
+		jefe_id: integer('jefe_id').references((): AnyPgColumn => empleados.id, {
+			onDelete: 'set null'
+		}),
+		zona: text('zona'),
+		horas_semanales: cantidad('horas_semanales'),
+		convenio: text('convenio'),
+		categoria: text('categoria'),
+		fecha_baja: fecha('fecha_baja'),
+		motivo_baja: text('motivo_baja'),
+		notas: text('notas'),
 		created_at: creado()
 	},
 	(t) => [
 		uniqueIndex('idx_empleados_empresa_email').on(t.empresa_id, t.email),
 		uniqueIndex('idx_empleados_empresa_dni').on(t.empresa_id, t.dni),
+		uniqueIndex('idx_empleados_empresa_legajo').on(t.empresa_id, t.legajo),
 		aislamiento()
 	]
 );

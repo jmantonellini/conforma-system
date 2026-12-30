@@ -1,5 +1,7 @@
 UPDATE empresas SET modulos = array_append(modulos, 'entregas')
 WHERE id = empresa_actual() AND NOT 'entregas' = ANY (modulos);
+UPDATE empresas SET modulos = array_append(modulos, 'personal')
+WHERE id = empresa_actual() AND NOT 'personal' = ANY (modulos);
 
 INSERT INTO contactos (id, razon_social, es_cliente, es_distribuidor)
 VALUES (900001, 'Humo Cliente', true, false), (900002, 'Humo Proveedor', false, false)
@@ -92,3 +94,7 @@ INSERT INTO factura_lineas (id, factura_id, orden, descripcion, cantidad, precio
 VALUES (900001, 900001, 1, 'Humo', 1, 100, 100) ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO tareas (id, titulo) VALUES (900001, 'Humo Tarea') ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO empleados (id, nombre, apellido) VALUES (900001, 'Humo', 'Activo') ON CONFLICT (id) DO NOTHING;
+INSERT INTO empleados (id, nombre, apellido, activo, fecha_baja) VALUES (900002, 'Humo', 'Baja', false, now())
+ON CONFLICT (id) DO NOTHING;

@@ -5,6 +5,8 @@ import { empleados, usuarios } from '#lib/server/db/schema/index.ts';
 import { asc, eq, isNull } from 'drizzle-orm';
 import { EmpleadoSchema } from './empleados.schema';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { darDeBajaTx } from '#lib/modulos/personal/personal.server.ts';
+import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
 
 export const getEmpleadosOpciones = query(async () => {
 	return db
@@ -59,7 +61,7 @@ export const crearEmpleado = form(EmpleadoSchema, async (data) => {
 			telefono: data.telefono || null,
 			dni: data.dni || null,
 			direccion: data.direccion || null,
-			fecha_ingreso: data.fecha_ingreso ? new Date(data.fecha_ingreso) : null
+			fecha_ingreso: data.fecha_ingreso ? fechaDesdeInput(data.fecha_ingreso) : null
 		})
 		.returning();
 
@@ -85,7 +87,7 @@ export const actualizarEmpleado = form(
 				telefono: updateData.telefono || null,
 				dni: updateData.dni || null,
 				direccion: updateData.direccion || null,
-				fecha_ingreso: updateData.fecha_ingreso ? new Date(updateData.fecha_ingreso) : null
+				fecha_ingreso: updateData.fecha_ingreso ? fechaDesdeInput(updateData.fecha_ingreso) : null
 			})
 			.where(eq(empleados.id, id))
 			.returning();
@@ -98,8 +100,10 @@ export const actualizarEmpleado = form(
 export const eliminarEmpleado = command(
 	v.pipe(v.string(), v.transform(Number), v.number()),
 	async (id) => {
-		await requirePermission('configuracion', 'edit');
-		await db.update(empleados).set({ activo: false }).where(eq(empleados.id, id));
+		const actor = await requirePermission('configuracion', 'edit');
+		await db.transaction((tx) =>
+			darDeBajaTx(tx, { id, fecha: fechaInput(), motivo: null, desactivar_usuario: false }, actor)
+		);
 
 		getEmpleados().refresh();
 		return { success: true };

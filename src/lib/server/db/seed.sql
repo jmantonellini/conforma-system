@@ -11,6 +11,7 @@ FROM (VALUES
 ('view', 'compras'), ('create', 'compras'), ('edit', 'compras'), ('delete', 'compras'), ('importes', 'compras'),
 ('view', 'stock'), ('edit', 'stock'),
 ('view', 'entregas'), ('create', 'entregas'), ('edit', 'entregas'), ('delete', 'entregas'), ('preparar', 'entregas'), ('todos', 'entregas'),
+('view', 'personal'), ('create', 'personal'), ('edit', 'personal'),
 ('view', 'reportes'), ('importes', 'reportes'),
 ('view', 'finanzas'), ('create', 'finanzas'), ('edit', 'finanzas'), ('delete', 'finanzas'),
 ('view', 'configuracion'), ('edit', 'configuracion')

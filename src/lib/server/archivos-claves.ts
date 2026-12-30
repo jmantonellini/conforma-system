@@ -8,7 +8,8 @@ export const ENTIDADES_ARCHIVO = [
 	'unidad',
 	'insumo',
 	'empresa',
-	'entrega'
+	'entrega',
+	'empleado'
 ] as const;
 export type EntidadArchivo = (typeof ENTIDADES_ARCHIVO)[number];
 

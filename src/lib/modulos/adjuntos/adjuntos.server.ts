@@ -11,7 +11,8 @@ export const ENTIDADES_ADJUNTO = {
 	fabricacion: { columna: adjuntos.orden_fabricacion_id, modulo: Modulos.FABRICACION },
 	producto: { columna: adjuntos.producto_id, modulo: Modulos.PRODUCTOS },
 	unidad: { columna: adjuntos.unidad_fabricacion_id, modulo: Modulos.FABRICACION },
-	entrega: { columna: adjuntos.orden_entrega_id, modulo: Modulos.ENTREGAS }
+	entrega: { columna: adjuntos.orden_entrega_id, modulo: Modulos.ENTREGAS },
+	empleado: { columna: adjuntos.empleado_id, modulo: Modulos.PERSONAL }
 } as const satisfies Record<TipoEntidadAdjunto, unknown>;
 
 type FilaPropietario = Pick<
@@ -22,6 +23,7 @@ type FilaPropietario = Pick<
 	| 'producto_id'
 	| 'unidad_fabricacion_id'
 	| 'orden_entrega_id'
+	| 'empleado_id'
 >;
 
 export function propietarioAdjunto(fila: FilaPropietario): Adjunto['propietario'] | null {
@@ -31,6 +33,7 @@ export function propietarioAdjunto(fila: FilaPropietario): Adjunto['propietario'
 	if (fila.producto_id) return { tipo: 'producto', id: fila.producto_id };
 	if (fila.unidad_fabricacion_id) return { tipo: 'unidad', id: fila.unidad_fabricacion_id };
 	if (fila.orden_entrega_id) return { tipo: 'entrega', id: fila.orden_entrega_id };
+	if (fila.empleado_id) return { tipo: 'empleado', id: fila.empleado_id };
 	return null;
 }
 
@@ -41,6 +44,7 @@ export async function listarAdjuntosRelacionados(relacion: {
 	unidadIds?: number[];
 	productoPlanosId?: number | null;
 	productosPlanosIds?: number[];
+	empleadoId?: number;
 }): Promise<Adjunto[]> {
 	const planos = [
 		...(relacion.productosPlanosIds ?? []),
@@ -51,6 +55,7 @@ export async function listarAdjuntosRelacionados(relacion: {
 		relacion.pedidoId && eq(adjuntos.pedido_id, relacion.pedidoId),
 		relacion.ordenIds?.length && inArray(adjuntos.orden_fabricacion_id, relacion.ordenIds),
 		relacion.unidadIds?.length && inArray(adjuntos.unidad_fabricacion_id, relacion.unidadIds),
+		relacion.empleadoId && eq(adjuntos.empleado_id, relacion.empleadoId),
 		planos.length && and(inArray(adjuntos.producto_id, planos), eq(adjuntos.categoria, 'plano'))
 	].filter((condicion): condicion is SQL => Boolean(condicion));
 	if (!condiciones.length) return [];

@@ -9,7 +9,8 @@ export const ENTIDAD_ADJUNTO = Object.freeze({
 	FABRICACION: 'fabricacion',
 	PRODUCTO: 'producto',
 	UNIDAD: 'unidad',
-	ENTREGA: 'entrega'
+	ENTREGA: 'entrega',
+	EMPLEADO: 'empleado'
 } as const);
 export type TipoEntidadAdjunto = (typeof ENTIDAD_ADJUNTO)[keyof typeof ENTIDAD_ADJUNTO];
 

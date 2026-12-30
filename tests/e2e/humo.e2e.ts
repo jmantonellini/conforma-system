@@ -10,6 +10,7 @@ const grupos: Record<string, Pantalla[]> = {
 		['/notificaciones'],
 		['/reportes'],
 		['/reportes?seccion=entregas'],
+		['/reportes?seccion=personal'],
 		['/tareas', 'Nueva tarea', 'Editar'],
 		['/contactos'],
 		['/contactos/crear'],
@@ -89,10 +90,16 @@ const grupos: Record<string, Pantalla[]> = {
 		[`/finanzas/proveedores/${ID}`, 'Editar'],
 		['/finanzas/retenciones', 'Editar']
 	],
-	configuración: [
+	'configuración y personal': [
 		['/configuracion/depositos', 'Nuevo depósito', 'Editar'],
 		['/configuracion/empleados', 'Nuevo empleado', 'Editar'],
 		['/configuracion/empresa'],
+		['/personal'],
+		['/personal/nuevo'],
+		[`/personal/${ID}`, 'Dar de baja'],
+		[`/personal/${ID}/editar`],
+		[`/personal/${ID + 1}`, 'Reincorporar', 'Corregir la baja'],
+		['/personal/estructura', 'Nuevo departamento', 'Nuevo puesto'],
 		['/configuracion/estados', '+ Nueva categoría'],
 		['/configuracion/roles', 'Nuevo rol'],
 		['/configuracion/tipos-materiales'],

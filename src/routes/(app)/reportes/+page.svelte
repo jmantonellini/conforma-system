@@ -21,10 +21,10 @@
 	import { seccionesHabilitadas, type Tabla } from '#lib/modulos/reportes/tipos.ts';
 
 	const secciones = $derived(
-		seccionesHabilitadas(
-			page.data.user?.modulos,
-			can(page.data.user, page.data.permisos, 'reportes', 'importes')
-		)
+		seccionesHabilitadas(page.data.user?.modulos, {
+			importes: can(page.data.user, page.data.permisos, 'reportes', 'importes'),
+			personal: can(page.data.user, page.data.permisos, 'personal')
+		})
 	);
 	const consultaRuta = deRuta('/(app)/reportes', () => consultaDesdeUrl(page.url.searchParams));
 	const consulta = $derived.by(() => {

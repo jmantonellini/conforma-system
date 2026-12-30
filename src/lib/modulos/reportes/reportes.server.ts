@@ -42,6 +42,7 @@ import {
 	agrupacionPara,
 	describirMes,
 	hoyLocal,
+	inicioDeGrupo,
 	mesDe,
 	rangoDe,
 	etiquetaGrupo,
@@ -51,7 +52,7 @@ import {
 	type Periodo,
 	type Rango
 } from './periodos';
-import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
+import { puedeVerImportes, requirePermission, tienePermiso } from '#lib/server/auth/permissions.ts';
 import type { ConsultaReporte } from './consulta';
 import { enRango, grupoDe } from './rango.server';
 import {
@@ -63,6 +64,14 @@ import {
 } from '#lib/modulos/entregas/consumo.server.ts';
 import { usoTope } from '#lib/modulos/entregas/tope.ts';
 import { topesDeLugares } from '#lib/modulos/entregas/tope.server.ts';
+import { filasPersonal } from '#lib/modulos/personal/movimientos.server.ts';
+import {
+	movimientosPersonal,
+	porDepartamento,
+	porMotivo,
+	type FilaPersonal
+} from '#lib/modulos/personal/movimientos.ts';
+import { textoFecha } from '#lib/utils/fechas.ts';
 import {
 	seccionesHabilitadas,
 	type Indicador,
@@ -1291,13 +1300,116 @@ async function entregasReporte(
 	};
 }
 
+async function personalReporte(
+	contexto: Contexto
+): Promise<Omit<Reporte, keyof Contexto | 'seccion'>> {
+	const { rango, previo: rangoAnterior, agrupacion } = contexto;
+	const personal = await filasPersonal();
+	const actual = movimientosPersonal(personal, rango);
+	const previo = movimientosPersonal(personal, rangoAnterior);
+	const contarPor = (fechas: (string | null)[]) =>
+		[
+			...Map.groupBy(
+				fechas.filter((dia) => dia !== null),
+				(dia) => inicioDeGrupo(dia, agrupacion)
+			)
+		].map(([grupo, dias]) => ({ grupo, valor: dias.length }));
+	const columna = (clave: keyof FilaPersonal, etiqueta: string) => ({
+		clave,
+		etiqueta,
+		formato: 'texto' as const
+	});
+	const empleado = columna('empleado', 'Empleado');
+	const ingreso = columna('ingreso', 'Ingreso');
+	const lugarDeTrabajo = [columna('departamento', 'Departamento'), columna('puesto', 'Puesto')];
+	const conFechas = (fila: FilaPersonal) => ({
+		...fila,
+		ingreso: fila.ingreso && textoFecha(fila.ingreso),
+		baja: fila.baja && textoFecha(fila.baja),
+		activo: null
+	});
+	return {
+		indicadores: [
+			{
+				etiqueta: 'Plantel al cierre',
+				valor: actual.plantel,
+				previo: previo.plantel,
+				formato: 'numero',
+				ayuda: 'Empleados que estaban trabajando el último día del período.'
+			},
+			{
+				etiqueta: 'Altas',
+				valor: actual.altas.length,
+				previo: previo.altas.length,
+				formato: 'numero'
+			},
+			{
+				etiqueta: 'Bajas',
+				valor: actual.bajas.length,
+				previo: previo.bajas.length,
+				formato: 'numero',
+				mejorSiSube: false
+			},
+			{
+				etiqueta: 'Rotación',
+				valor: actual.rotacion,
+				previo: previo.rotacion,
+				formato: 'porcentaje',
+				mejorSiSube: false,
+				ayuda: 'Bajas del período sobre el plantel promedio.'
+			}
+		],
+		series: [
+			serie('Altas', 'numero', contexto, contarPor(actual.altas.map((fila) => fila.ingreso))),
+			serie('Bajas', 'numero', contexto, contarPor(actual.bajas.map((fila) => fila.baja)))
+		],
+		tablas: [
+			{
+				titulo: 'Altas',
+				columnas: [empleado, ingreso, ...lugarDeTrabajo],
+				filas: actual.altas.map(conFechas)
+			},
+			{
+				titulo: 'Bajas',
+				columnas: [
+					empleado,
+					columna('baja', 'Baja'),
+					columna('motivo', 'Motivo'),
+					ingreso,
+					...lugarDeTrabajo
+				],
+				filas: actual.bajas.map(conFechas)
+			},
+			{
+				titulo: 'Plantel por departamento',
+				columnas: [
+					{ clave: 'departamento', etiqueta: 'Departamento', formato: 'texto' },
+					{ clave: 'plantel', etiqueta: 'Al cierre', formato: 'numero' },
+					{ clave: 'altas', etiqueta: 'Altas', formato: 'numero' },
+					{ clave: 'bajas', etiqueta: 'Bajas', formato: 'numero' }
+				],
+				filas: porDepartamento(personal, rango)
+			},
+			{
+				titulo: 'Bajas por motivo',
+				columnas: [
+					{ clave: 'motivo', etiqueta: 'Motivo', formato: 'texto' },
+					{ clave: 'bajas', etiqueta: 'Bajas', formato: 'numero' }
+				],
+				filas: porMotivo(actual.bajas)
+			}
+		]
+	};
+}
+
 const GENERADORES = {
 	ventas,
 	rentabilidad,
 	cotizaciones: cotizacionesReporte,
 	produccion,
 	insumos: insumosReporte,
-	entregas: entregasReporte
+	entregas: entregasReporte,
+	personal: personalReporte
 } satisfies Record<SeccionReporte, (contexto: Contexto) => Promise<unknown>>;
 
 const soloColumnas = (tabla: Tabla): Tabla => ({
@@ -1335,7 +1447,9 @@ export async function generarReporte(
 export async function reporteDe({ seccion, periodo, desde, hasta, ...filtros }: ConsultaReporte) {
 	const usuario = await requirePermission('reportes', 'view');
 	const importes = await puedeVerImportes(usuario, 'reportes');
-	if (!seccionesHabilitadas(usuario.modulos, importes).some((s) => s.valor === seccion)) {
+	const personal = await tienePermiso(usuario, 'personal', 'view');
+	const secciones = seccionesHabilitadas(usuario.modulos, { importes, personal });
+	if (!secciones.some((s) => s.valor === seccion)) {
 		error(404, 'Sección no habilitada');
 	}
 	const rango = rangoDe(periodo, hoyLocal(), { desde, hasta });
