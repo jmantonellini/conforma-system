@@ -1,10 +1,12 @@
 import { and, eq, inArray, lt, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
+import { usuarioVeSede } from '#lib/server/db/sede.ts';
 import { ROLES } from '#lib/utils/permissions.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	MODULOS_NOTIFICACION,
 	cotizaciones,
+	empleados,
 	lineas_pedido,
 	notificaciones,
 	ordenes_fabricacion,
@@ -45,20 +47,26 @@ export function combinar(...grupos: Destinatarios[]): Destinatarios {
 	};
 }
 
-async function resolver(ejecutor: Ejecutor, destinatarios: Destinatarios) {
+async function resolver(
+	ejecutor: Ejecutor,
+	destinatarios: Destinatarios,
+	sedeId: number | null | undefined
+) {
+	const deLaSede = sedeId === undefined ? undefined : usuarioVeSede(sedeId);
 	const resultado = new Set(ids(destinatarios.usuarios));
-	const empleados = ids(destinatarios.empleados);
-	if (empleados.length) {
+	const deEmpleados = ids(destinatarios.empleados);
+	if (deEmpleados.length) {
 		const filas = await ejecutor
 			.select({ id: usuarios.id })
 			.from(usuarios)
-			.where(and(inArray(usuarios.empleado_id, empleados), eq(usuarios.activo, true)));
+			.where(and(inArray(usuarios.empleado_id, deEmpleados), eq(usuarios.activo, true)));
 		for (const { id } of filas) resultado.add(id);
 	}
 	for (const permiso of destinatarios.permisos ?? []) {
 		const filas = await ejecutor
 			.select({ id: usuarios.id })
 			.from(usuarios)
+			.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
 			.innerJoin(roles_permisos, eq(roles_permisos.rol_id, usuarios.rol_id))
 			.innerJoin(
 				permisos,
@@ -68,7 +76,7 @@ async function resolver(ejecutor: Ejecutor, destinatarios: Destinatarios) {
 					eq(permisos.accion, permiso.accion)
 				)
 			)
-			.where(eq(usuarios.activo, true));
+			.where(and(eq(usuarios.activo, true), deLaSede));
 		for (const { id } of filas) resultado.add(id);
 	}
 	if (destinatarios.administradores) {
@@ -85,9 +93,13 @@ async function resolver(ejecutor: Ejecutor, destinatarios: Destinatarios) {
 export async function notificar(
 	destinatarios: Destinatarios,
 	aviso: Aviso,
-	{ actor, ejecutor = db }: { actor?: number; ejecutor?: Ejecutor } = {}
+	{
+		actor,
+		ejecutor = db,
+		sedeId
+	}: { actor?: number; ejecutor?: Ejecutor; sedeId?: number | null } = {}
 ) {
-	const usuariosDestino = await resolver(ejecutor, destinatarios);
+	const usuariosDestino = await resolver(ejecutor, destinatarios, sedeId);
 	if (actor) usuariosDestino.delete(actor);
 	if (!usuariosDestino.size) return;
 	await ejecutor.insert(notificaciones).values(

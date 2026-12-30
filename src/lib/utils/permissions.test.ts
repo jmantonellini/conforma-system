@@ -53,3 +53,24 @@ describe('can', () => {
 		expect(veAlgunImporte(null, finanzas)).toBe(false);
 	});
 });
+
+describe('límite por sede', () => {
+	const permisos = ['finanzas', 'configuracion', 'pedidos', 'entregas', 'personal'].map(
+		(modulo) => ({ modulo, accion: 'view' })
+	);
+	const usuario = (limite_sede: number | null) => ({ rol: { nombre: 'supervisor' }, limite_sede });
+	const visibles = (limite: number | null) =>
+		['finanzas', 'facturas', 'configuracion', 'pedidos', 'entregas', 'personal'].filter((modulo) =>
+			can(usuario(limite), permisos, modulo)
+		);
+
+	it('deja afuera lo que no se divide por sede, pero no las facturas', () => {
+		expect(visibles(3)).toEqual(['facturas', 'entregas', 'personal']);
+		expect(visibles(0)).toEqual(['facturas', 'entregas', 'personal']);
+		expect(visibles(null)).toHaveLength(6);
+	});
+
+	it('facturas depende del permiso de finanzas', () => {
+		expect(can(usuario(3), [{ modulo: 'entregas', accion: 'view' }], 'facturas')).toBe(false);
+	});
+});

@@ -3,7 +3,7 @@ import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { generarPdfFactura } from '#lib/modulos/finanzas/factura-pdf.server.ts';
 
 export async function GET({ params, url }) {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const id = params.id;
 	if (!Number.isInteger(id) || id <= 0) error(404, 'Factura no encontrada');
 	try {

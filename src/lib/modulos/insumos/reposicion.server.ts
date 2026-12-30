@@ -38,6 +38,7 @@ export async function revisarReglasTx(tx: Tx, condicion: SQL | undefined, { avis
 			minimo: reglas_reposicion.minimo,
 			avisada_at: reglas_reposicion.avisada_at,
 			deposito: depositos.nombre,
+			sede_id: depositos.sede_id,
 			grupo: grupos_reposicion.nombre,
 			nombre: sql<string>`min(${nombreInsumo})`,
 			unidad: sql<string>`min(${unidadInsumo})`,
@@ -79,7 +80,7 @@ export async function revisarReglasTx(tx: Tx, condicion: SQL | undefined, { avis
 				mensaje: `Quedan ${formato.format(regla.stock)} ${regla.unidad} en ${regla.deposito}. El mínimo es ${formato.format(regla.minimo)}.`,
 				link: '/insumos/reponer'
 			},
-			{ ejecutor: tx }
+			{ ejecutor: tx, sedeId: regla.sede_id }
 		);
 	}
 }

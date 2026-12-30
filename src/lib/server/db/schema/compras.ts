@@ -10,7 +10,8 @@ import {
 	empresa,
 	fecha,
 	importe,
-	precioUnitario
+	precioUnitario,
+	limiteSede
 } from './base';
 import { empleados, usuarios } from './acceso';
 import { proveedores } from './contactos';
@@ -49,7 +50,8 @@ export const ordenes_compra = pgTable(
 		index('idx_ordenes_compra_proveedor').on(t.proveedor_id, t.fecha),
 		index('idx_ordenes_compra_pedido').on(t.pedido_id),
 		index('idx_ordenes_compra_deposito').on(t.deposito_id),
-		aislamiento()
+		aislamiento(),
+		limiteSede('deposito_id in (select id from depositos)')
 	]
 );
 
@@ -81,7 +83,8 @@ export const orden_compra_lineas = pgTable(
 		check('orden_compra_lineas_factor_positivo', sql`${t.factor} > 0`),
 		check('orden_compra_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
 		check('orden_compra_lineas_recibida_valida', sql`${t.cantidad_recibida} >= 0`),
-		aislamiento()
+		aislamiento(),
+		limiteSede('orden_compra_id in (select id from ordenes_compra)')
 	]
 );
 
@@ -100,7 +103,11 @@ export const recepciones_compra = pgTable(
 		usuario_id: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		created_at: creado()
 	},
-	(t) => [index('idx_recepciones_compra_orden').on(t.orden_compra_id), aislamiento()]
+	(t) => [
+		index('idx_recepciones_compra_orden').on(t.orden_compra_id),
+		aislamiento(),
+		limiteSede('orden_compra_id in (select id from ordenes_compra)')
+	]
 );
 
 export const recepcion_compra_lineas = pgTable(
@@ -123,6 +130,7 @@ export const recepcion_compra_lineas = pgTable(
 		index('idx_recepcion_compra_lineas_recepcion').on(t.recepcion_id),
 		index('idx_recepcion_compra_lineas_linea').on(t.linea_id),
 		check('recepcion_compra_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
-		aislamiento()
+		aislamiento(),
+		limiteSede('recepcion_id in (select id from recepciones_compra)')
 	]
 );

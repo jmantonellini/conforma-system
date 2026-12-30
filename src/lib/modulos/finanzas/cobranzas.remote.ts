@@ -56,7 +56,7 @@ const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLen
 export const getClientes = query(
 	v.object({ busqueda: v.optional(v.string(), ''), incluir: v.optional(v.number()) }),
 	async (filtros) => {
-		await requirePermission('finanzas', 'view');
+		await requirePermission('facturas', 'view');
 		return clientesParaElegir(filtros);
 	}
 );

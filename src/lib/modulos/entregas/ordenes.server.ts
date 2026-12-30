@@ -1,7 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { registrarAuditoria } from '#lib/server/auditoria.ts';
 import type { Tx } from '#lib/server/db/index.ts';
+import { siguienteCorrelativo } from '#lib/server/db/numeracion.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import {
 	contactos,
@@ -41,18 +42,6 @@ export async function bloquearOrdenTx(
 		);
 	}
 	return orden;
-}
-
-async function siguienteNumeroTx(tx: Tx) {
-	await tx.execute(
-		sql`select pg_advisory_xact_lock(hashtext('ordenes_entrega:' || empresa_actual()))`
-	);
-	const [{ siguiente }] = await tx
-		.select({
-			siguiente: sql<number>`coalesce(max(${ordenes_entrega.numero}), 0) + 1`.mapWith(Number)
-		})
-		.from(ordenes_entrega);
-	return siguiente;
 }
 
 async function armarLineasTx(tx: Tx, datos: DatosOrdenEntrega) {
@@ -115,10 +104,12 @@ export async function guardarOrdenEntregaTx(
 			nombre: lugares.nombre,
 			activo: lugares.activo,
 			deposito_id: lugares.deposito_id,
+			sede_id: depositos.sede_id,
 			cliente: contactos.razon_social
 		})
 		.from(lugares)
 		.innerJoin(contactos, eq(contactos.id, lugares.contacto_id))
+		.innerJoin(depositos, eq(depositos.id, lugares.deposito_id))
 		.where(and(eq(lugares.id, datos.lugar_id), lugarAccesible(lugares.id, acceso)));
 	const mismoLugar = actual?.lugar_id === datos.lugar_id;
 	if (!lugar || !(lugar.activo || mismoLugar)) error(400, 'Elegí un lugar activo');
@@ -127,11 +118,17 @@ export async function guardarOrdenEntregaTx(
 		(acceso.todos ? datos.deposito_id : undefined) ??
 		(actual && mismoLugar ? actual.deposito_id : lugar.deposito_id);
 	const [deposito] = await tx
-		.select({ activo: depositos.activo })
+		.select({ activo: depositos.activo, sede_id: depositos.sede_id })
 		.from(depositos)
 		.where(eq(depositos.id, deposito_id))
 		.for('share');
 	if (!deposito?.activo) error(400, 'Elegí un depósito activo');
+	if (deposito.sede_id !== lugar.sede_id) {
+		error(
+			400,
+			'Ese depósito es de otra sede. Transferí los insumos a un depósito de la sede del lugar'
+		);
+	}
 	const supervisor_id = acceso.todos
 		? (datos.supervisor_id ?? null)
 		: actual
@@ -156,7 +153,7 @@ export async function guardarOrdenEntregaTx(
 			.where(eq(ordenes_entrega.id, id));
 		await tx.delete(orden_entrega_lineas).where(eq(orden_entrega_lineas.orden_entrega_id, id));
 	} else {
-		const numero = await siguienteNumeroTx(tx);
+		const numero = await siguienteCorrelativo(tx, 'ordenes_entrega');
 		[{ id }] = await tx
 			.insert(ordenes_entrega)
 			.values({ ...valores, numero, creada_por: acceso.usuarioId })
@@ -181,7 +178,7 @@ export async function guardarOrdenEntregaTx(
 					.join('. '),
 				link: `/entregas/${id}`
 			},
-			{ actor: acceso.usuarioId, ejecutor: tx }
+			{ actor: acceso.usuarioId, ejecutor: tx, sedeId: deposito.sede_id }
 		);
 	}
 	const ordenId = id;

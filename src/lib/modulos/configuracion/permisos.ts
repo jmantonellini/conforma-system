@@ -96,6 +96,13 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 		acciones: COMPLETO
 	},
 	{
+		modulo: 'sedes',
+		etiqueta: 'Todas las sedes',
+		descripcion:
+			'Ve lo de todas las sedes. Sin esto, cada usuario ve solo lo de la sede de su empleado',
+		acciones: ['view']
+	},
+	{
 		modulo: 'configuracion',
 		etiqueta: 'Configuración',
 		descripcion: 'Empresa, usuarios, empleados, roles y catálogos',

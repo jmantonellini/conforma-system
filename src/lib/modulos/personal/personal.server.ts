@@ -25,6 +25,7 @@ import {
 	sesiones,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
+import { enSedePropia, limiteDeSede } from '#lib/server/db/sede.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { condicionPeriodo, ordenSegun } from '#lib/server/listados.ts';
 import { opcionesSedes } from '#lib/modulos/configuracion/sedes.server.ts';
@@ -58,6 +59,7 @@ const { notas: _notas, empresa_id: _empresa, ...COLUMNAS_LISTADO } = getTableCol
 
 const condiciones = (filtros: Partial<FiltrosEmpleados>) =>
 	and(
+		enSedePropia(empleados.sede_id),
 		filtros.estado === 'todos'
 			? undefined
 			: filtros.estado === 'bajas'
@@ -126,7 +128,7 @@ export async function obtenerEmpleado(id: number, ejecutor: Ejecutor = db) {
 		.leftJoin(puestos, eq(puestos.id, empleados.puesto_id))
 		.leftJoin(jefes, eq(jefes.id, empleados.jefe_id))
 		.leftJoin(usuarios, eq(usuarios.empleado_id, empleados.id))
-		.where(eq(empleados.id, id))
+		.where(and(eq(empleados.id, id), enSedePropia(empleados.sede_id)))
 		.limit(1);
 	if (!empleado) error(404, 'Empleado no encontrado');
 	return empleado;
@@ -142,7 +144,7 @@ export const personasACargo = (id: number, ejecutor: Ejecutor = db) =>
 		})
 		.from(empleados)
 		.leftJoin(puestos, eq(puestos.id, empleados.puesto_id))
-		.where(and(eq(empleados.jefe_id, id), estaActivo))
+		.where(and(eq(empleados.jefe_id, id), estaActivo, enSedePropia(empleados.sede_id)))
 		.orderBy(asc(empleados.apellido), asc(empleados.nombre));
 
 export async function opcionesPersonal(ejecutor: Ejecutor = db) {
@@ -156,7 +158,7 @@ export async function opcionesPersonal(ejecutor: Ejecutor = db) {
 			await ejecutor
 				.selectDistinct({ valor: sql<string>`${columna}` })
 				.from(empleados)
-				.where(isNotNull(columna))
+				.where(and(isNotNull(columna), enSedePropia(empleados.sede_id)))
 				.orderBy(sql`1`)
 		).map((fila) => fila.valor);
 	return {
@@ -169,7 +171,7 @@ export async function opcionesPersonal(ejecutor: Ejecutor = db) {
 		jefes: await ejecutor
 			.select({ id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido })
 			.from(empleados)
-			.where(estaActivo)
+			.where(and(estaActivo, enSedePropia(empleados.sede_id)))
 			.orderBy(asc(empleados.apellido), asc(empleados.nombre))
 	};
 }
@@ -299,6 +301,7 @@ export async function guardarEmpleadoTx(tx: Tx, datos: DatosEmpleado, actor: Act
 	const { id, ...campos } = datos;
 	const valores = {
 		...campos,
+		sede_id: (await limiteDeSede(tx)) ?? datos.sede_id,
 		fecha_nacimiento: aFecha(datos.fecha_nacimiento),
 		fecha_ingreso: aFecha(datos.fecha_ingreso)
 	};

@@ -38,6 +38,7 @@ After completing the code, ask the user if they want a playground link. Only cal
 - `src/lib/server/`: plataforma (`db` con el esquema dividido por módulo en `db/schema/`, `auth`, `monitoreo`, `almacenamiento`, `integraciones`, `empresa`, `estados`).
 - `src/lib/utils/`: utilidades puras compartidas.
 - Multiempresa: toda tabla de negocio tiene `empresa_id` con default `empresa_actual()` y política RLS `aislamiento_empresa`. Las tablas nuevas usan `empresa()` y `aislamiento()` de `db/schema/base.ts`; los únicos de negocio se definen como `(empresa_id, campo)`.
+- Sedes: un usuario limitado ve solo lo de su sede. Las tablas que dependen de una sede suman `limiteSede()` (política `limite_sede`), y las consultas de empleados usan `enSedePropia()` de `db/sede.ts`. Un módulo nuevo que no se divide por sede va en `SIN_DIVISION_POR_SEDE`.
 - Importes en `numeric` (`importe`, `precioUnitario`, `porcentaje`, `cantidad` de `base.ts`) y fechas `timestamptz` (`fecha`).
 - Migraciones: `0000_base` reemplaza el historial anterior (su `when` coincide con la última migración ya aplicada en producción, por eso producción la saltea). Las siguientes se generan con `pnpm db:generate`.
 - Sin comentarios en el código.

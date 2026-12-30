@@ -3,8 +3,9 @@ import * as v from 'valibot';
 import { describe, expect, it, vi } from 'vitest';
 import { historialAuditoria } from '#lib/server/auditoria.ts';
 import type { Tx } from '#lib/server/db/index.ts';
+import { comoSede } from '#lib/server/db/prueba.ts';
 import { comoEmpresa, conDb } from '#lib/server/db/prueba-datos.ts';
-import { empleados, sesiones, usuarios } from '#lib/server/db/schema/index.ts';
+import { empleados, sedes, sesiones, usuarios } from '#lib/server/db/schema/index.ts';
 import { fechaDesdeInput, fechaInput } from '#lib/utils/fechas.ts';
 import { generarReporte } from '#lib/modulos/reportes/reportes.server.ts';
 import { eliminarEstructuraTx, guardarEstructuraTx, listarEstructura } from './estructura.server';
@@ -25,6 +26,13 @@ vi.mock('#lib/server/db/index.ts', async (importar) =>
 
 const ficha = (cambios: Partial<v.InferInput<typeof EmpleadoPersonalSchema>> = {}) =>
 	v.parse(EmpleadoPersonalSchema, { nombre: 'Luis', apellido: 'Sol', ...cambios });
+
+const enSede = (tx: Tx, nombre: string) =>
+	tx
+		.insert(sedes)
+		.values({ nombre })
+		.returning()
+		.then(([sede]) => sede);
 
 const actorDe = ({ usuario }: { usuario: { id: number } }) => ({
 	id: usuario.id,
@@ -345,5 +353,24 @@ describe('listado y reporte', () => {
 			]);
 			const puntos = reporte.series[0].puntos.filter((punto) => punto.valor);
 			expect(puntos.map((punto) => punto.clave)).toEqual(['2026-03-31']);
+		}));
+});
+
+describe('personal por sede', () => {
+	it('quien está limitado da de alta en su sede y no toca empleados de otra', () =>
+		conDb(async ({ tx, empresa }) => {
+			const venado = await enSede(tx, 'Venado');
+			const cordoba = await enSede(tx, 'Córdoba');
+			const ajeno = await guardarEmpleadoTx(tx, ficha({ sede_id: venado.id }), actorDe(empresa));
+			await comoSede(tx, cordoba.id, async () => {
+				const id = await guardarEmpleadoTx(tx, ficha(), actorDe(empresa));
+				expect(await obtenerEmpleado(id)).toMatchObject({ sede: 'Córdoba' });
+				await expect(
+					guardarEmpleadoTx(tx, ficha({ id: ajeno }), actorDe(empresa))
+				).rejects.toMatchObject({ status: 404 });
+				await expect(
+					darDeBajaTx(tx, baja(ajeno, '2026-05-01'), actorDe(empresa))
+				).rejects.toMatchObject({ status: 404 });
+			});
 		}));
 });

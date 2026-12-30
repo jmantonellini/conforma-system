@@ -3,6 +3,7 @@ import { error } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
+import { limiteDeSede } from '#lib/server/db/sede.ts';
 import { hayStockSuficiente } from '#lib/modulos/insumos/inventario.ts';
 import {
 	depositos,
@@ -48,6 +49,15 @@ export async function depositoPredeterminadoTx(tx: Tx) {
 	};
 	const existente = await buscar();
 	if (existente) return existente;
+	if ((await limiteDeSede(tx)) !== null) {
+		const propios = await tx
+			.select({ id: depositos.id })
+			.from(depositos)
+			.where(eq(depositos.activo, true))
+			.limit(2);
+		if (propios.length === 1) return propios[0].id;
+		error(400, propios.length ? 'Elegí el depósito' : 'Tu sede no tiene un depósito activo');
+	}
 	await tx
 		.insert(depositos)
 		.values({ codigo: 'CENTRAL', nombre: 'Depósito central', predeterminado: true })

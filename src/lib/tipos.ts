@@ -12,6 +12,7 @@ export enum Modulos {
 	TAREAS = 'tareas',
 	REPORTES = 'reportes',
 	FINANZAS = 'finanzas',
+	FACTURAS = 'facturas',
 	COMPRAS = 'compras',
 	ENTREGAS = 'entregas',
 	PERSONAL = 'personal'

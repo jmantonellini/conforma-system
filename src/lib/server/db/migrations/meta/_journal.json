@@ -435,6 +435,13 @@
       "when": 1798661539422,
       "tag": "0061_sedes",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798663017706,
+      "tag": "0062_limite_por_sede",
+      "breakpoints": true
     }
   ]
 }

@@ -86,7 +86,7 @@
 				<Icono nombre="candado" /> Conexión con ARCA
 			</a>
 		</Can>
-		<Can modulo="finanzas" accion="create">
+		<Can modulo="facturas" accion="create">
 			<a class="btn btn-primary btn-sm" href={resolve('finanzas/facturas/nueva')}>
 				<Icono nombre="mas_simple" /> Nueva factura
 			</a>

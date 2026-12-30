@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { and, asc, count, desc, eq, inArray, ne, or } from 'drizzle-orm';
 import type { Tx } from '#lib/server/db/index.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
+import { limiteDeSede } from '#lib/server/db/sede.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import {
 	depositos,
@@ -19,7 +20,7 @@ import {
 } from './inventario.server';
 
 export async function listarDepositosTx(tx: Tx) {
-	await depositoPredeterminadoTx(tx);
+	if ((await limiteDeSede(tx)) === null) await depositoPredeterminadoTx(tx);
 	return tx
 		.select({
 			id: depositos.id,
@@ -36,8 +37,8 @@ export async function listarDepositosTx(tx: Tx) {
 		.orderBy(desc(depositos.predeterminado), desc(depositos.activo), asc(depositos.nombre));
 }
 
-export const depositosActivos = (ejecutor: Ejecutor) =>
-	ejecutor
+export async function depositosActivos(ejecutor: Ejecutor) {
+	const activos = await ejecutor
 		.select({
 			id: depositos.id,
 			nombre: depositos.nombre,
@@ -46,6 +47,8 @@ export const depositosActivos = (ejecutor: Ejecutor) =>
 		.from(depositos)
 		.where(eq(depositos.activo, true))
 		.orderBy(desc(depositos.predeterminado), asc(depositos.nombre));
+	return activos.length === 1 ? [{ ...activos[0], predeterminado: true }] : activos;
+}
 
 export const stockPorDeposito = (ejecutor: Ejecutor, insumoId: number) =>
 	ejecutor

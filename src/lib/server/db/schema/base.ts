@@ -82,3 +82,10 @@ export const aislamiento = () =>
 		using: sql`empresa_id = (select empresa_actual())`,
 		withCheck: sql`empresa_id = (select empresa_actual())`
 	});
+
+export const limiteSede = (condicion: string) =>
+	pgPolicy('limite_sede', {
+		as: 'restrictive',
+		for: 'all',
+		using: sql.raw(`(select sede_actual()) is null or ${condicion}`)
+	});

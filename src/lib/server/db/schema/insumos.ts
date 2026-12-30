@@ -20,7 +20,8 @@ import {
 	empresa,
 	fecha,
 	porcentaje,
-	precioUnitario
+	precioUnitario,
+	limiteSede
 } from './base';
 import { sedes } from './sedes';
 import { empleados, usuarios } from './acceso';
@@ -101,7 +102,8 @@ export const depositos = pgTable(
 			.on(t.empresa_id)
 			.where(sql`${t.predeterminado}`),
 		check('depositos_predeterminado_activo', sql`NOT ${t.predeterminado} OR ${t.activo}`),
-		aislamiento()
+		aislamiento(),
+		limiteSede('sede_id = (select sede_actual())')
 	]
 );
 
@@ -188,7 +190,8 @@ export const reglas_reposicion = pgTable(
 			'reglas_reposicion_limites',
 			sql`${t.minimo} > 0 AND ${t.maximo} >= ${t.minimo} AND ${t.multiplo} > 0`
 		),
-		aislamiento()
+		aislamiento(),
+		limiteSede('deposito_id in (select id from depositos)')
 	]
 );
 
@@ -322,7 +325,8 @@ export const movimientos_insumos = pgTable(
 		),
 		index('idx_movimientos_insumos_orden').on(t.orden_fabricacion_id),
 		index('idx_movimientos_insumos_entrega').on(t.orden_entrega_id),
-		aislamiento()
+		aislamiento(),
+		limiteSede('deposito_id in (select id from depositos)')
 	]
 );
 

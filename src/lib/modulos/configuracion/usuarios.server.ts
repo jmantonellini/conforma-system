@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { db, secuencial, type Tx } from '#lib/server/db/index.ts';
 import { comoSistema } from '#lib/server/db/contexto.ts';
+import { limiteDelUsuario } from '#lib/server/db/sede.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { exigirExistentes } from '#lib/server/db/referencias.ts';
 import { empleados, roles, sesiones, usuarios, sedes } from '#lib/server/db/schema/index.ts';
@@ -25,7 +26,8 @@ export function listarUsuariosTx(tx: Ejecutor) {
 			ultimo_acceso: usuarios.ultimo_acceso,
 			rol: { id: roles.id, nombre: roles.nombre },
 			empleado: { id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido },
-			sede: sedes.nombre
+			sede: sedes.nombre,
+			limite_sede: limiteDelUsuario
 		})
 		.from(usuarios)
 		.leftJoin(roles, eq(roles.id, usuarios.rol_id))

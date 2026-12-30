@@ -19,7 +19,8 @@ import {
 	fecha,
 	importe,
 	precioUnitario,
-	tipoCambio
+	tipoCambio,
+	limiteSede
 } from './base';
 import {
 	ALICUOTAS,
@@ -92,7 +93,8 @@ export const facturas = pgTable(
 			'facturas_autorizada_con_cae',
 			sql`${t.estado} <> 'autorizada' OR (${t.cae} IS NOT NULL AND ${t.numero} IS NOT NULL)`
 		),
-		aislamiento()
+		aislamiento(),
+		limiteSede('punto_venta in (select punto_venta from sedes)')
 	]
 );
 
@@ -117,7 +119,8 @@ export const factura_lineas = pgTable(
 	(t) => [
 		index('idx_factura_lineas_factura').on(t.factura_id),
 		check('factura_lineas_cantidad_positiva', sql`${t.cantidad} > 0`),
-		aislamiento()
+		aislamiento(),
+		limiteSede('factura_id in (select id from facturas)')
 	]
 );
 

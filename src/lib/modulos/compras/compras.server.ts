@@ -261,16 +261,6 @@ export async function obtenerOrdenCompra(id: number) {
 	};
 }
 
-export async function siguienteNumeroTx(tx: Tx) {
-	await tx.execute(sql`lock table ${ordenes_compra} in share row exclusive mode`);
-	const [{ siguiente }] = await tx
-		.select({
-			siguiente: sql<number>`coalesce(max(${ordenes_compra.numero}), 0) + 1`.mapWith(Number)
-		})
-		.from(ordenes_compra);
-	return siguiente;
-}
-
 export async function actualizarEstadoPorRecepcionTx(tx: Tx, ordenId: number) {
 	const lineas = await tx
 		.select({

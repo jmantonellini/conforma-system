@@ -25,6 +25,7 @@
 		type UsuarioListado
 	} from '#lib/modulos/configuracion/usuarios.remote.ts';
 
+	const conSedes = $derived(!!page.data.user?.con_sedes);
 	const usuarios = $derived(await getUsuarios());
 	const roles = $derived(await getRoles());
 	const libres = $derived(await getEmpleadosSinUsuario());
@@ -69,7 +70,15 @@
 			apellido={usuario.empleado?.apellido}
 			vacio="Sin vincular"
 		/>
-		{#if usuario.sede}<p class="secundario">{usuario.sede}</p>{/if}
+		{#if conSedes}
+			{#if usuario.limite_sede === null}
+				<p class="secundario">Ve todas las sedes</p>
+			{:else if usuario.sede}
+				<p class="secundario">{usuario.sede}</p>
+			{:else}
+				<p class="text-xs text-warning">Sin sede: no ve datos</p>
+			{/if}
+		{/if}
 	</td>
 	<td>
 		{#if usuario.rol?.nombre}

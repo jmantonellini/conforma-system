@@ -10,7 +10,7 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import { empleados } from './acceso';
-import { aislamiento, creado, empresa } from './base';
+import { aislamiento, creado, empresa, limiteSede } from './base';
 import { cotizaciones } from './cotizaciones';
 import { ordenes_entrega } from './entregas';
 import { ordenes_fabricacion, unidades_fabricacion } from './fabricacion';
@@ -73,6 +73,9 @@ export const adjuntos = pgTable(
 			'adjuntos_un_solo_propietario',
 			sql`num_nonnulls(cotizacion_id, pedido_id, orden_fabricacion_id, producto_id, unidad_fabricacion_id, orden_entrega_id, empleado_id) = 1`
 		),
-		aislamiento()
+		aislamiento(),
+		limiteSede(
+			'((orden_entrega_id is null or orden_entrega_id in (select id from ordenes_entrega)) and (empleado_id is null or empleado_id in (select id from empleados where sede_id = (select sede_actual()))))'
+		)
 	]
 );

@@ -1,14 +1,15 @@
 import { query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { empleados, usuarios } from '#lib/server/db/schema/index.ts';
-import { asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
+import { enSedePropia } from '#lib/server/db/sede.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 
 export const getEmpleadosOpciones = query(async () => {
 	return db
 		.select({ id: empleados.id, nombre: empleados.nombre, apellido: empleados.apellido })
 		.from(empleados)
-		.where(eq(empleados.activo, true))
+		.where(and(eq(empleados.activo, true), enSedePropia(empleados.sede_id)))
 		.orderBy(asc(empleados.nombre));
 });
 

@@ -14,8 +14,13 @@ import {
 	usuarios
 } from '#lib/server/db/schema/index.ts';
 import { and, eq, gt, or, sql } from 'drizzle-orm';
+import { haySedes, limiteDelUsuario } from '#lib/server/db/sede.ts';
 import { ROLES } from '#lib/utils/permissions.ts';
-import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
+import {
+	moduloHabilitado,
+	permisoReal,
+	reservadoATodasLasSedes
+} from '#lib/modulos/configuracion/modulos.ts';
 import {
 	accesoSuscripcion,
 	type EstadoSuscripcion,
@@ -25,6 +30,7 @@ import {
 type UsuarioConRol = {
 	rol?: { id?: number | null; nombre?: string | null } | null;
 	modulos?: readonly string[] | null;
+	limite_sede?: number | null;
 };
 
 const sesionesPorRequest = new WeakMap<
@@ -63,6 +69,8 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 			},
 			empleado_id: usuarios.empleado_id,
 			empleado: { nombre: empleados.nombre, apellido: empleados.apellido },
+			con_sedes: haySedes,
+			limite_sede: limiteDelUsuario,
 			rol: { id: roles.id, nombre: roles.nombre, descripcion: roles.descripcion }
 		})
 		.from(sesiones)
@@ -80,7 +88,13 @@ async function buscarUsuarioDeSesion(sessionId: string) {
 		)
 		.limit(1);
 
-	return user ?? null;
+	if (!user) return null;
+	return {
+		...user,
+		modulos: user.modulos.filter(
+			(modulo) => modulo === 'finanzas' || !reservadoATodasLasSedes(user, modulo)
+		)
+	};
 }
 
 export function accesoDe(user: {
@@ -102,7 +116,9 @@ export function accesoDe(user: {
 export type UsuarioSesion = NonNullable<Awaited<ReturnType<typeof usuarioDeSesion>>>;
 
 export async function tienePermiso(user: UsuarioConRol, modulo: string, accion = 'view') {
-	if (!moduloHabilitado(user.modulos, modulo)) return false;
+	if (reservadoATodasLasSedes(user, modulo)) return false;
+	const real = permisoReal(modulo);
+	if (!moduloHabilitado(user.modulos, real)) return false;
 	if (user.rol?.nombre === ROLES.ADMIN) return true;
 	if (!user.rol?.id) return false;
 
@@ -113,7 +129,7 @@ export async function tienePermiso(user: UsuarioConRol, modulo: string, accion =
 		.where(
 			and(
 				eq(roles_permisos.rol_id, user.rol.id),
-				eq(permisos.modulo, modulo),
+				eq(permisos.modulo, real),
 				eq(permisos.accion, accion)
 			)
 		)

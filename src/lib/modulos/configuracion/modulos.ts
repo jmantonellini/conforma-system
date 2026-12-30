@@ -50,3 +50,20 @@ export function moduloHabilitado(
 	if (!contratados || !esContratable(modulo)) return true;
 	return modulosActivos(contratados).has(modulo);
 }
+
+const SIN_DIVISION_POR_SEDE = new Set([
+	'cotizaciones',
+	'pedidos',
+	'fabricacion',
+	'envios',
+	'stock',
+	'finanzas',
+	'configuracion'
+]);
+
+export const reservadoATodasLasSedes = (
+	{ limite_sede }: { limite_sede?: number | null },
+	modulo: string
+) => limite_sede !== null && limite_sede !== undefined && SIN_DIVISION_POR_SEDE.has(modulo);
+
+export const permisoReal = (modulo: string) => (modulo === 'facturas' ? 'finanzas' : modulo);

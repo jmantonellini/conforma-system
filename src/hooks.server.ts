@@ -113,7 +113,7 @@ const aislarEmpresa: Handle = async ({ event, resolve }) => {
 	const usuario = await usuarioDeSesion().catch(() => null);
 	if (!usuario) return comoAnonimo(() => resolve(event));
 	Sentry.setTag('empresa', String(usuario.empresa_id));
-	return conEmpresa(usuario.empresa_id, () => resolve(event));
+	return conEmpresa(usuario.empresa_id, () => resolve(event), usuario.limite_sede);
 };
 
 const REMOTAS_SIN_SUSCRIPCION = new Set([

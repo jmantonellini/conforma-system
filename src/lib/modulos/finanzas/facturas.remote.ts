@@ -134,7 +134,7 @@ async function facturadoDelPedido(pedidoId: number) {
 }
 
 export const getConfigFacturacion = query(async () => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const [empresa, conexion] = await Promise.all([obtenerEmpresa(), conexionArca()]);
 	const puntos = await puntosDeVenta(db, empresa?.punto_venta_fe);
 	return {
@@ -185,12 +185,12 @@ const FacturasSchema = v.object({
 });
 
 export const getFacturas = query(FacturasSchema, async (filtros) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	return listarFacturas(filtros);
 });
 
 export const getFactura = query(v.number(), async (id) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const [factura] = await db
 		.select({
 			factura: facturas,
@@ -280,7 +280,7 @@ export const getFactura = query(v.number(), async (id) => {
 });
 
 export const getFacturasDePedido = query(v.number(), async (pedidoId) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const filas = await db
 		.select({
 			id: facturas.id,
@@ -306,7 +306,7 @@ const BorradorSchema = v.object({
 });
 
 export const getBorradorFactura = query(BorradorSchema, async (origen) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 
 	if (origen.copiar_id || origen.asociada_id) {
 		const id = (origen.copiar_id ?? origen.asociada_id)!;
@@ -437,7 +437,7 @@ export const getBorradorFactura = query(BorradorSchema, async (origen) => {
 });
 
 export const getClienteFiscal = query(v.number(), async (contactoId) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	return clienteFiscal(contactoId);
 });
 
@@ -447,7 +447,7 @@ export const getPuntoVentaSugerido = query(
 		factura_id: v.optional(v.number())
 	}),
 	async (origen) => {
-		const user = await requirePermission('finanzas', 'view');
+		const user = await requirePermission('facturas', 'view');
 		const empresa = await obtenerEmpresa();
 		return sugerirPuntoVenta(db, await puntosDeVenta(db, empresa?.punto_venta_fe), {
 			...origen,
@@ -502,7 +502,7 @@ const EmitirSchema = v.object({
 });
 
 export const emitirFactura = command(EmitirSchema, async (data) => {
-	const user = await requirePermission('finanzas', 'create');
+	const user = await requirePermission('facturas', 'create');
 	await exigirFacturacionPropia();
 	const empresa = await obtenerEmpresa();
 	const puntoVenta = elegirPuntoVenta(
@@ -610,7 +610,7 @@ export const emitirFactura = command(EmitirSchema, async (data) => {
 });
 
 export const reintentarFactura = command(v.number(), async (id) => {
-	const user = await requirePermission('finanzas', 'create');
+	const user = await requirePermission('facturas', 'create');
 	const [factura] = await db
 		.select({ pedido_id: facturas.pedido_id, asociada: facturas.factura_asociada_id })
 		.from(facturas)
@@ -622,7 +622,7 @@ export const reintentarFactura = command(v.number(), async (id) => {
 });
 
 export const eliminarFactura = command(v.number(), async (id) => {
-	const user = await requirePermission('finanzas', 'delete');
+	const user = await requirePermission('facturas', 'delete');
 	const { descartada, numero, pedido_id, factura_asociada_id } = await eliminarSinCae(id, user.id);
 	await refrescar(descartada ? null : id, pedido_id, factura_asociada_id);
 	return { descartada, numero };
@@ -663,7 +663,7 @@ async function refrescar(id: number | null, pedidoId: number | null, asociadaId?
 }
 
 export const getFacturasCliente = query(v.number(), async (contactoId) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const filas = await db
 		.select({
 			id: facturas.id,

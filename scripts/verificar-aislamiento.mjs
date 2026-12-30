@@ -11,14 +11,17 @@ const fallar = (mensaje) => fallas.push(mensaje);
 const contar = async (tabla) =>
 	Number((await cliente.query(`SELECT count(*) AS n FROM "${tabla}"`)).rows[0].n);
 
-async function comoEmpresa(empresa, fn) {
+async function comoEmpresa(empresa, fn, sede = '') {
 	await cliente.query(`SET LOCAL ROLE ${ROL}`);
 	await cliente.query(`SELECT set_config('app.empresa_id', $1, true)`, [String(empresa ?? '')]);
+	await cliente.query(`SELECT set_config('app.sede_id', $1, true)`, [String(sede)]);
 	try {
 		return await fn();
 	} finally {
 		await cliente.query('RESET ROLE');
-		await cliente.query(`SELECT set_config('app.empresa_id', '', true)`);
+		await cliente.query(
+			`SELECT set_config('app.empresa_id', '', true), set_config('app.sede_id', '', true)`
+		);
 	}
 }
 
@@ -109,6 +112,24 @@ try {
 				fallar(`${tabla}: la empresa A ve ${visibles} filas de ${esperadoA[tabla]}`);
 		}
 	});
+
+	const { rows: porSede } = await cliente.query(
+		`SELECT tablename AS tabla, permissive FROM pg_policies WHERE policyname = 'limite_sede'`
+	);
+	if (!porSede.length) fallar('ninguna tabla limita por sede');
+	for (const { tabla, permissive } of porSede) {
+		if (permissive !== 'RESTRICTIVE') fallar(`${tabla}: la política limite_sede no restringe`);
+	}
+	await comoEmpresa(
+		empresaA,
+		async () => {
+			for (const { tabla } of porSede.filter(({ tabla }) => tabla !== 'adjuntos')) {
+				const visibles = await contar(tabla);
+				if (visibles) fallar(`${tabla}: un usuario sin sede ve ${visibles} filas`);
+			}
+		},
+		0
+	);
 
 	await comoEmpresa(null, async () => {
 		for (const { tabla } of tablas) {

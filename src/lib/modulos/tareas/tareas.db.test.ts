@@ -1,11 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { conBaseDePrueba, type EmpresaDePrueba } from '#lib/server/db/prueba.ts';
+import { comoSede, conBaseDePrueba, type EmpresaDePrueba } from '#lib/server/db/prueba.ts';
 import { comoEmpresa } from '#lib/server/db/prueba-datos.ts';
 import type { Tx } from '#lib/server/db/index.ts';
 import {
 	empleados,
 	notificaciones,
+	sedes,
 	tareas,
 	tareasComentarios,
 	usuarios
@@ -151,5 +152,40 @@ describe('tareas', () => {
 			]) {
 				await expect(intento()).rejects.toMatchObject({ status: 404 });
 			}
+		}));
+});
+
+describe('tareas por sede', () => {
+	it('muestra las creadas por gente de la sede o asignadas a ella, y las propias', () =>
+		conBaseDePrueba(async ({ tx, empresa }) => {
+			const duenio = autor(empresa);
+			const [venado, cordoba] = [await crearPersona(tx), await crearPersona(tx)];
+			const nuevas = await tx
+				.insert(sedes)
+				.values([{ nombre: 'Venado' }, { nombre: 'Córdoba' }])
+				.returning();
+			for (const [i, persona] of [venado, cordoba].entries()) {
+				await tx
+					.update(empleados)
+					.set({ sede_id: nuevas[i].id })
+					.where(eq(empleados.id, persona.empleado_id!));
+			}
+			const deVenado = await guardarTareaTx(tx, venado, datos());
+			const deCordoba = await guardarTareaTx(tx, cordoba, datos());
+			const paraVenado = await guardarTareaTx(
+				tx,
+				duenio,
+				datos({ asignado_a: venado.empleado_id! })
+			);
+			const suelta = await guardarTareaTx(tx, duenio, datos());
+			const ids = async (persona: typeof venado) =>
+				(await listarTareasTx(tx, persona, false)).map((t) => t.id).sort((a, b) => a - b);
+
+			await comoSede(tx, nuevas[0].id, async () => {
+				expect(await ids(venado)).toEqual([deVenado, paraVenado]);
+				await expect(eliminarTareaTx(tx, venado, deCordoba)).rejects.toMatchObject({ status: 404 });
+			});
+			expect(await comoSede(tx, 0, () => ids(cordoba))).toEqual([deCordoba]);
+			expect(await ids(duenio)).toEqual([deVenado, deCordoba, paraVenado, suelta]);
 		}));
 });

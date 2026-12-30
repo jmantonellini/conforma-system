@@ -59,6 +59,15 @@ export async function crearEmpresaDePrueba(tx: Tx) {
 	return { id, empleado, usuario, deposito, cliente };
 }
 
+export async function comoSede<T>(tx: Tx, sedeId: number, probar: () => Promise<T>) {
+	const fijar = (valor: string) =>
+		tx.execute(sql`select set_config('app.sede_id', ${valor}, true)`);
+	await fijar(String(sedeId));
+	const resultado = await probar();
+	await fijar('');
+	return resultado;
+}
+
 export type EmpresaDePrueba = Awaited<ReturnType<typeof crearEmpresaDePrueba>>;
 
 export async function crearInsumoDePrueba(

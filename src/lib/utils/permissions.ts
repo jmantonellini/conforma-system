@@ -1,7 +1,15 @@
-import { moduloHabilitado } from '#lib/modulos/configuracion/modulos.ts';
+import {
+	moduloHabilitado,
+	permisoReal,
+	reservadoATodasLasSedes
+} from '#lib/modulos/configuracion/modulos.ts';
 
 type Permiso = { modulo: string | null; accion: string | null };
-type Usuario = { rol?: { nombre?: string } | null; modulos?: readonly string[] | null } | null;
+type Usuario = {
+	rol?: { nombre?: string } | null;
+	modulos?: readonly string[] | null;
+	limite_sede?: number | null;
+} | null;
 
 export const ROLES = {
 	ADMIN: 'admin'
@@ -17,9 +25,11 @@ export function can(
 	modulo: string,
 	accion: string = 'view'
 ): boolean {
-	if (!user || !moduloHabilitado(user.modulos, modulo)) return false;
+	const real = permisoReal(modulo);
+	if (!user || !moduloHabilitado(user.modulos, real)) return false;
+	if (reservadoATodasLasSedes(user, modulo)) return false;
 	if (esRol(user, ROLES.ADMIN)) return true;
-	return permisos.some((p) => p.modulo === modulo && p.accion === accion);
+	return permisos.some((p) => p.modulo === real && p.accion === accion);
 }
 
 export function tieneImportes(user: Usuario, permisos: Permiso[], modulo: string) {

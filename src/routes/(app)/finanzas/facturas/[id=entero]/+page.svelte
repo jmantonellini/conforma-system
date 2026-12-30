@@ -109,18 +109,20 @@
 		{/snippet}
 		{#snippet menu()}
 			{#if factura.estado !== 'autorizada'}
-				<Can modulo="finanzas" accion="create">
+				<Can modulo="facturas" accion="create">
 					<li>
 						<a href={resolve(`finanzas/facturas/nueva?copiar=${factura.id}`)}>
 							Corregir y emitir de nuevo
 						</a>
 					</li>
 				</Can>
-				<Can modulo="finanzas" accion="delete">
+				<Can modulo="facturas" accion="delete">
 					<li><button class="text-error" onclick={eliminar}>Descartar</button></li>
 				</Can>
 			{:else}
-				<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+				<Can modulo="finanzas">
+					<li><button onclick={() => asiento?.abrir()}>Ver asiento</button></li>
+				</Can>
 				{#if factura.clase === 'factura'}
 					<Can modulo="finanzas" accion="edit">
 						{#if !factura.pedido_id}
@@ -129,7 +131,7 @@
 							<li><button onclick={desvincular}>Desvincular del pedido</button></li>
 						{/if}
 					</Can>
-					<Can modulo="finanzas" accion="create">
+					<Can modulo="facturas" accion="create">
 						<li>
 							<a href={resolve(`finanzas/facturas/nueva?asociada=${factura.id}&clase=debito`)}>
 								Nota de débito
@@ -153,7 +155,7 @@
 		{/snippet}
 		{#snippet acciones()}
 			{#if factura.estado !== 'autorizada'}
-				<Can modulo="finanzas" accion="create">
+				<Can modulo="facturas" accion="create">
 					<button class="btn btn-primary btn-sm" disabled={reintento.activo} onclick={reintentar}>
 						{#if reintento.activo}
 							<span class="loading loading-sm loading-spinner"></span>

@@ -17,7 +17,7 @@ import { convertirPrecio } from '#lib/modulos/insumos/presentaciones.ts';
 import { esProveedorHabitual } from '#lib/modulos/insumos/proveedores.server.ts';
 import { bultosPara, redondearCantidad } from '#lib/modulos/insumos/reposicion.ts';
 import { redondearPrecio } from '#lib/utils/precios.ts';
-import { siguienteNumeroTx } from './compras.server';
+import { siguienteCorrelativo } from '#lib/server/db/numeracion.ts';
 import { formatearOrdenCompra } from './tipos';
 
 export async function crearOrdenesReposicionTx(
@@ -118,7 +118,7 @@ export async function crearOrdenesReposicionTx(
 				precio_unitario: redondearCantidad(precioBase * factor)
 			};
 		});
-		const numero = await siguienteNumeroTx(tx);
+		const numero = await siguienteCorrelativo(tx, 'ordenes_compra');
 		const [orden] = await tx
 			.insert(ordenes_compra)
 			.values({

@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { depositos, empleados, facturas, lugares, sedes } from '#lib/server/db/schema/index.ts';
+import { limiteDeSede } from '#lib/server/db/sede.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 
 export type PuntoVenta = { numero: number; sede_id: number | null; sede: string | null };
@@ -14,7 +15,7 @@ export async function puntosDeVenta(
 		.from(sedes)
 		.where(and(eq(sedes.activo, true), isNotNull(sedes.punto_venta)))
 		.orderBy(asc(sql`lower(${sedes.nombre})`));
-	if (conSede.length) return conSede;
+	if (conSede.length || (await limiteDeSede(ejecutor)) !== null) return conSede;
 	return puntoDeLaEmpresa ? [{ numero: puntoDeLaEmpresa, sede_id: null, sede: null }] : [];
 }
 

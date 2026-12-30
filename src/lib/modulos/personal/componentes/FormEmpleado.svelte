@@ -51,7 +51,7 @@
 			.map(({ id, nombre, activo }) => ({ id, nombre: activo ? nombre : `${nombre} (inactivo)` }));
 	const responsables = $derived([
 		...(inicial?.jefe_id && !opciones.jefes.some(({ id }) => id === inicial.jefe_id)
-			? [{ value: String(inicial.jefe_id), label: `${inicial.jefe} (de baja)` }]
+			? [{ value: String(inicial.jefe_id), label: inicial.jefe ?? '' }]
 			: []),
 		...opciones.jefes
 			.filter(({ id }) => id !== inicial?.id)

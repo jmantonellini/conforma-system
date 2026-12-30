@@ -21,7 +21,8 @@ import {
 	empresa,
 	fecha,
 	importe,
-	precioUnitario
+	precioUnitario,
+	limiteSede
 } from './base';
 import { contactos } from './contactos';
 import { depositos, insumo_presentaciones, insumos } from './insumos';
@@ -55,7 +56,8 @@ export const lugares = pgTable(
 		index('idx_lugares_deposito').on(t.deposito_id),
 		check('lugares_coordenadas', sql`num_nonnulls(${t.latitud}, ${t.longitud}) in (0, 2)`),
 		check('lugares_tope_mensual', sql`${t.tope_mensual} > 0`),
-		aislamiento()
+		aislamiento(),
+		limiteSede('deposito_id in (select id from depositos)')
 	]
 );
 
@@ -74,7 +76,8 @@ export const lugar_responsables = pgTable(
 	(t) => [
 		uniqueIndex('idx_lugar_responsables').on(t.lugar_id, t.usuario_id),
 		index('idx_lugar_responsables_usuario').on(t.usuario_id),
-		aislamiento()
+		aislamiento(),
+		limiteSede('lugar_id in (select id from lugares)')
 	]
 );
 
@@ -118,7 +121,8 @@ export const ordenes_entrega = pgTable(
 			'ordenes_entrega_entregada',
 			sql`${t.estado} <> 'entregada' OR (${t.entregada_at} IS NOT NULL AND ${t.recibio} IS NOT NULL)`
 		),
-		aislamiento()
+		aislamiento(),
+		limiteSede('deposito_id in (select id from depositos)')
 	]
 );
 
@@ -156,6 +160,7 @@ export const orden_entrega_lineas = pgTable(
 			'orden_entrega_lineas_cantidades',
 			sql`${t.factor} > 0 AND ${t.cantidad} > 0 AND ${t.cantidad_preparada} >= 0 AND ${t.cantidad_entregada} >= 0 AND ${t.cantidad_entregada} <= ${t.cantidad_preparada}`
 		),
-		aislamiento()
+		aislamiento(),
+		limiteSede('orden_entrega_id in (select id from ordenes_entrega)')
 	]
 );

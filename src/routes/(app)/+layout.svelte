@@ -48,6 +48,7 @@
 			: [];
 	};
 
+	const sinSede = $derived(data.user?.limite_sede === 0);
 	const aviso = $derived.by(() => {
 		const acceso = data.acceso;
 		if (acceso.tipo === 'gracia') {
@@ -153,7 +154,9 @@
 						]
 					}
 				]
-			: []),
+			: puede(Modulos.FACTURAS)
+				? [{ href: Paths.FINANZAS_FACTURAS, label: 'Facturas', icon: Finanzas }]
+				: []),
 		...area(
 			'Reportes',
 			Document,
@@ -209,6 +212,14 @@
 		<Header usuario={data.user} permisos={data.permisos} empresa={data.empresa} />
 	</div>
 	<SideBar {tabs}>
+		{#if sinSede}
+			<div role="alert" class="m-3 mb-0 alert rounded-box alert-soft alert-warning print:hidden">
+				<span>
+					Tu usuario no tiene una sede asignada, por eso no ves datos. Pedile a un administrador que
+					la cargue en tu ficha de empleado.
+				</span>
+			</div>
+		{/if}
 		{#if aviso && page.url.pathname !== Paths.SUSCRIPCION}
 			<div role="alert" class="alert alert-soft {aviso.clase} m-3 mb-0 rounded-box print:hidden">
 				<span>{aviso.texto}</span>

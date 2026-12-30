@@ -227,7 +227,13 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 - **Invoicing:** when active sedes have a punto de venta, the invoice is issued with the one of the chosen sede and prints its address. The form suggests it from the original invoice (credit notes and copies), then from the depósitos that supply the client's lugares, then from the user's sede. If nothing decides it, it has to be chosen.
 - Invoices keep only `punto_venta`, which identifies the sede. Facturas can be filtered by sede.
 - Without sedes everything works as before, with `empresas.punto_venta_fe`.
-- The sede organizes, it doesn't restrict: everyone still sees what their role allows, in every sede. Limiting users to their sede is pending a decision.
+- **Visibility:** each user sees only their sede. Admins and roles with the `sedes.view` permission ("Todas las sedes") see all of them. Without active sedes nobody is limited. A user without a sede, in a company that has them, sees no sede data and gets a warning.
+- It is enforced in the database: the request sets `app.sede_id` and the restrictive policy `limite_sede` filters depósitos, stock movements, reposición, lugares, órdenes de entrega, órdenes de compra, invoices, attachments and the sedes themselves. Numbering uses `ultimo_numero`, which counts the whole company.
+- Employees and tareas are filtered in their queries (`enSedePropia`), because names still have to show in records shared between sedes. A task belongs to the sede of its creator or assignee.
+- What has no sede is reserved for those who see all: the rest of Finanzas, Configuración, and cotizaciones, pedidos, fabricación, envíos and product stock. Users with a sede and the Finanzas permission get only Facturas.
+- Clients, suppliers, insumos and prices are shared by the whole company.
+- A delivery uses a depósito of the lugar's sede. Moving insumos between sedes is a transfer, done by someone who sees both.
+- Later: a sede selector (one or all) for those who see everything, and reports by sede.
 - Left for Cleangroup: create both sedes (Venado Tuerto 5, Córdoba 6) and assign depósitos and employees.
 
 **Proposed, to confirm with Cleangroup:** a usual order per site, a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.

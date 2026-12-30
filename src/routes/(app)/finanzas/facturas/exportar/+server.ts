@@ -14,7 +14,7 @@ import type { RequestHandler } from './$types';
 type Fila = Awaited<ReturnType<typeof listarFacturas>>['data'][number];
 
 export const GET: RequestHandler = async ({ url }) => {
-	await requirePermission('finanzas', 'view');
+	await requirePermission('facturas', 'view');
 	const params = url.searchParams;
 	const { data } = await listarFacturas({
 		busqueda: params.get('search') ?? '',

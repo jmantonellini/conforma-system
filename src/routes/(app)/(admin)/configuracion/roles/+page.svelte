@@ -26,8 +26,10 @@
 		type RolListado
 	} from '#lib/modulos/configuracion/roles.remote.ts';
 
-	const catalogo = CATALOGO_PERMISOS.filter(({ modulo }) =>
-		moduloHabilitado(page.data.user?.modulos, modulo)
+	const catalogo = CATALOGO_PERMISOS.filter(
+		({ modulo }) =>
+			moduloHabilitado(page.data.user?.modulos, modulo) &&
+			(modulo !== 'sedes' || page.data.user?.con_sedes)
 	);
 	const puedeEditar = can(page.data.user, page.data.permisos, 'configuracion', 'edit');
 	const roles = $derived(await getRoles());

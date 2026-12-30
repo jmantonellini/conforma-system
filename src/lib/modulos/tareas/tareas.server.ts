@@ -12,9 +12,19 @@ import type { TareaSchema } from './tareas.schema';
 
 type Actor = Pick<UsuarioSesion, 'id' | 'username' | 'empleado_id' | 'empleado'>;
 
+const deLaSede = sql`(
+	(select sede_actual()) is null
+	or ${tareas.asignado_a} in (select e.id from empleados e where e.sede_id = (select sede_actual()))
+	or ${tareas.creada_por} in (
+		select u.id from usuarios u
+		join empleados e on e.id = u.empleado_id
+		where e.sede_id = (select sede_actual())
+	)
+)`;
+
 const visiblePara = (usuario: Actor) =>
 	or(
-		eq(tareas.privada, false),
+		and(eq(tareas.privada, false), deLaSede),
 		eq(tareas.creada_por, usuario.id),
 		usuario.empleado_id ? eq(tareas.asignado_a, usuario.empleado_id) : undefined
 	);

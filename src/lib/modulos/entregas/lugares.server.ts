@@ -21,6 +21,7 @@ import {
 	ordenes_entrega,
 	usuarios
 } from '#lib/server/db/schema/index.ts';
+import { enSedePropia } from '#lib/server/db/sede.ts';
 import type { Ejecutor } from '#lib/server/estados.ts';
 import { ordenSegun } from '#lib/server/listados.ts';
 import { palabrasBusqueda } from '#lib/utils/busqueda.ts';
@@ -41,7 +42,7 @@ export const listarSupervisores = (ejecutor: Ejecutor = db) =>
 		.select({ id: usuarios.id, nombre: nombreUsuario })
 		.from(usuarios)
 		.leftJoin(empleados, eq(empleados.id, usuarios.empleado_id))
-		.where(eq(usuarios.activo, true))
+		.where(and(eq(usuarios.activo, true), enSedePropia(empleados.sede_id)))
 		.orderBy(asc(nombreUsuario));
 
 function condiciones(filtros: Partial<FiltrosLugares>, acceso: AccesoEntregas) {
@@ -167,6 +168,26 @@ async function verificarReferenciasTx(
 	if (validos.length !== datos.responsables.length) error(400, 'Elegí supervisores activos');
 }
 
+async function exigirMismaSedeTx(tx: Tx, lugarId: number, anterior: number, nuevo: number) {
+	const encontrados = await tx
+		.select({ id: depositos.id, sede_id: depositos.sede_id })
+		.from(depositos)
+		.where(inArray(depositos.id, [anterior, nuevo]));
+	const sedeDe = (id: number) => encontrados.find((deposito) => deposito.id === id)?.sede_id;
+	if (sedeDe(anterior) === sedeDe(nuevo)) return;
+	const [usado] = await tx
+		.select({ id: ordenes_entrega.id })
+		.from(ordenes_entrega)
+		.where(eq(ordenes_entrega.lugar_id, lugarId))
+		.limit(1);
+	if (usado) {
+		error(
+			400,
+			'El lugar ya tiene entregas de su sede actual. Desactivalo y creá uno nuevo con el depósito de la otra sede'
+		);
+	}
+}
+
 export async function guardarLugarTx(tx: Tx, datos: DatosLugar) {
 	const { id, responsables, coordenadas, ...campos } = datos;
 	const [actual] = id
@@ -187,6 +208,9 @@ export async function guardarLugarTx(tx: Tx, datos: DatosLugar) {
 			).map((responsable) => responsable.id)
 		: [];
 	await verificarReferenciasTx(tx, datos, actual, previos);
+	if (id && actual.deposito_id !== datos.deposito_id) {
+		await exigirMismaSedeTx(tx, id, actual.deposito_id, datos.deposito_id);
+	}
 
 	const [repetido] = await tx
 		.select({ id: lugares.id })

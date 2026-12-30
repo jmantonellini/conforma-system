@@ -11,10 +11,12 @@ import {
 	ordenes_compra,
 	proveedores
 } from '#lib/server/db/schema/index.ts';
+import { depositoPredeterminadoTx } from '#lib/modulos/insumos/inventario.server.ts';
 import { convertirPrecio } from '#lib/modulos/insumos/presentaciones.ts';
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { redondearPrecio } from '#lib/utils/precios.ts';
-import { siguienteNumeroTx } from './compras.server';
+import { limiteDeSede } from '#lib/server/db/sede.ts';
+import { siguienteCorrelativo } from '#lib/server/db/numeracion.ts';
 import type { AccionOrdenCompra, DatosOrdenCompra } from './compras.schema';
 import { ESTADOS_EDITABLES } from './tipos';
 
@@ -118,6 +120,8 @@ export async function guardarOrdenCompraTx(
 	const total = redondearPrecio(lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0));
 	await exigirExistentes(tx, proveedores, data.proveedor_id, 'Proveedor no encontrado');
 	await exigirExistentes(tx, empleados, data.responsable_id, 'Responsable no encontrado');
+	const sinDeposito = !data.id && !data.deposito_id && (await limiteDeSede(tx)) !== null;
+	const deposito_id = sinDeposito ? await depositoPredeterminadoTx(tx) : data.deposito_id;
 	const cabecera = {
 		proveedor_id: data.proveedor_id,
 		fecha: fechaDesdeInput(data.fecha),
@@ -126,7 +130,7 @@ export async function guardarOrdenCompraTx(
 		responsable_id: data.responsable_id ?? null,
 		condiciones: data.condiciones || null,
 		lugar_entrega: data.lugar_entrega || null,
-		...(data.deposito_id ? { deposito_id: data.deposito_id } : {}),
+		...(deposito_id ? { deposito_id } : {}),
 		observaciones: data.observaciones || null,
 		total
 	};
@@ -136,7 +140,7 @@ export async function guardarOrdenCompraTx(
 		await tx.update(ordenes_compra).set(cabecera).where(eq(ordenes_compra.id, ordenId));
 		await tx.delete(orden_compra_lineas).where(eq(orden_compra_lineas.orden_compra_id, ordenId));
 	} else {
-		const numero = await siguienteNumeroTx(tx);
+		const numero = await siguienteCorrelativo(tx, 'ordenes_compra');
 		const [creada] = await tx
 			.insert(ordenes_compra)
 			.values({ ...cabecera, numero, creada_por: usuarioId })
