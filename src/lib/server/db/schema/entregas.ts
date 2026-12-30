@@ -13,7 +13,16 @@ import {
 } from 'drizzle-orm/pg-core';
 import { usuarios } from './acceso';
 import { ESTADOS_ENTREGA } from '#lib/modulos/entregas/tipos.ts';
-import { actualizado, aislamiento, cantidad, creado, empresa, fecha } from './base';
+import {
+	actualizado,
+	aislamiento,
+	cantidad,
+	creado,
+	empresa,
+	fecha,
+	importe,
+	precioUnitario
+} from './base';
 import { contactos } from './contactos';
 import { depositos, insumo_presentaciones, insumos } from './insumos';
 
@@ -35,6 +44,7 @@ export const lugares = pgTable(
 		latitud: doublePrecision('latitud'),
 		longitud: doublePrecision('longitud'),
 		observaciones: text('observaciones'),
+		tope_mensual: importe('tope_mensual'),
 		activo: boolean('activo').notNull().default(true),
 		created_at: creado(),
 		updated_at: actualizado()
@@ -44,6 +54,7 @@ export const lugares = pgTable(
 		index('idx_lugares_empresa').on(t.empresa_id),
 		index('idx_lugares_deposito').on(t.deposito_id),
 		check('lugares_coordenadas', sql`num_nonnulls(${t.latitud}, ${t.longitud}) in (0, 2)`),
+		check('lugares_tope_mensual', sql`${t.tope_mensual} > 0`),
 		aislamiento()
 	]
 );
@@ -133,7 +144,8 @@ export const orden_entrega_lineas = pgTable(
 		unidad: text('unidad').notNull(),
 		cantidad: cantidad('cantidad').notNull(),
 		cantidad_preparada: cantidad('cantidad_preparada'),
-		cantidad_entregada: cantidad('cantidad_entregada')
+		cantidad_entregada: cantidad('cantidad_entregada'),
+		costo_unitario: precioUnitario('costo_unitario')
 	},
 	(t) => [
 		index('idx_orden_entrega_lineas_orden').on(t.orden_entrega_id, t.posicion),

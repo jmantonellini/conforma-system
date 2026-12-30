@@ -6,7 +6,8 @@ export const SECCIONES_REPORTE = [
 	{ valor: 'rentabilidad', etiqueta: 'Rentabilidad', modulo: 'pedidos', importes: true },
 	{ valor: 'cotizaciones', etiqueta: 'Cotizaciones', modulo: 'cotizaciones' },
 	{ valor: 'produccion', etiqueta: 'Producción', modulo: 'fabricacion' },
-	{ valor: 'insumos', etiqueta: 'Consumo de insumos', modulo: 'insumos' }
+	{ valor: 'insumos', etiqueta: 'Consumo de insumos', modulo: 'insumos' },
+	{ valor: 'entregas', etiqueta: 'Consumo por lugar', modulo: 'entregas' }
 ] as const;
 
 export const seccionesHabilitadas = (

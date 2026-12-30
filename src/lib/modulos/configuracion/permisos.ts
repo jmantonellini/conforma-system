@@ -80,7 +80,7 @@ export const CATALOGO_PERMISOS: readonly EntradaCatalogo[] = [
 	{
 		modulo: 'reportes',
 		etiqueta: 'Reportes',
-		descripcion: 'Ventas, cotizaciones, producción e insumos',
+		descripcion: 'Ventas, cotizaciones, producción, insumos y consumo por lugar',
 		acciones: ['view', 'importes']
 	},
 	{

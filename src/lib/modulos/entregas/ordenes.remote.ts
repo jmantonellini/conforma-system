@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { historialAuditoria } from '#lib/server/auditoria.ts';
-import { tienePermiso } from '#lib/server/auth/permissions.ts';
+import { puedeVerImportes, tienePermiso } from '#lib/server/auth/permissions.ts';
 import { direction } from '#lib/server/listados.ts';
 import { depositosActivos } from '#lib/modulos/insumos/depositos.server.ts';
 import { requireEntregas } from './acceso.server';
@@ -16,9 +16,17 @@ import {
 } from './consultas.server';
 import { NOTAS_ENTREGA } from './filtros-ordenes';
 import { listarLugares } from './lugares.server';
-import { AnularSchema, OrdenEntregaSchema, PrepararSchema, idSchema } from './ordenes.schema';
+import {
+	AnularSchema,
+	OrdenEntregaSchema,
+	PedidoTopeSchema,
+	PrepararSchema,
+	idSchema
+} from './ordenes.schema';
 import { eliminarOrdenEntregaTx, guardarOrdenEntregaTx } from './ordenes.server';
-import { ESTADOS_ENTREGA, ORDEN_ORDENES_ENTREGA } from './tipos';
+import { ESTADOS_ENTREGA, ORDEN_ORDENES_ENTREGA, estaAbierta } from './tipos';
+import { topeVisible } from './tope';
+import { topeConPedido } from './tope.server';
 
 export const getOrdenesEntrega = query(
 	v.object({
@@ -39,15 +47,19 @@ export const getOrdenesEntrega = query(
 );
 
 export const getOrdenEntrega = query(idSchema, async (id) => {
-	const { acceso } = await requireEntregas('view');
+	const { user, acceso } = await requireEntregas('view');
 	const orden = await obtenerOrdenEntrega(id, acceso);
-	const [historial, comprobantes] = await Promise.all([
+	const [historial, comprobantes, tope] = await Promise.all([
 		historialAuditoria('orden_entrega', [id]),
-		comprobantesEntrega(id)
+		comprobantesEntrega(id),
+		estaAbierta(orden.estado)
+			? topeConPedido({ lugar_id: orden.lugar_id, lineas: [] }, acceso)
+			: null
 	]);
 	return {
 		...orden,
 		historial,
+		tope: tope && topeVisible(tope, await puedeVerImportes(user, 'insumos')),
 		comprobantes: comprobantes.map(({ id, categoria, nombre }) => ({ id, categoria, nombre }))
 	};
 });
@@ -71,6 +83,12 @@ export const buscarInsumosEntrega = query(v.string(), async (busqueda) => {
 export const getPresentacionesEntrega = query(v.array(idSchema), async (ids) => {
 	await requireEntregas('view');
 	return ids.length ? presentacionesEntrega(ids) : [];
+});
+
+export const getTopeDelPedido = query(PedidoTopeSchema, async (pedido) => {
+	const { user, acceso } = await requireEntregas('view');
+	const tope = await topeConPedido(pedido, acceso);
+	return tope && topeVisible(tope, await puedeVerImportes(user, 'insumos'));
 });
 
 export const guardarOrdenEntrega = command(OrdenEntregaSchema, async (datos) => {

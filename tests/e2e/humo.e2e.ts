@@ -9,6 +9,7 @@ const grupos: Record<string, Pantalla[]> = {
 		['/'],
 		['/notificaciones'],
 		['/reportes'],
+		['/reportes?seccion=entregas'],
 		['/tareas', 'Nueva tarea', 'Editar'],
 		['/contactos'],
 		['/contactos/crear'],

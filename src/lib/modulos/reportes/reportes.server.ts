@@ -7,6 +7,8 @@ import {
 	inArray,
 	isNotNull,
 	ne,
+	not,
+	or,
 	sql,
 	sum,
 	type SQL
@@ -38,7 +40,9 @@ import { CANALES_COTIZACION } from '#lib/modulos/cotizaciones/canales.ts';
 import {
 	ZONA_HORARIA,
 	agrupacionPara,
+	describirMes,
 	hoyLocal,
+	mesDe,
 	rangoDe,
 	etiquetaGrupo,
 	grupos,
@@ -49,22 +53,33 @@ import {
 } from './periodos';
 import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import type { ConsultaReporte } from './consulta';
+import { enRango, grupoDe } from './rango.server';
+import {
+	consumoDetallado,
+	consumoPorFecha,
+	consumoPorLugar,
+	lugaresConTope,
+	type FiltrosConsumo
+} from '#lib/modulos/entregas/consumo.server.ts';
+import { usoTope } from '#lib/modulos/entregas/tope.ts';
+import { topesDeLugares } from '#lib/modulos/entregas/tope.server.ts';
 import {
 	seccionesHabilitadas,
 	type Indicador,
 	type Reporte,
 	type SeccionReporte,
-	type Serie
+	type Serie,
+	type Tabla
 } from './tipos';
 import { error } from '@sveltejs/kit';
 
-type Contexto = { rango: Rango; previo: Rango; agrupacion: Agrupacion; importes: boolean };
-
-const enRango = (columna: PgColumn, { desde, hasta }: Rango) =>
-	sql`(${columna} AT TIME ZONE ${ZONA_HORARIA})::date BETWEEN ${desde}::date AND ${hasta}::date`;
-
-const grupoDe = (columna: PgColumn, agrupacion: Agrupacion) =>
-	sql<string>`to_char(date_trunc(${agrupacion}, ${columna} AT TIME ZONE ${ZONA_HORARIA}), 'YYYY-MM-DD')`;
+type Contexto = {
+	rango: Rango;
+	previo: Rango;
+	agrupacion: Agrupacion;
+	importes: boolean;
+	filtros: FiltrosConsumo;
+};
 
 const numero = (valor: unknown) => Number(valor ?? 0);
 const division = (a: number, b: number) => (b ? a / b : null);
@@ -911,9 +926,18 @@ const valorMovimiento =
 	sql<number>`coalesce(sum(${movimientos_insumos.cantidad} * ${insumos.costo_unitario}), 0)`.mapWith(
 		Number
 	);
+const devuelto = and(
+	eq(movimientos_insumos.tipo, 'ajuste_entrada'),
+	isNotNull(movimientos_insumos.orden_entrega_id)
+)!;
+const cantidadConsumida = sql`case when ${devuelto} then -${movimientos_insumos.cantidad} else ${movimientos_insumos.cantidad} end`;
+const sumaConsumida = sql<number>`coalesce(sum(${cantidadConsumida}), 0)`.mapWith(Number);
+const valorConsumido =
+	sql<number>`coalesce(sum((${cantidadConsumida}) * ${insumos.costo_unitario}), 0)`.mapWith(Number);
+const salidas = contar(ne(movimientos_insumos.tipo, 'ajuste_entrada'));
 const consumos = (rango: Rango) =>
 	and(
-		inArray(movimientos_insumos.tipo, ['consumo', 'ajuste_salida']),
+		or(inArray(movimientos_insumos.tipo, ['consumo', 'ajuste_salida']), devuelto),
 		enRango(movimientos_insumos.created_at, rango)
 	);
 
@@ -924,9 +948,9 @@ async function insumosReporte(
 	const totales = async (rango: Rango) => {
 		const [consumo] = await db
 			.select({
-				valor: valorMovimiento,
+				valor: valorConsumido,
 				insumos: countDistinct(movimientos_insumos.insumo_id),
-				movimientos: count()
+				movimientos: salidas
 			})
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(insumos.id, movimientos_insumos.insumo_id))
@@ -938,6 +962,7 @@ async function insumosReporte(
 			.where(
 				and(
 					inArray(movimientos_insumos.tipo, ['ingreso', 'ajuste_entrada']),
+					not(devuelto),
 					enRango(movimientos_insumos.created_at, rango)
 				)
 			);
@@ -954,7 +979,7 @@ async function insumosReporte(
 		db
 			.select({
 				grupo: grupoDe(movimientos_insumos.created_at, contexto.agrupacion),
-				valor: importes ? valorMovimiento : count()
+				valor: importes ? valorConsumido : salidas
 			})
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(insumos.id, movimientos_insumos.insumo_id))
@@ -965,20 +990,20 @@ async function insumosReporte(
 				codigo: insumos.codigo,
 				insumo: nombreInsumo,
 				unidad: unidadInsumo,
-				cantidad: sum(movimientos_insumos.cantidad),
-				valor: valorMovimiento
+				cantidad: sumaConsumida,
+				valor: valorConsumido
 			})
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(insumos.id, movimientos_insumos.insumo_id))
 			.where(consumos(contexto.rango))
 			.groupBy(insumos.id)
-			.orderBy(desc(importes ? valorMovimiento : sum(movimientos_insumos.cantidad)))
+			.orderBy(desc(importes ? valorConsumido : sumaConsumida))
 			.limit(15),
 		db
 			.select({
 				orden: sql<string>`'OF-' || ${ordenes_fabricacion.id} || ' · ' || ${ordenes_fabricacion.nombre_trabajo}`,
 				insumos: countDistinct(movimientos_insumos.insumo_id),
-				valor: valorMovimiento
+				valor: valorConsumido
 			})
 			.from(movimientos_insumos)
 			.innerJoin(insumos, eq(insumos.id, movimientos_insumos.insumo_id))
@@ -988,7 +1013,7 @@ async function insumosReporte(
 			)
 			.where(and(consumos(contexto.rango), isNotNull(movimientos_insumos.orden_fabricacion_id)))
 			.groupBy(ordenes_fabricacion.id, ordenes_fabricacion.nombre_trabajo)
-			.orderBy(desc(valorMovimiento))
+			.orderBy(desc(valorConsumido))
 			.limit(10)
 	]);
 
@@ -1042,7 +1067,7 @@ async function insumosReporte(
 					{ clave: 'unidad', etiqueta: 'Unidad', formato: 'texto' },
 					...(importes ? [{ clave: 'valor', etiqueta: 'Valor', formato: 'moneda' as const }] : [])
 				],
-				filas: principales.map((fila) => ({ ...fila, cantidad: numero(fila.cantidad) }))
+				filas: principales
 			},
 			{
 				titulo: 'Consumo por orden de fabricación',
@@ -1057,25 +1082,244 @@ async function insumosReporte(
 	};
 }
 
+async function entregasReporte(
+	contexto: Contexto
+): Promise<Omit<Reporte, keyof Contexto | 'seccion'>> {
+	const { importes, filtros, rango, agrupacion } = contexto;
+	const mes = mesDe(rango.hasta);
+	const [{ actual, previo }, detalle, porFecha, sitios] = await Promise.all([
+		comparar(contexto, (periodo) => consumoPorLugar(periodo, filtros)),
+		consumoDetallado(rango, filtros),
+		consumoPorFecha(rango, agrupacion, filtros),
+		lugaresConTope(filtros)
+	]);
+	const topes = await topesDeLugares(
+		sitios.map((sitio) => sitio.id),
+		{ mes }
+	);
+	const enMesActual = mes.desde === mesDe(hoyLocal()).desde;
+	const sumar = (filas: { costo: number; entregas: number }[], campo: 'costo' | 'entregas') =>
+		filas.reduce((total, fila) => total + fila[campo], 0);
+	const masImportante = (
+		a: { costo: number; entregas: number },
+		b: { costo: number; entregas: number }
+	) => (importes ? b.costo - a.costo : b.entregas - a.entregas);
+	const costoPrevio = new Map(previo.map((fila) => [fila.lugar_id, fila.costo]));
+
+	const porLugar = actual
+		.map((fila) => ({
+			lugar: fila.lugar,
+			cliente: fila.cliente,
+			entregas: fila.entregas,
+			costo: fila.costo,
+			previo: costoPrevio.get(fila.lugar_id) ?? 0
+		}))
+		.sort(masImportante);
+	const porCliente = [...Map.groupBy(actual, (fila) => fila.cliente_id).values()]
+		.map((filas) => ({
+			cliente: filas[0].cliente,
+			lugares: filas.length,
+			entregas: sumar(filas, 'entregas'),
+			costo: sumar(filas, 'costo'),
+			previo: filas.reduce((total, fila) => total + (costoPrevio.get(fila.lugar_id) ?? 0), 0)
+		}))
+		.sort(masImportante);
+	const porInsumo = [...Map.groupBy(detalle, (fila) => fila.insumo_id).values()]
+		.map((filas) => ({
+			codigo: filas[0].codigo,
+			insumo: filas[0].insumo,
+			lugares: filas.length,
+			cantidad: filas.reduce((total, fila) => total + fila.cantidad, 0),
+			unidad: filas[0].unidad,
+			costo: filas.reduce((total, fila) => total + fila.costo, 0)
+		}))
+		.sort((a, b) => (importes ? b.costo - a.costo : b.lugares - a.lugares));
+	const porTope = sitios
+		.flatMap((sitio) => {
+			const tope = topes.get(sitio.id);
+			return tope
+				? [{ lugar: sitio.lugar, cliente: sitio.cliente, ...tope, uso: usoTope(tope) }]
+				: [];
+		})
+		.sort((a, b) => b.uso - a.uso);
+	const sinCosto = porInsumo.filter((fila) => !fila.costo).length;
+	const excedidos = porTope.filter((fila) => fila.uso > 1).length;
+
+	const columnaCosto = importes
+		? [{ clave: 'costo', etiqueta: 'Costo', formato: 'moneda' as const }]
+		: [];
+	const columnasCosto = importes
+		? [...columnaCosto, { clave: 'previo', etiqueta: 'Anterior', formato: 'moneda' as const }]
+		: [];
+	const unSoloInsumo = filtros.insumos?.length === 1 && porInsumo[0];
+	return {
+		indicadores: [
+			...(importes
+				? ([
+						{
+							etiqueta: 'Costo entregado',
+							valor: sumar(actual, 'costo'),
+							previo: sumar(previo, 'costo'),
+							formato: 'moneda',
+							mejorSiSube: false,
+							ayuda: 'Lo entregado, al costo que tenía cada insumo el día de la entrega.',
+							detalle: sinCosto
+								? `${plural(sinCosto, 'insumo', 'insumos')} sin costo cargado`
+								: undefined
+						}
+					] satisfies Indicador[])
+				: []),
+			...(unSoloInsumo
+				? ([
+						{
+							etiqueta: `Cantidad (${unSoloInsumo.unidad})`,
+							valor: unSoloInsumo.cantidad,
+							previo: null,
+							formato: 'numero'
+						}
+					] satisfies Indicador[])
+				: []),
+			{
+				etiqueta: 'Entregas',
+				valor: sumar(actual, 'entregas'),
+				previo: sumar(previo, 'entregas'),
+				formato: 'numero'
+			},
+			{
+				etiqueta: 'Lugares abastecidos',
+				valor: actual.length,
+				previo: previo.length,
+				formato: 'numero'
+			},
+			...(porTope.length
+				? ([
+						{
+							etiqueta: 'Lugares pasados del tope',
+							valor: excedidos,
+							previo: null,
+							formato: 'numero',
+							detalle: `de ${porTope.length} con tope, en ${describirMes(mes.desde)}`
+						}
+					] satisfies Indicador[])
+				: [])
+		],
+		series: [
+			...(importes
+				? [
+						serie(
+							'Costo entregado',
+							'moneda',
+							contexto,
+							porFecha.map(({ grupo, costo }) => ({ grupo, valor: costo }))
+						)
+					]
+				: []),
+			serie(
+				'Entregas',
+				'numero',
+				contexto,
+				porFecha.map(({ grupo, entregas }) => ({ grupo, valor: entregas }))
+			)
+		],
+		tablas: [
+			...(porTope.length
+				? [
+						{
+							titulo: `Tope de ${describirMes(mes.desde)}`,
+							columnas: [
+								{ clave: 'lugar', etiqueta: 'Lugar', formato: 'texto' as const },
+								{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' as const },
+								{ clave: 'uso', etiqueta: 'Usado', formato: 'porcentaje' as const },
+								...(importes
+									? [
+											{ clave: 'entregado', etiqueta: 'Entregado', formato: 'moneda' as const },
+											...(enMesActual
+												? [{ clave: 'en_curso', etiqueta: 'En curso', formato: 'moneda' as const }]
+												: []),
+											{ clave: 'tope', etiqueta: 'Tope', formato: 'moneda' as const }
+										]
+									: [])
+							],
+							filas: porTope
+						}
+					]
+				: []),
+			{
+				titulo: 'Consumo por cliente',
+				columnas: [
+					{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' },
+					{ clave: 'lugares', etiqueta: 'Lugares', formato: 'numero' },
+					{ clave: 'entregas', etiqueta: 'Entregas', formato: 'numero' },
+					...columnasCosto
+				],
+				filas: porCliente
+			},
+			{
+				titulo: 'Consumo por lugar',
+				columnas: [
+					{ clave: 'lugar', etiqueta: 'Lugar', formato: 'texto' },
+					{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' },
+					{ clave: 'entregas', etiqueta: 'Entregas', formato: 'numero' },
+					...columnasCosto
+				],
+				filas: porLugar
+			},
+			{
+				titulo: 'Consumo por insumo',
+				columnas: [
+					{ clave: 'insumo', etiqueta: 'Insumo', formato: 'texto' },
+					{ clave: 'lugares', etiqueta: 'Lugares', formato: 'numero' },
+					{ clave: 'cantidad', etiqueta: 'Cantidad', formato: 'numero' },
+					{ clave: 'unidad', etiqueta: 'Unidad', formato: 'texto' },
+					...columnaCosto
+				],
+				filas: porInsumo
+			},
+			{
+				titulo: 'Detalle por lugar e insumo',
+				columnas: [
+					{ clave: 'lugar', etiqueta: 'Lugar', formato: 'texto' },
+					{ clave: 'cliente', etiqueta: 'Cliente', formato: 'texto' },
+					{ clave: 'insumo', etiqueta: 'Insumo', formato: 'texto' },
+					{ clave: 'cantidad', etiqueta: 'Cantidad', formato: 'numero' },
+					{ clave: 'unidad', etiqueta: 'Unidad', formato: 'texto' },
+					...columnaCosto
+				],
+				filas: detalle
+			}
+		]
+	};
+}
+
 const GENERADORES = {
 	ventas,
 	rentabilidad,
 	cotizaciones: cotizacionesReporte,
 	produccion,
-	insumos: insumosReporte
+	insumos: insumosReporte,
+	entregas: entregasReporte
 } satisfies Record<SeccionReporte, (contexto: Contexto) => Promise<unknown>>;
+
+const soloColumnas = (tabla: Tabla): Tabla => ({
+	...tabla,
+	filas: tabla.filas.map((fila) =>
+		Object.fromEntries(tabla.columnas.map(({ clave }) => [clave, fila[clave] ?? null]))
+	)
+});
 
 export async function generarReporte(
 	seccion: SeccionReporte,
 	rango: Rango,
 	importes: boolean,
-	periodo?: Periodo
+	periodo?: Periodo,
+	filtros: FiltrosConsumo = {}
 ): Promise<Reporte> {
 	const contexto: Contexto = {
 		rango,
 		previo: rangoPrevio(rango, periodo),
 		agrupacion: agrupacionPara(rango),
-		importes
+		importes,
+		filtros
 	};
 	const contenido = await GENERADORES[seccion](contexto);
 	return {
@@ -1083,16 +1327,17 @@ export async function generarReporte(
 		rango: contexto.rango,
 		previo: contexto.previo,
 		agrupacion: contexto.agrupacion,
-		...contenido
+		...contenido,
+		tablas: contenido.tablas.map(soloColumnas)
 	};
 }
 
-export async function reporteDe({ seccion, periodo, desde, hasta }: ConsultaReporte) {
+export async function reporteDe({ seccion, periodo, desde, hasta, ...filtros }: ConsultaReporte) {
 	const usuario = await requirePermission('reportes', 'view');
 	const importes = await puedeVerImportes(usuario, 'reportes');
 	if (!seccionesHabilitadas(usuario.modulos, importes).some((s) => s.valor === seccion)) {
 		error(404, 'Sección no habilitada');
 	}
 	const rango = rangoDe(periodo, hoyLocal(), { desde, hasta });
-	return generarReporte(seccion, rango, importes, periodo);
+	return generarReporte(seccion, rango, importes, periodo, filtros);
 }

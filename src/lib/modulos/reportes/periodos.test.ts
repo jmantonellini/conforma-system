@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrupacionPara, grupos, hoyLocal, rangoDe, rangoPrevio } from './periodos';
+import { agrupacionPara, grupos, hoyLocal, mesDe, rangoDe, rangoPrevio } from './periodos';
 
 const HOY = '2026-11-12';
 
@@ -7,6 +7,11 @@ describe('periodos de reportes', () => {
 	it('calcula semanas desde el lunes', () => {
 		expect(rangoDe('semana', HOY)).toEqual({ desde: '2026-11-09', hasta: HOY });
 		expect(rangoDe('semana_pasada', HOY)).toEqual({ desde: '2026-11-02', hasta: '2026-11-08' });
+	});
+
+	it('completa el mes de una fecha', () => {
+		expect(mesDe('2026-02-10')).toEqual({ desde: '2026-02-01', hasta: '2026-02-28' });
+		expect(mesDe('2026-12-31')).toEqual({ desde: '2026-12-01', hasta: '2026-12-31' });
 	});
 
 	it('calcula meses, trimestre y año', () => {

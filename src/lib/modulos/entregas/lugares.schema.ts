@@ -40,6 +40,15 @@ export const LugarSchema = v.object({
 		''
 	),
 	observaciones: texto(1000),
+	tope_mensual: v.optional(
+		v.nullable(
+			v.pipe(
+				v.number('Ingresá un tope válido'),
+				v.minValue(0.01, 'El tope tiene que ser mayor a cero'),
+				v.maxValue(999_999_999, 'El tope es demasiado grande')
+			)
+		)
+	),
 	responsables: v.optional(
 		v.pipe(
 			v.array(id('Supervisor inválido')),

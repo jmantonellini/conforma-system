@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contienePalabras } from '#lib/utils/busqueda.ts';
 	import Icono from './Icono.svelte';
 	import { claseStatus } from './colores';
 	import { filtrar, lista } from './url-filtros';
@@ -17,7 +18,12 @@
 		multiple?: boolean;
 	} = $props();
 
+	const MINIMO_PARA_BUSCAR = 15;
 	const id = $props.id();
+	let busqueda = $state('');
+	const visibles = $derived(
+		opciones.filter(({ etiqueta }) => contienePalabras(etiqueta, busqueda))
+	);
 	const elegidos = $derived(lista(clave));
 	const nombres = $derived(
 		opciones.filter((opcion) => elegidos.includes(opcion.valor)).map((opcion) => opcion.etiqueta)
@@ -73,7 +79,18 @@
 	class="menu dropdown max-h-80 w-60 flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1.5 shadow-lg"
 	style:position-anchor="--{id}"
 >
-	{#each opciones as opcion (opcion.valor)}
+	{#if opciones.length > MINIMO_PARA_BUSCAR}
+		<li class="sticky -top-1.5 z-10 bg-base-100 pb-1">
+			<input
+				type="search"
+				class="input w-full input-sm"
+				placeholder="Buscar..."
+				aria-label="Buscar en {etiqueta}"
+				bind:value={busqueda}
+			/>
+		</li>
+	{/if}
+	{#each visibles as opcion (opcion.valor)}
 		{@const activo = elegidos.includes(opcion.valor)}
 		<li>
 			<button

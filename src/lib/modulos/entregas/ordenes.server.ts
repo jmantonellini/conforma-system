@@ -18,6 +18,8 @@ import { notificar } from '#lib/modulos/notificaciones/notificaciones.server.ts'
 import { fechaDesdeInput } from '#lib/utils/fechas.ts';
 import { lugarAccesible, type AccesoEntregas } from './acceso.server';
 import type { DatosOrdenEntrega } from './ordenes.schema';
+import { nivelTope, porcentajeTope, usoTope } from './tope';
+import { topeConPedido } from './tope.server';
 import { ESTADO_ENTREGA, admiteAccion, formatearOrdenEntrega, type AccionEntrega } from './tipos';
 
 export async function bloquearOrdenTx(
@@ -159,12 +161,24 @@ export async function guardarOrdenEntregaTx(
 			.insert(ordenes_entrega)
 			.values({ ...valores, numero, creada_por: acceso.usuarioId })
 			.returning({ id: ordenes_entrega.id });
+		const tope = await topeConPedido(
+			{ lugar_id: datos.lugar_id, lineas: datos.lineas },
+			acceso,
+			tx
+		);
+		const uso = tope ? usoTope(tope) : 0;
 		await notificar(
 			{ permisos: [{ modulo: 'entregas', accion: 'preparar' }], administradores: true },
 			{
 				modulo: 'entrega',
 				titulo: `${formatearOrdenEntrega(numero)} para preparar`,
-				mensaje: `${lugar.nombre} · ${lugar.cliente}${valores.notas ? '. Tiene notas' : ''}`,
+				mensaje: [
+					`${lugar.nombre} · ${lugar.cliente}`,
+					valores.notas && 'Tiene notas',
+					nivelTope(uso) === 'excedido' && `Llega al ${porcentajeTope(uso)} del tope mensual`
+				]
+					.filter(Boolean)
+					.join('. '),
 				link: `/entregas/${id}`
 			},
 			{ actor: acceso.usuarioId, ejecutor: tx }

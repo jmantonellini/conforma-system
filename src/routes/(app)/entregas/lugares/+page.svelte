@@ -17,6 +17,7 @@
 		getLugares,
 		getSupervisores
 	} from '#lib/modulos/entregas/lugares.remote.ts';
+	import { nivelTope, porcentajeTope } from '#lib/modulos/entregas/tope.ts';
 	import { enlaceMapa } from '#lib/modulos/entregas/ubicacion.ts';
 	import { getDepositosOpciones } from '#lib/modulos/insumos/depositos.remote.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
@@ -30,6 +31,8 @@
 	const supervisores = $derived(await getSupervisores());
 	type Lugar = (typeof lugares.data)[number];
 
+	const conTope = $derived(lugares.data.some((lugar) => lugar.tope));
+	const COLOR_TOPE = { excedido: 'badge-soft badge-error', cerca: 'badge-soft badge-warning' };
 	const busqueda = $derived(parametro('search'));
 	const administra = $derived(can(page.data.user, page.data.permisos, 'entregas', 'todos'));
 	const puede = (accion: string) =>
@@ -85,6 +88,7 @@
 		<th class="hidden md:table-cell">Dirección</th>
 		<ColumnaOrden clave="deposito" porDefecto="nombre">Depósito</ColumnaOrden>
 		<th>Supervisores</th>
+		{#if conTope}<th class="text-right">Tope del mes</th>{/if}
 		<th>Estado</th>
 		{#if puedeEditar || puedeEliminar}<th class="w-0"></th>{/if}
 	{/snippet}
@@ -118,6 +122,18 @@
 		<td class="text-suave">
 			{lugar.responsables.map((responsable) => responsable.nombre).join(', ') || 'Sin asignar'}
 		</td>
+		{#if conTope}
+			<td class="text-right">
+				{#if lugar.tope}
+					{@const nivel = nivelTope(lugar.tope.uso)}
+					<span class={['badge badge-sm tabular-nums', nivel ? COLOR_TOPE[nivel] : 'badge-ghost']}>
+						{porcentajeTope(lugar.tope.uso)}
+					</span>
+				{:else}
+					<span class="text-suave">—</span>
+				{/if}
+			</td>
+		{/if}
 		<td>
 			<span class={['badge badge-sm', lugar.activo ? 'badge-soft badge-success' : 'badge-ghost']}>
 				{lugar.activo ? 'Activo' : 'Inactivo'}
@@ -151,4 +167,4 @@
 	{/snippet}
 </Listado>
 
-<LugarDialog bind:this={dialogo} />
+<LugarDialog bind:this={dialogo} importes={lugares.importes} />

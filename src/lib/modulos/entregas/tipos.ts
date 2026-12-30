@@ -17,6 +17,9 @@ export const ESTADO_ENTREGA: Record<EstadoEntrega, { nombre: string; color: stri
 
 export const ESTADOS_ENTREGA_ABIERTOS = ['por_preparar', 'preparada', 'en_vehiculo'] as const;
 
+export const estaAbierta = (estado: EstadoEntrega) =>
+	(ESTADOS_ENTREGA_ABIERTOS as readonly EstadoEntrega[]).includes(estado);
+
 const DESDE = {
 	editar: ['por_preparar'],
 	preparar: ['por_preparar'],

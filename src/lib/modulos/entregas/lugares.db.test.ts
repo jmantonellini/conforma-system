@@ -40,6 +40,18 @@ describe('lugares', () => {
 			expect(data[0]).toMatchObject({ nombre: 'Casa Matriz', latitud: null, responsables: [] });
 		}));
 
+	it('el tope se guarda, se conserva si no viene y se puede quitar', () =>
+		conBaseDePrueba(async ({ tx, empresa }) => {
+			const id = await guardarLugarTx(tx, datos(empresa, { tope_mensual: 150 }));
+			const tope = async () =>
+				(await tx.select().from(lugares).where(eq(lugares.id, id)))[0].tope_mensual;
+			await guardarLugarTx(tx, datos(empresa, { id }));
+			expect(await tope()).toBe(150);
+			await guardarLugarTx(tx, datos(empresa, { id, tope_mensual: null }));
+			expect(await tope()).toBeNull();
+			expect(() => datos(empresa, { tope_mensual: 0 })).toThrow();
+		}));
+
 	it('no repite el nombre para el mismo cliente, sin importar mayúsculas', () =>
 		conBaseDePrueba(async ({ tx, empresa }) => {
 			const id = await guardarLugarTx(tx, datos(empresa));

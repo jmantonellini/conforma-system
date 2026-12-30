@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { command, query, requested } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import { requirePermission } from '#lib/server/auth/permissions.ts';
+import { puedeVerImportes, requirePermission } from '#lib/server/auth/permissions.ts';
 import { direction } from '#lib/server/listados.ts';
 import { listarContactosCliente } from '#lib/modulos/contactos/contactos.server.ts';
 import { requireEntregas } from './acceso.server';
@@ -13,6 +13,8 @@ import {
 	listarLugares,
 	listarSupervisores
 } from './lugares.server';
+import { topeVisible } from './tope';
+import { topesDeLugares } from './tope.server';
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
 
@@ -27,8 +29,18 @@ export const getLugares = query(
 		page: v.optional(v.pipe(v.number(), v.minValue(1)), 1)
 	}),
 	async (filtros) => {
-		const { acceso } = await requireEntregas('view');
-		return listarLugares(filtros, acceso);
+		const { user, acceso } = await requireEntregas('view');
+		const importes = await puedeVerImportes(user, 'insumos');
+		const lugares = await listarLugares(filtros, acceso);
+		const topes = await topesDeLugares(lugares.data.map((lugar) => lugar.id));
+		return {
+			...lugares,
+			importes,
+			data: lugares.data.map((lugar) => {
+				const tope = topes.get(lugar.id);
+				return { ...lugar, tope: tope ? topeVisible(tope, importes) : null };
+			})
+		};
 	}
 );
 
@@ -44,9 +56,12 @@ export const buscarClientesLugar = query(v.string(), async (search) => {
 });
 
 export const guardarLugar = command(LugarSchema, async (datos) => {
-	await requirePermission('entregas', 'todos');
+	const user = await requirePermission('entregas', 'todos');
 	await requirePermission('entregas', datos.id ? 'edit' : 'create');
-	await db.transaction((tx) => guardarLugarTx(tx, datos));
+	const importes = await puedeVerImportes(user, 'insumos');
+	await db.transaction((tx) =>
+		guardarLugarTx(tx, importes ? datos : { ...datos, tope_mensual: undefined })
+	);
 	await requested(getLugares, 5).refreshAll();
 	return { success: true };
 });

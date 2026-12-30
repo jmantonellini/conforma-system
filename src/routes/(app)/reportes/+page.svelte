@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import {
 		CampoFecha,
+		FiltroOpciones,
 		GraficoColumnas,
 		Icono,
 		PageLayout,
@@ -16,7 +17,7 @@
 	import { consultaDesdeUrl } from '#lib/modulos/reportes/consulta.ts';
 	import { formatear, formatearEje } from '#lib/modulos/reportes/formato.ts';
 	import { PERIODOS, describirRango } from '#lib/modulos/reportes/periodos.ts';
-	import { getReporte } from '#lib/modulos/reportes/reportes.remote.ts';
+	import { getOpcionesConsumo, getReporte } from '#lib/modulos/reportes/reportes.remote.ts';
 	import { seccionesHabilitadas, type Tabla } from '#lib/modulos/reportes/tipos.ts';
 
 	const secciones = $derived(
@@ -26,7 +27,18 @@
 		)
 	);
 	const consultaRuta = deRuta('/(app)/reportes', () => consultaDesdeUrl(page.url.searchParams));
-	const consulta = $derived(consultaRuta());
+	const consulta = $derived.by(() => {
+		const pedida = consultaRuta();
+		const habilitada = secciones.some((seccion) => seccion.valor === pedida.seccion);
+		return habilitada ? pedida : { ...pedida, seccion: secciones[0]?.valor ?? pedida.seccion };
+	});
+	const opciones = $derived(consulta.seccion === 'entregas' ? await getOpcionesConsumo() : null);
+	const FILAS_VISIBLES = 50;
+	const FILTROS_CONSUMO = [
+		{ clave: 'cliente', etiqueta: 'Cliente', lista: 'clientes' },
+		{ clave: 'lugar', etiqueta: 'Lugar', lista: 'lugares' },
+		{ clave: 'insumo', etiqueta: 'Insumo', lista: 'insumos' }
+	] as const;
 	const reporte = $derived(await getReporte(consulta));
 	const AGRUPACION = { day: 'por día', week: 'por semana', month: 'por mes' } as const;
 	let verTabla = $state(false);
@@ -55,11 +67,16 @@
 	{/snippet}
 	<Seccion sinRelleno titulo={datos.titulo}>
 		<Table
-			data={datos.filas}
+			data={datos.filas.slice(0, FILAS_VISIBLES)}
 			header={encabezado}
 			row={fila}
 			emptyMessage={datos.vacio ?? 'Sin datos en este período'}
 		/>
+		{#if datos.filas.length > FILAS_VISIBLES}
+			<p class="border-t border-base-300 px-seccion py-celda text-sm text-suave">
+				Se muestran {FILAS_VISIBLES} de {datos.filas.length}. El Excel las trae todas.
+			</p>
+		{/if}
 	</Seccion>
 {/snippet}
 
@@ -77,6 +94,11 @@
 				<input type="hidden" name="periodo" value={consulta.periodo} />
 				<input type="hidden" name="desde" value={reporte.rango.desde} />
 				<input type="hidden" name="hasta" value={reporte.rango.hasta} />
+				{#each FILTROS_CONSUMO as { clave, lista } (clave)}
+					{#if consulta[lista]?.length}
+						<input type="hidden" name={clave} value={consulta[lista].join(',')} />
+					{/if}
+				{/each}
 				<button class="btn btn-sm"><Icono nombre="flecha" /> Exportar a Excel</button>
 			</form>
 		</div>
@@ -87,7 +109,8 @@
 						role="tab"
 						class={['tab', consulta.seccion === seccion.valor && 'tab-active']}
 						aria-selected={consulta.seccion === seccion.valor}
-						onclick={() => filtrar({ seccion: seccion.valor })}
+						onclick={() =>
+							filtrar({ seccion: seccion.valor, cliente: null, lugar: null, insumo: null })}
 					>
 						{seccion.etiqueta}
 					</button>
@@ -122,6 +145,20 @@
 				{/if}
 			</div>
 		</div>
+		{#if opciones}
+			<div class="flex flex-wrap items-center gap-2">
+				{#each FILTROS_CONSUMO as { clave, etiqueta, lista } (clave)}
+					<FiltroOpciones
+						{etiqueta}
+						{clave}
+						opciones={opciones[lista].map(({ id, nombre }) => ({
+							valor: String(id),
+							etiqueta: nombre
+						}))}
+					/>
+				{/each}
+			</div>
+		{/if}
 	</header>
 
 	<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">

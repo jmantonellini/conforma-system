@@ -149,7 +149,7 @@ Every brand/size combination is **its own insumo**, with its own code, stock and
 - New contratable module `entregas`, which needs `insumos`. Only new companies get it by default: existing ones turn it on in Plataforma.
 - A depósito that supplies active sites can't be deactivated, and one with any site can't be deleted.
 
-### B2. Órdenes de entrega (done, except reports)
+### B2. Órdenes de entrega (done)
 
 Odoo's flow, which they already use daily:
 
@@ -184,9 +184,13 @@ Done:
 - Signatures and photos are `adjuntos` of the order: they print on the remito, only people who can see the order can open them, and they can't be edited or deleted.
 - The format of the delivery request has to stay compatible: a tablet can send deliveries saved with an older version.
 
-Next:
+**Consumption report and monthly limit:**
 
-- **B2.3 Reports and monthly limit:** consumption per site and per client by period (quantity and cost), consumption per insumo across sites, and an optional monthly limit per lugar that warns and never blocks.
+- Reportes, "Consumo por lugar": delivered quantity and cost by client, lugar, insumo and both, compared with the previous period, with filters and Excel. Only orders in `entregada` count, by delivery date.
+- `orden_entrega_lineas.costo_unitario` keeps the insumo's cost (USD, base unit) on the day of the delivery, so a price increase doesn't change past months. Lines without it use the current cost.
+- `lugares.tope_mensual` (USD, optional). Usage is what was delivered in the month plus all open orders. It warns from 80% while the order is being written, in the order, in Lugares and in the report, and the notification to the depósito says when an order goes over. It never blocks.
+- Amounts need the `importes` permission (insumos in Entregas, reportes in the report). Everyone else sees only the percentage.
+- In "Consumo de insumos", what comes back from a delivery is no longer counted as consumption or as stock received.
 
 ### B2b. Venta de consumibles
 

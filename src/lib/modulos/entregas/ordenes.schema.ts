@@ -7,6 +7,18 @@ const cantidadHasta = v.pipe(v.number(), v.minValue(0, 'La cantidad no puede ser
 const lineasUnicas = <T extends { linea_id: number }>(lineas: T[]) =>
 	new Set(lineas.map((linea) => linea.linea_id)).size === lineas.length;
 
+const LineaPedidaSchema = v.object({
+	insumo_id: idSchema,
+	presentacion_id: v.optional(v.nullable(idSchema)),
+	cantidad: v.pipe(v.number(), v.minValue(0.001, 'La cantidad tiene que ser mayor a cero'))
+});
+
+export const PedidoTopeSchema = v.object({
+	lugar_id: idSchema,
+	orden_id: v.optional(idSchema),
+	lineas: v.pipe(v.array(LineaPedidaSchema), v.maxLength(200))
+});
+
 export const OrdenEntregaSchema = v.object({
 	id: v.optional(idSchema),
 	lugar_id: v.pipe(v.number('Elegí el lugar'), v.integer(), v.minValue(1, 'Elegí el lugar')),
@@ -16,13 +28,7 @@ export const OrdenEntregaSchema = v.object({
 	orden_compra_cliente: texto(60),
 	notas: texto(2000),
 	lineas: v.pipe(
-		v.array(
-			v.object({
-				insumo_id: idSchema,
-				presentacion_id: v.optional(v.nullable(idSchema)),
-				cantidad: v.pipe(v.number(), v.minValue(0.001, 'La cantidad tiene que ser mayor a cero'))
-			})
-		),
+		v.array(LineaPedidaSchema),
 		v.minLength(1, 'Agregá al menos un insumo'),
 		v.maxLength(200)
 	)

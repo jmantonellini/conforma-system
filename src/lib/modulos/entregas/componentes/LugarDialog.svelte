@@ -14,9 +14,12 @@
 		getSupervisores,
 		guardarLugar
 	} from '../lugares.remote';
+	import { parsearNumeroDecimal } from '#lib/utils/precios.ts';
 	import { leerCoordenadas } from '../ubicacion';
 
 	type Lugar = Awaited<ReturnType<typeof getLugares>>['data'][number];
+
+	let { importes }: { importes: boolean } = $props();
 
 	const depositos = $derived(await getDepositosOpciones());
 	const supervisores = $derived(await getSupervisores());
@@ -32,6 +35,7 @@
 		provincia: '',
 		coordenadas: '',
 		observaciones: '',
+		tope: '',
 		responsables: [] as number[],
 		activo: true
 	});
@@ -58,6 +62,10 @@
 		!!datos.coordenadas.trim() && !leerCoordenadas(datos.coordenadas)
 	);
 
+	const topeInvalido = $derived(
+		!!datos.tope.trim() && !((parsearNumeroDecimal(datos.tope) ?? 0) > 0)
+	);
+
 	export function abrir(lugar: Lugar | null) {
 		editando = lugar;
 		cliente = lugar ? String(lugar.contacto_id) : '';
@@ -71,6 +79,7 @@
 					provincia: lugar.provincia ?? '',
 					coordenadas: lugar.latitud === null ? '' : `${lugar.latitud}, ${lugar.longitud}`,
 					observaciones: lugar.observaciones ?? '',
+					tope: String(lugar.tope?.importes?.tope ?? ''),
 					responsables: lugar.responsables.map((responsable) => responsable.id),
 					activo: lugar.activo
 				}
@@ -95,12 +104,13 @@
 		await intentar(
 			{ error: 'No se pudo guardar el lugar', pendiente: (activo) => (guardando = activo) },
 			async () => {
-				const { deposito, ...campos } = datos;
+				const { deposito, tope, ...campos } = datos;
 				await guardarLugar({
 					...campos,
 					id: editando?.id,
 					contacto_id: Number(cliente),
-					deposito_id: Number(deposito)
+					deposito_id: Number(deposito),
+					tope_mensual: importes ? parsearNumeroDecimal(tope) : undefined
 				}).updates(getLugares);
 				toast.success(editando ? 'Lugar actualizado' : 'Lugar creado');
 				abierto = false;
@@ -118,7 +128,8 @@
 		etiqueta: editando ? 'Guardar cambios' : 'Crear lugar',
 		form: 'lugar-form',
 		pendiente: guardando,
-		deshabilitada: !datos.nombre.trim() || !cliente || !datos.deposito || coordenadasInvalidas
+		deshabilitada:
+			!datos.nombre.trim() || !cliente || !datos.deposito || coordenadasInvalidas || topeInvalido
 	}}
 >
 	<form id="lugar-form" onsubmit={guardar}>
@@ -197,6 +208,17 @@
 				{/each}
 			</div>
 		</fieldset>
+		{#if importes}
+			<FormTexto
+				id="lugar-tope"
+				label="Tope mensual (US$)"
+				ayuda="Opcional. Avisa cuando el costo de lo pedido en el mes se acerca o lo pasa. No bloquea."
+				error={topeInvalido ? 'Ingresá un importe mayor a cero' : undefined}
+				inputmode="decimal"
+				placeholder="Sin tope"
+				bind:value={datos.tope}
+			/>
+		{/if}
 		<FormTexto
 			id="lugar-observaciones"
 			label="Observaciones"

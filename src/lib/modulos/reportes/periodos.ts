@@ -66,6 +66,12 @@ export function rangoDe(periodo: Periodo, hoy: string, personalizado?: Partial<R
 	}
 }
 
+export function mesDe(texto: string): Rango {
+	const fecha = aFecha(texto);
+	const [anio, mes] = [fecha.getUTCFullYear(), fecha.getUTCMonth()];
+	return { desde: inicioMes(anio, mes), hasta: finMes(anio, mes) };
+}
+
 function restarMeses(texto: string, meses: number) {
 	const fecha = aFecha(texto);
 	const objetivo = new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() - meses, 1));
@@ -137,6 +143,14 @@ export function etiquetaGrupo(clave: string, agrupacion: Agrupacion) {
 	const mes = MESES[fecha.getUTCMonth()];
 	if (agrupacion === 'month') return `${mes} ${String(fecha.getUTCFullYear()).slice(2)}`;
 	return agrupacion === 'week' ? `Sem. ${dia} ${mes}` : `${dia} ${mes}`;
+}
+
+export function describirMes(texto: string) {
+	return new Intl.DateTimeFormat('es-AR', {
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	}).format(aFecha(texto));
 }
 
 export function describirRango({ desde, hasta }: Rango) {

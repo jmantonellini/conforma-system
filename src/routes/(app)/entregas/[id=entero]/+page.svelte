@@ -11,6 +11,7 @@
 		deRuta
 	} from '#lib/ui/index.ts';
 	import { confirmarYEjecutar } from '#lib/ui/confirmar.svelte.ts';
+	import AvisoTope from '#lib/modulos/entregas/componentes/AvisoTope.svelte';
 	import EntregarDialog from '#lib/modulos/entregas/componentes/EntregarDialog.svelte';
 	import PrepararDialog from '#lib/modulos/entregas/componentes/PrepararDialog.svelte';
 	import {
@@ -143,6 +144,8 @@
 			<p class="text-sm whitespace-pre-line text-base-content">{orden.notas}</p>
 		</div>
 	{/if}
+
+	<AvisoTope tope={orden.tope} />
 
 	<div class="grid items-start gap-pagina lg:grid-cols-[2fr_1fr]">
 		<Seccion titulo="Insumos">

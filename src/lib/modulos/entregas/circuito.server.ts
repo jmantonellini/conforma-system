@@ -276,7 +276,10 @@ export async function entregarOrdenTx(
 	for (const linea of lineas) {
 		await tx
 			.update(orden_entrega_lineas)
-			.set({ cantidad_entregada: linea.cantidad_entregada })
+			.set({
+				cantidad_entregada: linea.cantidad_entregada,
+				costo_unitario: sql`(select ${insumos.costo_unitario} from ${insumos} where ${insumos.id} = ${linea.insumo_id})`
+			})
 			.where(eq(orden_entrega_lineas.id, linea.id));
 	}
 	const incompletas = lineas.filter((l) => l.cantidad_entregada < l.cantidad_preparada).length;

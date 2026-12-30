@@ -16,8 +16,12 @@
 		buscarLugaresEntrega,
 		getDepositosEntrega,
 		getPresentacionesEntrega,
+		getTopeDelPedido,
 		guardarOrdenEntrega
 	} from '../ordenes.remote';
+
+	import AvisoTope from './AvisoTope.svelte';
+	import type { TopeVisible } from '../tope';
 
 	type Presentacion = { id: number; nombre: string; factor: number };
 	type Linea = {
@@ -33,6 +37,7 @@
 
 	let { inicial }: { inicial?: OrdenEntregaCompleta } = $props();
 
+	const ESPERA_TOPE = 400;
 	const veTodos = ['todos', 'preparar'].some((accion) =>
 		can(page.data.user, page.data.permisos, 'entregas', accion)
 	);
@@ -89,6 +94,32 @@
 	let guardando = $state(false);
 
 	const numero = (texto: string) => parsearNumeroDecimal(texto) ?? 0;
+
+	let tope = $state.raw<TopeVisible | null>(null);
+	const pedido = $derived(
+		lineas.map((linea) => ({
+			insumo_id: linea.insumo_id,
+			presentacion_id: Number(linea.presentacion_id) || null,
+			cantidad: numero(linea.cantidad)
+		}))
+	);
+
+	$effect(() => {
+		const consulta = {
+			lugar_id: Number(lugar),
+			orden_id: inicial?.id,
+			lineas: pedido.filter((linea) => linea.cantidad >= 0.001)
+		};
+		let vigente = true;
+		const espera = setTimeout(async () => {
+			const nuevo = consulta.lugar_id ? await getTopeDelPedido(consulta).catch(() => null) : null;
+			if (vigente) tope = nuevo;
+		}, ESPERA_TOPE);
+		return () => {
+			vigente = false;
+			clearTimeout(espera);
+		};
+	});
 
 	async function buscarLugares(texto: string) {
 		encontrados = await buscarLugaresEntrega(texto);
@@ -150,11 +181,7 @@
 					fecha_entrega: entrega || undefined,
 					orden_compra_cliente: ordenCompra,
 					notas,
-					lineas: lineas.map((linea) => ({
-						insumo_id: linea.insumo_id,
-						presentacion_id: Number(linea.presentacion_id) || null,
-						cantidad: numero(linea.cantidad)
-					}))
+					lineas: pedido
 				});
 				await goto(resolve(`entregas/${id}`));
 			}
@@ -285,6 +312,8 @@
 			placeholder="Entregar antes de las 10, dejar en portería..."
 			bind:value={notas}></textarea>
 	</Seccion>
+
+	<AvisoTope {tope} />
 
 	<div class="flex justify-end gap-grupo">
 		<a
