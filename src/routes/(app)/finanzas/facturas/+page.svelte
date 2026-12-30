@@ -47,6 +47,9 @@
 
 	let dialogo = $state<ConfigFacturacionDialog>();
 
+	const venceEn = $derived(
+		config.vence ? Math.ceil((config.vence.getTime() - Date.now()) / 86_400_000) : null
+	);
 	const firmado = (f: Factura) => (claseFactura(f.tipo) === 'credito' ? -f.total : f.total);
 </script>
 
@@ -62,6 +65,12 @@
 	{#snippet acciones()}
 		{#if config.simulada}
 			<span class="badge badge-soft badge-warning">Modo prueba: no se envía a ARCA</span>
+		{:else if !config.conectada}
+			<span class="badge badge-soft badge-warning">Sin conexión con ARCA</span>
+		{:else if venceEn !== null && venceEn <= 30}
+			<span class="badge badge-soft badge-warning">
+				El certificado de ARCA vence {formatearFecha(config.vence)}
+			</span>
 		{:else if config.punto_venta}
 			<span class="badge badge-soft badge-success">ARCA · Punto de venta {config.punto_venta}</span>
 		{/if}
@@ -69,6 +78,9 @@
 			<button class="btn btn-ghost btn-sm" onclick={() => dialogo?.abrir(config)}>
 				<Icono nombre="ajustes" /> Datos fiscales
 			</button>
+			<a class="btn btn-ghost btn-sm" href={resolve('finanzas/facturas/arca')}>
+				<Icono nombre="candado" /> Conexión con ARCA
+			</a>
 		</Can>
 		<Can modulo="finanzas" accion="create">
 			<a class="btn btn-primary btn-sm" href={resolve('finanzas/facturas/nueva')}>

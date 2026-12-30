@@ -10,6 +10,7 @@ import type { notificaciones, tareas } from './sistema';
 export * from './base';
 export * from './personal';
 export * from './acceso';
+export * from './arca';
 export * from './estados';
 export * from './contactos';
 export * from './productos';

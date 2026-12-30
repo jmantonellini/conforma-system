@@ -877,3 +877,42 @@ export async function cuentasDeClientes(filtros: FiltrosCuentas) {
 		})
 		.sort((a, b) => b.neto.USD - a.neto.USD || b.neto.ARS - a.neto.ARS);
 }
+
+const LIMITE_SELECTOR = 500;
+
+export async function clientesParaElegir({
+	busqueda,
+	incluir
+}: {
+	busqueda?: string;
+	incluir?: number;
+}) {
+	const termino = busqueda ? `%${busqueda}%` : null;
+	const pendientes = await pendientesDeClientes();
+	const deudores = [...new Set(pendientes.filter((p) => !p.credito).map((p) => p.contacto_id))];
+	const debe = deudores.length ? inArray(contactos.id, deudores) : sql`false`;
+	return db
+		.select({
+			id: contactos.id,
+			razon_social: contactos.razon_social,
+			cuit: contactos.cuit,
+			con_saldo: sql<boolean>`${debe}`
+		})
+		.from(contactos)
+		.where(
+			incluir && !busqueda
+				? sql`${contactos.id} = ${incluir} or ${contactos.es_cliente}`
+				: and(
+						eq(contactos.es_cliente, true),
+						termino
+							? sql`(${contactos.razon_social} ilike ${termino} or ${contactos.cuit} ilike ${termino})`
+							: undefined
+					)
+		)
+		.orderBy(
+			sql`${contactos.id} = ${incluir ?? 0} desc`,
+			sql`(${debe}) is true desc`,
+			contactos.razon_social
+		)
+		.limit(LIMITE_SELECTOR);
+}

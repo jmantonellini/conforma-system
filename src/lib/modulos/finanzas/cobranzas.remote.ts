@@ -32,7 +32,7 @@ import {
 	pagadoDelPedido,
 	pedidoCobrable,
 	pedidosConSaldo,
-	pendientesDeClientes,
+	clientesParaElegir,
 	cuentasDeClientes,
 	imputadoRecibo,
 	pendientesPorCliente,
@@ -51,42 +51,13 @@ import {
 import { formatearFactura, formatearRecibo, type TipoFactura } from './tipos';
 import { ref } from './sql.server';
 
-const LIMITE_SELECTOR = 500;
-
 const texto = (maximo = 200) => v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maximo)), '');
 
 export const getClientes = query(
 	v.object({ busqueda: v.optional(v.string(), ''), incluir: v.optional(v.number()) }),
-	async ({ busqueda, incluir }) => {
+	async (filtros) => {
 		await requirePermission('finanzas', 'view');
-		const termino = busqueda ? `%${busqueda}%` : null;
-		const pendientes = await pendientesDeClientes();
-		const deudores = [...new Set(pendientes.filter((p) => !p.credito).map((p) => p.contacto_id))];
-		const debe = deudores.length ? inArray(contactos.id, deudores) : sql`false`;
-		return db
-			.select({
-				id: contactos.id,
-				razon_social: contactos.razon_social,
-				cuit: contactos.cuit,
-				con_saldo: sql<boolean>`${debe}`
-			})
-			.from(contactos)
-			.where(
-				incluir && !busqueda
-					? sql`${contactos.id} = ${incluir} or ${contactos.es_cliente}`
-					: and(
-							eq(contactos.es_cliente, true),
-							termino
-								? sql`(${contactos.razon_social} ilike ${termino} or ${contactos.cuit} ilike ${termino})`
-								: undefined
-						)
-			)
-			.orderBy(
-				sql`${contactos.id} = ${incluir ?? 0} desc`,
-				sql`${debe} desc`,
-				contactos.razon_social
-			)
-			.limit(LIMITE_SELECTOR);
+		return clientesParaElegir(filtros);
 	}
 );
 

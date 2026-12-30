@@ -109,6 +109,10 @@ Cada request deja una línea:
 
 En Dozzle se puede filtrar por usuario (`vaneconforma`), por estado (`500`) o por `[login]`.
 
+### Clave de los certificados de ARCA
+
+`CLAVE_SECRETOS`, en el `.env` de producción, cifra las claves privadas de ARCA que carga cada empresa. El deploy la crea la primera vez y después no la toca. No está en los backups de la base: si se pierde el droplet, cada empresa vuelve a cargar su certificado en Finanzas > Facturas > Conexión con ARCA (el de Conforma, mientras esté en `.env`, no depende de ella).
+
 ## 7. Cuando algo falla
 
 1. **Mail de Sentry** → abrir el issue: usuario, ruta y stack. Reproducir local y corregir.
@@ -139,7 +143,7 @@ Cada deploy de staging parte de una copia nueva de producción (≈80 MB, unos s
 Staging nunca toca nada real:
 
 - Los archivos quedan en el disco de staging, nunca en Spaces. Los adjuntos de producción no abren.
-- ARCA y Mercado Pago quedan apagados aunque `.env` tenga claves: `docker-compose.staging.yml` las vacía.
+- ARCA y Mercado Pago quedan apagados aunque `.env` tenga claves: `docker-compose.staging.yml` las vacía. Los certificados que cargó cada empresa tampoco se copian.
 - Sentry marca sus errores como `staging`.
 - Contenedores propios (`conforma-staging-*`), puerto 3001 y límite de memoria (384 MB la app, 256 MB Postgres).
 

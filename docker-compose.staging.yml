@@ -35,6 +35,7 @@ services:
       ARCA_CERT: ''
       ARCA_PRIVATE_KEY: ''
       ARCA_FACTURACION: ''
+      CLAVE_SECRETOS: ''
       MP_ACCESS_TOKEN: ''
       MP_WEBHOOK_SECRET: ''
     ports:

@@ -21,3 +21,11 @@ it('quita los parámetros de los errores de base en excepciones, mensaje y migas
 	]);
 	expect(evento.breadcrumbs?.[1].data).toEqual({ arguments: ['normal'] });
 });
+
+it('no manda lo que se envió al servidor: puede tener contraseñas o claves', () => {
+	const evento = quitarParametros({
+		type: undefined,
+		request: { url: '/x', data: '{"clave":"secreto"}' }
+	} as ErrorEvent);
+	expect(evento.request).toEqual({ url: '/x' });
+});

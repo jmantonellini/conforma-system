@@ -25,6 +25,7 @@ export const variables = defineEnvVars({
 	ARCA_EMPRESA_ID: { schema: (input) => input },
 	ARCA_CERT: { schema: (input) => input },
 	ARCA_PRIVATE_KEY: { schema: (input) => input },
+	CLAVE_SECRETOS: { schema: (input) => input },
 	MP_ACCESS_TOKEN: { schema: (input) => input },
 	MP_API_URL: { schema: (input) => input },
 	DB_HOST: { schema: (input) => input },

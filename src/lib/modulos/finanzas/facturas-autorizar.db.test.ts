@@ -49,6 +49,9 @@ vi.mock('#lib/server/integraciones/arca-facturacion.ts', () => ({
 
 vi.mock('$app/env/private', async (original) => ({
 	...(await original<object>()),
+	ARCA_CUIT: '30541575231',
+	ARCA_CERT: 'certificado',
+	ARCA_PRIVATE_KEY: 'clave',
 	get ARCA_EMPRESA_ID() {
 		const contexto = contextoActual();
 		return contexto.tipo === 'empresa' && !arca.ajena ? String(contexto.empresaId) : undefined;
@@ -114,9 +117,9 @@ describe('empresa sin facturación propia', () => {
 			arca.alConsultar = consultar;
 			const rechazo = {
 				status: 400,
-				body: { message: 'La facturación electrónica con ARCA no está habilitada para tu empresa' }
+				body: { message: expect.stringContaining('todavía no está conectada con ARCA') }
 			};
-			await expect((async () => exigirFacturacionPropia())()).rejects.toMatchObject(rechazo);
+			await expect(exigirFacturacionPropia()).rejects.toMatchObject(rechazo);
 			await expect(autorizarFactura(id, usuario.id)).rejects.toMatchObject(rechazo);
 			await expect(eliminarSinCae(id, usuario.id)).rejects.toMatchObject(rechazo);
 			expect(arca.emitidos.size).toBe(0);

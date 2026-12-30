@@ -80,6 +80,7 @@ const grupos: Record<string, Pantalla[]> = {
 		[`/finanzas/compras/${ID}/editar`],
 		['/finanzas/contabilidad?vista=plan', 'Nueva cuenta'],
 		['/finanzas/facturas', 'Datos fiscales'],
+		['/finanzas/facturas/arca'],
 		['/finanzas/facturas/nueva'],
 		[`/finanzas/facturas/${ID}`, 'Ver asiento', 'Vincular a pedido'],
 		['/finanzas/impuestos'],

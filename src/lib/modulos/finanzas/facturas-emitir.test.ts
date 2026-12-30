@@ -19,6 +19,11 @@ vi.mock('#lib/modulos/pedidos/pedidos.remote.ts', () => ({}));
 vi.mock('#lib/server/integraciones/arca-facturacion.ts', () => ({
 	facturacionSimulada: () => false
 }));
+vi.mock('#lib/server/integraciones/arca-credenciales.ts', () => ({
+	credencialPropia: async () => null,
+	credencialServidor: () => null,
+	esEmpresaDelServidor: () => false
+}));
 vi.mock('#lib/server/db/index.ts', () => ({
 	db: new Proxy(
 		{},
@@ -35,10 +40,10 @@ beforeEach(() => {
 	base.usos = 0;
 });
 
-it('emitir en real desde otra empresa falla antes de tocar la base', async () => {
+it('sin certificado de ARCA, emitir en real falla antes de crear la factura', async () => {
 	await expect(conEmpresa(2, () => emitirFactura({} as never))).rejects.toMatchObject({
 		status: 400,
-		body: { message: 'La facturación electrónica con ARCA no está habilitada para tu empresa' }
+		body: { message: expect.stringContaining('todavía no está conectada con ARCA') }
 	});
 	expect(base.usos).toBe(0);
 	await expect(conEmpresa(2, () => eliminarFactura(1))).rejects.toMatchObject({ status: 400 });

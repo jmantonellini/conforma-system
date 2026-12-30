@@ -45,6 +45,7 @@ const sinParametros = (mensaje: string) =>
 	mensaje.replace(/(Failed query:[\s\S]*?)\nparams:[\s\S]*$/, '$1');
 
 export function quitarParametros(evento: Sentry.ErrorEvent) {
+	if (evento.request) delete evento.request.data;
 	if (evento.message) evento.message = sinParametros(evento.message);
 	for (const excepcion of evento.exception?.values ?? []) {
 		if (excepcion.value) excepcion.value = sinParametros(excepcion.value);

@@ -48,7 +48,7 @@
 	<form id="config-facturacion" onsubmit={guardar}>
 		<FormTexto
 			label="Punto de venta"
-			ayuda="El 5 es el del sistema; el 4 es el de Manager."
+			ayuda="Uno exclusivo para este sistema."
 			required
 			class="font-mono"
 			inputmode="numeric"

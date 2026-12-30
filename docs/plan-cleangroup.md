@@ -211,10 +211,14 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 - Prices are hidden from people with only `entregas.solicitar`, `preparar` or `entregar`. Invoicing uses the existing finanzas permissions.
 - Report: sales, cost and margin per client.
 
-**Blocker: ARCA per company.** The ARCA connection (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`) is global and belongs to Conforma.
+**ARCA per company (done).** Each company loads its own certificate in Finanzas > Facturas > Conexión con ARCA.
 
-1. Done: only the company set in `ARCA_EMPRESA_ID` can issue or query the padrón.
-2. Before Cleangroup invoices: one certificate per company, stored encrypted, with its own ticket folder. Cleangroup needs its own certificate and a web service point of sale in ARCA.
+- The app generates the private key and the CSR. The key never leaves the server: it is stored encrypted (AES-256-GCM, bound to the company) with `CLAVE_SECRETOS`, which lives only in the production `.env`. A certificate obtained elsewhere can be loaded together with its key.
+- A certificate is rejected if its CUIT isn't the company's, if it is expired or from homologación, or if the key doesn't match. Asking for a renewal doesn't stop the current one.
+- Conforma keeps using the one in `.env` (`ARCA_CUIT`, `ARCA_CERT`, `ARCA_PRIVATE_KEY`, `ARCA_EMPRESA_ID`) until it loads one from the screen, which then wins.
+- The padrón lookup uses the server certificate for every company.
+- Staging never connects: it has no `CLAVE_SECRETOS` and `arca_credenciales` isn't copied.
+- Left for Cleangroup: request the certificate, authorize it for Facturación Electrónica, create the web services point of sale and turn Finanzas on.
 
 **Proposed, to confirm with Cleangroup:** a usual order per site, a saved list of items and quantities, so the supervisor adjusts it instead of starting from zero.
 

@@ -10,6 +10,7 @@ import {
 } from '#lib/server/db/prueba-datos.ts';
 import {
 	cheques,
+	contactos,
 	cuentas_fondos,
 	logs_sistema,
 	movimientos_fondos,
@@ -32,7 +33,8 @@ import {
 	imputarReciboTx,
 	facturasConSaldo,
 	pedidosConSaldo,
-	pendientesDeClientes
+	pendientesDeClientes,
+	clientesParaElegir
 } from './cobranzas.server';
 
 vi.mock('#lib/server/db/index.ts', async (importar) =>
@@ -458,5 +460,31 @@ describe('dar de baja saldos', () => {
 				'ajuste'
 			]);
 			expect(await tx.select().from(movimientos_fondos)).toEqual([]);
+		}));
+});
+
+describe('clientesParaElegir', () => {
+	it('lista los clientes aunque ninguno tenga deuda, y pone primero a los que deben', () =>
+		conDb(async ({ tx, empresa: { cliente } }) => {
+			const [otro] = await tx
+				.insert(contactos)
+				.values({ razon_social: 'Zeta', es_cliente: true })
+				.returning();
+			const elegir = async (filtros = {}) =>
+				(await clientesParaElegir(filtros)).map((c) => [c.id, c.con_saldo]);
+			expect(await elegir()).toEqual([
+				[cliente.id, false],
+				[otro.id, false]
+			]);
+			await crearFacturaDePrueba(tx, otro.id, { total: 100 });
+			expect(await elegir()).toEqual([
+				[otro.id, true],
+				[cliente.id, false]
+			]);
+			expect(await elegir({ incluir: cliente.id })).toEqual([
+				[cliente.id, false],
+				[otro.id, true]
+			]);
+			expect(await elegir({ busqueda: 'zet' })).toEqual([[otro.id, true]]);
 		}));
 });

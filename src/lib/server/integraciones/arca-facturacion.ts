@@ -1,13 +1,8 @@
 import { dev } from '$app/env';
 import { ARCA_FACTURACION } from '$app/env/private';
-import { clienteArca, exigirEmpresaArca } from './arca';
+import { clienteArca } from './arca';
 
 export const facturacionSimulada = () => dev || ARCA_FACTURACION === 'simulada';
-
-async function clienteFacturacion() {
-	exigirEmpresaArca();
-	return clienteArca();
-}
 
 export type SolicitudArca = {
 	puntoVenta: number;
@@ -45,14 +40,39 @@ const unirMensajes = (...grupos: (Mensaje[] | undefined)[]) =>
 		.filter(Boolean)
 		.join(' · ') || null;
 
+const SIN_RESULTADOS = 602;
+
+export async function puntosDeVentaArca() {
+	const arca = await clienteArca();
+	const { resultGet, errors } = await arca.electronicBillingService.getSalesPoints();
+	const fallas = (errors?.err ?? []).filter(({ code }) => Number(code) !== SIN_RESULTADOS);
+	if (fallas.length) throw new Error(fallas.map(({ code, msg }) => `${code}: ${msg}`).join(' · '));
+	return (resultGet?.ptoVenta ?? [])
+		.filter(({ bloqueado, fechaBaja }) => bloqueado !== 'S' && !/^\d{8}$/.test(fechaBaja ?? ''))
+		.map(({ nro }) => Number(nro));
+}
+
+export function explicarErrorArca(mensaje: string) {
+	if (/notAuthorized|no autorizado a acceder/i.test(mensaje)) {
+		return 'ARCA reconoce el certificado, pero falta autorizarlo para Facturación Electrónica en el Administrador de Relaciones (paso 3).';
+	}
+	if (/alreadyAuthenticated|ya posee un TA valido/i.test(mensaje)) {
+		return 'ARCA ya le dio acceso a este certificado hace un rato y no lo repite. Probá de nuevo más tarde.';
+	}
+	if (/cms\.cert|certificado (expirado|no emitido|revocado)/i.test(mensaje)) {
+		return 'ARCA no acepta el certificado. Generá uno nuevo desde el paso 1.';
+	}
+	return `ARCA no respondió como se esperaba: ${mensaje}`;
+}
+
 export async function ultimoAutorizado(puntoVenta: number, tipo: number) {
-	const arca = await clienteFacturacion();
+	const arca = await clienteArca();
 	const resultado = await arca.electronicBillingService.getLastVoucher(puntoVenta, tipo);
 	return Number(resultado.cbteNro ?? 0);
 }
 
 export async function consultarComprobante(puntoVenta: number, tipo: number, numero: number) {
-	const arca = await clienteFacturacion();
+	const arca = await clienteArca();
 	return arca.electronicBillingService.getVoucherInfo(numero, puntoVenta, tipo);
 }
 
@@ -60,7 +80,7 @@ export async function autorizarComprobante(
 	numero: number,
 	s: SolicitudArca
 ): Promise<RespuestaArca> {
-	const arca = await clienteFacturacion();
+	const arca = await clienteArca();
 	const conFechas = s.concepto !== 1;
 	const { response, cae, caeFchVto } = await arca.electronicBillingService.createVoucher({
 		CantReg: 1,

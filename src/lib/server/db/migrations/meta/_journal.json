@@ -421,6 +421,13 @@
       "when": 1798651377011,
       "tag": "0059_personal",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798657787416,
+      "tag": "0060_arca_credenciales",
+      "breakpoints": true
     }
   ]
 }

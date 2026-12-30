@@ -17,7 +17,7 @@ import {
 } from '#lib/server/db/schema/index.ts';
 import { requirePermission } from '#lib/server/auth/permissions.ts';
 import { obtenerEmpresa } from '#lib/server/empresa.ts';
-import { arcaConfigurada, esEmpresaArca } from '#lib/server/integraciones/arca.ts';
+import { conexionArca } from '#lib/server/integraciones/arca.ts';
 import { facturacionSimulada } from '#lib/server/integraciones/arca-facturacion.ts';
 import { dolarBNA } from '#lib/modulos/ventas/moneda.server.ts';
 import { getHistorialPedido, getPedidoById } from '#lib/modulos/pedidos/pedidos.remote.ts';
@@ -134,7 +134,7 @@ async function facturadoDelPedido(pedidoId: number) {
 
 export const getConfigFacturacion = query(async () => {
 	await requirePermission('finanzas', 'view');
-	const empresa = await obtenerEmpresa();
+	const [empresa, conexion] = await Promise.all([obtenerEmpresa(), conexionArca()]);
 	return {
 		razon_social: empresa?.razon_social ?? '',
 		cuit: empresa?.cuit ?? null,
@@ -142,7 +142,8 @@ export const getConfigFacturacion = query(async () => {
 		punto_venta: empresa?.punto_venta_fe ?? null,
 		ingresos_brutos: empresa?.ingresos_brutos ?? null,
 		inicio_actividades: empresa?.inicio_actividades ?? null,
-		conectada: arcaConfigurada() && esEmpresaArca(),
+		conectada: conexion.estado === 'lista',
+		vence: conexion.estado === 'lista' ? conexion.vence : null,
 		simulada: facturacionSimulada()
 	};
 });
@@ -481,13 +482,10 @@ const EmitirSchema = v.object({
 
 export const emitirFactura = command(EmitirSchema, async (data) => {
 	const user = await requirePermission('finanzas', 'create');
-	exigirFacturacionPropia();
+	await exigirFacturacionPropia();
 	const empresa = await obtenerEmpresa();
 	if (!empresa?.punto_venta_fe) {
 		error(400, 'Configurá el punto de venta de facturación electrónica');
-	}
-	if (!facturacionSimulada() && !arcaConfigurada()) {
-		error(400, 'La conexión con ARCA no está configurada en el servidor');
 	}
 
 	const documento = data.documento.replace(/\D/g, '');

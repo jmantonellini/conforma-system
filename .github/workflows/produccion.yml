@@ -81,6 +81,10 @@ jobs:
 
             echo ">>> Código (compose y configuración)"
             git pull --ff-only origin main
+            if ! grep -qE '^CLAVE_SECRETOS=.+' .env; then
+              printf '\nCLAVE_SECRETOS=%s\n' "$(openssl rand -hex 32)" >> .env
+              echo ">>> CLAVE_SECRETOS creada"
+            fi
 
             echo ">>> Imagen"
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USUARIO" --password-stdin

@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
-	import { Icono, PageLayout, FormTexto, FormSelect, FormFecha } from '#lib/ui/index.ts';
+	import { Can, Icono, PageLayout, FormTexto, FormSelect, FormFecha } from '#lib/ui/index.ts';
 	import { confirmar } from '#lib/ui/confirmar.svelte.ts';
 	import { toast } from '#lib/ui/toast.svelte.ts';
 	import SelectorCliente from '#lib/modulos/finanzas/componentes/SelectorCliente.svelte';
@@ -77,6 +77,7 @@
 			})
 		])
 	);
+	const sinConexion = $derived(!config.simulada && !config.conectada);
 
 	let claves = 0;
 	const nuevaLinea = (parcial: Partial<Linea> = {}): Linea => ({
@@ -316,7 +317,15 @@
 		{/if}
 	</header>
 
-	{#if !config.punto_venta}
+	{#if sinConexion}
+		<div role="alert" class="alert alert-warning">
+			<Icono nombre="alerta" />
+			<span>Tu empresa todavía no está conectada con ARCA.</span>
+			<Can modulo="finanzas" accion="edit">
+				<a class="btn btn-sm" href={resolve('finanzas/facturas/arca')}>Conectar</a>
+			</Can>
+		</div>
+	{:else if !config.punto_venta}
 		<div role="alert" class="alert alert-warning">
 			<Icono nombre="alerta" />
 			<span>Falta configurar el punto de venta de facturación electrónica.</span>
@@ -620,7 +629,7 @@
 			<a class="btn btn-ghost btn-sm" href={resolve('finanzas/facturas')}>Cancelar</a>
 			<button
 				class="btn btn-primary btn-sm"
-				disabled={emision.activo || !totales.total || !config.punto_venta}
+				disabled={emision.activo || !totales.total || !config.punto_venta || sinConexion}
 			>
 				{#if emision.activo}<span class="loading loading-sm loading-spinner"></span>{/if}
 				{config.simulada ? 'Simular emisión' : 'Emitir y pedir CAE'}

@@ -1,6 +1,6 @@
 import { provincias } from '#lib/ui/direcciones.ts';
 import { esCuitValido } from '#lib/utils/cuit.ts';
-import { clienteArca } from './arca';
+import { clientePadron } from './arca';
 
 type DatosContactoARCA = {
 	razon_social?: string;
@@ -65,7 +65,7 @@ function textoOpcional(valor: unknown): string | undefined {
 
 export async function consultarCuitARCA(cuit: string): Promise<DatosContactoARCA | null> {
 	if (!esCuitValido(cuit)) throw new Error('El CUIT ingresado no es válido.');
-	const arca = await clienteArca();
+	const arca = await clientePadron();
 	const resultado = await arca.registerScopeThirteenService.getTaxpayerDetails(Number(cuit));
 	const persona = resultado?.datosGenerales as Record<string, unknown> | undefined;
 	if (!persona) return null;
