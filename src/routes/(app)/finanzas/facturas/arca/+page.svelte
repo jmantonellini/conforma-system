@@ -30,6 +30,16 @@
 	const probando = new Envio();
 	let prueba = $state<Awaited<ReturnType<typeof probarConexionArca>>>();
 	let dialogo = $state<ConfigFacturacionDialog>();
+	let renovando = $state(false);
+	const faltaAutorizar = $derived(!!prueba && !(prueba.ok && prueba.puntos?.length));
+	const conPasos = $derived(
+		renovando || conexion.estado !== 'lista' || !!conexion.solicitud || faltaAutorizar
+	);
+
+	async function certificadoCargado() {
+		renovando = false;
+		await probar();
+	}
 
 	async function probar() {
 		prueba = undefined;
@@ -64,95 +74,97 @@
 		volver={{ href: '/finanzas/facturas', etiqueta: 'Facturas' }}
 	/>
 
-	<div class="flex max-w-3xl flex-col gap-pagina">
-		<Seccion titulo="Estado">
-			{#snippet acciones()}
-				<span class="badge badge-soft {estado.clase}">{estado.nombre}</span>
-			{/snippet}
-			<dl class="datos">
+	<Seccion titulo="Estado">
+		{#snippet acciones()}
+			<span class="badge badge-soft {estado.clase}">{estado.nombre}</span>
+		{/snippet}
+		<dl class="datos">
+			<div>
+				<dt>CUIT</dt>
+				<dd class="font-mono">{conexion.cuit ?? '—'}</dd>
+			</div>
+			<div>
+				<dt>Punto de venta</dt>
+				<dd class="font-mono">{config.punto_venta ?? '—'}</dd>
+			</div>
+			<div>
+				<dt>Vence</dt>
+				<dd>{conexion.vence ? formatearFecha(conexion.vence) : '—'}</dd>
+			</div>
+			{#if conexion.alias}
 				<div>
-					<dt>CUIT</dt>
-					<dd class="font-mono">{conexion.cuit ?? '—'}</dd>
-				</div>
-				<div>
-					<dt>Punto de venta</dt>
-					<dd class="font-mono">{config.punto_venta ?? '—'}</dd>
-				</div>
-				<div>
-					<dt>Vence</dt>
-					<dd>{conexion.vence ? formatearFecha(conexion.vence) : '—'}</dd>
-				</div>
-				{#if conexion.alias}
-					<div>
-						<dt>Nombre en ARCA</dt>
-						<dd>{conexion.alias}</dd>
-					</div>
-				{/if}
-				{#if conexion.cargado_at}
-					<div>
-						<dt>Cargado</dt>
-						<dd>
-							{formatearFecha(conexion.cargado_at)}
-							{#if conexion.cargado_por}<span class="text-suave">
-									por {conexion.cargado_por}
-								</span>{/if}
-						</dd>
-					</div>
-				{/if}
-			</dl>
-			{#if conexion.del_servidor}
-				<p class="text-sm text-suave">
-					Usa el certificado instalado en el servidor. Los pasos de abajo solo hacen falta para
-					renovarlo.
-				</p>
-			{/if}
-			{#if !conexion.cuit}
-				<div role="alert" class="alert alert-soft alert-warning">
-					<span>Falta un CUIT válido en los datos de la empresa.</span>
-					<a class="btn btn-sm" href={resolve('configuracion/empresa')}>Cargar CUIT</a>
+					<dt>Nombre en ARCA</dt>
+					<dd>{conexion.alias}</dd>
 				</div>
 			{/if}
-			{#if conexion.estado === 'lista'}
-				<div class="flex flex-wrap gap-grupo">
-					<button class="btn btn-sm" disabled={probando.activo} onclick={probar}>
-						{#if probando.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
-						Probar conexión
+			{#if conexion.cargado_at}
+				<div>
+					<dt>Cargado</dt>
+					<dd>
+						{formatearFecha(conexion.cargado_at)}
+						{#if conexion.cargado_por}<span class="text-suave">
+								por {conexion.cargado_por}
+							</span>{/if}
+					</dd>
+				</div>
+			{/if}
+		</dl>
+		{#if conexion.del_servidor}
+			<p class="text-sm text-suave">Usa el certificado instalado en el servidor.</p>
+		{/if}
+		{#if !conexion.cuit}
+			<div role="alert" class="alert alert-soft alert-warning">
+				<span>Falta un CUIT válido en los datos de la empresa.</span>
+				<a class="btn btn-sm" href={resolve('configuracion/empresa')}>Cargar CUIT</a>
+			</div>
+		{/if}
+		{#if conexion.estado === 'lista'}
+			<div class="flex flex-wrap gap-grupo">
+				<button class="btn btn-sm" disabled={probando.activo} onclick={probar}>
+					{#if probando.activo}<span class="loading loading-xs loading-spinner"></span>{/if}
+					Probar conexión
+				</button>
+				<button class="btn btn-ghost btn-sm" onclick={() => dialogo?.abrir(config)}>
+					Datos fiscales
+				</button>
+				{#if conexion.puede_guardar && !conPasos}
+					<button class="btn btn-ghost btn-sm" onclick={() => (renovando = true)}>
+						Renovar certificado
 					</button>
-					<button class="btn btn-ghost btn-sm" onclick={() => dialogo?.abrir(config)}>
-						Datos fiscales
-					</button>
-				</div>
-			{/if}
-			{#if prueba && !prueba.ok}
-				<div role="alert" class="alert alert-soft alert-warning"><span>{prueba.mensaje}</span></div>
-			{:else if prueba?.puntos?.length}
-				<div role="status" class="alert alert-soft alert-success">
-					<span>
-						Conectado. Puntos de venta habilitados: {prueba.puntos.join(', ')}.
-						{#if !config.punto_venta}Elegí el tuyo en Datos fiscales.
-						{:else if !prueba.puntos.includes(config.punto_venta)}El {config.punto_venta} no está entre
-							ellos: revisalo en Datos fiscales.
-						{/if}
-					</span>
-				</div>
-			{:else if prueba}
-				<div role="status" class="alert alert-soft alert-warning">
-					<span>
-						Conectado, pero ARCA no informa ningún punto de venta para web services. Dalo de alta en
-						ARCA y volvé a probar.
-					</span>
-				</div>
-			{/if}
-		</Seccion>
-
-		{#if !conexion.puede_guardar}
-			<div role="alert" class="alert alert-soft">
+				{/if}
+			</div>
+		{/if}
+		{#if prueba && !prueba.ok}
+			<div role="alert" class="alert alert-soft alert-warning"><span>{prueba.mensaje}</span></div>
+		{:else if prueba?.puntos?.length}
+			<div role="status" class="alert alert-soft alert-success">
 				<span>
-					En este servidor no se pueden cargar certificados. Staging nunca se conecta con ARCA:
-					hacelo en producción.
+					Conectado. Puntos de venta habilitados: {prueba.puntos.join(', ')}.
+					{#if !config.punto_venta}Elegí el tuyo en Datos fiscales.
+					{:else if !prueba.puntos.includes(config.punto_venta)}El {config.punto_venta} no está entre
+						ellos: revisalo en Datos fiscales.
+					{/if}
 				</span>
 			</div>
-		{:else if conexion.cuit}
+		{:else if prueba}
+			<div role="status" class="alert alert-soft alert-warning">
+				<span>
+					Conectado, pero ARCA no informa ningún punto de venta para web services. Dalo de alta en
+					ARCA y volvé a probar.
+				</span>
+			</div>
+		{/if}
+	</Seccion>
+
+	{#if !conexion.puede_guardar}
+		<div role="alert" class="alert alert-soft">
+			<span>
+				En este servidor no se pueden cargar certificados. Staging nunca se conecta con ARCA: hacelo
+				en producción.
+			</span>
+		</div>
+	{:else if conexion.cuit && conPasos}
+		<div class="grid gap-pagina lg:grid-cols-2">
 			<Seccion
 				titulo="1. Generar el pedido"
 				descripcion="La clave privada se crea y queda cifrada en el sistema: no hace falta guardarla ni enviarla."
@@ -221,10 +233,10 @@
 			</Seccion>
 
 			<Seccion titulo="4. Cargar el certificado">
-				<CargarCertificado conPedido={!!conexion.solicitud} alCargar={probar} />
+				<CargarCertificado conPedido={!!conexion.solicitud} alCargar={certificadoCargado} />
 			</Seccion>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </PageLayout>
 
 <ConfigFacturacionDialog bind:this={dialogo} />
