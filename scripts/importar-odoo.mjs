@@ -888,7 +888,17 @@ for (const lugar of lugaresOdoo) {
 }
 
 const { agruparInsumos } = await import('./odoo/grupos.mjs');
-await agruparInsumos({ leer, tablas, erp, de, vincular, insertar, contar, avisar, c });
+const integrantesGrupo = await agruparInsumos({
+	leer,
+	erp,
+	de,
+	vincular,
+	insertar,
+	contar,
+	avisar,
+	c,
+	productos
+});
 
 const reglasActuales = new Set(
 	(
@@ -930,10 +940,9 @@ function lineasDe(orden, estado) {
 	const salio = ['preparada', 'en_vehiculo', 'entregada'].includes(estado);
 	return (lineasOdoo.get(orden.id) ?? []).flatMap((linea) => {
 		const diluido = diluidos.get(linea.product_id);
-		const descontado = de(
-			'insumo',
-			linea.stock_product_id ?? diluido?.componente ?? linea.product_id
-		);
+		const descontado =
+			de('insumo', linea.stock_product_id ?? diluido?.componente ?? linea.product_id) ??
+			integrantesGrupo.get(linea.substitution_group_id)?.[0];
 		const pedido = de('insumo', linea.product_id);
 		const cantidad = Number(linea.quantity);
 		if (!descontado || !(cantidad > 0)) {

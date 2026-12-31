@@ -41,6 +41,7 @@ echo ">>> Restaurar la copia en una base aparte"
 enPostgres "dropdb -U \"\$POSTGRES_USER\" --if-exists --force $ORIGEN && createdb -U \"\$POSTGRES_USER\" $ORIGEN"
 if ! compose exec -T postgres sh -c "pg_restore -U \"\$POSTGRES_USER\" -d $ORIGEN --no-owner --no-acl" <"$COPIA" 2>"$TRABAJO/restaurar.log"; then
 	echo ">>> pg_restore avisó $(grep -c 'error:' "$TRABAJO/restaurar.log" || true) problemas (detalle en el servidor)"
+	grep 'error:' "$TRABAJO/restaurar.log" | cut -c1-220
 fi
 
 if [ "$MODO" = revisar ]; then
