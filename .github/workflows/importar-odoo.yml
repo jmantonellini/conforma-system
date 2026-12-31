@@ -1,0 +1,44 @@
+name: Importar Odoo
+
+on:
+  workflow_dispatch:
+    inputs:
+      destino:
+        type: choice
+        options: [staging, produccion]
+        default: staging
+      modo:
+        type: choice
+        options: [revisar, simular, aplicar, limpiar]
+        default: revisar
+
+concurrency:
+  group: importar-odoo
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  importar:
+    name: ${{ inputs.modo }} en ${{ inputs.destino }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: dolar
+        name: Cotización oficial
+        run: |
+          venta=$(curl -fsS --retry 3 https://dolarapi.com/v1/dolares/oficial | jq -r '.venta | tonumber')
+          echo "Venta: $venta"
+          echo "venta=$venta" >> "$GITHUB_OUTPUT"
+      - uses: appleboy/ssh-action@v1.2.5
+        env:
+          DESTINO: ${{ inputs.destino }}
+          MODO: ${{ inputs.modo }}
+          DOLAR: ${{ steps.dolar.outputs.venta }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          command_timeout: 60m
+          envs: DESTINO,MODO,DOLAR
+          script: bash /var/www/conforma-staging/scripts/odoo/ejecutar.sh "$DESTINO" "$MODO" "$DOLAR"

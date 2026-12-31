@@ -161,3 +161,14 @@ IMAGEN_TAG=staging scripts/staging/desplegar.sh       # volver a copiar producci
 - `/var/www/conforma-staging`: clon del repo con su `.env` (mismo `DB_USER` que producción, clave propia, `DB_NAME=conforma_staging`, DSN de Sentry).
 - nginx: `/etc/nginx/sites-available/conforma-staging`, igual al de producción pero al puerto 3001 y con contraseña (`/etc/nginx/.htpasswd-staging`).
 - DNS en Cloudflare: registro `A` `staging` → IP del droplet, con proxy.
+
+## 9. Importar Cleangroup desde Odoo
+
+Actions → **Importar Odoo**. Usa la copia que está en el servidor (`~/odoo-cleangroup.dump` y `~/odoo-cleangroup-archivos.tar`); no se conecta a Odoo.
+
+1. `revisar`: restaura la copia en una base aparte y muestra tablas y cantidades.
+2. `simular`: hace la importación completa y la deshace. Al final compara stock, órdenes, lugares y empleados con Odoo.
+3. `aplicar`: la guarda. En producción hace antes un backup propio (`~/backups/conforma_antes_odoo_*`).
+4. `limpiar`: borra la copia de Odoo y la base aparte.
+
+Se puede repetir con una copia más nueva: agrega lo que falta y actualiza las órdenes que nadie tocó en el sistema. El stock se ajusta solo mientras no haya movimientos propios. El repositorio es público, por eso los registros muestran solo cantidades; el detalle queda en `~/odoo-cleangroup/informe-*.txt`. Los usuarios se crean sin contraseña utilizable: un administrador se la asigna en Configuración > Usuarios.
