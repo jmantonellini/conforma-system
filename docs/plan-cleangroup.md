@@ -255,7 +255,11 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 
 ## Part C: import and cut-over
 
-- Script `scripts/importar-odoo-cleangroup.mjs`, like the `importar-manager-*.mjs` ones. It reads a `pg_dump` of `cleangroup_prod` restored locally. The dump has personal data of employees, so making and downloading it needs the user's OK each time.
+- Imported in staging and production on 2026-12-31 with `scripts/importar-odoo.mjs`, run by the workflow `importar-odoo.yml` (see `docs/operacion.md`, section 9). It can run again with a newer copy: it adds what is missing, updates the orders nobody touched here and adjusts stock only while there are no own movements.
+- Stock per insumo and depósito, sites, employees, insumos and delivered units match Odoo. Of 965 orders, 963 came in: the other 2 are cancelled and have no valid lines.
+- Roles come from the named Odoo groups ("Creador de Órdenes de Sede" is `encargado`, "Supervisor de Sede" is `supervisor`), and `logística` from the stock manager permission. "Administrador de Ubicaciones y Horarios" is ignored alone because almost everyone has it.
+- Not imported: the 7 purchase orders, employee photos, passwords and the products each sede hides from its orders (56).
+- The copy has personal data of employees: making it needs the user's OK each time, and the `limpiar` mode deletes it after validation.
 - Mapping:
 
 | Odoo                                                      | ERP                                                                                                                                                                                                 |
@@ -275,8 +279,7 @@ Most clients get a single invoice for all their sites. The exceptions: Telecom a
 | `res_users`                                               | `usuarios` with new passwords; nobody's Odoo password is migrated                                                                                                                                   |
 | `purchase_order` (7)                                      | skip unless they want them                                                                                                                                                                          |
 
-- **Validation in migtest:** stock per insumo and depósito equals Odoo's quants; order counts per state match; consumption per site per month matches Odoo's consumption report.
-- **Cut-over:** pick a date, freeze Odoo, run the import in production, and keep Odoo running read-only for a few months.
+- **Cut-over (pending):** pick a date, freeze Odoo, import a fresh copy, and keep Odoo running read-only for a few months.
 
 ---
 
