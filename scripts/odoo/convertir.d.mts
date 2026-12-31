@@ -28,3 +28,4 @@ export function textoHorario(
 	horario: { day_of_week: string; start_time: number; end_time: number },
 	lugar: string
 ): string;
+export function funcionesOdoo(usuario: { grupos: Set<string>; tieneLugares: boolean }): string[];

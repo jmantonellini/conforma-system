@@ -191,3 +191,14 @@ const hora = (valor) => {
 };
 export const textoHorario = ({ day_of_week, start_time, end_time }, lugar) =>
 	`${lugar}: ${DIAS[day_of_week] ?? day_of_week} de ${hora(start_time)} a ${hora(end_time)}`;
+
+export function funcionesOdoo({ grupos, tieneLugares }) {
+	const propio = (nombre) => grupos.has(`cleangroup_operations.group_cleangroup_supply_${nombre}`);
+	if (grupos.has('base.group_system')) return ['admin'];
+	const funciones = [];
+	if (propio('manager') && grupos.has('stock.group_stock_manager')) funciones.push('logistica');
+	else if (propio('order_user')) funciones.push('encargado');
+	else if (propio('user') || tieneLugares) funciones.push('supervisor');
+	if (grupos.has('hr.group_hr_user')) funciones.push('rrhh');
+	return funciones.length ? funciones : ['consulta'];
+}

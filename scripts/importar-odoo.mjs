@@ -667,8 +667,8 @@ const ROLES = {
 	},
 	encargado: {
 		nombre: 'encargado',
-		descripcion: 'Carga órdenes para todos los lugares de su sede',
-		permisos: { entregas: [...EDITAR, 'todos'], insumos: VER, contactos: VER }
+		descripcion: 'Carga y prepara órdenes para todos los lugares de su sede',
+		permisos: { entregas: [...EDITAR, 'preparar', 'todos'], insumos: VER, contactos: VER }
 	},
 	supervisor: {
 		nombre: 'supervisor',
@@ -682,21 +682,11 @@ const ROLES = {
 	},
 	consulta: { nombre: 'consulta', descripcion: 'Solo tareas propias', permisos: {} }
 };
-const funciones = (id) => {
-	const de = [];
-	if (tieneGrupo(id, 'base.group_system')) return ['admin'];
-	if (tieneGrupo(id, 'cleangroup_operations.group_cleangroup_supply_manager')) de.push('logistica');
-	else if (tieneGrupo(id, 'cleangroup_operations.group_cleangroup_supply_order_user')) {
-		de.push('encargado');
-	} else if (
-		tieneGrupo(id, 'cleangroup_operations.group_cleangroup_supply_user') ||
-		supervisa.has(id)
-	) {
-		de.push('supervisor');
-	}
-	if (tieneGrupo(id, 'hr.group_hr_user')) de.push('rrhh');
-	return de.length ? de : ['consulta'];
-};
+const funciones = (id) =>
+	c.funcionesOdoo({
+		grupos: new Set([...grupos].filter(([xmlid]) => tieneGrupo(id, xmlid)).map(([xmlid]) => xmlid)),
+		tieneLugares: supervisa.has(id)
+	});
 const rolesActuales = new Map(
 	(await filas(`select id, nombre from roles`)).map((rol) => [c.clave(rol.nombre), rol.id])
 );

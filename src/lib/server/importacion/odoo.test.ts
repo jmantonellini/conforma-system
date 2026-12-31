@@ -5,6 +5,7 @@ import {
 	costoOdoo,
 	cuitUtil,
 	estadoEntrega,
+	funcionesOdoo,
 	horas,
 	instante,
 	numerarOrdenes,
@@ -118,5 +119,28 @@ describe('conversión de datos de Odoo', () => {
 		expect(textoHorario({ day_of_week: 'monday', start_time: 8.5, end_time: 12 }, 'Banco')).toBe(
 			'Banco: lunes de 08:30 a 12:00'
 		);
+	});
+
+	it('da el rol por el grupo con nombre y no por el permiso que tienen casi todos', () => {
+		const roles = (nombres: string[], tieneLugares = false) =>
+			funcionesOdoo({
+				grupos: new Set(
+					nombres.map((nombre) =>
+						nombre.includes('.')
+							? nombre
+							: `cleangroup_operations.group_cleangroup_supply_${nombre}`
+					)
+				),
+				tieneLugares
+			});
+		expect(roles(['base.group_system', 'manager'])).toEqual(['admin']);
+		expect(roles(['manager', 'order_user', 'user', 'stock.group_stock_manager'])).toEqual([
+			'logistica'
+		]);
+		expect(roles(['manager', 'order_user', 'user'])).toEqual(['encargado']);
+		expect(roles(['manager', 'user'])).toEqual(['supervisor']);
+		expect(roles(['manager', 'hr.group_hr_user'], true)).toEqual(['supervisor', 'rrhh']);
+		expect(roles(['manager', 'hr.group_hr_user'])).toEqual(['rrhh']);
+		expect(roles([])).toEqual(['consulta']);
 	});
 });
