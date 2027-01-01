@@ -56,7 +56,7 @@ services:
     mem_limit: 96m
 
   beszel:
-    image: henrygd/beszel:0.21
+    image: henrygd/beszel:0.22
     restart: unless-stopped
     ports:
       - '127.0.0.1:8090:8090'
@@ -66,7 +66,7 @@ services:
     mem_limit: 128m
 
   beszel-agent:
-    image: henrygd/beszel-agent:0.21
+    image: henrygd/beszel-agent:0.22
     restart: unless-stopped
     network_mode: host
     environment:
